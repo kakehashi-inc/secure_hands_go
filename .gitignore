@@ -41,3 +41,6 @@ __debug_bin*
 /data/
 /secure_hands
 /secure_hands_*
+
+# Developer tools installed by make (test-s3)
+/.tools/

@@ -47,6 +47,13 @@ const (
 // Target type of the audit rows of files.
 const TargetFile = "file"
 
+// Target type and audit action of a stored content that fails its
+// integrity check while it is delivered.
+const (
+	TargetBlob                 = "blob"
+	ActionBlobIntegrityFailure = "blob.integrity_failure"
+)
+
 // Audit actions of the files.
 const (
 	ActionFileUpload            = "file.upload"
@@ -116,6 +123,7 @@ type Files struct {
 	users     *Users
 	audit     *Audit
 	store     *storage.Local
+	backends  *Backends
 	keyring   *encryption.Keyring
 	passwords *security.PasswordPool
 	now       func() time.Time
@@ -132,17 +140,25 @@ type Files struct {
 	limits    *downloadLimits
 	usage     *usageStats
 	sweepTemp atomic.Bool
+	garbage   garbageWarnings
 }
 
 // NewFiles returns the file operations of the users' database, storing the
-// content in store. keyring signs the unlock and resume tokens; it may be
-// nil for the CLI in local mode, which serves no download links.
+// content in the storage backends of the database: store for the local one
+// and the temporary files of the uploads, and the S3 backends, whose
+// secrets keyring opens. keyring also signs the unlock and resume tokens;
+// it may be nil for the CLI in local mode, which serves no download links.
 func NewFiles(users *Users, store *storage.Local, keyring *encryption.Keyring) *Files {
 	return &Files{
 		db: users.db, snapshot: users.snapshot, users: users, audit: users.audit, store: store,
-		keyring: keyring, passwords: security.PublicPasswords, now: time.Now,
-		archives: newArchiveTickets(), limits: newDownloadLimits(), usage: newUsageStats(users.db),
+		backends: newBackends(users.db, store, keyring), keyring: keyring, passwords: security.PublicPasswords,
+		now: time.Now, archives: newArchiveTickets(), limits: newDownloadLimits(), usage: newUsageStats(users.db),
 	}
+}
+
+// Backends returns the storage backends of the files.
+func (s *Files) Backends() *Backends {
+	return s.backends
 }
 
 // kick tells the expiry timer about the deadline at.
@@ -189,9 +205,13 @@ type File struct {
 	ShareURL         *string        `json:"share_url"`
 	DirectURL        *string        `json:"direct_url"`
 	HotlinkURL       *string        `json:"hotlink_url"`
-	CreatedAt        i18n.UTCTime   `json:"created_at"`
-	UpdatedAt        i18n.UTCTime   `json:"updated_at"`
-	DeletedAt        *i18n.UTCTime  `json:"deleted_at"`
+	// PurgeAt is when the file is removed unless its limits change
+	// (models.FilePurgeAt), and null while it has no expiry and downloads
+	// left.
+	PurgeAt   *i18n.UTCTime `json:"purge_at"`
+	CreatedAt i18n.UTCTime  `json:"created_at"`
+	UpdatedAt i18n.UTCTime  `json:"updated_at"`
+	DeletedAt *i18n.UTCTime `json:"deleted_at"`
 	// RowVersion is the ETag of the file.
 	RowVersion int64 `json:"-"`
 }
@@ -575,6 +595,9 @@ func (s *Files) fileDTOs(ctx context.Context, q models.Querier, actor *Actor, fi
 		}
 		if u := hotlinkURL(base, f); u != "" {
 			d.HotlinkURL = &u
+		}
+		if at, ok := models.FilePurgeAt(f); ok {
+			d.PurgeAt = optionalUTCTime(&at)
 		}
 		out = append(out, d)
 	}

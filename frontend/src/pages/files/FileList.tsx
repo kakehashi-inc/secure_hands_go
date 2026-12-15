@@ -34,7 +34,12 @@ function FileBadges({ file }: { file: FileItem }) {
                     {t('files.badges.password')}
                 </Badge>
             )}
-            {file.server_encryption && <Badge tone='info'>{t('files.badges.server')}</Badge>}
+            {file.server_encryption && (
+                <Badge tone='info'>
+                    <Icon name='enhanced_encryption' className='mr-0.5 text-sm' />
+                    {t('files.badges.server')}
+                </Badge>
+            )}
             {file.e2e && <Badge tone='info'>{t('files.badges.e2e')}</Badge>}
             {file.hotlink_url !== null && (
                 <Badge tone='accent'>

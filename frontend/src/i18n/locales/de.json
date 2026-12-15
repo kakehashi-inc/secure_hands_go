@@ -204,7 +204,9 @@
         "lifetime": "Ablauf",
         "lifetimeDefault": "Standard der Website",
         "expires": "Läuft ab",
-        "expiresShorten": "Sie können ihn nur vorziehen. Die Uhrzeit gilt in der Zeitzone {{zone}}.",
+        "expiresEarlierOnly": "Sie können ihn nur vorziehen.",
+        "expiresTooLate": "Wählen Sie einen Zeitpunkt, der nicht nach dem aktuellen Ablauf liegt.",
+        "expiresTooSoon": "Wählen Sie einen Zeitpunkt in der Zukunft.",
         "lastUsed": "Zuletzt verwendet",
         "neverUsed": "Nie verwendet",
         "status": "Status",
@@ -474,5 +476,25 @@
         "stateConflict": "Dieser Vorgang ist im aktuellen Zustand nicht möglich. Versuchen Sie es später erneut.",
         "generic": "Der Vorgang ist fehlgeschlagen ({{code}}).",
         "loadFailed": "Laden nicht möglich."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "Die serverseitige Verschlüsselung ist jetzt vorgeschrieben und wurde daher eingeschaltet.",
+            "serverEncryptionUnavailable": "Die serverseitige Verschlüsselung kann nicht mehr verwendet werden und wurde daher ausgeschaltet."
+        },
+        "error": {
+            "serverEncryptionRequired": "Die Website schreibt serverseitige Verschlüsselung vor. Laden Sie die Datei mit eingeschalteter Verschlüsselung erneut hoch.",
+            "serverEncryptionUnavailable": "Auf dieser Website kann keine serverseitige Verschlüsselung verwendet werden. Laden Sie die Datei mit ausgeschalteter Verschlüsselung erneut hoch.",
+            "unlimitedNotAllowed": "Auf dieser Website sind keine unbegrenzte Gültigkeit und keine unbegrenzten Downloads erlaubt."
+        }
+    },
+    "encryption": {
+        "server": "Auf dem Server verschlüsseln",
+        "serverHelp": "Die Datei wird mit einem eigenen Schlüssel verschlüsselt gespeichert.",
+        "serverRequired": "Die Website schreibt diese Verschlüsselung vor."
+    },
+    "replace": {
+        "keepsEncryption": "Die Verschlüsselung entspricht der der gewählten Datei.",
+        "sourceDescription": "{{size}}, Verschlüsselung: {{encryption}}"
     }
 }

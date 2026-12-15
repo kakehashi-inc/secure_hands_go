@@ -97,7 +97,13 @@ func NewAPIKeys(users *Users, keyring *encryption.Keyring) *APIKeys {
 // mac returns the HMAC-SHA256 of key with the api-key key of the
 // generation gen, as 64 lowercase hex characters.
 func (s *APIKeys) mac(gen uint32, key string) (string, error) {
-	secret, err := s.keyring.DeriveGeneration(gen, encryption.PurposeAPIKey)
+	return apiKeyMAC(s.keyring, gen, key)
+}
+
+// apiKeyMAC returns the HMAC-SHA256 of key with the api-key key of the
+// generation gen of keyring, as 64 lowercase hex characters.
+func apiKeyMAC(keyring *encryption.Keyring, gen uint32, key string) (string, error) {
+	secret, err := keyring.DeriveGeneration(gen, encryption.PurposeAPIKey)
 	if err != nil {
 		return "", err
 	}
@@ -509,12 +515,17 @@ func (s *APIKeys) Create(ctx context.Context, actor *Actor, in APIKeyCreate) (AP
 	if err != nil {
 		return APIKeyCreated{}, err
 	}
-	if k.KeyMAC, err = s.mac(s.keyring.Current(), key); err != nil {
-		return APIKeyCreated{}, err
-	}
 	k.KeyPrefix = security.ShownAPIKey(key)
 	var out APIKeyCreated
 	err = s.users.audit.inTx(ctx, s.users.db, func(tx *sql.Tx, audit *auditBatch) error {
+		if err := s.keyring.Sync(ctx, tx); err != nil {
+			return err
+		}
+		mac, err := s.mac(s.keyring.Current(), key)
+		if err != nil {
+			return err
+		}
+		k.KeyMAC = mac
 		if actor.Local {
 			if _, err := getActiveUser(ctx, tx, k.UserID); err != nil {
 				return err

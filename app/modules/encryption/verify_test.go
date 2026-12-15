@@ -6,8 +6,10 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
@@ -70,7 +72,7 @@ func TestVerifyDatabase(t *testing.T) {
 
 	// Another keyring with the same identifier cannot decrypt the canary.
 	other := newTestKeyring(t)
-	other.id = bytes.Clone(k.id)
+	other.state().id = bytes.Clone(k.state().id)
 	if err := VerifyDatabase(ctx, db, other); modules.ExitCodeOf(err) != modules.ExitConfig ||
 		err.Error() != mismatchMessage {
 		t.Errorf("same id, other key: %v", err)
@@ -105,5 +107,112 @@ func TestVerifyDatabase(t *testing.T) {
 	}
 	if err := verify(); err != nil {
 		t.Errorf("after removing the references: %v", err)
+	}
+}
+
+func TestSync(t *testing.T) {
+	ctx := context.Background()
+	db := openTestDB(t)
+	dir, err := modules.DataDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	setCanary := func(k *Keyring) {
+		t.Helper()
+		canary, err := k.NewCanary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := models.SetKeyCanary(ctx, db, canary); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unattached := func(k *Keyring) *Keyring {
+		t.Helper()
+		data, err := k.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	// A database without a canary has nothing to follow.
+	first := newTestKeyring(t)
+	if err := first.Sync(ctx, db); err != nil {
+		t.Errorf("no canary: %v", err)
+	}
+	if err := first.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.SetKeyring(ctx, db, first.IDHex(), nil); err != nil {
+		t.Fatal(err)
+	}
+	setCanary(first)
+	loaded, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := loaded.Sync(ctx, db); err != nil || loaded.Current() != 1 {
+		t.Errorf("same generation: current %d, %v", loaded.Current(), err)
+	}
+
+	// secret.key holds generation 2 and the canary is still of generation
+	// 1: both a keyring read before and one read after write.
+	second, err := loaded.WithNewGeneration(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	mid, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mid.Sync(ctx, db); err != nil || mid.Current() != 2 {
+		t.Errorf("canary behind secret.key: current %d, %v", mid.Current(), err)
+	}
+	if err := loaded.Sync(ctx, db); err != nil || loaded.Current() != 1 {
+		t.Errorf("keyring read before: current %d, %v", loaded.Current(), err)
+	}
+
+	// The canary of generation 2 makes the keyring read before follow.
+	setCanary(second)
+	if err := loaded.Sync(ctx, db); err != nil || loaded.Current() != 2 {
+		t.Errorf("after the canary: current %d, %v", loaded.Current(), err)
+	}
+	// A keyring that cannot read secret.key again stays behind.
+	if err := unattached(first).Sync(ctx, db); err == nil ||
+		err.Error() != "the database uses key generation 2, but the current generation of secret.key is 1" {
+		t.Errorf("newer canary: %v", err)
+	}
+	// An older canary needs its generation in the keyring.
+	third, err := second.WithNewGeneration(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := unattached(third.WithOnlyCurrent()).Sync(ctx, db); err == nil ||
+		err.Error() != "the database uses key generation 2, which secret.key lacks" {
+		t.Errorf("missing generation: %v", err)
+	}
+
+	// secret.key read again must pass the permission check of Load.
+	if runtime.GOOS == "windows" {
+		return
+	}
+	if err := third.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	setCanary(third)
+	if err := os.Chmod(KeyPath(dir), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := mid.Sync(ctx, db); err == nil || !strings.Contains(err.Error(), "insecure permissions") || mid.Current() != 2 {
+		t.Errorf("loose secret.key: current %d, %v", mid.Current(), err)
 	}
 }

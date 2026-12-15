@@ -65,7 +65,7 @@ func (k *Keyring) Seal(purpose string, aad, plaintext []byte) ([]byte, error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
 	}
-	return k.sealWithNonce(k.current, purpose, nonce, aad, plaintext)
+	return k.sealWithNonce(k.Current(), purpose, nonce, aad, plaintext)
 }
 
 // sealWithNonce encrypts plaintext with the key for purpose of generation
@@ -111,6 +111,25 @@ func (k *Keyring) Open(purpose string, aad, sealed []byte) ([]byte, error) {
 		return nil, ErrDecrypt
 	}
 	return plaintext, nil
+}
+
+// Reseal returns the encrypted value sealed for purpose and aad again with
+// the current generation, and whether it changed: a value already of the
+// current generation is returned as it is.
+func (k *Keyring) Reseal(purpose string, aad, sealed []byte) ([]byte, bool, error) {
+	num, err := SealedGeneration(sealed)
+	if err != nil {
+		return nil, false, err
+	}
+	if num == k.Current() {
+		return sealed, false, nil
+	}
+	plaintext, err := k.Open(purpose, aad, sealed)
+	if err != nil {
+		return nil, false, err
+	}
+	out, err := k.Seal(purpose, aad, plaintext)
+	return out, err == nil, err
 }
 
 // SealedGeneration returns the generation recorded in an encrypted value.

@@ -1,7 +1,8 @@
 // The one upload queue of the tab and its hooks into the page: it lives as
 // long as the page, so uploads go on while the user moves between screens.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { invalidate } from '../api/query';
+import { useSystemConfig } from '../api/system';
 import { browserSessionStorage, pendingStore } from './pending';
 import { UploadQueue, type QueueView } from './queue';
 import { sessionTransport } from './transport';
@@ -14,6 +15,19 @@ let parallel = DEFAULT_PARALLEL;
 /** Sets the number of chunks sent at once (1 to 4). */
 export function setUploadParallel(n: number): void {
     parallel = Math.min(4, Math.max(1, Math.trunc(n) || DEFAULT_PARALLEL));
+}
+
+/**
+ * Keeps the number of chunks sent at once at limits.parallel of the site
+ * values, which are read again when the settings change.
+ */
+export function useUploadParallel(): void {
+    const n = useSystemConfig().data?.limits.parallel;
+    useEffect(() => {
+        if (n !== undefined) {
+            setUploadParallel(n);
+        }
+    }, [n]);
 }
 
 const pending = pendingStore(browserSessionStorage());

@@ -268,4 +268,16 @@ func TestExitErrorOfServiceErrors(t *testing.T) {
 	if msg := ExitErrorOf(conflict).Error(); !strings.Contains(msg, "(reason: hotlink_not_allowed; cause: password)") {
 		t.Errorf("conflict message = %q", msg)
 	}
+	policy := services.PolicyViolation(services.PolicyServerEncryptionRequired)
+	if msg := ExitErrorOf(policy).Error(); !strings.HasSuffix(msg, "(policy: server_encryption_required)") {
+		t.Errorf("policy message = %q", msg)
+	}
+	unavailable := services.NewError(services.CodeStorageUnavailable, "the connection check of the storage failed")
+	unavailable.Params["steps"] = []map[string]any{{"step": "put_object", "ok": true},
+		{"step": "get_object", "ok": false, "message": "access denied"}}
+	var exitErr *modules.ExitError
+	if !errors.As(ExitErrorOf(unavailable), &exitErr) || exitErr.Code != modules.ExitExec ||
+		!strings.HasSuffix(exitErr.Message, "(failed step get_object: access denied)") {
+		t.Errorf("connection check message = %#v", ExitErrorOf(unavailable))
+	}
 }

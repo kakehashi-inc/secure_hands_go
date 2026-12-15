@@ -13,6 +13,7 @@ import {
     startUploadPageHooks,
     uploadQueue,
     useQueuePanelOpen,
+    useUploadParallel,
     useUploadQueue,
 } from '../uploads/uploadQueue';
 import { Icon } from './Icon';
@@ -157,7 +158,8 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem) => vo
  * center below the lg width), under the toasts. It can be minimized and
  * stays while the user moves between pages; it also starts the page hooks
  * of the queue (cancelling what an earlier page left, and what this page
- * leaves when it goes away).
+ * leaves when it goes away) and keeps the number of chunks sent at once at
+ * the setting of the site.
  */
 export function UploadQueuePanel() {
     const { t, i18n } = useTranslation();
@@ -168,6 +170,7 @@ export function UploadQueuePanel() {
     const [share, setShare] = useState<FileItem | null>(null);
 
     useEffect(startUploadPageHooks, []);
+    useUploadParallel();
 
     if (dock === null || view.total === 0) {
         return share === null ? null : <ShareDialog file={share} onClose={() => setShare(null)} />;

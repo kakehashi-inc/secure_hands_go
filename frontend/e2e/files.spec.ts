@@ -127,11 +127,20 @@ test('a dropped folder is skipped and counted, and the files beside it are uploa
     await expect(queue.getByText(folder)).toHaveCount(0);
 });
 
-/** Opens a page signed in as a new user without permissions or last values. */
-async function newUserPage(page: Page, browser: Browser, prefix: string): Promise<Page> {
+/**
+ * Opens a page signed in as a new user without permissions or last values;
+ * before signs in on the new page first (for example to add routes).
+ */
+async function newUserPage(
+    page: Page,
+    browser: Browser,
+    prefix: string,
+    before?: (p: Page) => Promise<void>
+): Promise<Page> {
     const user = await createUser(page.request, { prefix, permissions: [] });
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const p = await context.newPage();
+    await before?.(p);
     await logIn(p, user);
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
     return p;
@@ -217,7 +226,10 @@ test('the row menu offers only what the user may do with a shared file', async (
     const other = await signedOutContext(browser, { locale: 'en-US' });
     const v = await other.newPage();
     await logIn(v, viewer);
-    await v.getByRole('button', { name: `Actions for ${name}` }).first().click();
+    await v
+        .getByRole('button', { name: `Actions for ${name}` })
+        .first()
+        .click();
     const viewerMenu = v.getByRole('list', { name: `Actions for ${name}` });
     await expect(viewerMenu.getByRole('button', { name: 'Download' })).toBeVisible();
     for (const label of ['Duplicate', 'Delete', 'Return to me']) {
@@ -226,7 +238,10 @@ test('the row menu offers only what the user may do with a shared file', async (
     await other.close();
 
     await p.reload();
-    await p.getByRole('button', { name: `Actions for ${name}` }).first().click();
+    await p
+        .getByRole('button', { name: `Actions for ${name}` })
+        .first()
+        .click();
     const moverMenu = p.getByRole('list', { name: `Actions for ${name}` });
     await moverMenu.getByRole('button', { name: 'Return to me' }).click();
     await expect(p.getByText(`${name} is yours again.`)).toBeVisible();
@@ -371,4 +386,168 @@ test('the expiry date input reads a 24-hour time in the time zone of the user', 
     await field.getByRole('button', { name: 'Open the calendar' }).click();
     await expect(page.getByRole('dialog', { name: 'Choose a date' })).toBeVisible();
     await page.keyboard.press('Escape');
+});
+
+/** Answers GET /system/config with the site values changed by edit. */
+async function editSystemConfig(
+    p: Page,
+    edit: (config: { encryption: { server: string }; limits: { parallel: number } }) => void
+): Promise<void> {
+    await p.route(/\/api\/v1\/system\/config$/, async route => {
+        const response = await route.fetch();
+        const config = await response.json();
+        edit(config);
+        await route.fulfill({ response, json: config });
+    });
+}
+
+/** Chooses 7 days and 5 times in the upload panel of p and returns the panel. */
+async function chooseLimits(p: Page) {
+    const panel = p.getByRole('region', { name: 'Upload', exact: true });
+    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
+    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
+    return panel;
+}
+
+/** Selects a small text file named name in the upload panel of p and returns the body that creates its upload. */
+async function uploadText(p: Page, name: string): Promise<Record<string, unknown>> {
+    const created = p.waitForRequest(r => r.method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
+    await p.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(name) });
+    const body = (await created).postDataJSON() as Record<string, unknown>;
+    await expectUploaded(p, name);
+    return body;
+}
+
+/** The value shown next to label in the information list of the file detail. */
+function detailInfo(p: Page, label: string) {
+    return p.getByRole('dialog').locator('dt', { hasText: label }).locator('xpath=following-sibling::dd[1]');
+}
+
+test('server-side encryption is chosen per upload, shown, filtered and chosen again for a replacement', async ({
+    page,
+    browser,
+}) => {
+    const p = await newUserPage(page, browser, 'encrypt');
+    const watch = await watchPage(p);
+    const panel = await chooseLimits(p);
+    const encrypt = panel.getByRole('checkbox', { name: 'Encrypt on the server' });
+    // The site of the tests uses the default policy: optional, on by default.
+    await expect(encrypt).toBeChecked();
+    await expect(encrypt).toBeEnabled();
+    const stamp = Date.now();
+    const sealed = `e2e-sealed-${stamp}.txt`;
+    const plain = `e2e-plain-${stamp}.txt`;
+    expect((await uploadText(p, sealed)).server_encryption).toBe(true);
+    await encrypt.uncheck();
+    await expectAccessible(p);
+    expect((await uploadText(p, plain)).server_encryption).toBe(false);
+
+    await expect(p.getByRole('row').filter({ hasText: sealed })).toContainText('Server-side encryption');
+    await expect(p.getByRole('row').filter({ hasText: plain })).not.toContainText('Server-side encryption');
+    await p.reload();
+    await expect(p.getByRole('checkbox', { name: 'Encrypt on the server' })).not.toBeChecked();
+
+    await p.goto('files?encryption=server');
+    await expect(p.getByRole('link', { name: sealed })).toBeVisible();
+    await expect(p.getByRole('link', { name: plain })).toHaveCount(0);
+    await p.goto('files?encryption=none');
+    await expect(p.getByRole('link', { name: plain })).toBeVisible();
+    await expect(p.getByRole('link', { name: sealed })).toHaveCount(0);
+
+    await p.goto('files?encryption=server');
+    await p.getByRole('link', { name: sealed }).click();
+    await expect(detailInfo(p, 'Encryption')).toHaveText('Server-side');
+    const replaceEncrypt = p.getByRole('dialog').getByRole('checkbox', { name: 'Encrypt on the server' });
+    await expect(replaceEncrypt).toBeChecked();
+    await replaceEncrypt.uncheck();
+    const replacement = `e2e-replacement-${stamp}.txt`;
+    const replaced = p.waitForRequest(r => r.method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
+    await p
+        .getByTestId('replace-input')
+        .setInputFiles({ name: replacement, mimeType: 'text/plain', buffer: Buffer.from('new content') });
+    expect((await replaced).postDataJSON()).toMatchObject({ server_encryption: false });
+    await expectUploaded(p, replacement);
+    await expect(detailInfo(p, 'Encryption')).toHaveText('None');
+    await watch.expectClean();
+    await p.context().close();
+});
+
+test('a required server-side encryption is fixed on and an unavailable one is not offered', async ({
+    page,
+    browser,
+}) => {
+    let policy = 'required';
+    const p = await newUserPage(page, browser, 'policy', q =>
+        editSystemConfig(q, config => {
+            config.encryption.server = policy;
+        })
+    );
+    let panel = await chooseLimits(p);
+    const encrypt = panel.getByRole('checkbox', { name: 'Encrypt on the server' });
+    await expect(encrypt).toBeChecked();
+    await expect(encrypt).toBeDisabled();
+    await expect(panel.getByText('The site requires this encryption.')).toBeVisible();
+    await expectAccessible(p);
+    expect((await uploadText(p, `e2e-required-${Date.now()}.txt`)).server_encryption).toBe(true);
+
+    policy = 'unavailable';
+    await p.reload();
+    panel = await chooseLimits(p);
+    await expect(panel.getByRole('checkbox', { name: 'Encrypt on the server' })).toHaveCount(0);
+    await expect(panel.getByText('Server-side encryption can no longer be used, so it is turned off.')).toBeVisible();
+    expect(await uploadText(p, `e2e-unavailable-${Date.now()}.txt`)).not.toHaveProperty('server_encryption');
+    await p.context().close();
+});
+
+test('the upload queue sends as many chunks at once as the site allows', async ({ page, browser }) => {
+    const p = await newUserPage(page, browser, 'parallel', q =>
+        editSystemConfig(q, config => {
+            config.limits.parallel = 2;
+        })
+    );
+    await chooseLimits(p);
+    const held: Route[] = [];
+    let release = false;
+    await p.route(/\/api\/v1\/uploads\/[^/]+\/chunks\/\d+$/, route => {
+        if (release) {
+            void route.continue();
+        } else {
+            held.push(route);
+        }
+    });
+    const name = `e2e-parallel-${Date.now()}.bin`;
+    await p.getByTestId('upload-input').setInputFiles({
+        name,
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.alloc(20 * 1024 * 1024, 3),
+    });
+    await expect.poll(() => held.length).toBe(2);
+    // A third chunk would start at once if the limit allowed it.
+    await p.waitForTimeout(500);
+    expect(held.length).toBe(2);
+    release = true;
+    for (const route of held) {
+        await route.continue();
+    }
+    await expectUploaded(p, name);
+    await p.context().close();
+});
+
+test('a file without downloads left shows when it is deleted', async ({ page, browser }) => {
+    const p = await newUserPage(page, browser, 'exhausted');
+    const panel = p.getByRole('region', { name: 'Upload', exact: true });
+    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
+    await panel.getByLabel('Download limit').selectOption({ label: '1 time' });
+    const name = `e2e-once-${Date.now()}.txt`;
+    await uploadText(p, name);
+    const list = await p.request.get('api/v1/files', { params: { q: name } });
+    const [file] = ((await list.json()) as { items: { direct_url: string; purge_at: string | null }[] }).items;
+    expect(file.purge_at).not.toBeNull();
+    expect((await p.request.get(file.direct_url)).status()).toBe(200);
+
+    await p.reload();
+    const row = p.getByRole('row').filter({ hasText: name });
+    await expect(row).toContainText('Inactive (no downloads left)');
+    await expect(row).toContainText('To be deleted:');
+    await p.context().close();
 });

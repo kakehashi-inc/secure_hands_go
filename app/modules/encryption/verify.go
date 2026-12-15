@@ -12,6 +12,7 @@ import (
 
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
+	"secure_hands/app/modules/settings"
 )
 
 // Messages of VerifyDatabase. Both ask for the secret.key that belongs to
@@ -60,7 +61,7 @@ func verifyDatabase(ctx context.Context, q models.Querier, k *Keyring) error {
 		return modules.NewExitError(modules.ExitConfig, mismatchMessage)
 	}
 	id, err := hex.DecodeString(*state.KeyringID)
-	if err != nil || !bytes.Equal(id, k.id) {
+	if err != nil || !bytes.Equal(id, k.state().id) {
 		return modules.NewExitError(modules.ExitConfig, mismatchMessage)
 	}
 	used, err := usedGenerations(ctx, q, state.KeyCanary)
@@ -82,9 +83,61 @@ func verifyDatabase(ctx context.Context, q models.Querier, k *Keyring) error {
 	return nil
 }
 
+// Sync makes k follow the current generation that the database records: it
+// reads the generation at the start of system_state.key_canary through q
+// and checks that the current generation of k may write values (writesFor).
+// When it may not, Sync reads secret.key again from the data directory of
+// k and checks again. Call it first in a transaction that writes an
+// encrypted value or a MAC, so that a write made after key rotate
+// re-created the canary uses the new generation. A canary of a newer
+// generation than the current one, or of a generation that k lacks, is an
+// error, also for a keyring that was not read from a data directory. A
+// database without a canary (one that setup has not completed) has nothing
+// to follow.
+func (k *Keyring) Sync(ctx context.Context, q models.Querier) error {
+	state, err := models.GetSystemState(ctx, q)
+	if err != nil || state.KeyCanary == nil {
+		return err
+	}
+	num, err := SealedGeneration(state.KeyCanary)
+	if err != nil {
+		return fmt.Errorf("system_state.key_canary: %w", err)
+	}
+	if k.state().writesFor(num) {
+		return nil
+	}
+	if k.dir != "" {
+		if err := k.reload(func(st *keyState) bool { return !st.writesFor(num) }); err != nil {
+			return err
+		}
+	}
+	st := k.state()
+	switch {
+	case st.writesFor(num):
+		return nil
+	case num > st.current:
+		return fmt.Errorf("the database uses key generation %d, but the current generation of secret.key is %d", num, st.current)
+	default:
+		return fmt.Errorf("the database uses key generation %d, which secret.key lacks", num)
+	}
+}
+
+// writesFor reports whether values written with the current generation of
+// st suit a database whose key canary has generation canary: the canary has
+// the current generation, or an older generation that st holds (secret.key
+// gained its current generation before the canary was re-created with it).
+func (st *keyState) writesFor(canary uint32) bool {
+	if canary == st.current {
+		return true
+	}
+	_, ok := st.generations[canary]
+	return ok && canary < st.current
+}
+
 // usedGenerations returns, in ascending order, every generation that the
-// database refers to, including the generation of canary. Encrypted values
-// too short to hold a generation are skipped; decrypting them fails later.
+// database refers to, including the generation of canary. Of the settings,
+// only the values of secret settings count. Encrypted values too short to
+// hold a generation are skipped; decrypting them fails later.
 func usedGenerations(ctx context.Context, q models.Querier, canary []byte) ([]uint32, error) {
 	seen := map[uint32]bool{}
 	add := func(num int64) {
@@ -125,6 +178,9 @@ func usedGenerations(ctx context.Context, q models.Querier, canary []byte) ([]ui
 		return nil, fmt.Errorf("failed to read settings: %w", err)
 	}
 	for _, s := range rows {
+		if !IsSecretSetting(s.Key) {
+			continue
+		}
 		if sealed, err := DecodeText(s.Value); err == nil {
 			addHead(sealed)
 		}
@@ -135,4 +191,12 @@ func usedGenerations(ctx context.Context, q models.Querier, canary []byte) ([]ui
 	}
 	slices.Sort(nums)
 	return nums, nil
+}
+
+// IsSecretSetting reports whether key is a defined setting of the secret
+// kind, whose stored value is encrypted. Other settings may hold any text,
+// including text in the form of an encrypted value.
+func IsSecretSetting(key string) bool {
+	d, ok := settings.Lookup(key)
+	return ok && d.Secret()
 }

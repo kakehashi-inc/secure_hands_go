@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { expiringSoon, fileExtension, fileStatus, fileStem, hotlinkCause, purgeAt } from './fileState';
+import { expiringSoon, fileEncryption, fileExtension, fileStatus, fileStem, hotlinkCause, purgeAt } from './fileState';
 
 const now = Date.parse('2026-12-15T12:00:00Z');
-const base = { expires_at: null, downloads_remaining: null, created_at: '2026-12-01T00:00:00Z', received: false };
+const base = { expires_at: null, downloads_remaining: null, received: false, purge_at: null };
 
 describe('fileStatus', () => {
     it('expires at the second of the expiry', () => {
@@ -12,18 +12,28 @@ describe('fileStatus', () => {
         expect(fileStatus({ ...base, received: true, downloads_remaining: 0 }, now)).toBe('active');
     });
 
-    it('removes an expired file 6 hours after the later of its expiry and upload', () => {
-        expect(purgeAt({ ...base, expires_at: '2026-12-15T11:00:00Z' }, now)).toBe(Date.parse('2026-12-15T17:00:00Z'));
-        expect(purgeAt({ ...base, expires_at: '2026-12-15T10:00:00Z', created_at: '2026-12-15T11:30:00Z' }, now)).toBe(
-            Date.parse('2026-12-15T17:30:00Z')
-        );
+    it('shows the removal time of the server once the file is expired or used up', () => {
+        const purge = '2026-12-15T17:00:00Z';
+        expect(purgeAt({ ...base, expires_at: '2026-12-15T11:00:00Z', purge_at: purge }, now)).toBe(Date.parse(purge));
+        expect(purgeAt({ ...base, expires_at: '2026-12-15T12:00:01Z', purge_at: purge }, now)).toBeNull();
+        expect(purgeAt({ ...base, downloads_remaining: 0, purge_at: purge }, now)).toBe(Date.parse(purge));
         expect(purgeAt({ ...base, downloads_remaining: 0 }, now)).toBeNull();
+        expect(purgeAt({ ...base, received: true, downloads_remaining: 0, purge_at: purge }, now)).toBeNull();
     });
 
     it('marks an expiry within 24 hours as near', () => {
         expect(expiringSoon({ ...base, expires_at: '2026-12-16T12:00:00Z' }, now)).toBe(true);
         expect(expiringSoon({ ...base, expires_at: '2026-12-16T12:00:01Z' }, now)).toBe(false);
         expect(expiringSoon(base, now)).toBe(false);
+    });
+});
+
+describe('fileEncryption', () => {
+    it('names the encryption as the list condition does', () => {
+        expect(fileEncryption({ e2e: false, server_encryption: false })).toBe('none');
+        expect(fileEncryption({ e2e: false, server_encryption: true })).toBe('server');
+        expect(fileEncryption({ e2e: true, server_encryption: false })).toBe('e2e');
+        expect(fileEncryption({ e2e: true, server_encryption: true })).toBe('both');
     });
 });
 

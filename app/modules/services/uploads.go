@@ -10,15 +10,18 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"secure_hands/app/models"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/i18n"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/settings"
@@ -190,23 +193,27 @@ func (l *chunkLocks) unlock(k chunkKey) {
 	delete(l.busy, k)
 }
 
-// checkServerEncryption checks whether a new file may be stored
-// under policy when the request asks for explicit. The storage keeps the
-// files in plain form: explicit true is policy_violation
-// server_encryption_unavailable, and the policy required is
-// policy_violation server_encryption_required.
-func checkServerEncryption(policy string, explicit Optional[bool], errs *[]FieldError) error {
+// uploadServerEncryption returns whether a new file is encrypted on the server
+// under policy when the request asks for explicit. Without a value the
+// policy decides: true for optional_on and required, false for optional_off
+// and disabled. A value against the policy is policy_violation: true under
+// disabled (server_encryption_unavailable) and false under required
+// (server_encryption_required).
+func uploadServerEncryption(policy string, explicit Optional[bool], errs *[]FieldError) (bool, error) {
 	if explicit.Null {
 		*errs = append(*errs, Field(encryptionField, RuleNotNullable))
-		return nil
+		return false, nil
+	}
+	if !explicit.Present() {
+		return policy == settings.PolicyOptionalOn || policy == settings.PolicyRequired, nil
 	}
 	switch {
-	case policy == settings.PolicyRequired:
-		return PolicyViolation(PolicyServerEncryptionRequired)
-	case explicit.Present() && explicit.Value:
-		return PolicyViolation(PolicyServerEncryptionUnavailable)
+	case policy == settings.PolicyDisabled && explicit.Value:
+		return false, PolicyViolation(PolicyServerEncryptionUnavailable)
+	case policy == settings.PolicyRequired && !explicit.Value:
+		return true, PolicyViolation(PolicyServerEncryptionRequired)
 	}
-	return nil
+	return explicit.Value, nil
 }
 
 // declaredContentType returns the media type a client declared, without
@@ -237,6 +244,7 @@ type uploadPlan struct {
 	expiresIn   *int64
 	downloads   *int64
 	password    *string
+	encrypt     bool
 	lastValues  map[string]any
 }
 
@@ -262,7 +270,8 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 	if in.E2E.Present() {
 		errs = append(errs, Field(e2eField, RuleNotAllowed))
 	}
-	policyErr := checkServerEncryption(snap.String(settings.EncryptionServerPolicy), in.ServerEncryption, &errs)
+	encrypt, policyErr := uploadServerEncryption(snap.String(settings.EncryptionServerPolicy), in.ServerEncryption, &errs)
+	p.encrypt = encrypt
 	if policyErr == nil && snap.String(settings.EncryptionE2EPolicy) == settings.PolicyRequired {
 		policyErr = PolicyViolation(PolicyE2ERequired)
 	}
@@ -291,7 +300,7 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 		p.expiresAt, p.expiresIn, p.downloads = at, secs, n
 		p.lastValues = map[string]any{"expiry": lastExpiry, "downloads": lastDownloads,
 			"password_enabled": in.Password.Present(), "shared": in.Shared.Present() && in.Shared.Value,
-			"owner_group_id": nil, "server_encryption": false, "e2e": false}
+			"owner_group_id": nil, "server_encryption": encrypt, "e2e": false}
 		if in.OwnerGroupID.Present() {
 			p.lastValues["owner_group_id"] = in.OwnerGroupID.Value
 		}
@@ -323,10 +332,13 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 // CreateUpload opens an upload session of actor: a new file (kind user) of
 // the owner that in chooses, or a new content for the file
 // in.ReplaceFileID (kind replace), which keeps its limits, password and
-// owner. The checks inside the transaction are the open sessions of the
-// user (MaxOpenUploads), the quota and the free space; the temporary file
-// is created before. The last upload values of the user are stored for a
-// new file, except for the CLI in local mode.
+// owner, stored on the storage backend that receives new uploads. The
+// checks inside the transaction are the open sessions of the user
+// (MaxOpenUploads), the quota and, for the local storage, the free space;
+// the temporary file of the local storage, or the multipart upload of an S3
+// backend (none for an empty file), is created before. The last upload
+// values of the user are stored for a new file, except for the CLI in local
+// mode.
 func (s *Files) CreateUpload(ctx context.Context, actor *Actor, in UploadCreate) (UploadCreated, error) {
 	return s.createUpload(ctx, actor, in, false)
 }
@@ -344,6 +356,17 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	if err != nil {
 		return UploadCreated{}, err
 	}
+	target, err := models.GetUploadTargetStorageBackend(ctx, s.db)
+	if err != nil {
+		return UploadCreated{}, err
+	}
+	var remote *storage.S3
+	if target.ID != models.LocalStorageBackendID {
+		if remote, err = s.backends.s3Of(ctx, &target); err != nil {
+			slog.Error("failed to open the S3 storage", "backend", target.ID, "error", err)
+			return UploadCreated{}, errStorage
+		}
+	}
 	publicID, err := security.NewLinkToken()
 	if err != nil {
 		return UploadCreated{}, err
@@ -356,17 +379,23 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	if _, err := rand.Read(writeToken); err != nil {
 		return UploadCreated{}, err
 	}
-	if err := s.store.CreateUpload(publicID); err != nil {
-		return UploadCreated{}, err
-	}
 	size := in.Size.Value
 	chunk := ChunkSize(snap.Int(settings.UploadChunkBytes), size)
 	if single {
 		chunk = max(1, size)
 	}
+	stored := size
+	var dek []byte
+	var header *encryption.SHC1Header
+	if plan.encrypt {
+		if dek, header, err = newServerLayer(s.keyring); err != nil {
+			return UploadCreated{}, err
+		}
+		stored = encryption.SHC1StoredSize(size, header.ChunkSize())
+	}
 	sess := models.UploadSession{
 		PublicID: publicID, WriteTokenHash: security.TokenHash(hex.EncodeToString(writeToken)),
-		Kind: models.UploadKindUser, StorageBackendID: models.LocalStorageBackendID, ObjectKey: key,
+		Kind: models.UploadKindUser, StorageBackendID: target.ID, ObjectKey: key,
 		Name: plan.name, DeclaredContentType: plan.contentType, DeclaredSize: size, ChunkBytes: chunk,
 		ChunkCount: chunkCount(size, chunk), FileExpiresAt: plan.expiresAt, FileExpiresIn: plan.expiresIn,
 		FileDownloads: plan.downloads, FilePasswordHash: plan.password, Status: models.UploadOpen,
@@ -374,6 +403,19 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	}
 	if actor.APIKey != nil {
 		sess.APIKeyID = &actor.APIKey.ID
+	}
+	switch {
+	case remote == nil:
+		if err := s.store.CreateUpload(publicID); err != nil {
+			return UploadCreated{}, err
+		}
+	case size > 0:
+		id, err := remote.CreateMultipart(ctx, key)
+		if err != nil {
+			slog.Error("failed to start an S3 multipart upload", "backend", target.ID, "error", err)
+			return UploadCreated{}, errStorage
+		}
+		sess.S3UploadID = &id
 	}
 	err = s.audit.inTx(ctx, s.db, func(tx *sql.Tx, _ *auditBatch) error {
 		if err := refreshAccess(ctx, tx, actor); err != nil {
@@ -418,15 +460,22 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 				return err
 			}
 		}
-		pending, err := models.SumPendingUploadBytes(ctx, tx)
-		if err != nil {
-			return err
-		}
-		if free-pending-snap.Int(settings.UploadMinFreeBytes) < size {
-			return ErrInsufficientStorage
+		if remote == nil {
+			pending, err := models.SumPendingUploadBytes(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if free-pending-snap.Int(settings.UploadMinFreeBytes) < stored {
+				return ErrInsufficientStorage
+			}
 		}
 		if err := models.InsertUploadSession(ctx, tx, &sess); err != nil {
 			return err
+		}
+		if dek != nil {
+			if err := s.wrapDataKey(ctx, tx, encryption.DataKeyTableUploadSessions, sess.ID, header, dek); err != nil {
+				return err
+			}
 		}
 		if sess.Kind == models.UploadKindUser && !actor.Local {
 			values, err := json.Marshal(plan.lastValues)
@@ -439,6 +488,9 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	})
 	if err != nil {
 		s.removeTemp(sess.PublicID)
+		if sess.S3UploadID != nil {
+			s.abortUnused(ctx, remote, sess.StorageBackendID, sess.ObjectKey, *sess.S3UploadID)
+		}
 		return UploadCreated{}, err
 	}
 	s.kick(sess.ExpiresAt)
@@ -448,12 +500,125 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	}, nil
 }
 
-// removeTemp removes the temporary file of the session publicID; a failure
-// is logged and left to the cleanup at the next start.
+// abortUnused aborts the multipart upload uploadID of key, which nothing
+// refers to, on the S3 backend remote (the row backendID). When that
+// fails, the upload is queued in storage_garbage to be aborted later; when
+// that fails too, it is logged and left to maintenance verify and the
+// lifecycle rule of the bucket.
+func (s *Files) abortUnused(ctx context.Context, remote *storage.S3, backendID int64, key, uploadID string) {
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), storage.CheckStepTimeout)
+	defer cancel()
+	err := remote.AbortMultipart(work, key, uploadID)
+	if err == nil {
+		return
+	}
+	now := s.now().Unix()
+	qerr := inTx(work, s.db, func(tx *sql.Tx) error {
+		return models.InsertStorageGarbage(work, tx, &models.StorageGarbage{
+			StorageBackendID: backendID, ObjectKey: key, Reason: models.GarbageIncompleteUpload,
+			S3UploadID: &uploadID, EnqueuedAt: now, NotBefore: now + garbageRetryWait(0),
+		})
+	})
+	if qerr != nil {
+		slog.Error("failed to abort an unused S3 multipart upload", "backend", backendID,
+			"key", key, "error", err, "queue_error", qerr)
+		return
+	}
+	s.kick(now + garbageRetryWait(0))
+}
+
+// newServerLayer returns a new data key and the SHC1 header of the server
+// layer over plain content for it. keyring must be set.
+func newServerLayer(keyring *encryption.Keyring) ([]byte, *encryption.SHC1Header, error) {
+	if keyring == nil {
+		return nil, nil, errors.New("server-side encryption needs secret.key")
+	}
+	dek, err := encryption.NewDataKey()
+	if err != nil {
+		return nil, nil, err
+	}
+	header, err := encryption.NewSHC1Header(dek, encryption.LayerServer, encryption.SHC1ChunkSize)
+	return dek, header, err
+}
+
+// wrapDataKey stores in the row id of table (blobs or upload_sessions),
+// inside the transaction tx that inserted it, the SHC1 header and the data
+// key dek wrapped for that row with the current key generation, which it
+// first checks against the database (Keyring.Sync).
+func (s *Files) wrapDataKey(ctx context.Context, tx *sql.Tx, table string, id int64, header *encryption.SHC1Header, dek []byte) error {
+	if err := s.keyring.Sync(ctx, tx); err != nil {
+		return err
+	}
+	wrapped, gen, err := s.keyring.WrapDataKey(table, id, dek)
+	if err != nil {
+		return err
+	}
+	if table == encryption.DataKeyTableBlobs {
+		return models.SetBlobDataKey(ctx, tx, id, header.Bytes(), gen, wrapped)
+	}
+	return models.SetUploadSessionDataKey(ctx, tx, id, header.Bytes(), gen, wrapped)
+}
+
+// sessionCipher returns the SHC1 cipher of the session sess, which is
+// encrypted on the server.
+func (s *Files) sessionCipher(sess *models.UploadSession) (*encryption.SHC1Cipher, []byte, error) {
+	dek, err := s.keyring.UnwrapDataKey(encryption.DataKeyTableUploadSessions, sess.ID, sess.WrappedDEK)
+	if err != nil {
+		return nil, nil, err
+	}
+	c, err := encryption.NewSHC1Cipher(sess.ServerHeader, dek)
+	return c, dek, err
+}
+
+// storedChunkBytes returns the stored length of a chunk of the session sess
+// that holds chunkBytes bytes of content; c is its cipher, nil for a plain
+// session. The content chunks are whole SHC1 chunks except the last one.
+func storedChunkBytes(c *encryption.SHC1Cipher, chunkBytes int64) int64 {
+	if c == nil {
+		return chunkBytes
+	}
+	return encryption.SHC1StoredSize(chunkBytes, c.Header().ChunkSize())
+}
+
+// removeTemp removes the temporary files of the session publicID
+// (removeTemps).
 func (s *Files) removeTemp(publicID string) {
-	if err := s.store.RemoveUpload(publicID); err != nil {
+	s.removeTemps([]string{publicID})
+}
+
+// removeTemps removes the temporary files of the sessions ids: the file of
+// a session of the local storage, and the files of the chunks of an S3
+// session. A failure is logged and left to the cleanup at the next start.
+func (s *Files) removeTemps(ids []string) {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	names, err := s.store.ListUploads()
+	if err != nil {
+		slog.Warn("failed to list the temporary files of the uploads", "error", err)
+		return
+	}
+	for _, name := range names {
+		if set[tempSession(name)] {
+			s.removeFile(name)
+		}
+	}
+}
+
+// removeFile removes the temporary file name of tmp/uploads; a failure is
+// logged and left to the cleanup at the next start.
+func (s *Files) removeFile(name string) {
+	if err := s.store.RemoveUpload(name); err != nil {
 		slog.Warn("failed to remove the temporary file of an upload", "error", err)
 	}
+}
+
+// tempSession returns the public ID of the session of the temporary file
+// name: the name up to its first dot.
+func tempSession(name string) string {
+	id, _, _ := strings.Cut(name, ".")
+	return id
 }
 
 // loadUpload reads the session publicID of actor: a session of another
@@ -557,9 +722,17 @@ type ChunkBody struct {
 
 // PutChunk stores the chunk index of the session publicID of actor. The
 // body must have the length of the chunk exactly; a chunk received before
-// is accepted again only with the same content. The chunk is written to
-// the temporary file before it is recorded, and only one request writes a
-// chunk at a time.
+// is accepted again only with the same content. The chunk is written before
+// it is recorded, and only one request writes a chunk at a time: to its
+// place in the temporary file of a session of the local storage, or, for an
+// S3 backend, to a temporary file of its own that, once its digest is
+// checked, is sent as the part index+1 of the multipart upload (its ETag is
+// recorded) and removed. Before the first part of a chunk is sent, the
+// chunk is reserved with its digest (models.ReserveUploadChunk), and a
+// reserved chunk is sent again only with the same content: the SHC1 nonce
+// of a chunk depends on its index only, so the storage never receives two
+// different contents encrypted with one nonce. The one empty chunk of an
+// empty file on S3 stays in its temporary file until the completion.
 func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, index int64, body ChunkBody) error {
 	sess, err := loadUpload(ctx, s.db, actor, publicID)
 	if err != nil {
@@ -576,13 +749,26 @@ func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, ind
 	if body.ContentLength >= 0 && body.ContentLength != want {
 		return lengthErr
 	}
+	var enc *encryption.SHC1Cipher
+	if sess.ServerHeader != nil {
+		if enc, _, err = s.sessionCipher(&sess); err != nil {
+			return err
+		}
+		if sess.ChunkCount > 1 && sess.ChunkBytes%enc.Header().ChunkSize() != 0 {
+			return errors.New("the chunks of the session are not whole SHC1 chunks")
+		}
+	}
+	storedLen := storedChunkBytes(enc, want)
 	k := chunkKey{session: sess.ID, index: index}
 	if !s.chunks.lock(k) {
 		return StateConflict(ReasonChunkInProgress, "the chunk is being written by another request", chunkBusyRetryAfter)
 	}
 	defer s.chunks.unlock(k)
+	var reserved *models.UploadChunk
 	prev, err := models.GetUploadChunk(ctx, s.db, sess.ID, index)
 	switch {
+	case err == nil && sess.S3UploadID != nil && prev.ETag == nil:
+		reserved = &prev
 	case err == nil:
 		return s.recheckChunk(prev, body, want, lengthErr)
 	case !errors.Is(err, sql.ErrNoRows):
@@ -592,17 +778,50 @@ func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, ind
 	if err != nil {
 		return err
 	}
-	if free-s.snapshot(ctx).Int(settings.UploadMinFreeBytes) < want {
+	if free-s.snapshot(ctx).Int(settings.UploadMinFreeBytes) < storedLen {
 		return ErrInsufficientStorage
+	}
+	temp, offset := sess.PublicID, index*storedChunkBytes(enc, sess.ChunkBytes)
+	var remote *storage.S3
+	if sess.StorageBackendID != models.LocalStorageBackendID {
+		if remote, err = s.backends.S3(ctx, sess.StorageBackendID); err != nil {
+			slog.Error("failed to open the S3 storage", "backend", sess.StorageBackendID, "error", err)
+			return errStorage
+		}
+		temp, offset = chunkTempName(sess.PublicID, index), 0
+		if err := s.store.RemoveUpload(temp); err != nil {
+			return err
+		}
+		if err := s.store.CreateUpload(temp); err != nil {
+			return err
+		}
+		defer func() {
+			if temp != "" {
+				s.removeFile(temp)
+			}
+		}()
 	}
 	h := sha256.New()
 	var head bytes.Buffer
-	r := io.TeeReader(io.LimitReader(body.Body, want+1), h)
+	var r io.Reader = io.TeeReader(io.LimitReader(body.Body, want+1), h)
 	if index == 0 {
 		r = io.TeeReader(r, &limitedBuffer{buf: &head, n: uploadSniffBytes})
 	}
-	n, err := s.store.WriteUpload(sess.PublicID, index*sess.ChunkBytes, r)
-	if _, ok := errors.AsType[*http.MaxBytesError](err); ok || (err == nil && n != want) {
+	storedHash := h
+	if enc != nil {
+		cs := enc.Header().ChunkSize()
+		er, err := enc.EncryptChunks(r, sess.DeclaredSize, index*sess.ChunkBytes/cs, want)
+		if err != nil {
+			return err
+		}
+		storedHash = sha256.New()
+		r = io.TeeReader(er, storedHash)
+	} else {
+		r = &exactReader{r: r, n: want}
+	}
+	n, err := s.store.WriteUpload(temp, offset, r)
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok || errors.Is(err, encryption.ErrInputLength) ||
+		(err == nil && n != storedLen) {
 		return lengthErr
 	}
 	switch {
@@ -617,9 +836,27 @@ func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, ind
 	if body.SHA256 != nil && !bytes.Equal(sum, body.SHA256) {
 		return errDigestMismatch
 	}
+	sumHex, storedHex := hex.EncodeToString(sum), hex.EncodeToString(storedHash.Sum(nil))
+	var etag *string
+	if remote != nil && sess.S3UploadID != nil {
+		if reserved == nil {
+			reserved, err = s.reserveChunk(ctx, &sess, models.UploadChunk{UploadSessionID: sess.ID, ChunkIndex: index,
+				ReceivedSize: want, ReceivedSHA256: sumHex, StoredSHA256: storedHex})
+			if err != nil {
+				return err
+			}
+		}
+		if reserved.ReceivedSHA256 != sumHex {
+			return chunkConflict()
+		}
+		e, err := s.sendPart(ctx, remote, &sess, index, temp, storedLen)
+		if err != nil {
+			return err
+		}
+		etag = &e
+	}
 	now := s.now().Unix()
-	sumHex := hex.EncodeToString(sum)
-	return inTx(ctx, s.db, func(tx *sql.Tx) error {
+	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
 		ok, err := models.TouchUploadSession(ctx, tx, sess.ID, now, uploadExpiry(sess.CreatedAt, now))
 		if err != nil {
 			return err
@@ -638,9 +875,71 @@ func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, ind
 		}
 		return models.PutUploadChunk(ctx, tx, models.UploadChunk{
 			UploadSessionID: sess.ID, ChunkIndex: index, ReceivedSize: want, ReceivedSHA256: sumHex,
-			StoredSHA256: sumHex, ReceivedAt: now,
+			StoredSHA256: storedHex, ETag: etag, ReceivedAt: now,
 		})
 	})
+	if err == nil && remote != nil && sess.S3UploadID == nil {
+		temp = "" // the empty chunk of an empty file is sent at the completion
+	}
+	return err
+}
+
+// chunkTempName returns the name of the temporary file of the chunk index
+// of the S3 session publicID.
+func chunkTempName(publicID string, index int64) string {
+	return publicID + "." + strconv.FormatInt(index, 10)
+}
+
+// reserveChunk reserves the chunk c of the open S3 session sess
+// (models.ReserveUploadChunk) and returns the row of the chunk that is
+// stored, which is another one when the chunk was reserved or received
+// meanwhile.
+func (s *Files) reserveChunk(ctx context.Context, sess *models.UploadSession, c models.UploadChunk) (*models.UploadChunk, error) {
+	var row models.UploadChunk
+	now := s.now().Unix()
+	c.ReceivedAt = now
+	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
+		cur, err := models.GetUploadSession(ctx, tx, sess.ID)
+		if err != nil {
+			return err
+		}
+		if err := stateError(&cur, now); err != nil {
+			return err
+		}
+		row, err = models.ReserveUploadChunk(ctx, tx, c)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// chunkConflict returns the error of a chunk sent again with another
+// content than the one received or reserved first.
+func chunkConflict() error {
+	return StateConflict(ReasonChunkConflict, "the chunk was received before with another content", 0)
+}
+
+// sendPart sends the size bytes of the temporary file temp as the part of
+// the chunk index of the S3 session sess, and returns its ETag. A failure of
+// the storage is storage_unavailable.
+func (s *Files) sendPart(ctx context.Context, remote *storage.S3, sess *models.UploadSession, index int64, temp string, size int64) (string, error) {
+	f, err := s.store.OpenUpload(temp)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	etag, err := remote.UploadPart(ctx, sess.ObjectKey, *sess.S3UploadID, int32(index+1), f, size)
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		slog.Error("failed to send a part to the S3 storage", "backend", sess.StorageBackendID,
+			"upload_id", sess.ID, "chunk", index, "error", err)
+		return "", errStorage
+	}
+	return etag, nil
 }
 
 // recheckChunk answers a chunk sent again: the body is read and hashed
@@ -660,9 +959,36 @@ func (s *Files) recheckChunk(prev models.UploadChunk, body ChunkBody, want int64
 		return errDigestMismatch
 	}
 	if hex.EncodeToString(sum) != prev.ReceivedSHA256 {
-		return StateConflict(ReasonChunkConflict, "the chunk was received before with another content", 0)
+		return chunkConflict()
 	}
 	return nil
+}
+
+// exactReader passes on the first n bytes of r and then fails with
+// encryption.ErrInputLength when r holds more, so that a body longer than
+// its chunk writes nothing past the chunk.
+type exactReader struct {
+	r io.Reader
+	n int64
+}
+
+func (e *exactReader) Read(p []byte) (int, error) {
+	if e.n <= 0 {
+		var one [1]byte
+		if n, _ := io.ReadFull(e.r, one[:]); n > 0 {
+			return 0, encryption.ErrInputLength
+		}
+		return 0, io.EOF
+	}
+	if int64(len(p)) > e.n {
+		p = p[:e.n]
+	}
+	n, err := e.r.Read(p)
+	e.n -= int64(n)
+	if err == io.EOF && e.n <= 0 {
+		err = nil
+	}
+	return n, err
 }
 
 // limitedBuffer keeps the first n bytes written to it.
@@ -874,13 +1200,13 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 	}
 	placed := false
 	if retry {
-		placed, err = s.store.Exists(sess.ObjectKey)
+		placed, err = s.objectExists(ctx, &sess)
 		if err != nil {
 			return models.File{}, s.failUpload(ctx, &sess, err, false, retry)
 		}
 	}
 	if !placed {
-		if err := s.store.CommitUpload(sess.PublicID, sess.ObjectKey); err != nil {
+		if err := s.placeObject(ctx, &sess, chunks); err != nil {
 			return models.File{}, s.failUpload(ctx, &sess, err, false, retry)
 		}
 	}
@@ -914,14 +1240,31 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			if _, err := models.FinishUploadSession(ctx, tx, id, models.UploadFailed, &code, now); err != nil {
 				return err
 			}
+			if !queuesObject(&cur, true) {
+				return nil
+			}
 			return queueObject(ctx, tx, &cur, now)
 		}
 		blob := models.Blob{
 			StorageBackendID: cur.StorageBackendID, ObjectKey: cur.ObjectKey, ContentSize: cur.DeclaredSize,
 			StoredSize: cur.DeclaredSize, StoredDigest: digest, DigestChunkBytes: cur.ChunkBytes, CreatedAt: now,
 		}
+		var enc *encryption.SHC1Cipher
+		var dek []byte
+		if cur.ServerHeader != nil {
+			if enc, dek, err = s.sessionCipher(&cur); err != nil {
+				return err
+			}
+			blob.StoredSize = encryption.SHC1StoredSize(cur.DeclaredSize, enc.Header().ChunkSize())
+			blob.DigestChunkBytes = storedChunkBytes(enc, cur.ChunkBytes)
+		}
 		if err := models.InsertBlob(ctx, tx, &blob); err != nil {
 			return err
+		}
+		if enc != nil {
+			if err := s.wrapDataKey(ctx, tx, encryption.DataKeyTableBlobs, blob.ID, enc.Header(), dek); err != nil {
+				return err
+			}
 		}
 		sniffed := ""
 		if cur.DetectedContentType != nil {
@@ -1001,6 +1344,65 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 	return f, nil
 }
 
+// objectExists reports whether the object of the session sess is in its
+// storage backend.
+func (s *Files) objectExists(ctx context.Context, sess *models.UploadSession) (bool, error) {
+	if sess.StorageBackendID == models.LocalStorageBackendID {
+		return s.store.Exists(sess.ObjectKey)
+	}
+	remote, err := s.backends.S3(ctx, sess.StorageBackendID)
+	if err != nil {
+		return false, err
+	}
+	return remote.Exists(ctx, sess.ObjectKey)
+}
+
+// placeObject makes the object of the session sess from what it received:
+// the temporary file of the local storage becomes the object; on S3, the
+// multipart upload is completed from the ETags of chunks, or the empty
+// chunk of an empty file is sent with PutObject.
+func (s *Files) placeObject(ctx context.Context, sess *models.UploadSession, chunks []models.UploadChunk) error {
+	if sess.StorageBackendID == models.LocalStorageBackendID {
+		return s.store.CommitUpload(sess.PublicID, sess.ObjectKey)
+	}
+	remote, err := s.backends.S3(ctx, sess.StorageBackendID)
+	if err != nil {
+		return err
+	}
+	if sess.S3UploadID != nil {
+		etags := make([]string, len(chunks))
+		for i, c := range chunks {
+			if c.ChunkIndex != int64(i) || c.ETag == nil {
+				return fmt.Errorf("chunk %d has no part ETag", i)
+			}
+			etags[i] = *c.ETag
+		}
+		return remote.CompleteMultipart(ctx, sess.ObjectKey, *sess.S3UploadID, etags)
+	}
+	f, err := s.store.OpenUpload(chunkTempName(sess.PublicID, 0))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	return remote.Put(ctx, sess.ObjectKey, f, fi.Size())
+}
+
+// queuesObject reports whether a failed session sess leaves an object to
+// queue for deletion: a placed object of the local storage, and any
+// object that the PutObject of an empty file on S3 may have made. The
+// object of a multipart upload is queued with the upload by the schema
+// trigger.
+func queuesObject(sess *models.UploadSession, placed bool) bool {
+	if sess.S3UploadID != nil {
+		return false
+	}
+	return placed || sess.StorageBackendID != models.LocalStorageBackendID
+}
+
 // queueObject queues the object of the session sess for deletion at now.
 func queueObject(ctx context.Context, q models.Querier, sess *models.UploadSession, now int64) error {
 	return models.InsertStorageGarbage(ctx, q, &models.StorageGarbage{
@@ -1011,8 +1413,9 @@ func queueObject(ctx context.Context, q models.Querier, sess *models.UploadSessi
 
 // failUpload marks the completing session sess failed after cause, with
 // the error code of the answer to cause (internal_error for a retry), and
-// queues its object for deletion when placed; the temporary file is
-// removed once that committed. When the session cannot be marked, it stays
+// queues the object it may have left for deletion (queuesObject; the
+// multipart upload of an S3 session is queued by the schema trigger); the
+// temporary files are removed once that committed. When the session cannot be marked, it stays
 // completing for the expiry timer. It returns the answer. A cause that is
 // an answer about the state of the session is returned as it is.
 func (s *Files) failUpload(ctx context.Context, sess *models.UploadSession, cause error, placed, retry bool) error {
@@ -1030,7 +1433,7 @@ func (s *Files) failUpload(ctx context.Context, sess *models.UploadSession, caus
 	ctx = context.WithoutCancel(ctx)
 	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
 		ok, err := models.FinishUploadSession(ctx, tx, sess.ID, models.UploadFailed, &code, now)
-		if err != nil || !ok || !placed {
+		if err != nil || !ok || !queuesObject(sess, placed) {
 			return err
 		}
 		return queueObject(ctx, tx, sess, now)
@@ -1055,7 +1458,7 @@ func uploadFailure(err error) *Error {
 		return se
 	case models.IsBusy(err), errors.Is(err, context.DeadlineExceeded):
 		return ServerBusy(1)
-	case errors.Is(err, storage.ErrNotExist), errors.Is(err, storage.ErrNoSpace):
+	case errors.Is(err, storage.ErrNotExist), errors.Is(err, storage.ErrNoSpace), errors.Is(err, storage.ErrUnavailable):
 		return NewError(CodeStorageUnavailable, "the storage is not available")
 	}
 	return NewError(CodeInternalError, "internal error")

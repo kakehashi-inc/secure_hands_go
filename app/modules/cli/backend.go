@@ -231,6 +231,7 @@ type Backend interface {
 	// the number of files it holds.
 	ZipFiles(ctx context.Context, ids []int64, w io.Writer) (int64, error)
 	uploadBackend
+	storageBackend
 }
 
 // Backend returns the Backend of the run, opening it on the first call: the

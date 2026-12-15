@@ -256,6 +256,19 @@ func scanBytes(r rowScanner) ([]byte, error) {
 	return v, err
 }
 
+// SealedValue is an encrypted value of one row: the id of the row and the
+// value (generation, nonce, ciphertext and tag).
+type SealedValue struct {
+	ID    int64
+	Value []byte
+}
+
+func scanSealedValue(r rowScanner) (SealedValue, error) {
+	var v SealedValue
+	err := r.Scan(&v.ID, &v.Value)
+	return v, err
+}
+
 // stringsJSON returns values as a JSON array, for json_each.
 func stringsJSON(values []string) string {
 	if values == nil {
@@ -263,4 +276,29 @@ func stringsJSON(values []string) string {
 	}
 	b, _ := json.Marshal(values)
 	return string(b)
+}
+
+// IntegrityCheck runs PRAGMA integrity_check and returns its lines: "ok"
+// alone when the database is intact.
+func IntegrityCheck(ctx context.Context, q Querier) ([]string, error) {
+	return queryRows(ctx, q, scanString, `PRAGMA integrity_check`)
+}
+
+// ForeignKeyViolation is a row whose foreign key names no row: the table
+// and the rowid of the row, and the table it refers to.
+type ForeignKeyViolation struct {
+	Table  string
+	RowID  *int64
+	Parent string
+}
+
+// ForeignKeyCheck runs PRAGMA foreign_key_check and returns the rows whose
+// foreign keys name no row.
+func ForeignKeyCheck(ctx context.Context, q Querier) ([]ForeignKeyViolation, error) {
+	return queryRows(ctx, q, func(r rowScanner) (ForeignKeyViolation, error) {
+		var v ForeignKeyViolation
+		var fkid int64
+		err := r.Scan(&v.Table, &v.RowID, &v.Parent, &fkid)
+		return v, err
+	}, `PRAGMA foreign_key_check`)
 }

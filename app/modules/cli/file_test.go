@@ -282,6 +282,48 @@ func TestChunkSenderFinalizing(t *testing.T) {
 	}
 }
 
+// siteBackend is a Backend whose site values the tests choose; its other
+// methods are not used.
+type siteBackend struct {
+	Backend
+	parallel int64
+	err      error
+	reads    int
+}
+
+func (b *siteBackend) SystemConfig(context.Context) (services.SystemConfig, error) {
+	b.reads++
+	var cfg services.SystemConfig
+	cfg.Limits.Parallel = b.parallel
+	return cfg, b.err
+}
+
+func TestNewChunkSenderParallel(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct{ site, flag, want, reads int }{
+		{site: 2, flag: 0, want: 2, reads: 1},
+		{site: 2, flag: 4, want: 4, reads: 0},
+		{site: 0, flag: 0, want: 3, reads: 1},
+		{site: 5, flag: 0, want: 3, reads: 1},
+	} {
+		b := &siteBackend{parallel: int64(c.site)}
+		s, err := newChunkSender(ctx, b, c.flag)
+		if err != nil || s.parallel != c.want || b.reads != c.reads {
+			t.Errorf("site %d, --parallel %d: %+v, %v after %d reads", c.site, c.flag, s, err, b.reads)
+		}
+	}
+	for _, flag := range []int{-1, 5} {
+		b := &siteBackend{parallel: 2}
+		if _, err := newChunkSender(ctx, b, flag); modules.ExitCodeOf(err) != modules.ExitArgument || b.reads != 0 {
+			t.Errorf("--parallel %d = %v after %d reads", flag, err, b.reads)
+		}
+	}
+	unreachable := &siteBackend{err: transportFailure()}
+	if _, err := newChunkSender(ctx, unreachable, 0); modules.ExitCodeOf(client.ExitErrorOf(err)) != modules.ExitExec {
+		t.Errorf("unreachable site = %v", err)
+	}
+}
+
 func TestCollectUploads(t *testing.T) {
 	var logs bytes.Buffer
 	old := slog.Default()

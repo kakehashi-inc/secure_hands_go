@@ -12,7 +12,8 @@ SecureHands is under development. What works today:
 - `secure_hands service start` serves the web interface, the API and the `/healthz` health check on one port, over HTTP or, with a certificate, over HTTPS (HTTP/2), also under a sub-path such as `https://example.org/share`.
 - `service stop`, `service status` and `service reload` reach the running server only through a local socket in the data directory, never over the network.
 - The `user`, `group`, `apikey` and `system` commands manage users, groups and API keys, either directly on the data directory of the server's host or, with `--remote`, from another machine through the API with an API key saved by `secure_hands remote login`. The `me` commands manage the account of that API key.
-- Files are stored in the data directory without encryption. In the web interface, users upload files by drag and drop, by choosing them or by pasting, with an expiry and a download limit for each upload, keep them personally, for a group or in the shared area, filter, sort and edit the list, and share a download page, a direct download link, a hotlink for images and videos, or a QR code. Anyone with the link downloads the file from the download page, after entering its password when it has one. The `file` commands do the same from the command line, on the server's host or with `--remote`; the `upload` commands, which show and cancel your unfinished uploads, need `--remote`.
+- Files are stored in the data directory or in an S3-compatible storage. By default the server encrypts each upload with its own key, protected by `secret.key`; the site's encryption policy decides whether an upload may go without this encryption or must use it. In the web interface, users upload files by drag and drop, by choosing them or by pasting, with an expiry and a download limit for each upload, keep them personally, for a group or in the shared area, filter, sort and edit the list, and share a download page, a direct download link, a hotlink for images and videos, or a QR code. Anyone with the link downloads the file from the download page, after entering its password when it has one. The `file` commands do the same from the command line, on the server's host or with `--remote`; the `upload` commands, which show and cancel your unfinished uploads, need `--remote`.
+- The `storage` commands list the storages, check one and choose where new uploads go, change the access key or options of an S3 storage, encrypt files stored without server-side encryption and delete storages that hold nothing. `key rotate` switches `secret.key` to a new key while the server is stopped. `maintenance verify` checks the database, `secret.key` and the stored files against each other, and `maintenance backup` copies the database while the server runs.
 - The server writes its own log files per kind and per day, and does no background work while idle.
 - In the web interface, users sign in, change their password, display name, language, time zone and theme, end their other browser sessions and manage their API keys, and administrators manage users and groups. Open pages update by themselves when something changes.
 - The web interface follows the light or dark appearance of the operating system (or the theme chosen in the personal settings) and is available in 15 languages (languages other than Japanese and English are machine translated and say so).
@@ -49,11 +50,11 @@ secure_hands service start
 
 - The data directory defaults to `data/` next to the executable; `--data-dir` selects another one. It must be on a local file system.
 - The data directory and `secret.key` must be accessible only to the user that runs SecureHands. On Linux and macOS the directory must have mode 0700 and the key file 0600; on Windows their ACL must grant access only to that user, SYSTEM and Administrators. When the permissions are looser, the server and the commands refuse to start and print the command that fixes them; nothing is changed automatically.
-- `secret.key` holds the keys of the installation. Back it up separately from the database: a database cannot be used without its key file, and a new key is never created for an existing installation.
+- `secret.key` holds the keys of the installation. Back it up separately from the database: a database cannot be used without its key file, encrypted files and API keys cannot be recovered without it, and a new key is never created for an existing installation.
 - Serve the site over HTTPS, either with a certificate in SecureHands or behind a reverse proxy. Over plain HTTP, passwords and cookies are sent unencrypted and HSTS is off; the server prints a warning at start.
-- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me`, `system`, `file` and `upload` commands.
+- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me`, `system`, `file`, `upload` and `storage` commands.
 - Uploads are sent in chunks of 8 MiB by default (`upload.chunk_bytes`, up to 64 MiB). A reverse proxy in front of the server must accept request bodies of at least one chunk; `Documents/運用手順.md` shows the settings for nginx and Apache.
-- Operating procedures (direct exposure, reverse proxies, start and stop, the command line from another machine, sign-in lockouts and fail2ban, updates) are in `Documents/運用手順.md`.
+- Operating procedures (direct exposure, reverse proxies, start and stop, the command line from another machine, sign-in lockouts and fail2ban, backups, key rotation, S3 storages, server-side encryption, updates) are in `Documents/運用手順.md`.
 
 ### Privacy and legal
 
@@ -256,6 +257,21 @@ The database load test (about 1 minute) runs in one process, for 60 seconds, the
 
 ```bash
 make db-load-test
+```
+
+The S3 integration test runs every S3 operation of the storage, the connection check and the S3 checks of `maintenance verify` against [versitygw](https://github.com/versity/versitygw) started on 127.0.0.1 over http and https, with both checksum modes (`when_required` and `when_supported`). versitygw is not a module dependency: `make test-s3` installs the version in the Makefile into `.tools/` with `go install` (this needs access to proxy.golang.org once) and then runs the test. Run it after changing the S3 storage.
+
+```bash
+make test-s3
+```
+
+To run the same operations against another S3 service (AWS S3, Cloudflare R2 and others), give the service with flags. Use a prefix that nothing else uses: the test deletes what it writes below it. `-s3-endpoint` is left out for AWS.
+
+```bash
+go test -tags s3integration -count=1 ./app/modules/storage/ -run IntegrationService -v -args \
+  -s3-endpoint=https://<account id>.r2.cloudflarestorage.com -s3-region=auto \
+  -s3-bucket=<bucket> -s3-prefix=<prefix> \
+  -s3-access-key-id=<access key ID> -s3-secret-file=<file with the secret on its first line>
 ```
 
 ### Developer tools

@@ -204,7 +204,9 @@
         "lifetime": "有效期限",
         "lifetimeDefault": "網站預設值",
         "expires": "到期時間",
-        "expiresShorten": "只能提前。時間以 {{zone}} 時區表示。",
+        "expiresEarlierOnly": "只能提前。",
+        "expiresTooLate": "請選擇不晚於目前到期時間的時間。",
+        "expiresTooSoon": "請選擇晚於現在的時間。",
         "lastUsed": "最後使用",
         "neverUsed": "從未使用",
         "status": "狀態",
@@ -474,5 +476,25 @@
         "stateConflict": "目前的狀態無法執行此操作。請稍後再試。",
         "generic": "操作失敗（{{code}}）。",
         "loadFailed": "無法載入。"
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "網站現在要求伺服器端加密，因此已將其開啟。",
+            "serverEncryptionUnavailable": "伺服器端加密已無法使用，因此已將其關閉。"
+        },
+        "error": {
+            "serverEncryptionRequired": "網站要求伺服器端加密。請開啟該選項後重新上傳檔案。",
+            "serverEncryptionUnavailable": "此網站無法使用伺服器端加密。請關閉該選項後重新上傳檔案。",
+            "unlimitedNotAllowed": "此網站不允許無期限和無限次下載。"
+        }
+    },
+    "encryption": {
+        "server": "在伺服器上加密",
+        "serverHelp": "檔案會以其專屬金鑰加密後儲存。",
+        "serverRequired": "網站要求必須使用此加密。"
+    },
+    "replace": {
+        "keepsEncryption": "加密方式將與所選檔案相同。",
+        "sourceDescription": "{{size}}，加密：{{encryption}}"
     }
 }

@@ -29,13 +29,14 @@ import (
 // cliRoot is the command tree of the CLI commands that work through the
 // API.
 type cliRoot struct {
-	User   cli.UserCmd   `cmd:""`
-	Group  cli.GroupCmd  `cmd:""`
-	APIKey cli.APIKeyCmd `cmd:"" name:"apikey"`
-	Me     cli.MeCmd     `cmd:""`
-	System cli.SystemCmd `cmd:""`
-	File   cli.FileCmd   `cmd:""`
-	Upload cli.UploadCmd `cmd:""`
+	User    cli.UserCmd    `cmd:""`
+	Group   cli.GroupCmd   `cmd:""`
+	APIKey  cli.APIKeyCmd  `cmd:"" name:"apikey"`
+	Me      cli.MeCmd      `cmd:""`
+	System  cli.SystemCmd  `cmd:""`
+	File    cli.FileCmd    `cmd:""`
+	Upload  cli.UploadCmd  `cmd:""`
+	Storage cli.StorageCmd `cmd:""`
 }
 
 // cliCall is one request of a command that is not auxiliary: the operation
@@ -374,6 +375,8 @@ func TestCLILocalMode(t *testing.T) {
 	r := localRunner(t, f)
 	cliUserScenario(t, r)
 	cliFileScenario(t, f, r, nil, "")
+	s3ID, s3 := cliStorageScenario(t, r)
+	cliLocalStorageScenario(t, r, s3ID, s3, f.admin.Email)
 
 	// The operations of the local mode only.
 	key := strings.TrimSpace(r.must(modules.OutputQuiet, "apikey", "create", "local", "--scope", models.ScopeMeRead,
@@ -421,6 +424,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	pw := writeSecret(t, apiPassword)
 	cliUserScenario(t, r, "--reauth-password-file", pw)
 	cliFileScenario(t, f, r, rt, adminKey)
+	s3ID, _ := cliStorageScenario(t, r, "--reauth-password-file", pw)
 
 	// The account of the key owner.
 	var me struct {
@@ -470,6 +474,11 @@ func TestCLIRemoteMode(t *testing.T) {
 	}
 	if _, err := r.run(modules.OutputText, "apikey", "revoke", "--all", "-y"); modules.ExitCodeOf(err) != modules.ExitArgument {
 		t.Errorf("apikey revoke --all in the remote mode = %v", err)
+	}
+	for _, args := range [][]string{{"storage", "encrypt-existing", "--dry-run"}, {"storage", "delete", s3ID, "-y"}} {
+		if _, err := r.run(modules.OutputText, args...); modules.ExitCodeOf(err) != modules.ExitArgument {
+			t.Errorf("%q in the remote mode = %v", args, err)
+		}
 	}
 	if err := models.GrantUserPermission(context.Background(), f.c.db, f.user.ID, models.PermissionRequestsCreate, 1); err != nil {
 		t.Fatal(err)

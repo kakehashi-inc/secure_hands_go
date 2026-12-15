@@ -76,7 +76,10 @@ var (
 	// ErrShareRedirect asks a browser to open the download page instead.
 	ErrShareRedirect = errors.New("open the download page")
 	errStorage       = NewError(CodeStorageUnavailable, "the storage is not available")
-	errNoRange       = NewError(CodeRangeNotSatisfiable, "the range is outside the file")
+	// errIntegrity answers a content that fails its integrity check before
+	// anything was sent; it says nothing about the cause.
+	errIntegrity = NewError(CodeInternalError, "internal error")
+	errNoRange   = NewError(CodeRangeNotSatisfiable, "the range is outside the file")
 )
 
 // downloadLimits are the counters of the public routes, in memory.
@@ -557,6 +560,9 @@ type Delivery struct {
 	Resume string
 	// MaxAge is the cache lifetime of an unlimited hotlink; 0 is no-store.
 	MaxAge int64
+	// Redirect, when set, is the presigned URL of the stored object to
+	// send the client to (302) instead of the content; Object is nil.
+	Redirect string
 	// done records the transfer: the bytes sent and whether all of them
 	// were.
 	done    func(sent int64, complete bool)
@@ -598,19 +604,130 @@ func (e *RangeError) Unwrap() error {
 	return e.Answer
 }
 
-// openContent opens the object of f; the storage failing is
-// storage_unavailable.
+// openContent opens the content of f: the stored object, or, for a blob
+// encrypted on the server, a reader of its plaintext (decryptedObject). The
+// storage failing is storage_unavailable. An encrypted blob whose data key,
+// key commitment or stored size does not match is an integrity failure
+// (integrityFailure) answered with internal_error.
 func (s *Files) openContent(ctx context.Context, f *models.File) (storage.Object, error) {
 	blob, err := models.GetBlob(ctx, s.db, f.BlobID)
 	if err != nil {
 		return nil, err
 	}
-	obj, err := s.store.Open(ctx, blob.ObjectKey)
+	backend, err := s.backends.Get(ctx, blob.StorageBackendID)
+	if err != nil {
+		slog.Error("failed to open the storage of a file", "file_id", f.ID, "backend", blob.StorageBackendID, "error", err)
+		return nil, errStorage
+	}
+	obj, err := backend.Open(ctx, blob.ObjectKey)
 	if err != nil {
 		slog.Error("failed to open a stored object", "file_id", f.ID, "error", err)
 		return nil, errStorage
 	}
-	return obj, nil
+	if blob.ServerHeader == nil {
+		return obj, nil
+	}
+	d, err := s.decrypting(ctx, &blob, f.ID, obj)
+	if err != nil {
+		_ = obj.Close()
+		return nil, err
+	}
+	return d, nil
+}
+
+// decryptedObject is the plaintext of a stored object encrypted on the
+// server; Size is the plaintext size and Close closes the object.
+type decryptedObject struct {
+	*encryption.SHC1Reader
+	obj storage.Object
+}
+
+func (o *decryptedObject) Close() error {
+	return o.obj.Close()
+}
+
+// decrypting returns the plaintext reader of obj, the object of blob, which
+// is encrypted on the server, delivered as the file fileID. The data key is
+// unwrapped for the blob, the key commitment and the stored size are
+// checked first; a chunk that fails later is reported once through
+// integrityFailure.
+func (s *Files) decrypting(ctx context.Context, blob *models.Blob, fileID int64, obj storage.Object) (storage.Object, error) {
+	if s.keyring == nil {
+		return nil, errors.New("server-side encryption needs secret.key")
+	}
+	dek, err := s.keyring.UnwrapDataKey(encryption.DataKeyTableBlobs, blob.ID, blob.WrappedDEK)
+	if errors.Is(err, encryption.ErrDataKey) {
+		return nil, s.integrityFailure(ctx, blob.ID, fileID, -1, err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	c, err := encryption.NewSHC1Cipher(blob.ServerHeader, dek)
+	if err != nil {
+		return nil, s.integrityFailure(ctx, blob.ID, fileID, -1, err)
+	}
+	if obj.Size() != blob.StoredSize {
+		return nil, s.integrityFailure(ctx, blob.ID, fileID, -1, encryption.ErrSizeMismatch)
+	}
+	r, err := encryption.NewSHC1Reader(c, obj, blob.StoredSize, blob.ContentSize)
+	if err != nil {
+		return nil, s.integrityFailure(ctx, blob.ID, fileID, -1, err)
+	}
+	r.OnFailure = func(chunk int64, err error) {
+		_ = s.integrityFailure(ctx, blob.ID, fileID, chunk, err)
+	}
+	return &decryptedObject{SHC1Reader: r, obj: obj}, nil
+}
+
+// integrityFailure records that the blob blobID, delivered as the file
+// fileID, failed its integrity check with cause at chunk (-1 for the checks
+// before the first chunk): an ERROR log line and the audit event
+// blob.integrity_failure. It returns errIntegrity.
+func (s *Files) integrityFailure(ctx context.Context, blobID, fileID, chunk int64, cause error) error {
+	details := map[string]any{"file_id": fileID, "reason": failureKind(cause)}
+	if chunk >= 0 {
+		details["chunk"] = chunk
+	}
+	slog.Error("stored content failed its integrity check", "blob", blobID, "chunk", chunk,
+		"file_id", fileID, "error", cause)
+	err := s.audit.Record(context.WithoutCancel(ctx), s.db, nil, AuditEvent{
+		Action: ActionBlobIntegrityFailure, TargetType: TargetBlob, TargetID: blobID, Failure: true, Details: details,
+	})
+	if err != nil {
+		slog.Error("failed to record an integrity failure", "blob", blobID, "error", err)
+	}
+	return errIntegrity
+}
+
+// failureKind returns the name of the failure kind of an integrity failure:
+// the SHC1 kind, or data_key for a wrapped data key that does not open.
+func failureKind(err error) string {
+	var se encryption.StreamError
+	if errors.As(err, &se) {
+		return string(se)
+	}
+	return "data_key"
+}
+
+// checkFirstChunk opens, for content encrypted on the server, the chunk
+// that holds the offset start, so that a failure is answered before the
+// response headers: an integrity failure is internal_error, and failing to
+// read the object storage_unavailable.
+func checkFirstChunk(obj storage.Object, start int64) error {
+	d, ok := obj.(*decryptedObject)
+	if !ok {
+		return nil
+	}
+	err := d.Check(start)
+	var se encryption.StreamError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &se):
+		return errIntegrity
+	}
+	slog.Error("failed to read a stored object", "error", err)
+	return errStorage
 }
 
 // resolveRange applies the Range and If-Range of req to f: a range that
@@ -684,13 +801,24 @@ func (s *Files) resumes(req *PublicRequest, f *models.File) bool {
 	return err == nil && kind == rangeSingle && r.Start > 0 && s.resumePermitted(req, f)
 }
 
-// deliverShare opens f for req and consumes a download when it counts.
+// deliverShare opens f for req and consumes a download when it counts. A
+// GET of a file that redirectURL can send is answered with its presigned
+// URL instead (redirectShare).
 func (s *Files) deliverShare(ctx context.Context, req *PublicRequest, f models.File, release func()) (*Delivery, error) {
 	r, kind, err := resolveRange(req, &f)
 	if err != nil {
 		return nil, err
 	}
 	resumed := s.resumePermitted(req, &f)
+	if !req.Head {
+		url, err := s.redirectURL(ctx, &f)
+		if err != nil {
+			return nil, err
+		}
+		if url != "" {
+			return s.redirectShare(ctx, req, f, countsDownload(r, kind, resumed), url, release)
+		}
+	}
 	obj, err := s.openContent(ctx, &f)
 	if err != nil {
 		return nil, err
@@ -698,6 +826,10 @@ func (s *Files) deliverShare(ctx context.Context, req *PublicRequest, f models.F
 	d := &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: r, ETag: fileETag(&f), release: release}
 	if req.Head {
 		return d, nil
+	}
+	if err := checkFirstChunk(obj, r.Start); err != nil {
+		_ = obj.Close()
+		return nil, err
 	}
 	counted := countsDownload(r, kind, resumed)
 	if counted {
@@ -719,6 +851,65 @@ func (s *Files) deliverShare(ctx context.Context, req *PublicRequest, f models.F
 		s.logAccess(ctx, models.EventFileDownload, &f, req)
 		s.addStat(models.UsageStat{Downloads: boolCount(counted), BytesSent: sent})
 	}
+	return d, nil
+}
+
+// redirectURL returns the presigned URL of the content of f when its
+// storage delivers by redirect (S3 with delivery redirect) and f has no
+// server-side encryption layer, no end-to-end encryption, no password and
+// unlimited downloads; "" means the server sends the content itself. The
+// URL fixes the response to an attachment named after f with the type
+// application/octet-stream.
+func (s *Files) redirectURL(ctx context.Context, f *models.File) (string, error) {
+	if f.E2EMeta != nil || f.PasswordHash != nil || f.DownloadsRemaining != nil {
+		return "", nil
+	}
+	blob, err := models.GetBlob(ctx, s.db, f.BlobID)
+	if err != nil {
+		return "", err
+	}
+	if blob.ServerHeader != nil || blob.StorageBackendID == models.LocalStorageBackendID {
+		return "", nil
+	}
+	remote, err := s.backends.S3(ctx, blob.StorageBackendID)
+	if err != nil {
+		slog.Error("failed to open the storage of a file", "file_id", f.ID, "backend", blob.StorageBackendID, "error", err)
+		return "", errStorage
+	}
+	if remote.Delivery() != storage.DeliveryRedirect {
+		return "", nil
+	}
+	url, err := remote.PresignGet(ctx, blob.ObjectKey, security.ContentDisposition("attachment", f.Name))
+	if err != nil {
+		slog.Error("failed to presign a stored object", "file_id", f.ID, "error", err)
+		return "", errStorage
+	}
+	return url, nil
+}
+
+// redirectShare answers req with the presigned URL of f. A request that
+// counts consumes one download, writes file.download_redirected to the
+// access log, adds one download (and no bytes) to the statistics and
+// returns a new resume permit.
+func (s *Files) redirectShare(ctx context.Context, req *PublicRequest, f models.File, counted bool, url string, release func()) (*Delivery, error) {
+	d := &Delivery{File: f, Redirect: url, release: release}
+	req.note(&f, models.EventFileDownloadRedirected)
+	if !counted {
+		return d, nil
+	}
+	if err := s.consume(ctx, d); err != nil {
+		return nil, err
+	}
+	if s.keyring != nil {
+		resume, _, err := s.signToken(encryption.PurposeResume, tokenKindResume, &f,
+			strconv.FormatInt(f.BlobID, 10), s.now().Unix(), ResumeTokenSeconds)
+		if err != nil {
+			return nil, err
+		}
+		d.Resume = resume
+	}
+	s.logAccess(ctx, models.EventFileDownloadRedirected, &f, req)
+	s.addStat(models.UsageStat{Downloads: 1})
 	return d, nil
 }
 
@@ -807,6 +998,13 @@ func (s *Files) Hotlink(ctx context.Context, req PublicRequest) (*Delivery, erro
 		release()
 		return nil, err
 	}
+	if !req.Head {
+		if err := checkFirstChunk(obj, r.Start); err != nil {
+			_ = obj.Close()
+			release()
+			return nil, err
+		}
+	}
 	d := &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: r, ETag: fileETag(&f), release: release}
 	if !limited {
 		d.MaxAge = HotlinkMaxAge
@@ -854,6 +1052,10 @@ func (s *Files) FileContent(ctx context.Context, actor *Actor, id int64, req Pub
 	if req.Head {
 		return d, nil
 	}
+	if err := checkFirstChunk(obj, r.Start); err != nil {
+		d.Close()
+		return nil, err
+	}
 	d.done = func(sent int64, _ bool) { s.addStat(models.UsageStat{BytesSent: sent}) }
 	if kind == rangeSingle && r.Start > 0 {
 		return d, nil
@@ -882,6 +1084,10 @@ func (s *Files) FilePreview(ctx context.Context, actor *Actor, id int64) (*Deliv
 	}
 	obj, err := s.openContent(ctx, &f)
 	if err != nil {
+		return nil, err
+	}
+	if err := checkFirstChunk(obj, 0); err != nil {
+		_ = obj.Close()
 		return nil, err
 	}
 	return &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: ByteRange{End: f.SizeBytes - 1},

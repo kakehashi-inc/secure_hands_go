@@ -1716,7 +1716,7 @@ export interface paths {
         get: operations["listStorage"];
         /**
          * Change the storage for new uploads
-         * @description Admins only. Checks the connection before saving.
+         * @description Admins only. Checks the connection before saving; a failed check saves nothing and answers 503 storage_unavailable with params.steps (the steps of StorageTestResult).
          */
         put: operations["setStorageTarget"];
         post?: never;
@@ -1761,7 +1761,7 @@ export interface paths {
         head?: never;
         /**
          * Change the options or secret of a storage backend
-         * @description Admins only. Checks the connection before saving.
+         * @description Admins only. Checks the connection before saving; a failed check saves nothing and answers 503 storage_unavailable with params.steps (the steps of StorageTestResult).
          */
         patch: operations["updateStorage"];
         trace?: never;
@@ -2852,6 +2852,8 @@ export interface components {
             /** @description Direct download /dl/{token}; null for received files and E2E files. */
             direct_url: string | null;
             hotlink_url: string | null;
+            /** @description When the file is removed unless its expiry or download limit changes: 6 hours after the later of its expiry and its upload, 6 hours after the download that used up its limit, or the later of the two when both apply. null while the file has no expiry and downloads left. */
+            purge_at: components["schemas"]["UTCTime"] | null;
             created_at: components["schemas"]["UTCTime"];
             updated_at: components["schemas"]["UTCTime"];
             deleted_at: components["schemas"]["UTCTime"] | null;
@@ -3665,6 +3667,11 @@ export interface components {
                 allow_unlimited_downloads: boolean;
                 /** Format: int64 */
                 chunk_size: number;
+                /**
+                 * Format: int64
+                 * @description How many chunks an upload sends at once (upload.parallel).
+                 */
+                parallel: number;
             } & {
                 [key: string]: unknown;
             };

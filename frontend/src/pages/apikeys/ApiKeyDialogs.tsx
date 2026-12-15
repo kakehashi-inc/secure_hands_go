@@ -6,20 +6,18 @@ import { invalidate } from '../../api/query';
 import type { ApiKey, ApiKeyCreated, ApiKeyUpdate, Scope } from '../../api/types';
 import { Button } from '../../components/Button';
 import { CopyField } from '../../components/CopyField';
+import { DateTimeField } from '../../components/DateTimeField';
 import { Dialog } from '../../components/Dialog';
 import { RadioGroup, SelectField, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { ScopeChecks } from '../../components/ScopeChecks';
-import {
-    formatDuration,
-    formatListDateTime,
-    formatWallTimeInput,
-    parseWallTimeInput,
-    utcToZonedTime,
-    zonedTimeToUtc,
-} from '../../i18n/format';
+import { useNow } from '../../hooks/useNow';
+import { formatDuration, formatListDateTime, utcToZonedTime } from '../../i18n/format';
+import { dateTimeValueOf, sameDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
 import { errorMessage, fieldErrors } from '../../lib/errors';
+import { utcTime } from '../../lib/uploadSettings';
 import { useMe } from '../../session/session';
+import { shortenedExpiry, type ExpiryProblem } from './expiry';
 import { ownerScopes, presetScopes, type ScopePreset } from './scopes';
 
 /** The longest name of an API key. */
@@ -37,9 +35,17 @@ function nameError(t: TFunction, name: string): string | undefined {
     return n > MAX_NAME ? t('validation.tooLong', { limit: MAX_NAME }) : undefined;
 }
 
-/** Formats an instant as RFC 3339 in UTC to the second. */
-function rfc3339(d: Date): string {
-    return d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+/** Returns the message of a problem of an entered expiry. */
+function expiryMessage(t: TFunction, problem: ExpiryProblem): string {
+    switch (problem) {
+        case 'empty':
+            return t('validation.required');
+        case 'tooLate':
+            return t('apiKeys.expiresTooLate');
+        case 'tooSoon':
+            return t('apiKeys.expiresTooSoon');
+    }
+    return t('validation.invalidFormat');
 }
 
 /**
@@ -208,24 +214,26 @@ export function CreateApiKeyDialog({ open, onClose }: { open: boolean; onClose: 
 export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose: () => void }) {
     const { t } = useTranslation();
     const me = useMe();
-    const initialExpiry = formatWallTimeInput(utcToZonedTime(apiKey.expires_at, me.timezone));
+    const now = useNow();
+    const [initialExpiry] = useState(() => dateTimeValueOf(apiKey.expires_at, me.timezone));
     const [name, setName] = useState(apiKey.name);
     const [scopes, setScopes] = useState<Scope[]>(apiKey.scopes);
-    const [expiry, setExpiry] = useState(initialExpiry);
+    const [expiry, setExpiry] = useState<DateTimeValue>(initialExpiry);
     const [errors, setErrors] = useState<Record<string, string | undefined>>({});
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
-        const wall = parseWallTimeInput(expiry);
+        const expiryChanged = !sameDateTime(expiry, initialExpiry);
+        const at = expiryChanged ? shortenedExpiry(expiry, me.timezone, apiKey.expires_at, Date.now()) : null;
         const local = {
             name: nameError(t, name),
             scopes: scopes.length === 0 ? t('validation.selectOne') : undefined,
-            expires_at: wall === null ? t('validation.invalidFormat') : undefined,
+            expires_at: at === null || at instanceof Date ? undefined : expiryMessage(t, at),
         };
         setErrors(local);
-        if (local.name || local.scopes || local.expires_at || wall === null) {
+        if (local.name || local.scopes || local.expires_at) {
             return;
         }
         const patch: ApiKeyUpdate = {};
@@ -235,8 +243,8 @@ export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose:
         if (scopes.length !== apiKey.scopes.length) {
             patch.scopes = scopes;
         }
-        if (expiry !== initialExpiry) {
-            patch.expires_at = rfc3339(zonedTimeToUtc(wall, me.timezone));
+        if (at instanceof Date) {
+            patch.expires_at = utcTime(at);
         }
         if (Object.keys(patch).length === 0) {
             onClose();
@@ -290,15 +298,18 @@ export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose:
                 onChange={setScopes}
                 error={errors.scopes}
             />
-            <TextField
-                label={t('apiKeys.expires')}
-                type='datetime-local'
-                value={expiry}
-                max={initialExpiry}
-                onChange={e => setExpiry(e.currentTarget.value)}
-                error={errors.expires_at}
-                description={t('apiKeys.expiresShorten', { zone: me.timezone })}
-            />
+            <div className='space-y-1'>
+                <DateTimeField
+                    legend={t('apiKeys.expires')}
+                    value={expiry}
+                    onChange={setExpiry}
+                    timeZone={me.timezone}
+                    error={errors.expires_at}
+                    min={utcToZonedTime(now, me.timezone)}
+                    max={utcToZonedTime(apiKey.expires_at, me.timezone)}
+                />
+                <p className='text-xs text-muted'>{t('apiKeys.expiresEarlierOnly')}</p>
+            </div>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}

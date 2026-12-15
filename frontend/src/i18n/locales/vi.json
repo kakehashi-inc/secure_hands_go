@@ -204,7 +204,9 @@
         "lifetime": "Thời hạn",
         "lifetimeDefault": "Mặc định của trang",
         "expires": "Hết hạn",
-        "expiresShorten": "Chỉ có thể đặt sớm hơn. Thời gian theo múi giờ {{zone}}.",
+        "expiresEarlierOnly": "Chỉ có thể đặt sớm hơn.",
+        "expiresTooLate": "Hãy chọn thời điểm không muộn hơn thời hạn hiện tại.",
+        "expiresTooSoon": "Hãy chọn thời điểm sau hiện tại.",
         "lastUsed": "Dùng gần nhất",
         "neverUsed": "Chưa từng dùng",
         "status": "Trạng thái",
@@ -474,5 +476,25 @@
         "stateConflict": "Không thể thực hiện thao tác này ở trạng thái hiện tại. Hãy thử lại sau.",
         "generic": "Thao tác thất bại ({{code}}).",
         "loadFailed": "Không thể tải."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "Trang web hiện yêu cầu mã hóa phía máy chủ nên tùy chọn này đã được bật.",
+            "serverEncryptionUnavailable": "Không thể dùng mã hóa phía máy chủ nữa nên tùy chọn này đã được tắt."
+        },
+        "error": {
+            "serverEncryptionRequired": "Trang web yêu cầu mã hóa phía máy chủ. Hãy bật tùy chọn này rồi tải tệp lên lại.",
+            "serverEncryptionUnavailable": "Không thể dùng mã hóa phía máy chủ trên trang web này. Hãy tắt tùy chọn này rồi tải tệp lên lại.",
+            "unlimitedNotAllowed": "Trang web này không cho phép không thời hạn và tải xuống không giới hạn."
+        }
+    },
+    "encryption": {
+        "server": "Mã hóa trên máy chủ",
+        "serverHelp": "Tệp được lưu ở dạng mã hóa bằng khóa riêng của nó.",
+        "serverRequired": "Trang web yêu cầu bắt buộc mã hóa này."
+    },
+    "replace": {
+        "keepsEncryption": "Mã hóa sẽ giống với tệp bạn chọn.",
+        "sourceDescription": "{{size}}, mã hóa: {{encryption}}"
     }
 }

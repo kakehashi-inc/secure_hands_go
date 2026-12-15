@@ -16,6 +16,7 @@ import { formatBytes, formatNumber } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
 import { errorMessage } from '../../lib/errors';
 import { transferTargets } from '../../lib/fileRights';
+import { fileEncryption } from '../../lib/fileState';
 import {
     DAY_SECONDS,
     destinationFields,
@@ -419,11 +420,16 @@ export function ReplaceFromFileDialog({
                                 {f.name}
                             </span>
                         ),
-                        description: formatBytes(f.size, i18n.language),
+                        description: t('replace.sourceDescription', {
+                            size: formatBytes(f.size, i18n.language),
+                            encryption: t(`filters.encryptions.${fileEncryption(f)}`),
+                        }),
                     }))}
                 />
             )}
-            <p className='text-xs text-muted'>{t('replace.keeps')}</p>
+            <p className='text-xs text-muted'>
+                {t('replace.keeps')} {t('replace.keepsEncryption')}
+            </p>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {errorMessage(t, error)}

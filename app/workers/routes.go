@@ -96,6 +96,8 @@ var (
 	scopesFilesWrite = []string{models.ScopeFilesWrite}
 	scopesFilesDel   = []string{models.ScopeFilesDelete}
 	scopesBulk       = []string{models.ScopeFilesDelete, models.ScopeFilesWrite}
+	scopesSetRead    = []string{models.ScopeSettingsRead}
+	scopesSetWrite   = []string{models.ScopeSettingsWrite}
 )
 
 // routes is the route table of the public listener: every route of the web
@@ -178,6 +180,13 @@ func (c *core) routes() []route {
 		{pattern: "GET /api/v1/system/info", handler: c.handleSystemInfo, auth: authAny},
 		{pattern: "GET /api/v1/system/config", handler: c.handleSystemConfig, auth: authAny},
 		{pattern: "GET /api/v1/system/timezones", handler: c.handleListTimezones, auth: authAny},
+		{pattern: "GET /api/v1/system/storage", handler: c.handleListStorage, auth: authAny, scopes: scopesSetRead},
+		{pattern: "PUT /api/v1/system/storage", handler: c.handleSetStorageTarget, auth: authAny, body: bodyJSON,
+			deadline: deadlineCompletion, scopes: scopesSetWrite, reauth: reauthBody},
+		{pattern: "POST /api/v1/system/storage/test", handler: c.handleTestStorage, auth: authAny, body: bodyJSON,
+			deadline: deadlineCompletion, scopes: scopesSetWrite, reauth: reauthBody},
+		{pattern: "PATCH /api/v1/system/storage/{id}", handler: c.handleUpdateStorage, auth: authAny, body: bodyJSON,
+			deadline: deadlineCompletion, scopes: scopesSetWrite, reauth: reauthBody},
 		{pattern: "GET /api/v1/files", handler: c.handleListFiles, auth: authAny, scopes: scopesFilesRead},
 		{pattern: "POST /api/v1/files", handler: c.handleUploadFile, auth: authAny, body: bodyOctet,
 			deadline: deadlineProgress, scopes: scopesFilesWrite},

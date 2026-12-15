@@ -28,7 +28,8 @@ type APIError struct {
 }
 
 // Error returns the message with the details of the params: the fields of
-// validation_failed, the reason and its cause.
+// validation_failed, the reason and its cause, the broken policy and the
+// failed step of a connection check.
 func (e *APIError) Error() string {
 	msg := e.Message
 	if msg == "" {
@@ -53,10 +54,32 @@ func (e *APIError) Error() string {
 	if cause, ok := e.Params["cause"].(string); ok && cause != "" {
 		details = append(details, "cause: "+cause)
 	}
+	if policy, ok := e.Params["policy"].(string); ok && policy != "" {
+		details = append(details, "policy: "+policy)
+	}
+	if step := failedStep(e.Params); step != "" {
+		details = append(details, "failed step "+step)
+	}
 	if len(details) > 0 {
 		msg += " (" + strings.Join(details, "; ") + ")"
 	}
 	return msg
+}
+
+// failedStep returns the first failed step of params.steps (the steps of a
+// connection check of a storage) as "<step>: <message>", or "".
+func failedStep(params map[string]any) string {
+	steps, _ := params["steps"].([]any)
+	for _, s := range steps {
+		step, _ := s.(map[string]any)
+		if ok, _ := step["ok"].(bool); ok {
+			continue
+		}
+		name, _ := step["step"].(string)
+		msg, _ := step["message"].(string)
+		return name + ": " + msg
+	}
+	return ""
 }
 
 // Reason returns params.reason, or "".

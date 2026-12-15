@@ -29,6 +29,8 @@ const (
 	// BackupPreSetup is the prefix of the backups made before setup saves
 	// changes to a set-up data directory.
 	BackupPreSetup = "pre-setup"
+	// BackupPreRotate is the prefix of the backups made before key rotate.
+	BackupPreRotate = "pre-rotate"
 )
 
 // backupNow, backupSleep and backupFreeBytes are the clock, the wait and the
@@ -67,6 +69,73 @@ func CreateBackup(ctx context.Context, db *sql.DB, dataDir, prefix string, versi
 	pruneBackups(dir, prefix, BackupGenerations)
 	slog.Info("backed up the database to " + path)
 	return path, nil
+}
+
+// BackupOutsideMinFree is the free space that a backup outside the data
+// directory must leave beyond the logical size of the database.
+const BackupOutsideMinFree = 64 << 20
+
+// CreateBackupAt copies db with VACUUM INTO to path, a file that must not
+// exist yet, makes the file private to the user, syncs it and checks it
+// with PRAGMA quick_check. It first requires free space for the logical
+// size of the database plus upload.min_free_bytes when path lies in the
+// data directory dataDir, plus BackupOutsideMinFree elsewhere. Every
+// failure is an ExitError with ExitFileIO, and a partly written backup is
+// removed; an existing file is left as it is. It returns the size of the
+// backup in bytes.
+func CreateBackupAt(ctx context.Context, db *sql.DB, dataDir, path string) (int64, error) {
+	var pageCount, pageSize int64
+	if err := db.QueryRowContext(ctx, `PRAGMA page_count`).Scan(&pageCount); err != nil {
+		return 0, NewExitErrorf(ExitFileIO, "failed to read the database size: %v", err)
+	}
+	if err := db.QueryRowContext(ctx, `PRAGMA page_size`).Scan(&pageSize); err != nil {
+		return 0, NewExitErrorf(ExitFileIO, "failed to read the database size: %v", err)
+	}
+	size := uint64(pageCount) * uint64(pageSize)
+	reserve, reserveName := uint64(BackupOutsideMinFree), "free space reserve"
+	if isWithin(path, dataDir) {
+		minFree, err := settings.ReadInt(ctx, db, settings.UploadMinFreeBytes)
+		if err != nil {
+			return 0, NewExitErrorf(ExitFileIO, "failed to read settings: %v", err)
+		}
+		reserve, reserveName = uint64(minFree), settings.UploadMinFreeBytes
+	}
+	dir := filepath.Dir(path)
+	free, err := backupFreeBytes(dir)
+	if err != nil {
+		return 0, NewExitErrorf(ExitFileIO, "failed to read the free space of %s: %v", dir, err)
+	}
+	if free < size+reserve {
+		return 0, NewExitErrorf(ExitFileIO,
+			"not enough free space for a backup in %s: %d bytes needed (database %d + %s %d), %d available",
+			dir, size+reserve, size, reserveName, reserve, free)
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return 0, NewExitErrorf(ExitFileIO, "%s already exists; choose another output", path)
+	}
+	if err != nil {
+		return 0, NewExitErrorf(ExitFileIO, "cannot create the backup %s: %v", path, err)
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(path)
+		return 0, NewExitErrorf(ExitFileIO, "cannot create the backup %s: %v", path, err)
+	}
+	if err := writeBackup(ctx, db, path); err != nil {
+		_ = os.Remove(path)
+		return 0, NewExitErrorf(ExitFileIO, "failed to create the backup %s: %v", path, err)
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return 0, NewExitErrorf(ExitFileIO, "cannot read the backup %s: %v", path, err)
+	}
+	return fi.Size(), nil
+}
+
+// NewBackupName returns the name of a backup made at now:
+// backup-<YYYYMMDD>T<HHMMSS>Z.db (UTC).
+func NewBackupName(now time.Time) string {
+	return "backup-" + i18n.FileStampUTC(now) + ".db"
 }
 
 // checkBackupSpace returns an ExitError with ExitFileIO when the file system

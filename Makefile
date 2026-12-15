@@ -23,6 +23,10 @@ comma=,
 # Developer tools, run with "go run" at these versions (they are not in go.mod).
 STATICCHECK=honnef.co/go/tools/cmd/staticcheck@v0.8.2
 GOVULNCHECK=golang.org/x/vuln/cmd/govulncheck@v1.11.0
+# The S3 compatible server of make test-s3, installed into $(TOOLS_DIR) (not
+# in go.mod either).
+VERSITYGW=github.com/versity/versitygw/cmd/versitygw@v1.12.0
+TOOLS_DIR=.tools
 
 # The toolchain line of go.mod (the only word of go.mod that starts with
 # "go1."). Release builds require exactly this Go version, and the developer
@@ -51,7 +55,7 @@ endif
 
 ZIPS=$(foreach t,windows_amd64 windows_arm64 linux_amd64 linux_arm64 macos_amd64 macos_arm64,$(RELEASE_DIR)/$(EXECUTABLE)_$(VERSION)_$(t).zip)
 
-.PHONY: all build windows linux darwin clean prepare frontend pack release-licenses format lint vet vet-windows vet-darwin staticcheck govulncheck licenses check-toolchain test idle-test db-load-test e2e
+.PHONY: all build windows linux darwin clean prepare frontend pack release-licenses format lint vet vet-windows vet-darwin staticcheck govulncheck licenses check-toolchain test test-s3 idle-test db-load-test e2e
 
 all: build
 
@@ -114,6 +118,15 @@ licenses: frontend
 test: frontend
 	go test ./...
 	cd $(FRONTEND_DIR) && yarn test
+
+# Integration tests of the S3 storage against versitygw, which the tests
+# start on 127.0.0.1 with a POSIX backend in a temporary directory, over http
+# and over https: both checksum modes, ranged reads, multipart uploads
+# (completed and aborted), the listings, presigned URLs, the connection
+# check and the S3 checks of maintenance verify (with --content and --fix).
+test-s3:
+	GOBIN=$(abspath $(TOOLS_DIR)) go install $(VERSITYGW)
+	go test -tags s3integration -count=1 ./app/modules/storage/ ./app/modules/services/ -run Integration -args -versitygw-dir=$(abspath $(TOOLS_DIR))
 
 # Leaves a freshly set up server idle for 10 minutes and checks that it does
 # no periodic work (Linux only; reads /proc).

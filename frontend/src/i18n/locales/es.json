@@ -204,7 +204,9 @@
         "lifetime": "Caducidad",
         "lifetimeDefault": "Predeterminado del sitio",
         "expires": "Caduca",
-        "expiresShorten": "Solo puedes adelantarla. La hora está en la zona horaria {{zone}}.",
+        "expiresEarlierOnly": "Solo puedes adelantarla.",
+        "expiresTooLate": "Elige una hora que no sea posterior a la caducidad actual.",
+        "expiresTooSoon": "Elige una hora posterior a la actual.",
         "lastUsed": "Último uso",
         "neverUsed": "Nunca usada",
         "status": "Estado",
@@ -474,5 +476,25 @@
         "stateConflict": "Esta operación no es posible en el estado actual. Inténtalo de nuevo más tarde.",
         "generic": "La operación falló ({{code}}).",
         "loadFailed": "No se pudo cargar."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "El sitio ahora exige el cifrado en el servidor, así que se ha activado.",
+            "serverEncryptionUnavailable": "El cifrado en el servidor ya no se puede usar, así que se ha desactivado."
+        },
+        "error": {
+            "serverEncryptionRequired": "El sitio exige el cifrado en el servidor. Vuelve a subir el archivo con el cifrado activado.",
+            "serverEncryptionUnavailable": "En este sitio no se puede usar el cifrado en el servidor. Vuelve a subir el archivo con el cifrado desactivado.",
+            "unlimitedNotAllowed": "En este sitio no se permiten archivos sin caducidad ni descargas ilimitadas."
+        }
+    },
+    "encryption": {
+        "server": "Cifrar en el servidor",
+        "serverHelp": "El archivo se guarda cifrado con una clave propia.",
+        "serverRequired": "El sitio exige este cifrado."
+    },
+    "replace": {
+        "keepsEncryption": "El cifrado pasa a ser el del archivo que elijas.",
+        "sourceDescription": "{{size}}, cifrado: {{encryption}}"
     }
 }

@@ -14,9 +14,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"secure_hands/app/modules"
@@ -75,12 +78,37 @@ var Purposes = []string{
 }
 
 // Keyring is the content of secret.key: an identifier and one or more
-// numbered key generations, one of which is current. A Keyring is not
-// changed after it is created, so it is safe for concurrent use.
+// numbered key generations, one of which is current. It is safe for
+// concurrent use. A keyring read from a data directory takes the content of
+// secret.key again when the database or a value shows a generation that it
+// does not know (Sync, Open), which happens after key rotate ran in another
+// process; every other keyring keeps the content it was created with.
 type Keyring struct {
+	// dir is the data directory whose secret.key the keyring was read
+	// from; "" for a keyring that was not read from a file.
+	dir string
+	// mu serializes the reads of secret.key.
+	mu sync.Mutex
+	st atomic.Pointer[keyState]
+}
+
+// keyState is the content of a keyring at one time.
+type keyState struct {
 	id          []byte
 	current     uint32
 	generations map[uint32]generation
+}
+
+// newKeyring returns a keyring holding st.
+func newKeyring(st *keyState) *Keyring {
+	k := &Keyring{}
+	k.st.Store(st)
+	return k
+}
+
+// state returns the content of k.
+func (k *Keyring) state() *keyState {
+	return k.st.Load()
 }
 
 // generation is one key generation of a keyring with the keys derived from
@@ -128,7 +156,7 @@ func Generate(now time.Time) (*Keyring, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Keyring{id: id, current: 1, generations: map[uint32]generation{1: gen}}, nil
+	return newKeyring(&keyState{id: id, current: 1, generations: map[uint32]generation{1: gen}}), nil
 }
 
 // newGeneration returns the generation of key created at createdAt, with the
@@ -172,6 +200,7 @@ func Load(dataDir string) (*Keyring, error) {
 		return nil, modules.NewExitErrorf(modules.ExitConfig,
 			"secret.key is invalid: %v; restore it from your backup", err)
 	}
+	k.dir = dataDir
 	return k, nil
 }
 
@@ -216,7 +245,7 @@ func Parse(data []byte) (*Keyring, error) {
 	if err != nil {
 		return nil, fmt.Errorf("keyring_id: %v", err)
 	}
-	k := &Keyring{id: id, generations: make(map[uint32]generation, len(f.Keys))}
+	k := &keyState{id: id, generations: make(map[uint32]generation, len(f.Keys))}
 	for i, e := range f.Keys {
 		if e.Generation < 1 || e.Generation > MaxGeneration {
 			return nil, fmt.Errorf("keys[%d]: generation %d is outside 1 to %d", i, e.Generation, MaxGeneration)
@@ -245,7 +274,7 @@ func Parse(data []byte) (*Keyring, error) {
 	if _, ok := k.generations[k.current]; !ok {
 		return nil, fmt.Errorf("current generation %d is not in keys", f.Current)
 	}
-	return k, nil
+	return newKeyring(k), nil
 }
 
 // decodeBytes decodes s as base64url without padding and checks its length.
@@ -263,17 +292,18 @@ func decodeBytes(s string, size int) ([]byte, error) {
 // Marshal returns the JSON content of secret.key for k, generations in
 // ascending order.
 func (k *Keyring) Marshal() ([]byte, error) {
+	st := k.state()
 	f := keyFile{
 		Format:    keyringFormat,
 		Version:   keyringVersion,
-		KeyringID: base64.RawURLEncoding.EncodeToString(k.id),
-		Current:   int64(k.current),
+		KeyringID: base64.RawURLEncoding.EncodeToString(st.id),
+		Current:   int64(st.current),
 	}
-	for _, num := range k.Generations() {
+	for _, num := range st.numbers() {
 		f.Keys = append(f.Keys, keyEntry{
 			Generation: int64(num),
-			CreatedAt:  i18n.NewUTCTime(k.generations[num].createdAt),
-			Key:        base64.RawURLEncoding.EncodeToString(k.generations[num].key),
+			CreatedAt:  i18n.NewUTCTime(st.generations[num].createdAt),
+			Key:        base64.RawURLEncoding.EncodeToString(st.generations[num].key),
 		})
 	}
 	b, err := json.MarshalIndent(f, "", "  ")
@@ -330,24 +360,29 @@ func (k *Keyring) Save(dataDir string) error {
 
 // ID returns a copy of the keyring identifier.
 func (k *Keyring) ID() []byte {
-	return bytes.Clone(k.id)
+	return bytes.Clone(k.state().id)
 }
 
 // IDHex returns the keyring identifier as the 32 lowercase hexadecimal
 // characters stored in system_state.keyring_id.
 func (k *Keyring) IDHex() string {
-	return hex.EncodeToString(k.id)
+	return hex.EncodeToString(k.state().id)
 }
 
 // Current returns the number of the current generation.
 func (k *Keyring) Current() uint32 {
-	return k.current
+	return k.state().current
 }
 
 // Generations returns the generation numbers of k in ascending order.
 func (k *Keyring) Generations() []uint32 {
-	nums := make([]uint32, 0, len(k.generations))
-	for num := range k.generations {
+	return k.state().numbers()
+}
+
+// numbers returns the generation numbers of st in ascending order.
+func (st *keyState) numbers() []uint32 {
+	nums := make([]uint32, 0, len(st.generations))
+	for num := range st.generations {
 		nums = append(nums, num)
 	}
 	slices.Sort(nums)
@@ -356,14 +391,14 @@ func (k *Keyring) Generations() []uint32 {
 
 // HasGeneration reports whether k holds generation num.
 func (k *Keyring) HasGeneration(num uint32) bool {
-	_, ok := k.generations[num]
+	_, ok := k.state().generations[num]
 	return ok
 }
 
 // Derive returns a copy of the key for purpose derived from the current
 // generation.
 func (k *Keyring) Derive(purpose string) ([]byte, error) {
-	return k.DeriveGeneration(k.current, purpose)
+	return k.DeriveGeneration(k.Current(), purpose)
 }
 
 // DeriveGeneration returns a copy of the key for purpose derived from
@@ -378,9 +413,16 @@ func (k *Keyring) DeriveGeneration(num uint32, purpose string) ([]byte, error) {
 }
 
 // purposeKey returns the key for purpose of generation num without copying
-// it.
+// it. A keyring read from a data directory that lacks num reads secret.key
+// again once, since another process may have added the generation.
 func (k *Keyring) purposeKey(num uint32, purpose string) ([]byte, error) {
-	gen, ok := k.generations[num]
+	gen, ok := k.state().generations[num]
+	if !ok && k.dir != "" {
+		if err := k.reload(func(st *keyState) bool { _, ok := st.generations[num]; return !ok }); err != nil {
+			return nil, err
+		}
+		gen, ok = k.state().generations[num]
+	}
 	if !ok {
 		return nil, &UnknownGenerationError{Generation: num}
 	}
@@ -389,6 +431,66 @@ func (k *Keyring) purposeKey(num uint32, purpose string) ([]byte, error) {
 		return nil, fmt.Errorf("unknown key purpose %q", purpose)
 	}
 	return key, nil
+}
+
+// reload reads secret.key again from the data directory of k and takes its
+// content when stale, called with the content held under the lock, still
+// reports true. The file must pass the same permission check as in Load
+// and keep the keyring identifier.
+func (k *Keyring) reload(stale func(*keyState) bool) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if !stale(k.state()) {
+		return nil
+	}
+	path := KeyPath(k.dir)
+	if err := security.CheckPrivateFile(path); err != nil {
+		return fmt.Errorf("cannot read secret.key: %w", err)
+	}
+	data, err := readLimited(path, maxKeyFileBytes)
+	if err != nil {
+		return fmt.Errorf("cannot read secret.key: %w", err)
+	}
+	next, err := Parse(data)
+	if err != nil {
+		return fmt.Errorf("secret.key is invalid: %w", err)
+	}
+	if !bytes.Equal(next.state().id, k.state().id) {
+		return errors.New(mismatchMessage)
+	}
+	k.st.Store(next.state())
+	return nil
+}
+
+// WithNewGeneration returns a keyring with the generations of k and a new
+// random generation, numbered one above the highest, which is current and
+// created at now.
+func (k *Keyring) WithNewGeneration(now time.Time) (*Keyring, error) {
+	st := k.state()
+	nums := st.numbers()
+	last := nums[len(nums)-1]
+	if last >= MaxGeneration {
+		return nil, fmt.Errorf("generation %d is the highest a keyring may hold", last)
+	}
+	key := make([]byte, KeySize)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	gen, err := newGeneration(key, now)
+	if err != nil {
+		return nil, err
+	}
+	next := &keyState{id: st.id, current: last + 1, generations: maps.Clone(st.generations)}
+	next.generations[next.current] = gen
+	return newKeyring(next), nil
+}
+
+// WithOnlyCurrent returns a keyring with the identifier and the current
+// generation of k only.
+func (k *Keyring) WithOnlyCurrent() *Keyring {
+	st := k.state()
+	return newKeyring(&keyState{id: st.id, current: st.current,
+		generations: map[uint32]generation{st.current: st.generations[st.current]}})
 }
 
 // DeriveKey derives the 32-byte key for purpose from the generation key ikm

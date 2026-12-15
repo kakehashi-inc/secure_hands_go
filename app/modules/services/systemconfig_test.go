@@ -14,7 +14,7 @@ func TestNewSystemConfig(t *testing.T) {
 		t.Errorf("site values = %+v", cfg)
 	}
 	if cfg.Limits.MaxFilesPerUpload != MaxFilesPerUpload || cfg.Limits.MaxFileBytes != snap.Int(settings.UploadMaxFileBytes) ||
-		cfg.Limits.ChunkSize != snap.Int(settings.UploadChunkBytes) || cfg.Limits.MaxExpiryDays != 0 {
+		cfg.Limits.ChunkSize != snap.Int(settings.UploadChunkBytes) || cfg.Limits.Parallel != 3 || cfg.Limits.MaxExpiryDays != 0 {
 		t.Errorf("limits = %+v", cfg.Limits)
 	}
 	if cfg.Encryption.Server != settings.PolicyOptionalOn || cfg.Encryption.E2E != "optional" || !cfg.Features.E2EAvailable ||

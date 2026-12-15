@@ -1,7 +1,7 @@
 // The value of the date and time input: a date "YYYY-MM-DD" and the hour
 // and minute of the 24-hour clock, read as the wall time of a time zone.
-import { zonedTimeToUtc } from '../i18n/format';
-import { parseIsoDate } from './calendar';
+import { utcToZonedTime, zonedTimeToUtc, type DateInput } from '../i18n/format';
+import { formatIsoDate, parseIsoDate } from './calendar';
 
 /** What the date and time input holds, as typed. */
 export interface DateTimeValue {
@@ -48,6 +48,17 @@ export function readDateTime(v: DateTimeValue, timeZone: string): Date | DateTim
         return 'time';
     }
     return zonedTimeToUtc({ year: d.year, month: d.month, day: d.day, ...time }, timeZone);
+}
+
+/** Returns the value that shows the time value at in timeZone, to the minute. */
+export function dateTimeValueOf(at: DateInput, timeZone: string): DateTimeValue {
+    const w = utcToZonedTime(at, timeZone);
+    return { date: formatIsoDate(w), hour: String(w.hour).padStart(2, '0'), minute: String(w.minute).padStart(2, '0') };
+}
+
+/** Reports whether two values hold the same text. */
+export function sameDateTime(a: DateTimeValue, b: DateTimeValue): boolean {
+    return a.date === b.date && a.hour === b.hour && a.minute === b.minute;
 }
 
 /** Pads a typed hour or minute to two digits when it is a number. */

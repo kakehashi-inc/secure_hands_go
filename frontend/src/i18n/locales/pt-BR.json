@@ -204,7 +204,9 @@
         "lifetime": "Validade",
         "lifetimeDefault": "Padrão do site",
         "expires": "Expira em",
-        "expiresShorten": "Você só pode antecipar. O horário está no fuso {{zone}}.",
+        "expiresEarlierOnly": "Você só pode antecipar.",
+        "expiresTooLate": "Escolha um horário que não seja posterior à expiração atual.",
+        "expiresTooSoon": "Escolha um horário posterior ao atual.",
         "lastUsed": "Último uso",
         "neverUsed": "Nunca usada",
         "status": "Status",
@@ -474,5 +476,25 @@
         "stateConflict": "Esta operação não é possível no estado atual. Tente novamente mais tarde.",
         "generic": "A operação falhou ({{code}}).",
         "loadFailed": "Não foi possível carregar."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "O site agora exige a criptografia no servidor, então ela foi ativada.",
+            "serverEncryptionUnavailable": "A criptografia no servidor não pode mais ser usada, então ela foi desativada."
+        },
+        "error": {
+            "serverEncryptionRequired": "O site exige a criptografia no servidor. Envie o arquivo novamente com ela ativada.",
+            "serverEncryptionUnavailable": "A criptografia no servidor não pode ser usada neste site. Envie o arquivo novamente com ela desativada.",
+            "unlimitedNotAllowed": "Este site não permite arquivos sem expiração nem downloads ilimitados."
+        }
+    },
+    "encryption": {
+        "server": "Criptografar no servidor",
+        "serverHelp": "O arquivo é armazenado criptografado com uma chave própria.",
+        "serverRequired": "O site exige esta criptografia."
+    },
+    "replace": {
+        "keepsEncryption": "A criptografia passa a ser a do arquivo escolhido.",
+        "sourceDescription": "{{size}}, criptografia: {{encryption}}"
     }
 }

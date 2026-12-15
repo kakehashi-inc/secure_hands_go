@@ -204,7 +204,9 @@
         "lifetime": "Pag-expire",
         "lifetimeDefault": "Default ng site",
         "expires": "Mag-e-expire",
-        "expiresShorten": "Maaari mo lamang itong agahan. Ang oras ay nasa time zone na {{zone}}.",
+        "expiresEarlierOnly": "Maaari mo lamang itong agahan.",
+        "expiresTooLate": "Pumili ng oras na hindi lalampas sa kasalukuyang expiry.",
+        "expiresTooSoon": "Pumili ng oras na mas huli kaysa ngayon.",
         "lastUsed": "Huling ginamit",
         "neverUsed": "Hindi pa nagagamit",
         "status": "Status",
@@ -474,5 +476,25 @@
         "stateConflict": "Hindi posible ang operasyong ito sa kasalukuyang estado. Subukang muli mamaya.",
         "generic": "Nabigo ang operasyon ({{code}}).",
         "loadFailed": "Hindi ma-load."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "Kinakailangan na ngayon ng site ang server-side encryption, kaya ito ay naka-on.",
+            "serverEncryptionUnavailable": "Hindi na magagamit ang server-side encryption, kaya ito ay naka-off."
+        },
+        "error": {
+            "serverEncryptionRequired": "Kinakailangan ng site ang server-side encryption. I-upload muli ang file nang naka-on ito.",
+            "serverEncryptionUnavailable": "Hindi magagamit ang server-side encryption sa site na ito. I-upload muli ang file nang naka-off ito.",
+            "unlimitedNotAllowed": "Hindi pinapayagan sa site na ito ang walang expiry at walang limitasyong pag-download."
+        }
+    },
+    "encryption": {
+        "server": "I-encrypt sa server",
+        "serverHelp": "Iniimbak ang file nang naka-encrypt gamit ang sarili nitong key.",
+        "serverRequired": "Kinakailangan ng site ang encryption na ito."
+    },
+    "replace": {
+        "keepsEncryption": "Magiging kapareho ng napiling file ang encryption.",
+        "sourceDescription": "{{size}}, encryption: {{encryption}}"
     }
 }

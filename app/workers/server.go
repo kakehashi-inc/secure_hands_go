@@ -102,10 +102,11 @@ type core struct {
 	apiKeys apiKeyAuth
 	keys    *services.APIKeys
 	events  *services.Events
-	// store keeps the files and files runs the file operations
-	// (initAuth).
-	store *storage.Local
-	files *services.Files
+	// store keeps the files, files runs the file operations and storages
+	// manages the storage backends (initAuth).
+	store    *storage.Local
+	files    *services.Files
+	storages *services.Storage
 	// stoppers run in order on stop, after the public server has stopped and
 	// before the database is closed.
 	stoppers []func()
@@ -212,6 +213,9 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 	if err := encryption.VerifyDatabase(ctx, db, keyring); err != nil {
 		return err
 	}
+	if len(keyring.Generations()) > 1 {
+		slog.Warn("key rotation is not finished; run key rotate again")
+	}
 	token, err := control.Token(keyring)
 	if err != nil {
 		return err
@@ -284,7 +288,7 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 		c.expiry.Recompute()
 		return nil
 	}}, reloader{name: "events", fn: c.reloadEvents})
-	c.stoppers = append(c.stoppers, c.expiry.Stop, c.files.SaveUsage)
+	c.stoppers = append(c.stoppers, c.expiry.Stop, c.files.SaveUsage, c.files.Backends().Close)
 	// net/http's internal errors (TLS handshake failures, accept failures,
 	// ...) are logged as Error lines.
 	errLog := slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)

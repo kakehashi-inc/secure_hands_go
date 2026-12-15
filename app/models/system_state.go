@@ -64,6 +64,12 @@ func SetKeyring(ctx context.Context, q Querier, keyringID string, canary []byte)
 	return err
 }
 
+// SetKeyCanary replaces the key canary.
+func SetKeyCanary(ctx context.Context, q Querier, canary []byte) error {
+	_, err := q.ExecContext(ctx, `UPDATE system_state SET key_canary = ? WHERE id = 1`, canary)
+	return err
+}
+
 // SetSetupCompleted stores the time the setup completed.
 func SetSetupCompleted(ctx context.Context, q Querier, at int64) error {
 	_, err := q.ExecContext(ctx, `UPDATE system_state SET setup_completed_at = ? WHERE id = 1`, at)

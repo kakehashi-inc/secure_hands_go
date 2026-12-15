@@ -37,18 +37,21 @@ type CLI struct {
 	CAFile     *string `help:"PEM file of a certificate authority to trust besides those of the system" name:"ca-file" placeholder:"FILE"`
 	AllowHTTP  bool    `help:"Accept plain HTTP to a host that is not a loopback address; the API key and passwords travel unencrypted" name:"allow-http"`
 
-	Setup    cli.SetupCmd    `cmd:"" help:"Set up the data directory, or change its settings while the server is stopped"`
-	Service  cli.ServiceCmd  `cmd:"" help:"Run and control the server"`
-	Remote   cli.RemoteCmd   `cmd:"" help:"Save, remove or check the site and the API key of the remote mode"`
-	System   cli.SystemCmd   `cmd:"" help:"Show the version, the API description and the time zones of the server"`
-	User     cli.UserCmd     `cmd:"" help:"Manage the users"`
-	Group    cli.GroupCmd    `cmd:"" help:"Manage the groups"`
-	APIKey   cli.APIKeyCmd   `cmd:"" name:"apikey" help:"Manage the API keys"`
-	File     cli.FileCmd     `cmd:"" help:"Send, list, change, share and download files"`
-	Upload   cli.UploadCmd   `cmd:"" help:"List and cancel your unfinished uploads (remote mode only)"`
-	Me       cli.MeCmd       `cmd:"" help:"Manage your own account (remote mode only)"`
-	Version  cli.VersionCmd  `cmd:"" help:"Show the version of this executable (system info shows the version of the server)"`
-	Licenses cli.LicensesCmd `cmd:"" help:"Show the license texts"`
+	Setup       cli.SetupCmd       `cmd:"" help:"Set up the data directory, or change its settings while the server is stopped"`
+	Service     cli.ServiceCmd     `cmd:"" help:"Run and control the server"`
+	Remote      cli.RemoteCmd      `cmd:"" help:"Save, remove or check the site and the API key of the remote mode"`
+	System      cli.SystemCmd      `cmd:"" help:"Show the version, the API description and the time zones of the server"`
+	User        cli.UserCmd        `cmd:"" help:"Manage the users"`
+	Group       cli.GroupCmd       `cmd:"" help:"Manage the groups"`
+	APIKey      cli.APIKeyCmd      `cmd:"" name:"apikey" help:"Manage the API keys"`
+	File        cli.FileCmd        `cmd:"" help:"Send, list, change, share and download files"`
+	Upload      cli.UploadCmd      `cmd:"" help:"List and cancel your unfinished uploads (remote mode only)"`
+	Me          cli.MeCmd          `cmd:"" help:"Manage your own account (remote mode only)"`
+	Storage     cli.StorageCmd     `cmd:"" help:"Manage the storages of the files"`
+	Key         cli.KeyCmd         `cmd:"" help:"Rotate the keys of secret.key (local mode only)"`
+	Maintenance cli.MaintenanceCmd `cmd:"" help:"Check the data directory and back up the database (local mode only)"`
+	Version     cli.VersionCmd     `cmd:"" help:"Show the version of this executable (system info shows the version of the server)"`
+	Licenses    cli.LicensesCmd    `cmd:"" help:"Show the license texts"`
 }
 
 // conn returns the connection flags of the remote mode.

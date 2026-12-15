@@ -984,11 +984,11 @@ func (c *FileReplaceCmd) Run(env *Env) error {
 			return err
 		}
 	} else {
-		sender, err := newChunkSender(b, c.Parallel)
+		sources, err := collectUploads([]string{*c.WithFile}, c.Name)
 		if err != nil {
 			return err
 		}
-		sources, err := collectUploads([]string{*c.WithFile}, c.Name)
+		sender, err := newChunkSender(ctx, b, c.Parallel)
 		if err != nil {
 			return err
 		}

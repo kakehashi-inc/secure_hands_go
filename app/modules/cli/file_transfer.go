@@ -132,18 +132,22 @@ func spoolStdin(ctx context.Context, env *Env, sources []uploadSource) (func(), 
 }
 
 // newChunkSender returns the sender of b with parallel chunks at once; 0
-// takes the setting upload.parallel (its default in the remote mode, whose
-// API does not publish it).
-func newChunkSender(b Backend, parallel int) (*chunkSender, error) {
-	if parallel == 0 {
-		snap := settings.Defaults()
-		if lb, ok := b.(*LocalBackend); ok {
-			snap = lb.snap
-		}
-		parallel = int(snap.Int(settings.UploadParallel))
-	}
-	if parallel < 1 || parallel > maxParallel {
+// takes limits.parallel of the site values of b (the setting
+// upload.parallel), or the default of the setting when the site gives a
+// number out of 1 to maxParallel.
+func newChunkSender(ctx context.Context, b Backend, parallel int) (*chunkSender, error) {
+	if parallel < 0 || parallel > maxParallel {
 		return nil, argumentErrorf("--parallel must be 1 to %d", maxParallel)
+	}
+	if parallel == 0 {
+		cfg, err := b.SystemConfig(ctx)
+		if err != nil {
+			return nil, err
+		}
+		parallel = int(cfg.Limits.Parallel)
+		if parallel < 1 || parallel > maxParallel {
+			parallel = int(settings.Defaults().Int(settings.UploadParallel))
+		}
 	}
 	return &chunkSender{b: b, parallel: parallel}, nil
 }
@@ -228,7 +232,7 @@ func (c *FileUploadCmd) Run(env *Env) error {
 		in.Password = services.Value(p)
 	}
 	setOptional(&in.ServerEncryption, c.ServerEncryption)
-	sender, err := newChunkSender(b, c.Parallel)
+	sender, err := newChunkSender(ctx, b, c.Parallel)
 	if err != nil {
 		return err
 	}

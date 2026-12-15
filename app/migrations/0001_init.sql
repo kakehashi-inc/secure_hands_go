@@ -1108,6 +1108,22 @@ BEGIN
 END;
 -- +goose StatementEnd
 
+-- An S3 multipart upload of a session that ends without a file is queued
+-- to be aborted (and its key deleted), in the transaction that ends it.
+-- +goose StatementBegin
+CREATE TRIGGER trg_upload_sessions_queue_multipart
+AFTER UPDATE OF status ON upload_sessions
+WHEN NEW.s3_upload_id IS NOT NULL AND NEW.status IN ('aborted', 'expired', 'failed')
+     AND OLD.status IN ('open', 'completing')
+BEGIN
+    INSERT INTO storage_garbage (storage_backend_id, object_key, reason, s3_upload_id, enqueued_at, not_before)
+    SELECT NEW.storage_backend_id, NEW.object_key, 'incomplete_upload', NEW.s3_upload_id,
+           CAST(strftime('%s', 'now') AS INTEGER), CAST(strftime('%s', 'now') AS INTEGER)
+    WHERE NOT EXISTS (SELECT 1 FROM storage_garbage
+                      WHERE storage_backend_id = NEW.storage_backend_id AND object_key = NEW.object_key);
+END;
+-- +goose StatementEnd
+
 -- ---------------------------------------------------------------------------
 -- Triggers: file requests
 -- ---------------------------------------------------------------------------

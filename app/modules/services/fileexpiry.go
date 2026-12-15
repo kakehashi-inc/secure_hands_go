@@ -5,17 +5,62 @@ import (
 	"database/sql"
 	"log/slog"
 	"slices"
+	"sync"
 	"time"
 
 	"secure_hands/app/models"
+	"secure_hands/app/modules/storage"
 )
 
-// Retry of the deletion of stored objects: the wait after a failure
-// doubles from garbageRetryBase up to garbageRetryMax.
+// Deletion of stored objects (storage_garbage).
 const (
-	garbageRetryBase = 60
-	garbageRetryMax  = 86400
+	// garbageBatchRows is the most rows that one round takes at a time.
+	garbageBatchRows = 100
+	// garbageOpTimeout bounds one deletion or abort.
+	garbageOpTimeout = 60 * time.Second
+	// garbageWarnEvery is how often a row that keeps failing is warned
+	// about again.
+	garbageWarnEvery = 24 * time.Hour
 )
+
+// garbageRetryWaits are the waits, in seconds, after the first, second,
+// third and every later failure of a row of storage_garbage.
+var garbageRetryWaits = []int64{60, 300, 1800, 3600}
+
+// garbageRetryWait returns the wait after a failure of a row that failed
+// attempts times before.
+func garbageRetryWait(attempts int64) int64 {
+	return garbageRetryWaits[min(attempts, int64(len(garbageRetryWaits)-1))]
+}
+
+// garbageWarnings remembers, in memory, when each failing row of
+// storage_garbage was last warned about.
+type garbageWarnings struct {
+	mu   sync.Mutex
+	last map[int64]time.Time
+}
+
+// due reports whether the failing row id is to be warned about at now, and
+// records it.
+func (g *garbageWarnings) due(id int64, now time.Time) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if at, ok := g.last[id]; ok && now.Sub(at) < garbageWarnEvery {
+		return false
+	}
+	if g.last == nil {
+		g.last = map[int64]time.Time{}
+	}
+	g.last[id] = now
+	return true
+}
+
+// forget drops the row id.
+func (g *garbageWarnings) forget(id int64) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	delete(g.last, id)
+}
 
 // filesExpiry is the expiry target of the files and the uploads: the end
 // of the deletion grace period, the removal of expired and exhausted files,
@@ -146,33 +191,96 @@ func (s *Files) purgeFiles(ctx context.Context, now int64) error {
 }
 
 // deleteGarbage deletes the stored objects queued for deletion whose time
-// has come; a failure is retried later with a doubling wait.
+// has come, garbageBatchRows rows at a time, and aborts the S3 multipart
+// uploads queued as incomplete_upload (deleting their key afterwards). A
+// row that succeeds is removed; a failure counts an attempt, records the
+// error and waits garbageRetryWait. Once a backend fails in a round, its
+// other due rows of the round are counted as failed without being tried,
+// so that an unreachable service does not hold the timer.
 func (s *Files) deleteGarbage(ctx context.Context, now int64) error {
 	for {
-		rows, err := models.ListDueStorageGarbage(ctx, s.db, now, ExpiryBatchRows)
+		rows, err := models.ListDueStorageGarbage(ctx, s.db, now, garbageBatchRows)
 		if err != nil {
 			return err
 		}
-		for _, g := range rows {
-			derr := s.store.Delete(ctx, g.ObjectKey)
+		down := map[int64]error{}
+		for i := range rows {
+			g := &rows[i]
+			derr, tried := down[g.StorageBackendID], false
+			if derr == nil {
+				derr, tried = s.removeGarbage(ctx, g), true
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if derr != nil {
+					down[g.StorageBackendID] = derr
+				}
+			}
 			err := inTx(ctx, s.db, func(tx *sql.Tx) error {
 				if derr == nil {
 					return models.DeleteStorageGarbage(ctx, tx, g.ID)
 				}
-				wait := min(int64(garbageRetryBase)<<min(g.Attempts, 20), garbageRetryMax)
-				return models.RecordStorageGarbageFailure(ctx, tx, g.ID, derr.Error(), now, now+wait)
+				return models.RecordStorageGarbageFailure(ctx, tx, g.ID, truncateError(derr), now,
+					now+garbageRetryWait(g.Attempts))
 			})
-			if derr != nil {
-				slog.Warn("failed to delete a stored object", "garbage_id", g.ID, "error", derr)
-			}
 			if err != nil {
 				return err
 			}
+			s.logGarbage(g, derr, tried)
 		}
-		if len(rows) < ExpiryBatchRows {
+		if len(rows) < garbageBatchRows {
 			return nil
 		}
 	}
+}
+
+// removeGarbage deletes the object of the row g, or for incomplete_upload
+// aborts the multipart upload and then deletes the key.
+func (s *Files) removeGarbage(ctx context.Context, g *models.StorageGarbage) error {
+	ctx, cancel := context.WithTimeout(ctx, garbageOpTimeout)
+	defer cancel()
+	backend, err := s.backends.Get(ctx, g.StorageBackendID)
+	if err != nil {
+		return err
+	}
+	if g.Reason == models.GarbageIncompleteUpload && g.S3UploadID != nil {
+		remote, ok := backend.(*storage.S3)
+		if !ok {
+			return errNotS3
+		}
+		if err := remote.AbortMultipart(ctx, g.ObjectKey, *g.S3UploadID); err != nil {
+			return err
+		}
+	}
+	return backend.Delete(ctx, g.ObjectKey)
+}
+
+// logGarbage logs the outcome of the row g: the first failure of a row,
+// and again every garbageWarnEvery while it keeps failing, at WARN; a
+// success after failures at INFO. A failure that was not tried (its
+// backend failed before in the round) is not logged.
+func (s *Files) logGarbage(g *models.StorageGarbage, derr error, tried bool) {
+	if derr == nil {
+		s.garbage.forget(g.ID)
+		if g.Attempts > 0 {
+			slog.Info("deleted stored object after retries", "garbage", g.ID, "attempts", g.Attempts+1)
+		}
+		return
+	}
+	if tried && s.garbage.due(g.ID, s.now()) {
+		slog.Warn("failed to delete stored object; will retry", "garbage", g.ID, "backend", g.StorageBackendID,
+			"key", g.ObjectKey, "error", derr)
+	}
+}
+
+// truncateError returns the message of err cut to the 500 characters that
+// storage_garbage.last_error holds.
+func truncateError(err error) string {
+	msg := []rune(err.Error())
+	if len(msg) > 500 {
+		msg = msg[:500]
+	}
+	return string(msg)
 }
 
 // expireUploads ends the open sessions whose expiry came at now and
@@ -199,9 +307,7 @@ func (s *Files) expireUploads(ctx context.Context, now int64) error {
 		if err != nil {
 			return err
 		}
-		for _, id := range ended {
-			s.removeTemp(id)
-		}
+		s.removeTemps(ended)
 		if len(ended) < ExpiryBatchRows {
 			return nil
 		}
@@ -283,18 +389,22 @@ func (s *Files) removeOrphanTemps(ctx context.Context) error {
 		return err
 	}
 	for _, name := range names {
-		if !slices.Contains(active, name) {
-			s.removeTemp(name)
+		if !slices.Contains(active, tempSession(name)) {
+			s.removeFile(name)
 		}
 	}
 	return nil
 }
 
 // Startup prepares the storage when the server starts, before the expiry
-// timer: it completes again every completing session, then removes the
-// temporary files without an open or completing session and the
-// temporary directories of imports.
+// timer: it opens the S3 storages (warning about the ones that cannot be
+// opened or are reached over plain HTTP), completes again every completing
+// session, then removes the temporary files without an open or completing
+// session and the temporary directories of imports.
 func (s *Files) Startup(ctx context.Context) error {
+	if err := s.backends.Prepare(ctx); err != nil {
+		return err
+	}
 	if err := s.retryCompleting(ctx, s.now().Unix()); err != nil {
 		return err
 	}

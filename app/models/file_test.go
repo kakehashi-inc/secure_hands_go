@@ -423,6 +423,9 @@ func TestUploadSessions(t *testing.T) {
 		t.Errorf("shared upload without user = %v", err)
 	}
 
+	if err := models.SetUploadSessionDataKey(ctx, db, s.ID, make([]byte, 64), 1, make([]byte, 60)); err != nil {
+		t.Fatal(err)
+	}
 	if ok, err := models.FinishUploadSession(ctx, db, s.ID, models.UploadFailed, ptr("internal_error"), 7); err != nil || !ok {
 		t.Fatalf("FinishUploadSession = %v, %v", ok, err)
 	}
@@ -433,7 +436,8 @@ func TestUploadSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Status != models.UploadFailed || *got.ErrorCode != "internal_error" || *got.FinishedAt != 7 {
+	if got.Status != models.UploadFailed || *got.ErrorCode != "internal_error" || *got.FinishedAt != 7 ||
+		got.ServerHeader != nil || got.KEKID != nil || got.WrappedDEK != nil {
 		t.Errorf("finished session = %+v", got)
 	}
 	if err := models.DeleteUploadSession(ctx, db, s.ID); err != nil {

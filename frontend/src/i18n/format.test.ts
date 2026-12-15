@@ -15,13 +15,10 @@ import {
     zonedTimeToUtc,
     formatBytes,
     formatTimeOfDay,
-    formatWallTimeInput,
-    parseWallTimeInput,
     utcToZonedTime,
     formatCalendarDate,
     formatMonthYear,
     weekdayNames,
-    type WallTime,
 } from './format';
 import { LANGUAGES } from './languages';
 
@@ -196,15 +193,12 @@ describe('formatBytes', () => {
 });
 
 describe('wall time of inputs', () => {
-    it('formats the time of day and the datetime-local value in the time zone', () => {
+    it('formats the time of day and reads a wall time back in the time zone', () => {
         const at = '2026-12-15T05:07:30Z';
         expect(formatTimeOfDay(at, 'Asia/Tokyo')).toBe('14:07');
         const wall = utcToZonedTime(at, 'America/New_York');
-        expect(formatWallTimeInput(wall)).toBe('2026-12-15T00:07');
-        expect(
-            zonedTimeToUtc(parseWallTimeInput('2026-12-15T00:07') as WallTime, 'America/New_York').toISOString()
-        ).toBe('2026-12-15T05:07:00.000Z');
-        expect(parseWallTimeInput('2026-12-15')).toBeNull();
+        expect(wall).toEqual({ year: 2026, month: 12, day: 15, hour: 0, minute: 7, second: 0 });
+        expect(zonedTimeToUtc(wall, 'America/New_York').toISOString()).toBe('2026-12-15T05:07:00.000Z');
     });
 });
 

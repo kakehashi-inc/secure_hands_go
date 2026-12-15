@@ -22,6 +22,8 @@ var (
 	ErrNotExist = errors.New("storage: object does not exist")
 	// ErrNoSpace is returned when the disk is full.
 	ErrNoSpace = errors.New("storage: no space left on the device")
+	// ErrUnavailable is matched by the failures to reach an S3 service.
+	ErrUnavailable = errors.New("storage: the storage service is not available")
 )
 
 // Object is an opened stored object.

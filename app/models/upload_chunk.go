@@ -3,7 +3,9 @@ package models
 import "context"
 
 // UploadChunk is one row of upload_chunks: a received chunk of an upload
-// session.
+// session. For a session with an S3 multipart upload, a row without ETag is
+// a reserved chunk: its content (ReceivedSHA256) is fixed, and its part is
+// not known to be sent.
 type UploadChunk struct {
 	UploadSessionID int64
 	ChunkIndex      int64
@@ -28,7 +30,9 @@ func PutUploadChunk(ctx context.Context, q Querier, c UploadChunk) error {
 	return err
 }
 
-// ListUploadChunks returns the chunks of the session ordered by index.
+// ListUploadChunks returns the received chunks of the session ordered by
+// index, leaving out the reserved chunks of a session with an S3 multipart
+// upload.
 func ListUploadChunks(ctx context.Context, q Querier, uploadSessionID int64) ([]UploadChunk, error) {
 	return queryRows(ctx, q, func(r rowScanner) (UploadChunk, error) {
 		var c UploadChunk
@@ -37,7 +41,24 @@ func ListUploadChunks(ctx context.Context, q Querier, uploadSessionID int64) ([]
 		return c, err
 	}, `SELECT upload_session_id, chunk_index, received_size, received_sha256, stored_sha256, etag,
 	           received_at
-	      FROM upload_chunks WHERE upload_session_id = ? ORDER BY chunk_index`, uploadSessionID)
+	      FROM upload_chunks
+	     WHERE upload_session_id = ?1
+	       AND (etag IS NOT NULL OR (SELECT s3_upload_id FROM upload_sessions WHERE id = ?1) IS NULL)
+	     ORDER BY chunk_index`, uploadSessionID)
+}
+
+// ReserveUploadChunk stores c, whose ETag is nil, unless a row of the same
+// chunk exists, and returns the row of the chunk that is stored.
+func ReserveUploadChunk(ctx context.Context, q Querier, c UploadChunk) (UploadChunk, error) {
+	if _, err := q.ExecContext(ctx,
+		`INSERT INTO upload_chunks (upload_session_id, chunk_index, received_size, received_sha256,
+		     stored_sha256, etag, received_at)
+		 VALUES (?, ?, ?, ?, ?, NULL, ?)
+		 ON CONFLICT (upload_session_id, chunk_index) DO NOTHING`,
+		c.UploadSessionID, c.ChunkIndex, c.ReceivedSize, c.ReceivedSHA256, c.StoredSHA256, c.ReceivedAt); err != nil {
+		return UploadChunk{}, err
+	}
+	return GetUploadChunk(ctx, q, c.UploadSessionID, c.ChunkIndex)
 }
 
 // GetUploadChunk returns the chunk index of the session, or sql.ErrNoRows.

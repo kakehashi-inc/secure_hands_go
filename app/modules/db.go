@@ -159,6 +159,24 @@ func SchemaVersion(db *sql.DB) (int64, error) {
 	return goose.GetDBVersion(db)
 }
 
+// LatestSchemaVersion returns the version of the last migration of
+// MigrationsFS.
+func LatestSchemaVersion() (int64, error) {
+	if MigrationsFS == nil {
+		return 0, fmt.Errorf("migrations filesystem not initialized")
+	}
+	goose.SetBaseFS(MigrationsFS)
+	migrations, err := goose.CollectMigrations(migrationsDir, 0, goose.MaxVersion)
+	if err != nil {
+		return 0, err
+	}
+	last, err := migrations.Last()
+	if err != nil {
+		return 0, err
+	}
+	return last.Version, nil
+}
+
 // runMigrations applies the migrations of MigrationsFS that db lacks. A
 // schema newer than the latest migration is an ExitError with ExitConfig.
 // Pending migrations are applied under the data directory lock: the lock

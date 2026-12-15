@@ -128,6 +128,9 @@ func (r *resolver) resolve(initial bool) error {
 	if err := r.site(initial); err != nil {
 		return err
 	}
+	if err := r.storage(); err != nil {
+		return err
+	}
 	return r.encryption(publicURL)
 }
 

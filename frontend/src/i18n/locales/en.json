@@ -212,7 +212,9 @@
         "lifetime": "Expiry",
         "lifetimeDefault": "Site default",
         "expires": "Expires",
-        "expiresShorten": "You can only move it earlier. The time is in the time zone {{zone}}.",
+        "expiresEarlierOnly": "You can only move it earlier.",
+        "expiresTooLate": "Choose a time no later than the current expiry.",
+        "expiresTooSoon": "Choose a time later than now.",
         "lastUsed": "Last used",
         "neverUsed": "Never used",
         "status": "Status",
@@ -561,7 +563,9 @@
             "noExpiryNotAllowed": "No expiry is no longer allowed. Choose an expiry.",
             "unlimitedNotAllowed": "Unlimited downloads are no longer allowed. Choose a download limit.",
             "sharedNotAllowed": "You no longer have the permission to save to Shared, so the owner is set to you.",
-            "groupNotAllowed": "The group of your last upload cannot be chosen, so the owner is set to you."
+            "groupNotAllowed": "The group of your last upload cannot be chosen, so the owner is set to you.",
+            "serverEncryptionRequired": "Server-side encryption is now required by the site, so it is turned on.",
+            "serverEncryptionUnavailable": "Server-side encryption can no longer be used, so it is turned off."
         },
         "button": "Upload",
         "hidePanel": "Hide the upload panel",
@@ -630,8 +634,16 @@
             "storage": "The server is out of storage space.",
             "concurrency": "You have reached the limit of {{limit}} at the same time. Try again when the running ones finish.",
             "targetChanged": "The file to replace has changed, so the replacement was stopped.",
-            "policy": "The upload does not match the encryption settings of the site."
+            "policy": "The upload does not match the encryption settings of the site.",
+            "serverEncryptionRequired": "The site requires server-side encryption. Upload the file again with it turned on.",
+            "serverEncryptionUnavailable": "Server-side encryption cannot be used on this site. Upload the file again with it turned off.",
+            "unlimitedNotAllowed": "No expiry and unlimited downloads are not allowed on this site."
         }
+    },
+    "encryption": {
+        "server": "Encrypt on the server",
+        "serverHelp": "The file is stored encrypted with a key of its own.",
+        "serverRequired": "The site requires this encryption."
     },
     "share": {
         "title": "Share {{name}}",
@@ -971,11 +983,13 @@
     },
     "replace": {
         "keeps": "The URL, expiry, downloads left, download count and password stay. The name becomes the name of the new content.",
+        "keepsEncryption": "The encryption becomes that of the file you choose.",
         "upload": "Replace with a new file",
         "fromFile": "Replace with another of your files",
         "fromFileTitle": "Replace with another of your files",
         "searchMine": "Search your files by name",
         "source": "Source",
+        "sourceDescription": "{{size}}, encryption: {{encryption}}",
         "noCandidates": "No files can be used.",
         "submit": "Replace",
         "done": "Content replaced.",

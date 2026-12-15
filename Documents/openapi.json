@@ -8621,7 +8621,7 @@
       "put": {
         "operationId": "setStorageTarget",
         "summary": "Change the storage for new uploads",
-        "description": "Admins only. Checks the connection before saving.",
+        "description": "Admins only. Checks the connection before saving; a failed check saves nothing and answers 503 storage_unavailable with params.steps (the steps of StorageTestResult).",
         "tags": [
           "settings"
         ],
@@ -8755,7 +8755,7 @@
       "patch": {
         "operationId": "updateStorage",
         "summary": "Change the options or secret of a storage backend",
-        "description": "Admins only. Checks the connection before saving.",
+        "description": "Admins only. Checks the connection before saving; a failed check saves nothing and answers 503 storage_unavailable with params.steps (the steps of StorageTestResult).",
         "tags": [
           "settings"
         ],
@@ -9014,7 +9014,11 @@
           }
         ],
         "x-sh-auth": "any",
-        "x-sh-cli": "system config",
+        "x-sh-cli": [
+          "system config",
+          "file upload",
+          "file replace"
+        ],
         "responses": {
           "200": {
             "description": "OK.",
@@ -12908,6 +12912,17 @@
               "null"
             ]
           },
+          "purge_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UTCTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the file is removed unless its expiry or download limit changes: 6 hours after the later of its expiry and its upload, 6 hours after the download that used up its limit, or the later of the two when both apply. null while the file has no expiry and downloads left."
+          },
           "created_at": {
             "$ref": "#/components/schemas/UTCTime"
           },
@@ -12953,6 +12968,7 @@
           "share_url",
           "direct_url",
           "hotlink_url",
+          "purge_at",
           "created_at",
           "updated_at",
           "deleted_at"
@@ -15784,7 +15800,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 100
+            "maxLength": 64
           },
           "location": {
             "$ref": "#/components/schemas/StorageLocation"
@@ -15950,6 +15966,13 @@
                 "type": "integer",
                 "format": "int64",
                 "minimum": 1
+              },
+              "parallel": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "maximum": 4,
+                "description": "How many chunks an upload sends at once (upload.parallel)."
               }
             },
             "required": [
@@ -15959,7 +15982,8 @@
               "max_downloads",
               "allow_no_expiry",
               "allow_unlimited_downloads",
-              "chunk_size"
+              "chunk_size",
+              "parallel"
             ],
             "additionalProperties": true
           },

@@ -1,2 +1,12 @@
 SecureHands
 Copyright 2026 <COPYRIGHT HOLDER>
+
+This product includes third-party software. The following notices are
+reproduced from the NOTICE files of those components.
+
+AWS SDK for Go
+Copyright 2015 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Copyright 2014-2015 Stripe, Inc.
+
+smithy-go
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.

@@ -13,6 +13,7 @@ import { RadioGroup, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
 import { OwnerLabel, UserRefLabel } from '../../components/OwnerLabel';
+import { ServerEncryptionField } from '../../components/ServerEncryptionField';
 import { ShareDialog } from '../../components/ShareDialog';
 import { DetailTime } from '../../components/TimeText';
 import { useToast } from '../../components/Toast';
@@ -21,11 +22,13 @@ import { formatBytes } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
 import { errorMessage } from '../../lib/errors';
 import { fileRights, transferTargets } from '../../lib/fileRights';
-import { fileStatus, hotlinkCause, purgeAt } from '../../lib/fileState';
+import { fileEncryption, fileStatus, hotlinkCause, purgeAt } from '../../lib/fileState';
 import {
     DAY_SECONDS,
     expiryDateProblem,
     maxExpirySeconds,
+    replaceServerEncryption,
+    serverEncryptionFields,
     utcTime,
     validDownloadCount,
 } from '../../lib/uploadSettings';
@@ -118,7 +121,11 @@ function DetailForm({
     const { groups } = useGroupOptions(me);
     const lang = i18n.language;
     const policy = config.limits;
+    const serverPolicy = config.encryption.server;
     const replaceInput = useRef<HTMLInputElement>(null);
+    const [replaceServer, setReplaceServer] = useState(() =>
+        replaceServerEncryption(serverPolicy, file.server_encryption)
+    );
 
     const [name, setName] = useState(file.name);
     const [expiry, setExpiry] = useState(KEEP);
@@ -478,6 +485,11 @@ function DetailForm({
                 {rights.manage && !file.received && !file.e2e && (
                     <Part title={t('detail.sections.replace')}>
                         <p className='text-sm text-muted'>{t('replace.keeps')}</p>
+                        <ServerEncryptionField
+                            policy={serverPolicy}
+                            checked={replaceServer}
+                            onChange={setReplaceServer}
+                        />
                         <div className='flex flex-wrap gap-2'>
                             <Button icon='upload_file' onClick={() => replaceInput.current?.click()}>
                                 {t('replace.upload')}
@@ -495,7 +507,10 @@ function DetailForm({
                                 const f = e.currentTarget.files?.[0];
                                 e.currentTarget.value = '';
                                 if (f !== undefined) {
-                                    uploadQueue.add([f], { replace_file_id: file.id });
+                                    uploadQueue.add([f], {
+                                        replace_file_id: file.id,
+                                        ...serverEncryptionFields(serverPolicy, replaceServer),
+                                    });
                                     setQueuePanelOpen(true);
                                     toast.success(t('replace.started', { name: f.name }));
                                 }
@@ -521,15 +536,7 @@ function DetailForm({
                             <UserRefLabel user={file.uploaded_by_user} />
                         </Info>
                         <Info label={t('detail.downloadCount')}>{file.download_count}</Info>
-                        <Info label={t('filters.encryption')}>
-                            {file.e2e && file.server_encryption
-                                ? t('filters.encryptions.both')
-                                : file.e2e
-                                  ? t('filters.encryptions.e2e')
-                                  : file.server_encryption
-                                    ? t('filters.encryptions.server')
-                                    : t('filters.encryptions.none')}
-                        </Info>
+                        <Info label={t('filters.encryption')}>{t(`filters.encryptions.${fileEncryption(file)}`)}</Info>
                     </dl>
                 </Part>
 

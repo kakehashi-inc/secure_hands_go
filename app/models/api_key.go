@@ -150,6 +150,21 @@ func SetAPIKeyEncrypted(ctx context.Context, q Querier, id int64, enc []byte) er
 	return err
 }
 
+// RewrapAPIKey replaces the encrypted full key and the MAC of the key with
+// id. The row_version does not change.
+func RewrapAPIKey(ctx context.Context, q Querier, id int64, enc []byte, mac string) error {
+	_, err := q.ExecContext(ctx, `UPDATE api_keys SET key_enc = ?, key_mac = ? WHERE id = ?`, enc, mac, id)
+	return err
+}
+
+// ListAPIKeyEncryptedNotOf returns, in id order, up to limit encrypted full
+// keys whose first 4 bytes (the key generation) are not head.
+func ListAPIKeyEncryptedNotOf(ctx context.Context, q Querier, head []byte, limit int) ([]SealedValue, error) {
+	return queryRows(ctx, q, scanSealedValue,
+		`SELECT id, key_enc FROM api_keys WHERE key_enc IS NOT NULL AND substr(key_enc, 1, 4) <> ?
+		 ORDER BY id LIMIT ?`, head, limit)
+}
+
 // TouchAPIKey records at as the last use of the key with id unless a use
 // after notBefore is recorded already, and reports whether it wrote. The
 // row_version does not change.

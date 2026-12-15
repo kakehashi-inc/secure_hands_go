@@ -62,6 +62,262 @@
     },
     {
       "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2",
+      "license": "Apache-2.0 AND BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "path": "NOTICE.txt",
+          "sha256": "a6e830174d62dafad3a718384772ea1f4c0e27989f050932dc442a5e3ddad080"
+        },
+        {
+          "path": "internal/sync/singleflight/LICENSE",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "NOTICE.txt is reproduced in NOTICE. internal/sync/singleflight is a copy of Go code (BSD-3-Clause)."
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/config",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/credentials",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/internal/configsources",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/internal/v4a",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/internal/checksum",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/s3",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/signin",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/sso",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/ssooidc",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/aws-sdk-go-v2/service/sts",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/aws/smithy-go",
+      "license": "Apache-2.0 AND BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "d4290ed64c2edd0fce1d84e3f9dfb2881240fe534def76b8cd29ed6af683e287"
+        },
+        {
+          "path": "internal/sync/singleflight/LICENSE",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        },
+        {
+          "path": "transport/http/protocol/internal/json/internal/stdlib/LICENSE",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "NOTICE is reproduced in NOTICE. internal/sync/singleflight and transport/http/protocol/internal/json/internal/stdlib are copies of Go code (BSD-3-Clause)."
+    },
+    {
+      "ecosystem": "go",
       "name": "github.com/dustin/go-humanize",
       "license": "MIT",
       "scope": "dist",
@@ -85,6 +341,20 @@
         }
       ],
       "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/johannesboyne/gofakes3",
+      "license": "MIT",
+      "scope": "test",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "6d969794c2c6ac75038c5ca49db319e8dbaf525b2655345cb4474d7d88045726"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "Used only by the unit tests of the S3 storage; not part of the release."
     },
     {
       "ecosystem": "go",
@@ -150,6 +420,20 @@
         }
       ],
       "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/ryszard/goskiplist",
+      "license": "Apache-2.0",
+      "scope": "test",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "A dependency of gofakes3, used only by the unit tests; not part of the release."
     },
     {
       "ecosystem": "go",

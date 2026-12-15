@@ -210,7 +210,9 @@
         "lifetime": "有効期限",
         "lifetimeDefault": "サイトの既定",
         "expires": "有効期限",
-        "expiresShorten": "今の期限より前にだけ変更できます。時刻はタイムゾーン {{zone}} です。",
+        "expiresEarlierOnly": "今の期限より前にだけ変更できます。",
+        "expiresTooLate": "今の期限より後にはできません。",
+        "expiresTooSoon": "今より後の日時にしてください。",
         "lastUsed": "最終利用",
         "neverUsed": "未使用",
         "status": "状態",
@@ -556,7 +558,9 @@
             "noExpiryNotAllowed": "前回の「無期限」は使えなくなったため、期限を選んでください。",
             "unlimitedNotAllowed": "前回の「無制限」は使えなくなったため、回数を選んでください。",
             "sharedNotAllowed": "共用に保存する権限が無いため、保存先を自分にしました。",
-            "groupNotAllowed": "前回のグループを選べないため、保存先を自分にしました。"
+            "groupNotAllowed": "前回のグループを選べないため、保存先を自分にしました。",
+            "serverEncryptionRequired": "サーバー側暗号化がサイトの設定で必須になったため、オンにしました。",
+            "serverEncryptionUnavailable": "サーバー側暗号化が使えなくなったため、オフにしました。"
         },
         "button": "アップロード",
         "hidePanel": "アップロードの欄を閉じる",
@@ -620,8 +624,16 @@
             "storage": "サーバーの空き容量が不足しています。",
             "concurrency": "同時に行える数の上限（{{limit}}）に達しています。進行中の処理が終わってからもう一度お試しください。",
             "targetChanged": "置き換える先のファイルが変わったため、置き換えを中止しました。",
-            "policy": "サイトの暗号化の設定に合わないため、アップロードできません。"
+            "policy": "サイトの暗号化の設定に合わないため、アップロードできません。",
+            "serverEncryptionRequired": "サイトの設定でサーバー側暗号化が必須です。オンにしてもう一度アップロードしてください。",
+            "serverEncryptionUnavailable": "このサイトではサーバー側暗号化を使えません。オフにしてもう一度アップロードしてください。",
+            "unlimitedNotAllowed": "このサイトでは無期限と無制限を使えません。"
         }
+    },
+    "encryption": {
+        "server": "サーバー側で暗号化する",
+        "serverHelp": "ファイルごとの鍵で暗号化して保存します。",
+        "serverRequired": "サイトの設定で必須です。"
     },
     "share": {
         "title": "{{name}} を共有",
@@ -945,11 +957,13 @@
     },
     "replace": {
         "keeps": "URL・期限・残り回数・ダウンロード数・パスワードは引き継ぎ、名前は新しい内容の名前になります。",
+        "keepsEncryption": "暗号化は選んだファイルと同じになります。",
         "upload": "新しいファイルで置き換え",
         "fromFile": "自分の別のファイルで置き換え",
         "fromFileTitle": "自分の別のファイルで置き換え",
         "searchMine": "自分のファイルを名前で検索",
         "source": "置き換え元",
+        "sourceDescription": "{{size}}、暗号化: {{encryption}}",
         "noCandidates": "置き換えに使えるファイルがありません。",
         "submit": "置き換え",
         "done": "内容を置き換えました。",

@@ -1,0 +1,347 @@
+{
+  "description": "SHC1 vectors. valid: streams with fixed keys, salts and nonce prefixes; plaintext is {hex}, {pattern: i%251, length} (byte i is i mod 251) or {ciphertext_of: <valid name>}. double: an end-to-end layer stream and the server layer stream over its ciphertext. invalid: a valid stream changed by mutation and decrypted by its length alone; expect_error is the failure kind.",
+  "mutations": {
+    "flip:<offset>": "XOR 0x01 into the ciphertext byte at offset",
+    "truncate:<length>": "keep the first length ciphertext bytes",
+    "append:<hex>": "append bytes to the ciphertext",
+    "swap:<i>,<j>": "exchange the sealed chunks i and j (chunk_size + 16 bytes each)",
+    "wrong_key": "decrypt with the file key whose first byte is XOR 0x01",
+    "header_set:<offset>:<hex>": "set the header byte at offset"
+  },
+  "valid": [
+    {
+      "name": "server_empty",
+      "file_key_hex": "1f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8",
+      "salt_hex": "3b424950575e656c737a81888f969da4",
+      "nonce_prefix_hex": "575e656c",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "hex": ""
+      },
+      "header_hex": "5348433101010000000100003b424950575e656c737a81888f969da4575e656cfb3dc7552181193ade094d9093028f1a63e0cb90eeb7f6b1be00e9df8fe76973",
+      "ciphertext_length": 16,
+      "ciphertext_sha256_hex": "d2eb29ce92eca4734351be1225d121e03bf1d875e74352b21b1578a70701862e",
+      "ciphertext_hex": "1fca06c6dd3bbfe6857e546df490b3a6"
+    },
+    {
+      "name": "server_1",
+      "file_key_hex": "3e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb02091017",
+      "salt_hex": "5a61686f767d848b9299a0a7aeb5bcc3",
+      "nonce_prefix_hex": "767d848b",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "hex": "61"
+      },
+      "header_hex": "5348433101010000000100005a61686f767d848b9299a0a7aeb5bcc3767d848b261ce17b4aafed37f4eb8bc7c0d5d7dc693b4105f9a2dd1cfd99dc21f05b8162",
+      "ciphertext_length": 17,
+      "ciphertext_sha256_hex": "9b3fdaa9f08a7372fbfe64716a0e326f65b177cc2d687820f0fd472c831b4268",
+      "ciphertext_hex": "0c7d6caa62728af24d4840ee5a6ac2053a"
+    },
+    {
+      "name": "server_65535",
+      "file_key_hex": "5d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f36",
+      "salt_hex": "7980878e959ca3aab1b8bfc6cdd4dbe2",
+      "nonce_prefix_hex": "959ca3aa",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 65535
+      },
+      "header_hex": "5348433101010000000100007980878e959ca3aab1b8bfc6cdd4dbe2959ca3aa3b191fcab4494b5dacd7e3a0bec7feb451d22e94f814365769d27317981b48fa",
+      "ciphertext_length": 65551,
+      "ciphertext_sha256_hex": "03ed545a4eb1997388aa4a881b696c5e52830b6bb21fc9fff96fee8a35babd56"
+    },
+    {
+      "name": "server_65536",
+      "file_key_hex": "7c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e55",
+      "salt_hex": "989fa6adb4bbc2c9d0d7dee5ecf3fa01",
+      "nonce_prefix_hex": "b4bbc2c9",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 65536
+      },
+      "header_hex": "534843310101000000010000989fa6adb4bbc2c9d0d7dee5ecf3fa01b4bbc2c947af834b68d81483cf0057f693f6fa650b554a48ee0c3f4c3ea8036f943f4168",
+      "ciphertext_length": 65552,
+      "ciphertext_sha256_hex": "e4dfc14f8133a9d33fe4a7db4116473a95d452aa71787cdcb06cc3064b71a06f"
+    },
+    {
+      "name": "server_65537",
+      "file_key_hex": "9ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d74",
+      "salt_hex": "b7bec5ccd3dae1e8eff6fd040b121920",
+      "nonce_prefix_hex": "d3dae1e8",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 65537
+      },
+      "header_hex": "534843310101000000010000b7bec5ccd3dae1e8eff6fd040b121920d3dae1e8fd3839ad7b6f8304f73d18ea528ed879e80a86293332aa1183e9d56215a406cc",
+      "ciphertext_length": 65569,
+      "ciphertext_sha256_hex": "4abce87bf5a5d16c43e13f4a8a9dfc380de06a175e2add47f9bd4e010c78b75e"
+    },
+    {
+      "name": "server_131072",
+      "file_key_hex": "bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c93",
+      "salt_hex": "d6dde4ebf2f900070e151c232a31383f",
+      "nonce_prefix_hex": "f2f90007",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 131072
+      },
+      "header_hex": "534843310101000000010000d6dde4ebf2f900070e151c232a31383ff2f90007228739d0726f7385bea26514d763b3cadf814a4a8c61a4a6a6b45c3daadce803",
+      "ciphertext_length": 131104,
+      "ciphertext_sha256_hex": "486c94d7dbb7ae8010013044f5e98d9cc939a6712f581934e73a95b3c78bde61"
+    },
+    {
+      "name": "server_196613",
+      "file_key_hex": "d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2",
+      "salt_hex": "f5fc030a11181f262d343b424950575e",
+      "nonce_prefix_hex": "11181f26",
+      "chunk_size": 65536,
+      "flags": 0,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 196613
+      },
+      "header_hex": "534843310101000000010000f5fc030a11181f262d343b424950575e11181f26c9cf260d6e60edbe230ebfc485eee60f95f68474f9c11f3ee687cb47f0c0d147",
+      "ciphertext_length": 196677,
+      "ciphertext_sha256_hex": "46831182cd4442c8dea81c6e454a6db58f52656eb83484f5587e403f31c49a1c"
+    },
+    {
+      "name": "e2e_70000",
+      "file_key_hex": "f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1",
+      "salt_hex": "141b222930373e454c535a61686f767d",
+      "nonce_prefix_hex": "30373e45",
+      "chunk_size": 65536,
+      "flags": 1,
+      "plaintext": {
+        "pattern": "i%251",
+        "length": 70000
+      },
+      "header_hex": "534843310101010000010000141b222930373e454c535a61686f767d30373e45e8c0821e8e042235f779f0ca59d7a9d993c14c0f52e6a89c655cf9f90ba75d8c",
+      "ciphertext_length": 70032,
+      "ciphertext_sha256_hex": "5299b6a15bc631a1de559afb877f61bcecde12669c247ea2698d5e1a0581a3da"
+    },
+    {
+      "name": "double_server_70000",
+      "file_key_hex": "171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0",
+      "salt_hex": "333a41484f565d646b727980878e959c",
+      "nonce_prefix_hex": "4f565d64",
+      "chunk_size": 65552,
+      "flags": 0,
+      "plaintext": {
+        "ciphertext_of": "e2e_70000"
+      },
+      "header_hex": "534843310101000000010010333a41484f565d646b727980878e959c4f565d646733ba3fa4251c9f0f87c53d12a60428af197d0a8b7eaf8efaaea9ba91c2c456",
+      "ciphertext_length": 70064,
+      "ciphertext_sha256_hex": "d55fa91dcca170ed4089bfc9e97c35d74cd60b8980f88e94f377d58bb41ee653"
+    },
+    {
+      "name": "e2e_empty",
+      "file_key_hex": "363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f",
+      "salt_hex": "525960676e757c838a91989fa6adb4bb",
+      "nonce_prefix_hex": "6e757c83",
+      "chunk_size": 65536,
+      "flags": 1,
+      "plaintext": {
+        "hex": ""
+      },
+      "header_hex": "534843310101010000010000525960676e757c838a91989fa6adb4bb6e757c832c3eaf78386be6fa1bc1477a186d2da064608ee2696d798d45f74b2ca7b6f1c5",
+      "ciphertext_length": 16,
+      "ciphertext_sha256_hex": "6e6c0d0175d6a625679ba7ae121d220efe543b2ce611839f98ff26f9152404a0",
+      "ciphertext_hex": "3e39eb0f26fec57511b6157ef2574c89"
+    },
+    {
+      "name": "double_server_empty",
+      "file_key_hex": "555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e",
+      "salt_hex": "71787f868d949ba2a9b0b7bec5ccd3da",
+      "nonce_prefix_hex": "8d949ba2",
+      "chunk_size": 65552,
+      "flags": 0,
+      "plaintext": {
+        "ciphertext_of": "e2e_empty"
+      },
+      "header_hex": "53484331010100000001001071787f868d949ba2a9b0b7bec5ccd3da8d949ba28871fec441b885aa7c912a03763c7bd25103878938fec7e8bc2458dbc1183c34",
+      "ciphertext_length": 32,
+      "ciphertext_sha256_hex": "bf7adedacd7a47e247896e6ee028c4c0565ed95de4ddcae021ffa2247a6dbaca",
+      "ciphertext_hex": "ab3a15d3d44f215d54070402a396d4a9e68bb11cd0015e12fd15401d1bfad730"
+    }
+  ],
+  "double": [
+    {
+      "name": "double_70000",
+      "e2e": "e2e_70000",
+      "server": "double_server_70000"
+    },
+    {
+      "name": "double_empty",
+      "e2e": "e2e_empty",
+      "server": "double_server_empty"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "flip_chunk0",
+      "base": "server_65537",
+      "mutation": "flip:100",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "flip_final_tag",
+      "base": "server_65537",
+      "mutation": "flip:65568",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "flip_empty",
+      "base": "server_empty",
+      "mutation": "flip:0",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "truncate_at_boundary",
+      "base": "server_196613",
+      "mutation": "truncate:131104",
+      "expect_error": "truncated"
+    },
+    {
+      "name": "truncate_in_chunk",
+      "base": "server_196613",
+      "mutation": "truncate:65652",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "truncate_below_tag",
+      "base": "server_1",
+      "mutation": "truncate:10",
+      "expect_error": "truncated"
+    },
+    {
+      "name": "truncate_to_zero",
+      "base": "server_empty",
+      "mutation": "truncate:0",
+      "expect_error": "truncated"
+    },
+    {
+      "name": "append_chunk",
+      "base": "server_65536",
+      "mutation": "append:00000000000000000000000000000000",
+      "expect_error": "trailing_data"
+    },
+    {
+      "name": "append_byte_after_full_chunk",
+      "base": "server_65536",
+      "mutation": "append:00",
+      "expect_error": "trailing_data"
+    },
+    {
+      "name": "append_byte_to_short_chunk",
+      "base": "server_65537",
+      "mutation": "append:00",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "swap_full_chunks",
+      "base": "server_196613",
+      "mutation": "swap:0,1",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "swap_with_final",
+      "base": "server_131072",
+      "mutation": "swap:0,1",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "wrong_key",
+      "base": "server_65537",
+      "mutation": "wrong_key",
+      "expect_error": "wrong_key"
+    },
+    {
+      "name": "wrong_key_empty",
+      "base": "server_empty",
+      "mutation": "wrong_key",
+      "expect_error": "wrong_key"
+    },
+    {
+      "name": "header_magic",
+      "base": "server_1",
+      "mutation": "header_set:0:00",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_version",
+      "base": "server_1",
+      "mutation": "header_set:4:02",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_alg",
+      "base": "server_1",
+      "mutation": "header_set:5:02",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_flags_undefined_bit",
+      "base": "server_1",
+      "mutation": "header_set:6:02",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_reserved",
+      "base": "server_1",
+      "mutation": "header_set:7:01",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_chunk_size",
+      "base": "server_1",
+      "mutation": "header_set:11:01",
+      "expect_error": "unsupported_format"
+    },
+    {
+      "name": "header_layer",
+      "base": "server_65537",
+      "mutation": "header_set:6:01",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "header_other_chunk_size",
+      "base": "server_65537",
+      "mutation": "header_set:11:10",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "header_salt",
+      "base": "server_1",
+      "mutation": "header_set:12:ff",
+      "expect_error": "wrong_key"
+    },
+    {
+      "name": "header_nonce_prefix",
+      "base": "server_65537",
+      "mutation": "header_set:28:ff",
+      "expect_error": "chunk_auth_failed"
+    },
+    {
+      "name": "header_commitment",
+      "base": "server_1",
+      "mutation": "header_set:40:ff",
+      "expect_error": "wrong_key"
+    },
+    {
+      "name": "double_truncate",
+      "base": "double_server_70000",
+      "mutation": "truncate:65568",
+      "expect_error": "truncated"
+    }
+  ]
+}

@@ -259,7 +259,10 @@ func TestSetupArgumentErrors(t *testing.T) {
 		{[]string{"--admin-password-file", "-", "--s3-secret-file", "-"}, stdinOnceMessage},
 		{[]string{"--storage", "nfs"}, `invalid --storage "nfs"`},
 		{[]string{"--s3-bucket", "b"}, "--s3-bucket require --storage s3"},
-		{[]string{"--storage", "s3", "--s3-bucket", "b"}, noS3Message},
+		{[]string{"--storage", "s3", "--s3-bucket", "b"}, "missing required arguments: --s3-region"},
+		{[]string{"--skip-check"}, "--skip-check require --storage s3"},
+		{[]string{"--storage", "s3", "--s3-region", "r", "--s3-bucket", "B!"}, "invalid --s3-bucket:"},
+		{[]string{"--storage", "s3", "--s3-region", "r", "--s3-bucket", "b", "--s3-endpoint", "http://s3.example.org"}, "invalid --s3-endpoint:"},
 		{append(slices.Clone(base), "--exposure", "direct", "--set", "smtp.password=x"), "secret settings cannot be given with --set: smtp.password"},
 		{append(slices.Clone(base), "--exposure", "direct", "--set", "nothing"), `invalid --set "nothing": expected KEY=VALUE`},
 		{append(slices.Clone(base), "--exposure", "direct", "--set", "no.such=1"), "invalid --set no.such:"},
@@ -543,6 +546,7 @@ func TestSetupDialog(t *testing.T) {
 		"Shared files",             // site name
 		"",                         // language: from the OS
 		"",                         // time zone: from the OS
+		"",                         // storage: local
 		"required",                 // server-side encryption
 		"",                         // create the first administrator: yes
 		"not an address",           // rejected
@@ -570,6 +574,7 @@ func TestSetupDialog(t *testing.T) {
 		"Default language of new users (ja, en, ",
 		"fr) [en]: ",
 		"[Europe/Paris]: ",
+		"Storage of new uploads (local, s3) [local]: ",
 		e2eUnchangedMessage,
 		"Create the first administrator? [Y/n]: ",
 		"Administrator login ID (email address): ",
@@ -617,7 +622,7 @@ func TestSetupDialog(t *testing.T) {
 
 	// A re-run with no arguments asks every item with the current value,
 	// and whether to add an administrator, by default not.
-	env, out, _ = terminalEnv(strings.Repeat("\n", 11))
+	env, out, _ = terminalEnv(strings.Repeat("\n", 12))
 	if err := runSetup(t, env); err != nil {
 		t.Fatal(err)
 	}

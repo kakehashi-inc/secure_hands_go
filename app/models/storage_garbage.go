@@ -79,3 +79,32 @@ func DeleteStorageGarbage(ctx context.Context, q Querier, id int64) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM storage_garbage WHERE id = ?`, id)
 	return err
 }
+
+// StorageGarbageKeyExists reports whether the object key is queued for any
+// storage backend. The condition on storage_backend_id lets the lookup use
+// the unique index of (storage_backend_id, object_key) once per backend.
+func StorageGarbageKeyExists(ctx context.Context, q Querier, key string) (bool, error) {
+	var found bool
+	err := q.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM storage_garbage
+		                 WHERE storage_backend_id IN (SELECT id FROM storage_backends) AND object_key = ?)`,
+		key).Scan(&found)
+	return found, err
+}
+
+// CountStorageGarbageOfBackend returns the number of rows of the storage
+// backend.
+func CountStorageGarbageOfBackend(ctx context.Context, q Querier, backendID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM storage_garbage WHERE storage_backend_id = ?`, backendID).Scan(&n)
+	return n, err
+}
+
+// ListRetriedStorageGarbage returns, in id order, the rows that failed at
+// least attempts times.
+func ListRetriedStorageGarbage(ctx context.Context, q Querier, attempts int64) ([]StorageGarbage, error) {
+	return queryRows(ctx, q, scanStorageGarbage,
+		`SELECT id, storage_backend_id, object_key, reason, s3_upload_id, enqueued_at, not_before,
+		        attempts, first_failed_at, last_error
+		   FROM storage_garbage WHERE attempts >= ? ORDER BY id`, attempts)
+}

@@ -26,7 +26,8 @@ const (
 	// deadline, counted from its start.
 	fixedRequestTimeout = 30 * time.Second
 	// completionTimeout bounds the completion of an upload, which runs for
-	// up to services.UploadCompleteTimeout.
+	// up to services.UploadCompleteTimeout, and the connection check of a
+	// storage, which runs for up to services.StorageCheckTimeout.
 	completionTimeout = 130 * time.Second
 	// progressTimeout is how long a request with a progress deadline may go
 	// without reading or writing.

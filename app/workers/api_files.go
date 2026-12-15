@@ -496,7 +496,9 @@ func (c *core) handleSharePage(w http.ResponseWriter, r *http.Request) {
 
 // handleDirectDownload answers GET and HEAD /dl/{token}. A browser is sent
 // to the download page (303) for a file that is locked, not usable or
-// end-to-end encrypted; other clients get JSON errors.
+// end-to-end encrypted; other clients get JSON errors. A file delivered by
+// redirect is answered with 302 to its presigned URL, not stored by caches
+// and without a Referer for the storage.
 func (c *core) handleDirectDownload(w http.ResponseWriter, r *http.Request) {
 	if refuseServiceWorker(w, r) {
 		return
@@ -518,6 +520,13 @@ func (c *core) handleDirectDownload(w http.ResponseWriter, r *http.Request) {
 	if d.Resume != "" {
 		http.SetCookie(w, c.linkCookie(services.ResumeCookiePrefix, d.File.ID, d.Resume, services.ResumeTokenSeconds))
 		w.Header().Set(headerResume, d.Resume)
+	}
+	if d.Redirect != "" {
+		d.Close()
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		http.Redirect(w, r, d.Redirect, http.StatusFound)
+		return
 	}
 	c.sendDelivery(w, r, d, headersFileAttachment, "attachment")
 }

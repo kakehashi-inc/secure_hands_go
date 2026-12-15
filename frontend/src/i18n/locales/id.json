@@ -204,7 +204,9 @@
         "lifetime": "Kedaluwarsa",
         "lifetimeDefault": "Bawaan situs",
         "expires": "Kedaluwarsa",
-        "expiresShorten": "Anda hanya dapat memajukannya. Waktu dalam zona waktu {{zone}}.",
+        "expiresEarlierOnly": "Anda hanya dapat memajukannya.",
+        "expiresTooLate": "Pilih waktu yang tidak melewati masa berlaku saat ini.",
+        "expiresTooSoon": "Pilih waktu setelah saat ini.",
         "lastUsed": "Terakhir digunakan",
         "neverUsed": "Belum pernah digunakan",
         "status": "Status",
@@ -474,5 +476,25 @@
         "stateConflict": "Operasi ini tidak dapat dilakukan dalam keadaan saat ini. Coba lagi nanti.",
         "generic": "Operasi gagal ({{code}}).",
         "loadFailed": "Tidak dapat memuat."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "Situs kini mewajibkan enkripsi sisi server, jadi enkripsi diaktifkan.",
+            "serverEncryptionUnavailable": "Enkripsi sisi server tidak dapat digunakan lagi, jadi enkripsi dinonaktifkan."
+        },
+        "error": {
+            "serverEncryptionRequired": "Situs mewajibkan enkripsi sisi server. Unggah file lagi dengan enkripsi diaktifkan.",
+            "serverEncryptionUnavailable": "Enkripsi sisi server tidak dapat digunakan di situs ini. Unggah file lagi dengan enkripsi dinonaktifkan.",
+            "unlimitedNotAllowed": "Situs ini tidak mengizinkan tanpa kedaluwarsa maupun unduhan tanpa batas."
+        }
+    },
+    "encryption": {
+        "server": "Enkripsi di server",
+        "serverHelp": "File disimpan terenkripsi dengan kuncinya sendiri.",
+        "serverRequired": "Situs mewajibkan enkripsi ini."
+    },
+    "replace": {
+        "keepsEncryption": "Enkripsinya menjadi sama dengan file yang Anda pilih.",
+        "sourceDescription": "{{size}}, enkripsi: {{encryption}}"
     }
 }

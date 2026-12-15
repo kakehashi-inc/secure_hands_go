@@ -1,6 +1,9 @@
 package models
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Roles of users.role.
 const (
@@ -220,6 +223,43 @@ func ListUserEncryptedHeads(ctx context.Context, q Querier, n int) ([][]byte, er
 		`SELECT substr(totp_secret_enc, 1, ?1) FROM users WHERE totp_secret_enc IS NOT NULL
 		 UNION
 		 SELECT substr(totp_pending_secret_enc, 1, ?1) FROM users WHERE totp_pending_secret_enc IS NOT NULL`, n)
+}
+
+// Columns of users that hold encrypted values.
+const (
+	UserTOTPSecretColumn        = "totp_secret_enc"
+	UserTOTPPendingSecretColumn = "totp_pending_secret_enc"
+)
+
+// userEncryptedColumn checks that column is UserTOTPSecretColumn or
+// UserTOTPPendingSecretColumn.
+func userEncryptedColumn(column string) error {
+	if column != UserTOTPSecretColumn && column != UserTOTPPendingSecretColumn {
+		return errors.New("models: not an encrypted column of users: " + column)
+	}
+	return nil
+}
+
+// ListUserEncryptedNotOf returns, in id order, up to limit values of the
+// encrypted column (UserTOTPSecretColumn or UserTOTPPendingSecretColumn)
+// whose first 4 bytes (the key generation) are not head.
+func ListUserEncryptedNotOf(ctx context.Context, q Querier, column string, head []byte, limit int) ([]SealedValue, error) {
+	if err := userEncryptedColumn(column); err != nil {
+		return nil, err
+	}
+	return queryRows(ctx, q, scanSealedValue,
+		`SELECT id, `+column+` FROM users WHERE `+column+` IS NOT NULL AND substr(`+column+`, 1, 4) <> ?
+		 ORDER BY id LIMIT ?`, head, limit)
+}
+
+// RewrapUserEncrypted replaces the value of the encrypted column of the
+// user with id without changing row_version.
+func RewrapUserEncrypted(ctx context.Context, q Querier, column string, id int64, value []byte) error {
+	if err := userEncryptedColumn(column); err != nil {
+		return err
+	}
+	_, err := q.ExecContext(ctx, `UPDATE users SET `+column+` = ? WHERE id = ?`, value, id)
+	return err
 }
 
 // ListUsersByIDs returns the users among ids, deleted or not, ordered by id.

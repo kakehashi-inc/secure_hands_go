@@ -1,18 +1,24 @@
 package workers
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"secure_hands/app/models"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
+	"secure_hands/app/modules/storage"
 )
 
 // blockingWriter is a ResponseWriter whose first Write waits until release
@@ -421,5 +427,52 @@ func TestOwnerContentAudit(t *testing.T) {
 	}
 	if rec := f.do(t, http.MethodHead, file.path("/content"), "", s); rec.Code != 200 || audited() != 3 {
 		t.Errorf("HEAD: %d, %d audit rows", rec.Code, audited())
+	}
+}
+
+// TestEncryptedDeliveryFailure alters a chunk of a file encrypted on the
+// server: a download whose first chunk is the altered one is answered 500
+// before anything is sent, and a download that reaches it later is cut off
+// after its headers, so that the client sees an incomplete transfer. Both
+// are audited.
+func TestEncryptedDeliveryFailure(t *testing.T) {
+	f := newAPIFixture(t)
+	s := f.newSession(t, f.user)
+	content := strings.Repeat("0123456789abcdef", 3*encryption.SHC1ChunkSize/16+1)
+	file := f.uploadFile(t, s, `{"name":"e.bin","expires_in":3600,"unlimited_downloads":true,"server_encryption":true}`, content)
+	token := file.token(t)
+	var key string
+	if err := f.c.db.QueryRow(`SELECT b.object_key FROM blobs b JOIN files f ON f.blob_id = b.id
+		WHERE f.id = ? AND b.server_header IS NOT NULL`, file.ID).Scan(&key); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(f.c.dataDir, storage.BlobsDir, filepath.FromSlash(storage.ObjectPath(key)))
+	stored, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(stored, []byte(content[:64])) {
+		t.Fatal("the object holds the plaintext")
+	}
+	expect(t, "intact", f.public(http.MethodGet, "/dl/"+token, "198.51.100.30"), 200, content[:32])
+	stored[encryption.SHC1ChunkSize+encryption.TagSize+5] ^= 1
+	if err := os.WriteFile(path, stored, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(f.h)
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/dl/" + token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || err == nil || len(body) >= len(content) {
+		t.Errorf("download through the altered chunk: %d, %d bytes, %v", resp.StatusCode, len(body), err)
+	}
+	rec := f.public(http.MethodGet, "/dl/"+token, "198.51.100.31", "Range", fmt.Sprintf("bytes=%d-", encryption.SHC1ChunkSize+10))
+	expect(t, "range in the altered chunk", rec, 500, `"code":"internal_error"`)
+	if n := f.countRows(t, `SELECT COUNT(*) FROM audit_logs WHERE action = 'blob.integrity_failure' AND target_type = 'blob'`); n != 2 {
+		t.Errorf("integrity audit rows: %d", n)
 	}
 }

@@ -1,16 +1,15 @@
 // The state of a file as the list and the detail show it: active, expired
-// or used up, when an inactive file is removed, and whether its expiry is
-// near.
+// or used up, when an inactive file is removed, whether its expiry is near,
+// and how it is encrypted.
 import type { FileItem } from '../api/types';
+import type { Encryption } from './fileQuery';
 
-/** How long an inactive file stays before it is removed, in milliseconds (6 hours). */
-export const PURGE_DELAY_MS = 6 * 3_600_000;
 /** An expiry closer than this is shown as near, in milliseconds (24 hours). */
 export const EXPIRING_SOON_MS = 24 * 3_600_000;
 
 export type FileStatus = 'active' | 'expired' | 'exhausted';
 
-type Limits = Pick<FileItem, 'expires_at' | 'downloads_remaining' | 'created_at' | 'received'>;
+type Limits = Pick<FileItem, 'expires_at' | 'downloads_remaining' | 'received'>;
 
 /**
  * Returns the state of f at now (milliseconds): expired from the second of
@@ -28,16 +27,15 @@ export function fileStatus(f: Limits, now: number): FileStatus {
 }
 
 /**
- * Returns when an expired file is removed (6 hours after the later of its
- * expiry and its upload), or null when f is not expired. The removal of a
- * used-up file counts from its last download, which the list does not
- * know.
+ * Returns when the expired or used-up file f is removed (purge_at, which
+ * the server gives in advance for a file with an expiry), or null while f
+ * is active at now.
  */
-export function purgeAt(f: Limits, now: number): number | null {
-    if (fileStatus(f, now) !== 'expired' || f.expires_at === null) {
+export function purgeAt(f: Limits & Pick<FileItem, 'purge_at'>, now: number): number | null {
+    if (fileStatus(f, now) === 'active' || f.purge_at === null) {
         return null;
     }
-    return Math.max(Date.parse(f.expires_at), Date.parse(f.created_at)) + PURGE_DELAY_MS;
+    return Date.parse(f.purge_at);
 }
 
 /** Reports whether the active file f expires within 24 hours of now. */
@@ -46,6 +44,14 @@ export function expiringSoon(f: Limits, now: number): boolean {
         return false;
     }
     return Date.parse(f.expires_at) - now <= EXPIRING_SOON_MS;
+}
+
+/** Returns how f is encrypted, as the encryption condition of the list names it. */
+export function fileEncryption(f: Pick<FileItem, 'e2e' | 'server_encryption'>): Encryption {
+    if (f.e2e) {
+        return f.server_encryption ? 'both' : 'e2e';
+    }
+    return f.server_encryption ? 'server' : 'none';
 }
 
 /** Returns name without its last extension ("report.final.pdf" gives "report.final"). */

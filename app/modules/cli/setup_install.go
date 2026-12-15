@@ -20,12 +20,13 @@ import (
 	"secure_hands/app/modules/settings"
 )
 
-// create asks for or takes the values of a new installation and its
-// administrator, then creates it: the data directory (dirExists tells
-// whether it exists), the lock, the database, secret.key and, in one
-// transaction, the settings, the key identifier and canary, the time the
-// setup completed and the administrator. When a step fails, everything this
-// run created is removed.
+// create asks for or takes the values of a new installation, its storage
+// and its administrator, checks an S3 storage, then creates it: the data
+// directory (dirExists tells whether it exists), the lock, the database,
+// secret.key and, in one transaction, the settings, the key identifier and
+// canary, the time the setup completed, the S3 storage as the upload target
+// and the administrator. When a step fails, everything this run created is
+// removed.
 func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 	defaults := settings.Defaults()
 	values, err := s.resolve(defaults, true)
@@ -41,6 +42,10 @@ func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 	if err != nil {
 		return err
 	}
+	target, err := s.prepareNewStorage(ctx)
+	if err != nil {
+		return err
+	}
 
 	// Interrupting the creation would leave a partial installation; signals
 	// are held until it has completed or been cleaned up.
@@ -49,7 +54,7 @@ func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 	defer signal.Stop(sig)
 
 	n := &newInstallation{dir: s.dir}
-	created, err := n.build(ctx, s, plan, admin, dirExists)
+	created, err := n.build(ctx, s, plan, target, admin, dirExists)
 	if err != nil {
 		n.cleanup()
 		return err
@@ -81,9 +86,9 @@ var cleanupDirs = []string{"blobs", "tmp", modules.BackupsDirName}
 // build creates the installation in the order: data directory, lock,
 // database (OpenDB applies the migrations under the lock), secret.key, and
 // one transaction with the settings of plan, the key identifier and canary,
-// the completion time and admin (nil for none), and returns the
-// administrator created.
-func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings.Plan, admin *services.SetupAdmin, dirExists bool) (*setupAdminResult, error) {
+// the completion time, the storage target (nil for the local storage) and
+// admin (nil for none), and returns the administrator created.
+func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings.Plan, target *services.StorageTarget, admin *services.SetupAdmin, dirExists bool) (*setupAdminResult, error) {
 	if !dirExists {
 		first, err := firstMissingDir(n.dir)
 		if err != nil {
@@ -156,6 +161,15 @@ func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings
 	}
 	if err := models.SetSetupCompleted(ctx, tx, s.now.Unix()); err != nil {
 		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
+	}
+	if target != nil {
+		change, err := services.PlanStorage(ctx, tx, keyring, *target)
+		if err != nil {
+			return nil, planError(err)
+		}
+		if _, err := services.SetupStorage(ctx, tx, keyring, &change, s.now, false); err != nil {
+			return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the storage: %v", err)
+		}
 	}
 	var created *setupAdminResult
 	if admin != nil {
@@ -235,15 +249,15 @@ func firstMissingDir(dir string) (string, error) {
 	return first, nil
 }
 
-// update changes the settings of the set-up installation and adds an
-// administrator when asked: under the lock it checks that the setup
-// completed (without applying migrations), loads secret.key, opens the
+// update changes the settings and the storage of the set-up installation
+// and adds an administrator when asked: under the lock it checks that the
+// setup completed (without applying migrations), loads secret.key, opens the
 // database (applying pending migrations), checks that secret.key belongs to
-// it, asks for or takes the new values and the administrator, shows the
-// changes, makes a pre-setup backup and saves the changes and the
-// administrator in one transaction. A missing or wrong key file stops it
-// before the database is migrated. Without changes nothing is backed up or
-// saved.
+// it, asks for or takes the new values, the storage and the administrator,
+// checks an S3 storage, shows the changes, makes a pre-setup backup and
+// saves the changes (storage.set audited) and the administrator in one
+// transaction. A missing or wrong key file stops it before the database is
+// migrated. Without changes nothing is backed up or saved.
 func (s *setupRun) update(ctx context.Context) error {
 	if err := lock(); err != nil {
 		return err
@@ -273,6 +287,7 @@ func (s *setupRun) update(ctx context.Context) error {
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
 	}
 	base.LogProblems(false)
+	s.db, s.keyring = db, keyring
 
 	values, err := s.resolve(base, false)
 	if err != nil {
@@ -287,11 +302,23 @@ func (s *setupRun) update(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if !plan.Changed() && admin == nil {
+	storageChange, err := s.planStorage(ctx, db, keyring)
+	if err != nil {
+		return err
+	}
+	if !plan.Changed() && admin == nil && storageChange == nil {
 		s.env.Text("No changes; nothing was saved.")
 		return s.report(ctx, db, "unchanged", nil, "", nil)
 	}
 	diffs := plan.Diffs()
+	if storageChange != nil {
+		current, err := models.GetUploadTargetStorageBackend(ctx, db)
+		if err != nil {
+			return modules.NewExitErrorf(modules.ExitConfig, "failed to read the storage: %v", err)
+		}
+		diffs = append(diffs, settings.Diff{Key: storageChangeKey, Before: storageLabel(s.dir, &current),
+			After: s.storageChangeLabel(storageChange)})
+	}
 	if len(diffs) > 0 {
 		s.showChanges(diffs)
 	}
@@ -316,6 +343,15 @@ func (s *setupRun) update(ctx context.Context) error {
 			return modules.NewExitError(modules.ExitConfig, err.Error())
 		}
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the settings: %v", err)
+	}
+	if storageChange != nil {
+		if _, err := services.SetupStorage(ctx, tx, keyring, storageChange, s.now, true); err != nil {
+			var se *services.Error
+			if errors.As(err, &se) && se.Code == services.CodeStateConflict {
+				return modules.NewExitError(modules.ExitConfig, storageRaceMessage)
+			}
+			return modules.NewExitErrorf(modules.ExitConfig, "failed to save the storage: %v", err)
+		}
 	}
 	var created *setupAdminResult
 	if admin != nil {

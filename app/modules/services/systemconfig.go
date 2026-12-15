@@ -9,7 +9,8 @@ import (
 const MaxFilesPerUpload = 1000
 
 // SystemLimits are the upload limits in GET /system/config. A zero
-// MaxExpiryDays or MaxDownloads is no limit.
+// MaxExpiryDays or MaxDownloads is no limit. Parallel is how many chunks an
+// upload client sends at once.
 type SystemLimits struct {
 	MaxFileBytes            int64 `json:"max_file_bytes"`
 	MaxFilesPerUpload       int64 `json:"max_files_per_upload"`
@@ -18,6 +19,7 @@ type SystemLimits struct {
 	AllowNoExpiry           bool  `json:"allow_no_expiry"`
 	AllowUnlimitedDownloads bool  `json:"allow_unlimited_downloads"`
 	ChunkSize               int64 `json:"chunk_size"`
+	Parallel                int64 `json:"parallel"`
 }
 
 // SystemEncryption is the encryption policy in GET /system/config.
@@ -71,6 +73,7 @@ func NewSystemConfig(snap *settings.Snapshot, https bool) SystemConfig {
 			AllowNoExpiry:           snap.Bool(settings.UploadAllowNoExpiry),
 			AllowUnlimitedDownloads: snap.Bool(settings.UploadAllowUnlimitedDownloads),
 			ChunkSize:               snap.Int(settings.UploadChunkBytes),
+			Parallel:                snap.Int(settings.UploadParallel),
 		},
 		Encryption: SystemEncryption{
 			Server:          serverEncryption(snap.String(settings.EncryptionServerPolicy)),

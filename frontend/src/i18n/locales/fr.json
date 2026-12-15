@@ -204,7 +204,9 @@
         "lifetime": "Expiration",
         "lifetimeDefault": "Valeur par défaut du site",
         "expires": "Expiration",
-        "expiresShorten": "Vous pouvez seulement l'avancer. L'heure est dans le fuseau horaire {{zone}}.",
+        "expiresEarlierOnly": "Vous pouvez seulement l'avancer.",
+        "expiresTooLate": "Choisissez une heure qui ne dépasse pas l'expiration actuelle.",
+        "expiresTooSoon": "Choisissez une heure postérieure à maintenant.",
         "lastUsed": "Dernière utilisation",
         "neverUsed": "Jamais utilisée",
         "status": "État",
@@ -474,5 +476,25 @@
         "stateConflict": "Cette opération n'est pas possible dans l'état actuel. Réessayez plus tard.",
         "generic": "L'opération a échoué ({{code}}).",
         "loadFailed": "Chargement impossible."
+    },
+    "upload": {
+        "adjusted": {
+            "serverEncryptionRequired": "Le site exige désormais le chiffrement côté serveur ; il a donc été activé.",
+            "serverEncryptionUnavailable": "Le chiffrement côté serveur n'est plus disponible ; il a donc été désactivé."
+        },
+        "error": {
+            "serverEncryptionRequired": "Le site exige le chiffrement côté serveur. Téléversez à nouveau le fichier avec le chiffrement activé.",
+            "serverEncryptionUnavailable": "Le chiffrement côté serveur n'est pas disponible sur ce site. Téléversez à nouveau le fichier avec le chiffrement désactivé.",
+            "unlimitedNotAllowed": "Ce site n'autorise ni l'absence d'expiration ni les téléchargements illimités."
+        }
+    },
+    "encryption": {
+        "server": "Chiffrer sur le serveur",
+        "serverHelp": "Le fichier est stocké chiffré avec sa propre clé.",
+        "serverRequired": "Le site exige ce chiffrement."
+    },
+    "replace": {
+        "keepsEncryption": "Le chiffrement devient celui du fichier choisi.",
+        "sourceDescription": "{{size}}, chiffrement : {{encryption}}"
     }
 }

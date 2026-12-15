@@ -1,7 +1,7 @@
-// The expiry, download limit and owner of new files: the choices that the
-// policy of the site allows, the values of the last upload adjusted to
-// them, and the fields of the API body.
-import type { UploadCreate, UploadLastValues } from '../api/types';
+// The expiry, download limit, owner and server-side encryption of new
+// files: the choices that the policy of the site allows, the values of the
+// last upload adjusted to them, and the fields of the API body.
+import type { SystemConfig, UploadCreate, UploadLastValues } from '../api/types';
 
 /** Seconds in a day; a day is always 86,400 seconds. */
 export const DAY_SECONDS = 86_400;
@@ -25,6 +25,9 @@ export interface UploadPolicy {
     allow_unlimited_downloads: boolean;
 }
 
+/** The server-side encryption policy of the site (GET /system/config encryption.server). */
+export type ServerEncryptionPolicy = SystemConfig['encryption']['server'];
+
 /** The expiry of a new file: a duration, none, or a date to enter. */
 export type ExpiryChoice = { kind: 'seconds'; seconds: number } | { kind: 'none' } | { kind: 'custom' };
 
@@ -41,7 +44,9 @@ export type Adjustment =
     | { kind: 'downloadsCapped'; from: number; to: number }
     | { kind: 'unlimitedNotAllowed' }
     | { kind: 'sharedNotAllowed' }
-    | { kind: 'groupNotAllowed' };
+    | { kind: 'groupNotAllowed' }
+    | { kind: 'serverEncryptionRequired' }
+    | { kind: 'serverEncryptionUnavailable' };
 
 /** The upload settings that the upload panel starts with. */
 export interface InitialSettings {
@@ -49,6 +54,7 @@ export interface InitialSettings {
     downloads: DownloadsChoice | null;
     passwordEnabled: boolean;
     destination: Destination;
+    serverEncryption: boolean;
     adjustments: Adjustment[];
 }
 
@@ -89,16 +95,63 @@ export interface DestinationAccess {
     groupIds: ReadonlySet<number>;
 }
 
+/** Reports whether the uploader chooses the server-side encryption under policy (optional_off and optional_on). */
+export function serverEncryptionChoosable(policy: ServerEncryptionPolicy): boolean {
+    return policy === 'optional_off' || policy === 'optional_on';
+}
+
+/** Returns the server-side encryption that policy gives when nothing is chosen: on under optional_on and required. */
+export function serverEncryptionDefault(policy: ServerEncryptionPolicy): boolean {
+    return policy === 'optional_on' || policy === 'required';
+}
+
+/**
+ * Returns whether new content is encrypted on the server under policy when
+ * the uploader chose chosen: always under required, never while
+ * unavailable, and as chosen otherwise.
+ */
+export function serverEncryptionValue(policy: ServerEncryptionPolicy, chosen: boolean): boolean {
+    if (policy === 'required') {
+        return true;
+    }
+    return policy === 'unavailable' ? false : chosen;
+}
+
+/**
+ * Returns the server_encryption field of an upload body: the value that the
+ * screen shows, or none while the encryption is unavailable, so that the
+ * server applies its policy.
+ */
+export function serverEncryptionFields(
+    policy: ServerEncryptionPolicy,
+    chosen: boolean
+): Pick<UploadCreate, 'server_encryption'> {
+    return policy === 'unavailable' ? {} : { server_encryption: serverEncryptionValue(policy, chosen) };
+}
+
+/**
+ * Returns the server-side encryption that the replacement of the content of
+ * a file starts with: on when its current content (current) or the default
+ * of policy is encrypted, so that a replacement keeps the protection unless
+ * the uploader turns it off.
+ */
+export function replaceServerEncryption(policy: ServerEncryptionPolicy, current: boolean): boolean {
+    return serverEncryptionValue(policy, current || serverEncryptionDefault(policy));
+}
+
 /**
  * Returns the settings that the upload panel starts with: the last values
- * adjusted to the policy and to what the user may choose. An expiry or
+ * adjusted to the policies and to what the user may choose. An expiry or
  * download limit without a last value, or one that the policy no longer
- * allows at all, is not chosen; the encryption is not part of it.
+ * allows at all, is not chosen. The server-side encryption is the last
+ * choice while server allows a choice, and what server gives otherwise or
+ * without a last value.
  */
 export function initialSettings(
     last: UploadLastValues,
     policy: UploadPolicy,
-    access: DestinationAccess
+    access: DestinationAccess,
+    server: ServerEncryptionPolicy
 ): InitialSettings {
     const adjustments: Adjustment[] = [];
     let expiry: ExpiryChoice | null = null;
@@ -152,7 +205,24 @@ export function initialSettings(
         }
     }
 
-    return { expiry, downloads, passwordEnabled: last.password_enabled === true, destination, adjustments };
+    let serverEncryption = serverEncryptionDefault(server);
+    if (typeof last.server_encryption === 'boolean') {
+        serverEncryption = serverEncryptionValue(server, last.server_encryption);
+        if (serverEncryption !== last.server_encryption) {
+            adjustments.push({
+                kind: server === 'required' ? 'serverEncryptionRequired' : 'serverEncryptionUnavailable',
+            });
+        }
+    }
+
+    return {
+        expiry,
+        downloads,
+        passwordEnabled: last.password_enabled === true,
+        destination,
+        serverEncryption,
+        adjustments,
+    };
 }
 
 /** Why an entered expiry date cannot be used. */

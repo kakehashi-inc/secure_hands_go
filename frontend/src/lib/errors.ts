@@ -53,6 +53,19 @@ export function fieldErrors(t: TFunction, err: unknown, kinds: FieldKinds = {}):
     return out;
 }
 
+/** Returns the message of a policy_violation error by the policy that it names. */
+function policyMessage(t: TFunction, err: ApiError): string {
+    switch (err.params.policy) {
+        case 'server_encryption_required':
+            return t('upload.error.serverEncryptionRequired');
+        case 'server_encryption_unavailable':
+            return t('upload.error.serverEncryptionUnavailable');
+        case 'unlimited_not_allowed':
+            return t('upload.error.unlimitedNotAllowed');
+    }
+    return t('upload.error.policy');
+}
+
 /** Returns the message of an API error for the page. */
 export function errorMessage(t: TFunction, err: unknown): string {
     if (!(err instanceof ApiError)) {
@@ -119,7 +132,7 @@ export function errorMessage(t: TFunction, err: unknown): string {
         case 'password_incorrect':
             return t('errors.passwordIncorrect');
         case 'policy_violation':
-            return t('upload.error.policy');
+            return policyMessage(t, err);
         case 'quota_exceeded':
             return t('upload.error.quota');
         case 'payload_too_large':
@@ -162,7 +175,7 @@ export function uploadErrorMessage(t: TFunction, error: RowError, admin: boolean
             }
             break;
         case 'policy_violation':
-            return t('upload.error.policy');
+            return policyMessage(t, err);
     }
     return errorMessage(t, err);
 }

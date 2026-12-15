@@ -270,6 +270,75 @@ func (l *Local) ListUploads() ([]string, error) {
 	return out, nil
 }
 
+// StatUpload returns the file information of the temporary file of the
+// upload id, or ErrNotExist.
+func (l *Local) StatUpload(id string) (fs.FileInfo, error) {
+	name, err := uploadName(id)
+	if err != nil {
+		return nil, err
+	}
+	fi, err := l.root.Stat(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, ErrNotExist
+	}
+	return fi, err
+}
+
+// ListObjects calls fn for every regular file below the blobs directory,
+// in path order, until fn fails. The name of an object is its path below
+// the data directory; Key is set only for a path of the form of an object
+// ("blobs/<k[0:2]>/<k[2:4]>/<k>").
+func (l *Local) ListObjects(ctx context.Context, fn func(ObjectInfo) error) error {
+	return fs.WalkDir(l.root.FS(), BlobsDir, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		fi, err := d.Info()
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		info := ObjectInfo{Name: name, Size: fi.Size(), Modified: fi.ModTime()}
+		if key := path.Base(name); ValidObjectKey(key) && name == path.Join(BlobsDir, ObjectPath(key)) {
+			info.Key = key
+		}
+		return fn(info)
+	})
+}
+
+// ListImports returns the names of the temporary directories of imports
+// below tmp.
+func (l *Local) ListImports() ([]string, error) {
+	entries, err := fs.ReadDir(l.root.FS(), "tmp")
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), importPrefix) {
+			out = append(out, e.Name())
+		}
+	}
+	return out, nil
+}
+
+// RemoveImport removes the temporary directory name of an import below
+// tmp; a name that is not one is left alone.
+func (l *Local) RemoveImport(name string) error {
+	if !strings.HasPrefix(name, importPrefix) || strings.ContainsAny(name, `/\`) {
+		return nil
+	}
+	return l.root.RemoveAll(path.Join("tmp", name))
+}
+
 // RemoveImports removes the temporary directories of imports below tmp.
 func (l *Local) RemoveImports() error {
 	entries, err := fs.ReadDir(l.root.FS(), "tmp")

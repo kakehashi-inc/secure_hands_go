@@ -364,28 +364,6 @@ export function utcToZonedTime(value: DateInput, timeZone: string): WallTime {
     return { year: +f.year, month: +f.month, day: +f.day, hour: +f.hour, minute: +f.minute, second: 0 };
 }
 
-/** Formats a wall time as the value of <input type="datetime-local"> ("YYYY-MM-DDTHH:mm"). */
-export function formatWallTimeInput(w: WallTime): string {
-    const p = (n: number, len = 2) => String(n).padStart(len, '0');
-    return `${p(w.year, 4)}-${p(w.month)}-${p(w.day)}T${p(w.hour)}:${p(w.minute)}`;
-}
-
-/** Reads the value of <input type="datetime-local">, or returns null when it is not one. */
-export function parseWallTimeInput(value: string): WallTime | null {
-    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
-    if (m === null) {
-        return null;
-    }
-    return {
-        year: +m[1],
-        month: +m[2],
-        day: +m[3],
-        hour: +m[4],
-        minute: +m[5],
-        second: m[6] === undefined ? 0 : +m[6],
-    };
-}
-
 /**
  * Returns the instant at which the clocks of timeZone show the wall time. A
  * time that a daylight saving change skips is moved forward by the length of

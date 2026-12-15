@@ -66,6 +66,7 @@ func (c *SystemConfigCmd) Run(env *Env) error {
 		{"Allow no expiry", onOff(lim.AllowNoExpiry)},
 		{"Allow unlimited downloads", onOff(lim.AllowUnlimitedDownloads)},
 		{"Chunk size", formatBytes(uint64(lim.ChunkSize))},
+		{"Parallel chunks", strconv.FormatInt(lim.Parallel, 10)},
 		{"Server-side encryption", cfg.Encryption.Server},
 		{"End-to-end encryption", cfg.Encryption.E2E},
 		{"E2E in-memory limit", formatBytes(uint64(cfg.Encryption.E2EBlobMaxBytes))},

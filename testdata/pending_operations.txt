@@ -42,7 +42,6 @@ listFileRequests
 listMyFiles
 listPendingShares
 listReceivedFiles
-listStorage
 moveFileRequestToShared
 purgeAccessLogs
 purgeAuditLogs
@@ -61,17 +60,14 @@ restoreFileRequest
 restoreMyFile
 rotateFileRequestKey
 sendTestMail
-setStorageTarget
 shareFileRequestKey
 shareMyGroupKey
 startTotpSetup
-testStorage
 transferFileRequest
 unlockPublicRequest
 updateFileRequest
 updateMyE2EKey
 updateMyFile
 updateSettings
-updateStorage
 verifyEmailChange
 verifyTotp

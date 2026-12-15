@@ -81,16 +81,10 @@ func TestUploadRulesAndLastValues(t *testing.T) {
 	user := f.addUser(t, "user@example.test", models.RoleUser)
 	actor := f.session(t, user)
 
-	// The expiry and the download limit are required, and the server
-	// encryption is not available.
+	// The expiry and the download limit are required.
 	_, err := f.files.CreateUpload(ctx, actor, UploadCreate{Name: Value("a.txt"), Size: Value[int64](3)})
 	if errCode(err) != CodeValidationFailed {
 		t.Errorf("without limits: %v", err)
-	}
-	_, err = f.files.CreateUpload(ctx, actor, UploadCreate{Name: Value("a.txt"), Size: Value[int64](3),
-		FileLimits: FileLimits{ExpiresIn: Value[int64](3600), UnlimitedDownloads: Value(true)}, ServerEncryption: Value(true)})
-	if errCode(err) != CodePolicyViolation {
-		t.Errorf("server encryption: %v", err)
 	}
 
 	// The chunk size grows with the file so that it has at most
@@ -114,7 +108,7 @@ func TestUploadRulesAndLastValues(t *testing.T) {
 	if err := json.Unmarshal([]byte(row.UploadLastValues), &last); err != nil {
 		t.Fatal(err)
 	}
-	if last["downloads"] == nil || last["expiry"] == nil || last["shared"] != false || last["server_encryption"] != false {
+	if last["downloads"] == nil || last["expiry"] == nil || last["shared"] != false || last["server_encryption"] != true {
 		t.Errorf("last values = %v", last)
 	}
 
@@ -145,6 +139,10 @@ func TestFilesExpiry(t *testing.T) {
 	ctx := context.Background()
 	actor := f.session(t, f.addUser(t, "user@example.test", models.RoleUser))
 	expiring := f.upload(t, actor, "short.txt", "short", UploadOptions{ExpiresIn: Value[int64](MinFileExpirySeconds)})
+	if want := f.clock.t.Unix() + MinFileExpirySeconds + models.FilePurgeDelay; expiring.PurgeAt == nil ||
+		expiring.PurgeAt.Time().Unix() != want {
+		t.Errorf("purge_at = %v, want %d", expiring.PurgeAt, want)
+	}
 	deleted := f.upload(t, actor, "deleted.txt", "deleted", UploadOptions{})
 	kept := f.upload(t, actor, "kept.txt", "kept", UploadOptions{})
 	if got := len(f.blobFiles(t)); got != 3 {
@@ -202,6 +200,9 @@ func TestExhaustedFilePurge(t *testing.T) {
 	ctx := context.Background()
 	actor := f.session(t, f.addUser(t, "user@example.test", models.RoleUser))
 	file := f.upload(t, actor, "once.txt", "once", UploadOptions{NoExpiry: Value(true), DownloadsRemaining: Value[int64](1)})
+	if file.PurgeAt != nil {
+		t.Errorf("purge_at of a file without expiry and with downloads left = %v", file.PurgeAt)
+	}
 	_, token, _ := strings.Cut(*file.ShareURL, "/s/")
 	f.clock.t = f.clock.t.Add(time.Hour)
 	d, err := f.files.DownloadShare(ctx, PublicRequest{Token: token, IP: netip.MustParseAddr("198.51.100.1")})
@@ -214,6 +215,10 @@ func TestExhaustedFilePurge(t *testing.T) {
 	row, err := models.GetFile(ctx, f.db, file.ID)
 	if err != nil || row.LastDownloadedAt == nil || *row.LastDownloadedAt != downloaded || !models.FileExhausted(&row) {
 		t.Fatalf("file after the last download = %+v, %v", row, err)
+	}
+	if got, err := f.files.GetFile(ctx, actor, file.ID); err != nil || got.PurgeAt == nil ||
+		got.PurgeAt.Time().Unix() != downloaded+models.FilePurgeDelay {
+		t.Errorf("purge_at after the last download = %v, %v", got.PurgeAt, err)
 	}
 
 	expiry := &filesExpiry{s: f.files}

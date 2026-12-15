@@ -717,3 +717,38 @@ func FileCursorOf(f *File, sort string) FileCursor {
 	}
 	return c
 }
+
+// FileNameFold is the name of a file with its stored folded form.
+type FileNameFold struct {
+	ID       int64
+	Name     string
+	NameFold string
+}
+
+// ListFileNameFolds returns, in id order, the name and the stored folded
+// name of up to limit files whose id is above afterID, deleted or not.
+func ListFileNameFolds(ctx context.Context, q Querier, afterID int64, limit int) ([]FileNameFold, error) {
+	return queryRows(ctx, q, func(r rowScanner) (FileNameFold, error) {
+		var f FileNameFold
+		err := r.Scan(&f.ID, &f.Name, &f.NameFold)
+		return f, err
+	}, `SELECT id, name, name_fold FROM files WHERE id > ? ORDER BY id LIMIT ?`, afterID, limit)
+}
+
+// SetFileNameFold stores fold as the folded name of the file with id,
+// provided that its name is still name, and reports whether it did. The
+// row version and the time of the last change stay as they are.
+func SetFileNameFold(ctx context.Context, q Querier, id int64, name, fold string) (bool, error) {
+	n, err := execAffected(ctx, q, `UPDATE files SET name_fold = ? WHERE id = ? AND name = ?`, fold, id, name)
+	return n == 1, err
+}
+
+// CountDeletedGroupFiles returns the number of the files that are not
+// deleted and whose owner is a deleted group.
+func CountDeletedGroupFiles(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM files f JOIN groups g ON g.id = f.owner_group_id
+		  WHERE f.deleted_at IS NULL AND g.deleted_at IS NOT NULL`).Scan(&n)
+	return n, err
+}

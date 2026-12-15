@@ -15,6 +15,7 @@ import (
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/control"
 	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
@@ -51,7 +52,6 @@ const (
 	confirmationMessage   = "confirmation required: pass -y"
 	e2eUnchangedMessage   = "E2E policy is left unchanged because the public URL is not HTTPS"
 	stdinOnceMessage      = "standard input can be used by only one argument"
-	noS3Message           = "setup can set up only the local storage: use --storage local"
 	subPathWarning        = "the public URL has a path: do not run other web applications on the same origin"
 	urlChangeWarning      = "changing the public URL: links show the new URL after the restart, " +
 		"and links already shared work only if the old address forwards to the new one"
@@ -92,68 +92,12 @@ type SetupCmd struct {
 	ServerEncryption *string  `name:"server-encryption" placeholder:"POLICY" help:"Server-side encryption policy: disabled, optional_off, optional_on or required"`
 	E2E              *string  `name:"e2e" placeholder:"POLICY" help:"End-to-end encryption policy: disabled, optional_off, optional_on or required (only disabled can be chosen while the public URL is not HTTPS)"`
 
-	StorageFlags setupStorageFlags `embed:""`
-	AdminFlags   setupAdminFlags   `embed:""`
+	StorageFlags storageFlags    `embed:""`
+	SkipCheck    bool            `name:"skip-check" help:"Save an S3 storage without the connection check (a warning is shown)"`
+	AdminFlags   setupAdminFlags `embed:""`
 
 	Set []string `name:"set" sep:"none" placeholder:"KEY=VALUE" help:"Any other setting that is not secret; repeatable"`
 	Yes bool     `short:"y" help:"Change the public URL without asking for confirmation"`
-}
-
-// setupStorageFlags are the storage arguments of setup. Setup sets up the
-// local storage only, so the S3 arguments are rejected.
-type setupStorageFlags struct {
-	Storage       *string `placeholder:"local|s3" hidden:"" help:"Storage of new uploads"`
-	S3Endpoint    *string `name:"s3-endpoint" placeholder:"URL" hidden:""`
-	S3Region      *string `name:"s3-region" placeholder:"REGION" hidden:""`
-	S3Bucket      *string `name:"s3-bucket" placeholder:"BUCKET" hidden:""`
-	S3Prefix      *string `name:"s3-prefix" placeholder:"PREFIX" hidden:""`
-	S3PathStyle   *bool   `name:"s3-path-style" negatable:"" hidden:""`
-	S3AccessKeyID *string `name:"s3-access-key-id" placeholder:"ID" hidden:""`
-	S3SecretFile  *string `name:"s3-secret-file" placeholder:"FILE|-" hidden:""`
-	S3AllowHTTP   bool    `name:"s3-allow-http" hidden:""`
-	S3CAFile      *string `name:"s3-ca-file" placeholder:"FILE" hidden:""`
-	S3Delivery    *string `name:"s3-delivery" placeholder:"proxy|redirect" hidden:""`
-	S3Checksum    *string `name:"s3-checksum" placeholder:"when_required|when_supported" hidden:""`
-	SkipCheck     bool    `name:"skip-check" hidden:""`
-}
-
-// s3Flags returns the names of the S3 arguments that are given.
-func (s *setupStorageFlags) s3Flags() []string {
-	var names []string
-	add := func(given bool, name string) {
-		if given {
-			names = append(names, name)
-		}
-	}
-	add(s.S3Endpoint != nil, "--s3-endpoint")
-	add(s.S3Region != nil, "--s3-region")
-	add(s.S3Bucket != nil, "--s3-bucket")
-	add(s.S3Prefix != nil, "--s3-prefix")
-	add(s.S3PathStyle != nil, "--s3-path-style")
-	add(s.S3AccessKeyID != nil, "--s3-access-key-id")
-	add(s.S3SecretFile != nil, "--s3-secret-file")
-	add(s.S3AllowHTTP, "--s3-allow-http")
-	add(s.S3CAFile != nil, "--s3-ca-file")
-	add(s.S3Delivery != nil, "--s3-delivery")
-	add(s.S3Checksum != nil, "--s3-checksum")
-	add(s.SkipCheck, "--skip-check")
-	return names
-}
-
-// check validates the storage arguments: --storage is local or s3, the S3
-// arguments need --storage s3, and the S3 storage is rejected.
-func (s *setupStorageFlags) check() error {
-	if s.Storage != nil && *s.Storage != models.StorageKindLocal && *s.Storage != models.StorageKindS3 {
-		return argumentErrorf("invalid --storage %q: must be local or s3", *s.Storage)
-	}
-	s3 := s.Storage != nil && *s.Storage == models.StorageKindS3
-	if names := s.s3Flags(); len(names) > 0 && !s3 {
-		return argumentErrorf("%s require --storage s3", strings.Join(names, ", "))
-	}
-	if s3 {
-		return argumentErrorf("%s", noS3Message)
-	}
-	return nil
 }
 
 // setupAdminFlags are the administrator arguments of setup: the
@@ -226,7 +170,11 @@ func (c *SetupCmd) Run(env *Env) error {
 	if err := c.checkStdin(); err != nil {
 		return err
 	}
-	if err := c.StorageFlags.check(); err != nil {
+	var skipCheck []string
+	if c.SkipCheck {
+		skipCheck = append(skipCheck, "--skip-check")
+	}
+	if err := c.StorageFlags.check(skipCheck...); err != nil {
 		return err
 	}
 	if err := c.AdminFlags.check(); err != nil {
@@ -392,9 +340,11 @@ func fieldMessage(err error) string {
 }
 
 // anySettingGiven reports whether an argument that changes the installation
-// is given: a setting, the exposure, or an administrator to create.
+// is given: a setting, the exposure, the storage, or an administrator to
+// create.
 func (s *setupRun) anySettingGiven() bool {
-	return len(s.given) > 0 || s.cmd.Exposure != nil || s.cmd.AdminFlags.AdminEmail != nil
+	return len(s.given) > 0 || s.cmd.Exposure != nil || s.cmd.StorageFlags.Storage != nil ||
+		s.cmd.AdminFlags.AdminEmail != nil
 }
 
 // setupRun is one run of setup.
@@ -411,6 +361,13 @@ type setupRun struct {
 	prompter *Prompter
 	// asked is set when the questions of the setup items run.
 	asked bool
+	// storage is the storage of new uploads that the arguments or the
+	// answers choose; nil leaves it as it is.
+	storage *services.StorageTarget
+	// db and keyring are the database and the keys of a set-up
+	// installation, once open; nil for a new one.
+	db      models.Querier
+	keyring *encryption.Keyring
 }
 
 // run creates a new installation or changes the existing one, depending on
@@ -501,13 +458,17 @@ type setupChange struct {
 }
 
 // report prints the result: the settings of the setup items and of --set,
-// the storage, the administrator created (admin, nil for none), the
-// secret.key backup advice for a new installation and the next steps. With
-// -q it prints the public URL only.
+// the storage of new uploads, the administrator created (admin, nil for
+// none), the secret.key backup advice for a new installation and the next
+// steps. With -q it prints the public URL only.
 func (s *setupRun) report(ctx context.Context, db models.Querier, result string, diffs []settings.Diff, backup string, admin *setupAdminResult) error {
 	snap, err := settings.Read(ctx, db)
 	if err != nil {
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
+	}
+	target, err := models.GetUploadTargetStorageBackend(ctx, db)
+	if err != nil {
+		return modules.NewExitErrorf(modules.ExitConfig, "failed to read the storage: %v", err)
 	}
 	admins, err := models.CountActiveAdmins(ctx, db)
 	if err != nil {
@@ -520,7 +481,7 @@ func (s *setupRun) report(ctx context.Context, db models.Querier, result string,
 		SecretKeyFile: encryption.KeyPath(s.dir),
 		PublicURL:     snap.String(settings.ServerPublicURL),
 		Settings:      make(map[string]string, len(keys)),
-		Storage:       models.StorageKindLocal,
+		Storage:       target.Kind,
 		BackupFile:    backup,
 		Admin:         admin,
 		NextSteps:     s.nextSteps(snap, result, diffs, admin, admins > 0),
@@ -548,7 +509,7 @@ func (s *setupRun) report(ctx context.Context, db models.Querier, result string,
 	}
 	s.env.Text("")
 	s.env.Table(rows)
-	s.env.Text("Storage: local (%s)", filepath.Join(s.dir, "blobs"))
+	s.env.Text("Storage: %s", storageLabel(s.dir, &target))
 	if admin != nil {
 		s.env.Text("Administrator: %s (ID %d)", admin.Email, admin.ID)
 	}

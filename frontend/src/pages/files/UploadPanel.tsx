@@ -12,6 +12,7 @@ import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Loading';
 import { QuotaSummary } from '../../components/QuotaSummary';
+import { ServerEncryptionField } from '../../components/ServerEncryptionField';
 import { FOCUS_RING } from '../../components/styles';
 import { useNow } from '../../hooks/useNow';
 import { formatBytes, formatDuration, formatFileStamp, formatNumber } from '../../i18n/format';
@@ -24,6 +25,7 @@ import {
     initialSettings,
     limitFields,
     maxExpirySeconds,
+    serverEncryptionFields,
     validDownloadCount,
     type Adjustment,
     type Destination,
@@ -109,10 +111,10 @@ interface PendingBatch {
 }
 
 /**
- * The upload settings (expiry, download limit, password, owner) and the
- * drop zone with the file selection; pasting a file or text anywhere on the
- * page outside a field uploads it too. Every drop, selection or paste is
- * one batch with the settings of that moment.
+ * The upload settings (expiry, download limit, password, owner, server-side
+ * encryption) and the drop zone with the file selection; pasting a file or
+ * text anywhere on the page outside a field uploads it too. Every drop,
+ * selection or paste is one batch with the settings of that moment.
  */
 export function UploadPanel({ large, onActivity }: { large: boolean; onActivity: () => void }) {
     const config = useSystemConfig();
@@ -137,6 +139,7 @@ function UploadForm({
     const lang = i18n.language;
     const now = useNow();
     const policy = policyOf(config);
+    const serverPolicy = config.encryption.server;
     const { groups, loaded } = useGroupOptions(me);
     const canShared = hasPermission(me, 'shared.manage');
     const [initial] = useState(() => {
@@ -146,7 +149,7 @@ function UploadForm({
         if (isAdmin(me) && typeof last === 'number') {
             ids.push(last);
         }
-        return initialSettings(me.upload_last_values, policy, { canShared, groupIds: new Set(ids) });
+        return initialSettings(me.upload_last_values, policy, { canShared, groupIds: new Set(ids) }, serverPolicy);
     });
     const lastSeconds = typeof me.upload_last_values.expiry === 'number' ? me.upload_last_values.expiry : undefined;
     const [expiry, setExpiry] = useState(expiryCode(initial.expiry));
@@ -156,6 +159,7 @@ function UploadForm({
     const [passwordOn, setPasswordOn] = useState(initial.passwordEnabled);
     const [password, setPassword] = useState('');
     const [destination, setDestination] = useState<Destination>(initial.destination);
+    const [serverOn, setServerOn] = useState(initial.serverEncryption);
     const [message, setMessage] = useState<string | null>(null);
     if (destination.kind === 'group' && loaded && !groups.some(g => g.id === destination.groupId)) {
         setDestination({ kind: 'mine' });
@@ -198,6 +202,7 @@ function UploadForm({
         return {
             ...limitFields(expiryChoice, customAt instanceof Date ? customAt : null, downloadsChoice),
             ...destinationFields(destination),
+            ...serverEncryptionFields(serverPolicy, serverOn),
             ...(passwordOn ? { password } : {}),
         };
     };
@@ -345,6 +350,7 @@ function UploadForm({
                     )}
                 </div>
                 <DestinationField value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
+                <ServerEncryptionField policy={serverPolicy} checked={serverOn} onChange={setServerOn} />
             </div>
             <div
                 onDragOver={e => {

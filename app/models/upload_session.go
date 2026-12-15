@@ -131,11 +131,13 @@ func GetUploadSessionByPublicID(ctx context.Context, q Querier, publicID string)
 }
 
 // FinishUploadSession moves the open or completing session with id to
-// status, which is completed, aborted, expired or failed, at at. It reports
-// whether the session was open or completing.
+// status, which is completed, aborted, expired or failed, at at, clearing
+// its server-side encryption (the header and the wrapped data key). It
+// reports whether the session was open or completing.
 func FinishUploadSession(ctx context.Context, q Querier, id int64, status string, errorCode *string, at int64) (bool, error) {
 	n, err := execAffected(ctx, q,
-		`UPDATE upload_sessions SET status = ?, error_code = ?, finished_at = ?, last_activity_at = ?
+		`UPDATE upload_sessions SET status = ?, error_code = ?, finished_at = ?, last_activity_at = ?,
+		        server_header = NULL, kek_id = NULL, wrapped_dek = NULL
 		 WHERE id = ? AND status IN ('open', 'completing')`, status, errorCode, at, at, id)
 	return n == 1, err
 }
@@ -153,11 +155,39 @@ func ListUploadSessionKEKIDs(ctx context.Context, q Querier) ([]int64, error) {
 		`SELECT DISTINCT kek_id FROM upload_sessions WHERE kek_id IS NOT NULL`)
 }
 
+// SetUploadSessionDataKey stores the server-side encryption of the session
+// with id: its SHC1 header and its data key wrapped with the key generation
+// kekID.
+func SetUploadSessionDataKey(ctx context.Context, q Querier, id int64, header []byte, kekID int64, wrapped []byte) error {
+	_, err := q.ExecContext(ctx,
+		`UPDATE upload_sessions SET server_header = ?, kek_id = ?, wrapped_dek = ? WHERE id = ?`,
+		header, kekID, wrapped, id)
+	return err
+}
+
+// RewrapUploadSessionDataKey replaces the wrapped data key of the session
+// with id by wrapped, of the key generation kekID.
+func RewrapUploadSessionDataKey(ctx context.Context, q Querier, id, kekID int64, wrapped []byte) error {
+	_, err := q.ExecContext(ctx,
+		`UPDATE upload_sessions SET kek_id = ?, wrapped_dek = ? WHERE id = ?`, kekID, wrapped, id)
+	return err
+}
+
+// ListUploadSessionDataKeysNotOf returns, in id order, up to limit wrapped
+// data keys of sessions whose key generation is not gen.
+func ListUploadSessionDataKeysNotOf(ctx context.Context, q Querier, gen int64, limit int) ([]SealedValue, error) {
+	return queryRows(ctx, q, scanSealedValue,
+		`SELECT id, wrapped_dek FROM upload_sessions WHERE kek_id IS NOT NULL AND kek_id <> ? ORDER BY id LIMIT ?`,
+		gen, limit)
+}
+
 // AbortUserUploadSessions moves the open sessions of the user to aborted
-// without an error code at at and returns how many it changed.
+// without an error code at at, clearing their server-side encryption, and
+// returns how many it changed.
 func AbortUserUploadSessions(ctx context.Context, q Querier, userID, at int64) (int64, error) {
 	return execAffected(ctx, q,
-		`UPDATE upload_sessions SET status = 'aborted', error_code = NULL, finished_at = ?, last_activity_at = ?
+		`UPDATE upload_sessions SET status = 'aborted', error_code = NULL, finished_at = ?, last_activity_at = ?,
+		        server_header = NULL, kek_id = NULL, wrapped_dek = NULL
 		  WHERE user_id = ? AND status = 'open'`, at, at, userID)
 }
 
@@ -173,13 +203,14 @@ func CountGroupFinalizingUploads(ctx context.Context, q Querier, groupID int64) 
 	return n, err
 }
 
-// AbortGroupUploadSessions moves to aborted with errorCode at at the open
-// sessions that create a file owned by the group or replace a file of the
-// group, only those of the user with userID when it is not 0, and returns
-// how many it changed.
+// AbortGroupUploadSessions moves to aborted with errorCode at at, clearing
+// their server-side encryption, the open sessions that create a file owned
+// by the group or replace a file of the group, only those of the user with
+// userID when it is not 0, and returns how many it changed.
 func AbortGroupUploadSessions(ctx context.Context, q Querier, groupID, userID int64, errorCode string, at int64) (int64, error) {
 	return execAffected(ctx, q,
-		`UPDATE upload_sessions SET status = 'aborted', error_code = ?1, finished_at = ?2, last_activity_at = ?2
+		`UPDATE upload_sessions SET status = 'aborted', error_code = ?1, finished_at = ?2, last_activity_at = ?2,
+		        server_header = NULL, kek_id = NULL, wrapped_dek = NULL
 		  WHERE status = 'open'
 		    AND (owner_group_id = ?3 OR replace_file_id IN (SELECT id FROM files WHERE owner_group_id = ?3))
 		    AND (?4 = 0 OR user_id = ?4)`, errorCode, at, groupID, userID)
@@ -207,14 +238,19 @@ func SumUserOpenUploadReservations(ctx context.Context, q Querier, userID int64)
 	return n, err
 }
 
-// SumPendingUploadBytes returns the bytes that the open sessions have
-// declared and not yet received.
+// SumPendingUploadBytes returns the bytes that the open sessions of the
+// local storage backend have declared and not yet received, with, for the
+// sessions encrypted on the server, the 16-byte tag of every started 64 KiB
+// of them.
 func SumPendingUploadBytes(ctx context.Context, q Querier) (int64, error) {
 	var n int64
 	err := q.QueryRowContext(ctx,
-		`SELECT coalesce(sum(s.declared_size - coalesce(
-		            (SELECT sum(c.received_size) FROM upload_chunks c WHERE c.upload_session_id = s.id), 0)), 0)
-		   FROM upload_sessions s WHERE s.status = 'open'`).Scan(&n)
+		`SELECT coalesce(sum(p.rest + CASE WHEN p.encrypted THEN 16 * ((p.rest + 65535) / 65536) ELSE 0 END), 0)
+		   FROM (SELECT s.server_header IS NOT NULL AS encrypted,
+		                s.declared_size - coalesce((SELECT sum(c.received_size) FROM upload_chunks c
+		                                             WHERE c.upload_session_id = s.id), 0) AS rest
+		           FROM upload_sessions s WHERE s.status = 'open' AND s.storage_backend_id = ?) p`,
+		LocalStorageBackendID).Scan(&n)
 	return n, err
 }
 
@@ -254,10 +290,12 @@ func StartUploadCompletion(ctx context.Context, q Querier, id, now int64) (bool,
 }
 
 // CompleteUploadSession moves the completing session with id to completed
-// with the file fileID at now and reports whether it was completing.
+// with the file fileID at now, clearing its server-side encryption (the
+// header and the wrapped data key), and reports whether it was completing.
 func CompleteUploadSession(ctx context.Context, q Querier, id, fileID, now int64) (bool, error) {
 	n, err := execAffected(ctx, q,
-		`UPDATE upload_sessions SET status = 'completed', result_file_id = ?, finished_at = ?, last_activity_at = ?
+		`UPDATE upload_sessions SET status = 'completed', result_file_id = ?, finished_at = ?, last_activity_at = ?,
+		        server_header = NULL, kek_id = NULL, wrapped_dek = NULL
 		  WHERE id = ? AND status = 'completing'`, fileID, now, now, id)
 	return n == 1, err
 }
@@ -321,4 +359,45 @@ func ListCompletingUploads(ctx context.Context, q Querier, cutoff int64, limit i
 	return queryRows(ctx, q, scanUploadSession,
 		`SELECT `+uploadSessionColumns+` FROM upload_sessions
 		  WHERE status = 'completing' AND last_activity_at <= ? ORDER BY last_activity_at LIMIT ?`, cutoff, limit)
+}
+
+// UploadKeyActive reports whether an open or completing session of any
+// storage backend writes the object key. Each status is looked up through
+// its partial index.
+func UploadKeyActive(ctx context.Context, q Querier, key string) (bool, error) {
+	var found bool
+	err := q.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM upload_sessions WHERE status = 'open' AND object_key = ?)
+		     OR EXISTS (SELECT 1 FROM upload_sessions WHERE status = 'completing' AND object_key = ?)`,
+		key, key).Scan(&found)
+	return found, err
+}
+
+// UploadMultipartActive reports whether an open or completing session of
+// any storage backend has the S3 multipart upload uploadID. Each status is
+// looked up through its partial index.
+func UploadMultipartActive(ctx context.Context, q Querier, uploadID string) (bool, error) {
+	var found bool
+	err := q.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM upload_sessions WHERE status = 'open' AND s3_upload_id = ?)
+		     OR EXISTS (SELECT 1 FROM upload_sessions WHERE status = 'completing' AND s3_upload_id = ?)`,
+		uploadID, uploadID).Scan(&found)
+	return found, err
+}
+
+// CountUploadSessionsOfBackend returns the number of sessions, in any
+// status, of the storage backend.
+func CountUploadSessionsOfBackend(ctx context.Context, q Querier, backendID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM upload_sessions WHERE storage_backend_id = ?`, backendID).Scan(&n)
+	return n, err
+}
+
+// CountExpiredUploads returns the number of open sessions whose expires_at
+// is at or before now.
+func CountExpiredUploads(ctx context.Context, q Querier, now int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM upload_sessions WHERE status = 'open' AND expires_at <= ?`, now).Scan(&n)
+	return n, err
 }

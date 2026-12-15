@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { padTimePart, parseTimeOfDay, readDateTime } from './dateTimeInput';
+import { dateTimeValueOf, padTimePart, parseTimeOfDay, readDateTime, sameDateTime } from './dateTimeInput';
 
 describe('readDateTime', () => {
     it('reads the wall time of the time zone', () => {
@@ -35,5 +35,15 @@ describe('readDateTime', () => {
         expect(parseTimeOfDay('12', '60')).toBeNull();
         expect(padTimePart('7')).toBe('07');
         expect(padTimePart('17')).toBe('17');
+    });
+});
+
+describe('dateTimeValueOf', () => {
+    it('shows an instant as the wall time of the time zone to the minute', () => {
+        const v = dateTimeValueOf('2026-12-15T05:07:30Z', 'America/New_York');
+        expect(v).toEqual({ date: '2026-12-15', hour: '00', minute: '07' });
+        expect(readDateTime(v, 'America/New_York')).toEqual(new Date('2026-12-15T05:07:00Z'));
+        expect(sameDateTime(v, { ...v })).toBe(true);
+        expect(sameDateTime(v, { ...v, minute: '08' })).toBe(false);
     });
 });

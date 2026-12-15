@@ -139,3 +139,13 @@ func SuggestRekeyOfGroupRecipientLinks(ctx context.Context, q Querier, groupID, 
 		                 JOIN file_request_keys k ON k.id = s.file_request_key_id
 		                WHERE s.group_id = ? AND k.file_request_id IS NOT NULL)`, at, groupID)
 }
+
+// CountDeletedGroupFileRequests returns the number of the links that are not
+// deleted and whose owner is a deleted group.
+func CountDeletedGroupFileRequests(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM file_requests r JOIN groups g ON g.id = r.owner_group_id
+		  WHERE r.deleted_at IS NULL AND g.deleted_at IS NOT NULL`).Scan(&n)
+	return n, err
+}

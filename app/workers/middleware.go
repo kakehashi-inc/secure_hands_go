@@ -1,0 +1,401 @@
+package workers
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"runtime/debug"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// Request limits of the public listener.
+const (
+	// fixedRequestTimeout bounds reading and writing of a request with a fixed
+	// deadline, counted from its start.
+	fixedRequestTimeout = 30 * time.Second
+	// progressTimeout is how long a request with a progress deadline may go
+	// without reading or writing.
+	progressTimeout = 60 * time.Second
+	// progressExtendInterval is the shortest time between two extensions of a
+	// progress deadline.
+	progressExtendInterval = time.Second
+	// maxJSONBodyBytes caps a JSON request body.
+	maxJSONBodyBytes = 1 << 20
+	// maxLoggedHeaderBytes caps a request header value written to a log line.
+	maxLoggedHeaderBytes = 256
+)
+
+// timeNow returns the current time; tests replace it.
+var timeNow = time.Now
+
+// deadlineRule selects the read and write deadline of a route.
+type deadlineRule int
+
+const (
+	// deadlineFixed ends reading and writing fixedRequestTimeout after the
+	// request started.
+	deadlineFixed deadlineRule = iota
+	// deadlineProgress moves the deadline to progressTimeout from now each
+	// time the request body is read or the response is written, at most once
+	// per progressExtendInterval.
+	deadlineProgress
+)
+
+// bodyRule selects the request body that a route accepts.
+type bodyRule int
+
+const (
+	// bodyNone: a request with a body is rejected with 400 bad_request.
+	bodyNone bodyRule = iota
+	// bodyJSON: Content-Type must be application/json (charset utf-8
+	// allowed), otherwise 415 unsupported_media_type; the body is limited to
+	// maxJSONBodyBytes.
+	bodyJSON
+	// bodyOctet: Content-Type must be application/octet-stream, otherwise
+	// 415 unsupported_media_type; the handler limits the length.
+	bodyOctet
+)
+
+// requestRecord is the state of one request that the outer handler puts in
+// the request context and the route handlers fill in.
+type requestRecord struct {
+	// route is the pattern of the matched route as registered (without the
+	// base path), or "" when no route matched.
+	route string
+	// api is true for requests under /api.
+	api bool
+	w   *responseWriter
+}
+
+// recordKey is the context key of the requestRecord.
+type recordKey struct{}
+
+// recordOf returns the record of r. A request that did not pass the outer
+// handler gets a detached record.
+func recordOf(r *http.Request) *requestRecord {
+	if rec, ok := r.Context().Value(recordKey{}).(*requestRecord); ok {
+		return rec
+	}
+	return &requestRecord{}
+}
+
+// responseWriter wraps the ResponseWriter of a request of the public
+// listener. It notes whether the header was written, adds the base path to
+// a Location that is a path from the application root on 3xx responses (and
+// then sends those responses without a body), and moves a progress deadline
+// when the response is written.
+type responseWriter struct {
+	http.ResponseWriter
+	basePath    string
+	wroteHeader bool
+	// discardBody is set when the base path was added to a Location: the
+	// body that http.Redirect writes links to the path without it.
+	discardBody bool
+	rc          *http.ResponseController
+	// progress is set when the deadline moves with progress; extended is the
+	// time (UnixNano) of the last move.
+	progress bool
+	extended atomic.Int64
+}
+
+// newResponseWriter wraps w for a site with basePath.
+func newResponseWriter(w http.ResponseWriter, basePath string) *responseWriter {
+	return &responseWriter{ResponseWriter: w, basePath: basePath, rc: http.NewResponseController(w)}
+}
+
+// Unwrap returns the wrapped ResponseWriter (used by http.ResponseController).
+func (w *responseWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
+// WriteHeader writes the status, adding the base path to a Location such as
+// "/files" on a 3xx status. Such a response is sent without a body and
+// without a Content-Type.
+func (w *responseWriter) WriteHeader(code int) {
+	if !w.wroteHeader && code >= 300 && code < 400 && w.basePath != "" {
+		h := w.Header()
+		if loc := h.Get("Location"); strings.HasPrefix(loc, "/") && !strings.HasPrefix(loc, "//") && !strings.HasPrefix(loc, "/\\") {
+			h.Set("Location", w.basePath+loc)
+			h.Del("Content-Type")
+			w.discardBody = true
+		}
+	}
+	if code >= 200 {
+		w.wroteHeader = true
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// Write writes the body, moving a progress deadline. The body of a redirect
+// whose Location got the base path is dropped.
+func (w *responseWriter) Write(b []byte) (int, error) {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
+	if w.discardBody {
+		return len(b), nil
+	}
+	n, err := w.ResponseWriter.Write(b)
+	if n > 0 {
+		w.progressed()
+	}
+	return n, err
+}
+
+// FlushError sends the buffered response (used by
+// http.ResponseController.Flush).
+func (w *responseWriter) FlushError() error {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.rc.Flush()
+}
+
+// setDeadline applies rule to the read and write deadlines of the request.
+// The deadlines of the connection are set for every request, because the
+// server does not reset a write deadline between requests on the same
+// connection.
+func (w *responseWriter) setDeadline(rule deadlineRule) {
+	now := timeNow()
+	switch rule {
+	case deadlineFixed:
+		w.progress = false
+		w.setDeadlines(now.Add(fixedRequestTimeout))
+	case deadlineProgress:
+		w.progress = true
+		w.extended.Store(now.UnixNano())
+		w.setDeadlines(now.Add(progressTimeout))
+	}
+}
+
+// progressed moves a progress deadline to progressTimeout from now unless it
+// moved less than progressExtendInterval ago.
+func (w *responseWriter) progressed() {
+	if !w.progress {
+		return
+	}
+	now := timeNow()
+	last := w.extended.Load()
+	if now.UnixNano()-last < int64(progressExtendInterval) || !w.extended.CompareAndSwap(last, now.UnixNano()) {
+		return
+	}
+	w.setDeadlines(now.Add(progressTimeout))
+}
+
+// setDeadlines sets the read and write deadlines; writers without deadlines
+// (tests) are left as they are.
+func (w *responseWriter) setDeadlines(t time.Time) {
+	_ = w.rc.SetReadDeadline(t)
+	_ = w.rc.SetWriteDeadline(t)
+}
+
+// progressBody moves the progress deadline of its request when the body is
+// read.
+type progressBody struct {
+	io.ReadCloser
+	w *responseWriter
+}
+
+func (b *progressBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if n > 0 {
+		b.w.progressed()
+	}
+	return n, err
+}
+
+// outer is the first handler of every request of the public listener. It
+// puts a requestRecord in the context, sets the headers of every response
+// (see setBaseHeaders) and a fixed deadline, and turns a panic into a 500
+// response and an ERROR log line with the stack.
+func (c *core) outer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rw := newResponseWriter(w, c.site.basePath)
+		rec := &requestRecord{w: rw}
+		r = r.WithContext(context.WithValue(r.Context(), recordKey{}, rec))
+		c.site.setBaseHeaders(rw.Header())
+		rw.setDeadline(deadlineFixed)
+		defer c.recoverPanic(rw, r, rec)
+		next.ServeHTTP(rw, r)
+	})
+}
+
+// recoverPanic handles a panic of a handler: it logs the route (never the
+// path, which may hold a token) and the stack, and answers 500, as JSON
+// internal_error for the API and as text otherwise. When the response has
+// already started, the connection is closed instead.
+func (c *core) recoverPanic(w *responseWriter, r *http.Request, rec *requestRecord) {
+	v := recover()
+	if v == nil {
+		return
+	}
+	if v == http.ErrAbortHandler {
+		panic(v)
+	}
+	slog.Error("panic while serving a request", "method", r.Method, "route", rec.route,
+		"panic", fmt.Sprint(v), "stack", string(debug.Stack()))
+	if w.wroteHeader {
+		panic(http.ErrAbortHandler)
+	}
+	h := w.Header()
+	clear(h)
+	c.site.setBaseHeaders(h)
+	if rec.api {
+		writeError(w, http.StatusInternalServerError, "internal_error", "internal error")
+		return
+	}
+	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+}
+
+// stripBasePath passes requests under the base path to next with the base
+// path removed. GET and HEAD of the base path itself are redirected (308) to
+// the base path with a trailing "/"; every other request outside the base
+// path is a text 404.
+func (s site) stripBasePath(next http.Handler) http.Handler {
+	if s.basePath == "" {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rest, ok := strings.CutPrefix(r.URL.Path, s.basePath)
+		if ok && rest == "" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			// The response writer adds the base path to this Location and
+			// drops the body.
+			target := "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusPermanentRedirect)
+			return
+		}
+		if !ok || !strings.HasPrefix(rest, "/") {
+			http.NotFound(w, r)
+			return
+		}
+		u := *r.URL
+		u.Path = rest
+		if u.RawPath != "" {
+			raw, ok := strings.CutPrefix(u.RawPath, s.basePath)
+			if !ok || !strings.HasPrefix(raw, "/") {
+				http.NotFound(w, r)
+				return
+			}
+			u.RawPath = raw
+		}
+		r2 := new(http.Request)
+		*r2 = *r
+		r2.URL = &u
+		next.ServeHTTP(w, r2)
+	})
+}
+
+// wrapRoute returns the handler registered for rt. Before rt.handler runs,
+// it records the route pattern, applies the deadline rule, and checks, in
+// this order, the cross-origin protection (methods other than GET, HEAD and
+// OPTIONS) and the body rule.
+func (c *core) wrapRoute(rt route) http.Handler {
+	api := isAPIPattern(rt.pattern)
+	checked := c.crossOrigin.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c.checkBody(w, r, rt.body, api) {
+			rt.handler(w, r)
+		}
+	}))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := recordOf(r)
+		rec.route = r.Pattern
+		if rec.w != nil {
+			rec.w.setDeadline(rt.deadline)
+			if rt.deadline == deadlineProgress && r.Body != nil && r.Body != http.NoBody {
+				r.Body = &progressBody{ReadCloser: r.Body, w: rec.w}
+			}
+		}
+		checked.ServeHTTP(w, r)
+	})
+}
+
+// checkBody applies rule to the request body and answers the request when
+// it fails: 400 bad_request for a body where none is accepted, 415
+// unsupported_media_type for a wrong Content-Type. It reports whether the
+// request may go on.
+func (c *core) checkBody(w http.ResponseWriter, r *http.Request, rule bodyRule, api bool) bool {
+	switch rule {
+	case bodyNone:
+		if hasBody(r) {
+			writeFailure(w, api, http.StatusBadRequest, "bad_request", "request body is not allowed")
+			return false
+		}
+	case bodyJSON:
+		if !isMediaType(r.Header.Get("Content-Type"), "application/json", true) {
+			writeFailure(w, api, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json")
+			return false
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
+	case bodyOctet:
+		if !isMediaType(r.Header.Get("Content-Type"), "application/octet-stream", false) {
+			writeFailure(w, api, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/octet-stream")
+			return false
+		}
+	}
+	return true
+}
+
+// hasBody reports whether r carries a body. A body of unknown length is
+// probed by reading one byte, which the route does not need.
+func hasBody(r *http.Request) bool {
+	switch {
+	case r.ContentLength > 0:
+		return true
+	case r.Body == nil || r.Body == http.NoBody || r.ContentLength == 0:
+		return false
+	}
+	var b [1]byte
+	n, err := io.ReadFull(r.Body, b[:])
+	return n > 0 || err != io.EOF
+}
+
+// isMediaType reports whether the Content-Type value is the media type want
+// without parameters, or, when utf8 is set, with only "charset=utf-8".
+func isMediaType(value, want string, utf8 bool) bool {
+	mt, params, err := mime.ParseMediaType(value)
+	if err != nil || mt != want {
+		return false
+	}
+	for name, v := range params {
+		if !utf8 || name != "charset" || !strings.EqualFold(v, "utf-8") {
+			return false
+		}
+	}
+	return true
+}
+
+// writeFailure answers a rejected request: the JSON error for the API and a
+// text message otherwise.
+func writeFailure(w http.ResponseWriter, api bool, status int, code, message string) {
+	if api {
+		writeError(w, status, code, message)
+		return
+	}
+	http.Error(w, message, status)
+}
+
+// denyCrossOrigin answers a request that the cross-origin protection
+// rejects with 403 cross_origin_rejected and logs a WARN with the route
+// pattern, the method, Origin and Sec-Fetch-Site.
+func denyCrossOrigin(w http.ResponseWriter, r *http.Request) {
+	slog.Warn("cross-origin request rejected", "route", r.Pattern, "method", r.Method,
+		"origin", clip(r.Header.Get("Origin")), "sec_fetch_site", clip(r.Header.Get("Sec-Fetch-Site")))
+	writeError(w, http.StatusForbidden, "cross_origin_rejected", "Cross-origin request rejected")
+}
+
+// clip shortens a request header value for a log line to
+// maxLoggedHeaderBytes.
+func clip(s string) string {
+	if len(s) > maxLoggedHeaderBytes {
+		return s[:maxLoggedHeaderBytes]
+	}
+	return s
+}

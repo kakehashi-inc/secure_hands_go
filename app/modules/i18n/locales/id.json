@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Masuk - {{siteName}}",
+      "share": "Unduh file - {{siteName}}",
+      "request": "Kirim file - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "Sebuah file telah dibagikan",
+      "request": "Menerima file"
+    },
+    "unsupportedBrowser": "Halaman ini tidak dapat ditampilkan di browser Anda. Buka di versi terbaru Chrome, Edge, Firefox, atau Safari."
+  }
+}

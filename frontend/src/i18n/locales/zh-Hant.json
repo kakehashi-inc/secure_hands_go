@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "登入",
+        "files": "檔案",
+        "share": "下載檔案",
+        "notFound": "找不到頁面"
+    },
+    "notFound": {
+        "description": "請檢查 URL。",
+        "back": "返回檔案"
+    },
+    "machineTranslation": {
+        "notice": "本頁面為機器翻譯"
+    },
+    "swProbe": {
+        "title": "Service Worker 檢查",
+        "registering": "正在註冊",
+        "activated": "已啟用",
+        "unavailable": "無法使用",
+        "save": "儲存測試資料",
+        "saved": "已儲存",
+        "failed": "無法儲存"
+    }
+}

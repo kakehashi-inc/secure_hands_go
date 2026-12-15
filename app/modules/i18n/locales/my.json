@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "ဝင်ရောက်ရန် - {{siteName}}",
+      "share": "ဖိုင် ဒေါင်းလုဒ်လုပ်ရန် - {{siteName}}",
+      "request": "ဖိုင်များ ပို့ရန် - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "ဖိုင်တစ်ခုကို မျှဝေထားပါသည်",
+      "request": "ဖိုင်များကို လက်ခံနေပါသည်"
+    },
+    "unsupportedBrowser": "သင့်ဘရောက်ဇာတွင် ဤစာမျက်နှာကို ပြသ၍မရပါ။ Chrome၊ Edge၊ Firefox သို့မဟုတ် Safari ၏ နောက်ဆုံးဗားရှင်းဖြင့် ဖွင့်ပါ။"
+  }
+}

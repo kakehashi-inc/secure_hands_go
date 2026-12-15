@@ -3,12 +3,24 @@
 /* Tailwind v4 needs the JavaScript config loaded explicitly. */
 @config '../tailwind.config.js';
 
+/* dark: applies under data-theme="dark", which boot/theme.js sets on <html>
+   from the user's theme or the OS preference. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @layer base {
-    /* Opt into both color schemes so the light-dark() tokens declared in
-       tailwind.config.js follow the OS preference, and native controls
-       (scrollbars, form fields) match the page. */
+    /* The light-dark() tokens of tailwind.config.js and the native controls
+       (scrollbars, form fields) follow the color-scheme of <html>: the theme
+       in data-theme, or the OS preference while data-theme is absent. */
     :root {
         color-scheme: light dark;
+    }
+
+    :root[data-theme='light'] {
+        color-scheme: light;
+    }
+
+    :root[data-theme='dark'] {
+        color-scheme: dark;
     }
 
     html,
@@ -18,5 +30,44 @@
 
     body {
         @apply bg-canvas font-sans text-ink antialiased;
+    }
+
+    /* Fonts of the scripts that the base system-ui stack may not cover well. */
+    :lang(ja) {
+        font-family: system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+    }
+
+    :lang(zh-Hans) {
+        font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    }
+
+    :lang(zh-Hant) {
+        font-family: system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+    }
+
+    :lang(ko) {
+        font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    }
+
+    :lang(my) {
+        font-family: system-ui, -apple-system, 'Myanmar Text', 'Noto Sans Myanmar', sans-serif;
+    }
+
+    :lang(ne) {
+        font-family: system-ui, -apple-system, 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', sans-serif;
+    }
+
+    :lang(th) {
+        font-family: system-ui, -apple-system, 'Leelawadee UI', 'Thonburi', 'Noto Sans Thai', sans-serif;
+    }
+
+    /* The message for browsers that cannot run the web interface, shown by
+       boot/theme.js. <noscript> keeps the display rules of the browser. */
+    #unsupported {
+        @apply mx-auto my-12 block max-w-xl rounded-lg border border-line bg-surface px-5 py-4 leading-relaxed;
+    }
+
+    #unsupported[hidden] {
+        display: none;
     }
 }

@@ -1,0 +1,500 @@
+{
+  "dist_licenses": [
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "ISC",
+    "Apache-2.0",
+    "Zlib",
+    "CC0-1.0",
+    "LicenseRef-Public-Domain"
+  ],
+  "deny_licenses": [
+    "GPL-*",
+    "LGPL-*",
+    "AGPL-*",
+    "SSPL-*",
+    "BUSL-*",
+    "Elastic-2.0",
+    "CC-BY-NC-*",
+    "CC-BY-ND-*",
+    "CC-BY-SA-*",
+    "JSON"
+  ],
+  "always_include": [
+    "vite",
+    "rolldown",
+    "tailwindcss"
+  ],
+  "entries": [
+    {
+      "ecosystem": "go-stdlib",
+      "name": "Go (runtime and standard library)",
+      "license": "BSD-3-Clause AND LicenseRef-Public-Domain",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "time/tzdata embeds the IANA time zone database, which is in the public domain."
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/alecthomas/kong",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "COPYING",
+          "sha256": "b4d35ea38d0b8ef32660d07960489c41c25a22f9d259558b29cd421fd2ee7d54"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/dustin/go-humanize",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "a973b4498c13eb74baa2a8e5c351426a6826f2fcdd909916dbe53ee2e755fd71"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/google/uuid",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "0a8d61ed3cbfd5312326e8126c31ce9c627a283adc99131b56896d29ada04b2d"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/mattn/go-isatty",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "08eab1118c80885fa1fa6a6dd7303f65a379fcb3733e063d20d1bbc2c76e6fa1"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/mfridman/interpolate",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "21408182c12c98d402fa38a8b678560dc63fd6bada5a0017722883e4b79e6620"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/ncruces/go-strftime",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "38ae43959daf953a393a585b2988672cb65a5a541aca0d0be5e72595a0a16883"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/pressly/goose/v3",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "f23985556a879c0e68bb4e136ee4b88a550d26fa33db77a65d76b721c93093ef"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/remyoudompheng/bigfft",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "dd26a7abddd02e2d0aba97805b31f248ef7835d9e10da289b22e3b8ab78b324d"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "go.uber.org/multierr",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "dcdabe03bef2382a130640d1c3a4cd5ec42aba1035095c38272fde694eb72405"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/sync",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/sys",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/term",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/text",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/libc",
+      "license": "BSD-3-Clause AND MIT AND BSD-2-Clause AND LicenseRef-Public-Domain",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "95ff867eb55a56935fa7492406cfa953fb7c13ca73f4c0a86ae05756b4605600"
+        },
+        {
+          "path": "LICENSE-3RD-PARTY.md",
+          "sha256": "f597097efe3d97021f89170746bd3a0fb9a8b6fb26b82043ed68a4e0283bee6c"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "LICENSE-3RD-PARTY.md covers the Go code (BSD-3-Clause), musl libc (MIT, with parts under BSD-2-Clause and in the public domain), go-netdb and nixpkgs (MIT)."
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/mathutil",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "bfa9bf72a72ca009fd62a8f84fca3dca67e51d93af96352723646599898b6cf5"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/memory",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "59895e669f48f168b6b858358f6005779cdf40a265f7828813061b56af67b496"
+        },
+        {
+          "path": "LICENSE-GO",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        },
+        {
+          "path": "LICENSE-LOGO",
+          "sha256": "5ae5bee3072a841376451b48d8cfcec7188e10543926d5870828d36c8a750dc5"
+        },
+        {
+          "path": "LICENSE-MMAP-GO",
+          "sha256": "c2eba69f20d05414538c3a5df7694dde392e065ff70882e1625e90f5d6659fff"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "LICENSE-LOGO only names the source of the logo image, which is not part of the binary."
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/sqlite",
+      "license": "BSD-3-Clause AND LicenseRef-Public-Domain AND MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c6fe05491a60ae13bcd223088d2705e36dede24e5587226231d2459ada5c4822"
+        },
+        {
+          "path": "LICENSE-3RD-PARTY.md",
+          "sha256": "f4a00ade8f4057ab0ea49097d9c459df8559fcf10ca78da0c950343fb7428d37"
+        },
+        {
+          "path": "LICENSE-SQLITE",
+          "sha256": "8438c9c89b849131ead81d5435cb97fcf052df5b0b286dda8a2d4c29e6cb3fd0"
+        },
+        {
+          "path": "LICENSE-SQLITE_VEC",
+          "sha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "LICENSE-SQLITE: SQLite is in the public domain. LICENSE-SQLITE_VEC: sqlite-vec (MIT). LICENSE-3RD-PARTY.md lists the components of the module."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@axe-core/playwright",
+      "license": "MPL-2.0",
+      "scope": "test",
+      "reviewed": "2026-12-15",
+      "note": "Used only by the browser tests; not part of the release."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@remix-run/route-pattern",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "d6baf87f30d13d2d7770c18c858e7a31fa7ceede4bc9469a50f03dbafe455cb4"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "cookie-es",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "f57270b85c3922414c061e36b93f7c74420b8facf5ccf729202d5ff5b7cd7608"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "html-parse-stringify",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "3eb2802a4d0ea79f80977817451b056571dccd8373c9bf4e9be4b05f86afbf90"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "i18next",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "1cd0a2b02a6cc40ef8ee16310d13eeffdd7b5de4a562fd3ee7c921d8eb54f60a"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-dom",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-i18next",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "29b8ae456ef442e53a98df183ad088cf98c2ece73aa84c462330c43e665b8ab2"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.md",
+          "sha256": "77c9ee6a9c5d5782fb0c50b50d101189116314c14f7df0a1b0d385fc96a7ba49"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "rolldown",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "The runtime helpers of the bundler are part of the bundle."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "scheduler",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "tailwindcss",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "The generated CSS includes the base styles of Tailwind CSS."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "vite",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE.md",
+          "sha256": "08e33b877348f46a921426e3defcc97d010e720a20e21ebf008ce5d655d1e7aa"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "The module preload helpers of Vite are part of the bundle."
+    },
+    {
+      "ecosystem": "asset",
+      "name": "@material-design-icons/font",
+      "license": "Apache-2.0",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "reviewed": "2026-12-15",
+      "note": "The Material Icons fonts are copied to frontend/src/assets/fonts/material-icons and served by the web interface."
+    }
+  ]
+}

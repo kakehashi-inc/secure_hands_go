@@ -1,60 +1,74 @@
-# システム名をここに記載
+# SecureHands
 
-## 1. システム概要
+[日本語](README-ja.md)
 
-システムの概略をここに記載してください。
+## 1. System overview
 
-事前の変更点は以下のキーワードでファイル名、またはファイル内容を検索しアプリ名に置き換えてください。
+SecureHands is a self-hosted server for exchanging files securely. The server, the command line interface (CLI) and the web interface are one executable, and the data (an SQLite database and a key file) stays in one data directory on the host.
 
-ファイル名キーワード:
+SecureHands is under development. What works today:
 
-- develop_app
+- `secure_hands setup` creates an installation in the data directory, asking for the public URL and how the server is reached, or taking every answer from arguments.
+- `secure_hands service start` serves the web interface, the API and the `/healthz` health check on one port, over HTTP or, with a certificate, over HTTPS (HTTP/2), also under a sub-path such as `https://example.org/share`.
+- `service stop`, `service status` and `service reload` reach the running server only through a local socket in the data directory, never over the network.
+- The server writes its own log files per kind and per day, and does no background work while idle.
+- The web interface follows the light or dark appearance of the operating system and is available in 15 languages (languages other than Japanese and English are machine translated and say so).
 
-ファイル内容検索キーワード:
+### Supported environment
 
-- develop_app
-- develop app
-- システム名をここに記載
-- 8080（Webサーバーの待受ポート）
-- 8081（APIサーバーの待受ポート）
-- dap_（APIトークンの接頭辞）
-- settings（サーバー設定の保存に暫定利用しているテーブルと処理。不要な場合は削除）
+Browsers: the latest two versions of the major browsers.
 
-現在の概要に記載されている内容は`システムの概略をここに記載してください。`を残し削除してください。
+| Browser | Supported versions |
+| --- | --- |
+| Chrome, Edge, Firefox (desktop) | the latest version and the one before it |
+| Safari (macOS) | the latest major version and the one before it |
+| Safari and other WebKit browsers on iOS and iPadOS | the latest major version and the one before it |
+| Chrome on Android | the latest version and the one before it |
 
-APIサーバーを使わずWebサーバーのみの1サーバー構成にする場合:
+The web interface relies on Trusted Types (Chrome and Edge 83, Firefox 148, Safari 26.0 or later), `light-dark()`, Web Crypto, Service Worker and Web Locks. Other browsers and older versions, and browsers on iOS and iPadOS that use an engine other than WebKit, are not supported; they are not blocked, and a browser that cannot run the web interface shows a message asking for a current browser.
 
-- `app/workers/api_server.go`の`/control/*`（ハンドラとループバック制限）を`web_server.go`の`webHandler`へ移し、`api_server.go`を削除する
-- `app/workers/server.go`の`startServer`からAPI側（`apiSrv` / `apiLns`、`apiPort == webPort`の検査）を外し、Web側のリスナーを`listenWithLoopback`で開く
-- `api_listen` / `api_port`の定数・設定キー（`app/modules/constants.go`）、`--api-listen` / `--api-port`フラグ（`app/modules/cli.go`）、`StartServer`の引数（`service.go` / `main.go`）を削除し、`service stop` / `status`はWebポートへ接続する
+Operating systems (server and CLI, amd64 and arm64):
 
-詳細設計書に含めるもの:
+| OS | Minimum version |
+| --- | --- |
+| Linux | kernel 3.2 |
+| macOS | 13 Ventura |
+| Windows | Windows 10 version 1903, and Windows Server versions that also provide AF_UNIX sockets and the system ICU |
 
-- テーブル定義: Documents/テーブル定義.mdに作成してそれを指示してもよい。
-- 用語定義: 関係する人の役割、各種用語などは全て定義しておくこと。これは日本語(English)の形式で必ず英語も用意しておく。
+There is no installer and no service definition: run `secure_hands service start` in the foreground with the process manager of your choice. Docker images are not provided.
 
-プロンプト依頼例:
+### Running
 
-```text
-以下の詳細設計書を元に実装をしてください。
-Go言語用にプロジェクトの基本構造などは既に作成済みです。
-起動パラメータ解析処理は`main.go`へ実装してください。
-
-`app/models`ディレクトリ内にデータ構造（モデル）を定義してください。
-`app/modules`ディレクトリ内に実際の処理や部品を定義してください。
-`app/workers`ディレクトリ内にHTTPサーバーのルーティングとハンドラを定義してください。
-Web画面は`frontend/src`内に実装してください。
-
-README.mdを確認し、プロジェクトの開発方法などを読み解いてください。**`開発ルール`セクションを確認し遵守してください。**
-すべての実装が完了したらREADME.mdのプロジェクトの概要部分を更新してください。
-最終的な成果物として、テーブル定義.md、システム設計書.mdをDocumentsに配置してください。
-
-これ以降が詳細設計書です。
+```bash
+secure_hands setup
+secure_hands service start
 ```
 
-## 2. 開発者向けリファレンス
+- The data directory defaults to `data/` next to the executable; `--data-dir` selects another one. It must be on a local file system.
+- The data directory and `secret.key` must be accessible only to the user that runs SecureHands. On Linux and macOS the directory must have mode 0700 and the key file 0600; on Windows their ACL must grant access only to that user, SYSTEM and Administrators. When the permissions are looser, the server and the commands refuse to start and print the command that fixes them; nothing is changed automatically.
+- `secret.key` holds the keys of the installation. Back it up separately from the database: a database cannot be used without its key file, and a new key is never created for an existing installation.
+- Serve the site over HTTPS, either with a certificate in SecureHands or behind a reverse proxy. Over plain HTTP, passwords and cookies are sent unencrypted and HSTS is off; the server prints a warning at start.
+- Operating procedures (direct exposure, reverse proxies, start and stop, updates) are in `Documents/運用手順.md`.
 
-### アイコン生成
+### Privacy and legal
+
+SecureHands records IP addresses: by default the full address, cleared after 90 days, while log records are kept for 365 days. The mode (full, truncated or none) and the periods are settings. Whoever runs a SecureHands site must check that the recording of IP addresses and e-mail addresses, the retention periods, and the handling of requests from the people concerned comply with the laws that apply to that site.
+
+### Security
+
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md) (GitHub private vulnerability reporting only).
+
+### License
+
+SecureHands is licensed under the Apache License, Version 2.0 ([LICENSE](LICENSE)); see also [NOTICE](NOTICE). The licenses of the third-party software in the release are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). Every release archive contains these three files, `secure_hands licenses` prints them, and the server serves them at `<public URL>/legal/LICENSE.txt`, `/legal/NOTICE.txt` and `/legal/THIRD_PARTY_LICENSES.txt`.
+
+### Contributing
+
+Contributions are accepted under the Developer Certificate of Origin (DCO, https://developercertificate.org/): sign off every commit (`git commit -s`), which adds a `Signed-off-by:` line with your name and e-mail address. There is no contributor license agreement.
+
+## 2. Developer reference
+
+### Generating the icons
 
 ```bash
 convert frontend/public/icons/app-icon-org.png -define icon:auto-resize=256,128,96,64,48,32,24,16 frontend/public/favicon.ico
@@ -70,124 +84,187 @@ convert frontend/public/icons/app-icon-org.png -resize 512x512 frontend/public/i
 convert frontend/public/icons/app-icon-org.png -resize 180x180 frontend/public/icons/apple-touch-icon.png
 ```
 
-### Go 操作コマンド
+### Go commands
 
-デバッグモジュールの追加・更新
+Add or update the debugger
 
 ```bash
 go install github.com/go-delve/delve/cmd/dlv@latest
 ```
 
-モジュールの追加
+Add a module
 
 ```bash
 go get <package-name>
 ```
 
-モジュールの追加・ビルド
+Add and build a module
 
 ```bash
 go install <package-name>
 ```
 
-モジュールファイルの作成
+Create the module file
 
 ```bash
 go mod init <module-name>
 ```
 
-モジュールのダウンロード（モジュール名を省略するとgo.modの全て）
+Download modules (without a module name, every module of go.mod)
 
 ```bash
 go mod download <module-name>
 ```
 
-モジュールの最適化（ソースとgo.modの双方向での一致）
+Tidy the modules (make the sources and go.mod agree)
 
 ```bash
 go mod tidy
 ```
 
-モジュールの最新化
+Update the modules to their latest versions (run `go get` for each direct dependency of go.mod, then tidy; `go get -u` is not used)
 
 ```bash
-go get -u
+go get <module>@latest
+go mod tidy
 ```
 
-Go バージョンの更新
+Update the Go version
 
 ```bash
-go mod tidy --go=1.25
+go mod tidy --go=1.27.4
 ```
 
-キャッシュのクリア
+Clear the caches
 
 ```bash
 go clean --cache --testcache
 ```
 
-### フロントエンド操作コマンド
+### Frontend commands
 
-依存パッケージのインストール
+Install the dependencies (exactly as `yarn.lock` says; leave out `--immutable` to change dependencies)
 
 ```bash
 cd frontend
-yarn install
+yarn install --immutable
 ```
 
-ビルド（`frontend/dist`に出力。Goの`go:embed`が参照するため、`go build`や`go vet`の前に必要）
+Build (writes `frontend/dist`, which the Go `go:embed` needs before `go build` or `go vet`, and `frontend/.license-report.json`, the input of the license notices)
 
 ```bash
 cd frontend
 yarn build
 ```
 
-型チェック
+Type check and ESLint
 
 ```bash
 cd frontend
 yarn lint
 ```
 
-整形（`src`配下）
+Unit tests (Vitest)
+
+```bash
+cd frontend
+yarn test
+```
+
+Format (`src`, `e2e`, `plugins`, the configuration files and the scripts of `public`)
 
 ```bash
 cd frontend
 yarn format
 ```
 
-Material Iconsフォントの配置（`node_modules`から`public/fonts`へコピー）
+Copy the Material Icons fonts (from `node_modules` to `src/assets/fonts`)
 
 ```bash
 cd frontend
 yarn setup:fonts
 ```
 
-### 起動
+Development server (http://127.0.0.1:5173; API and other server requests go to a server running on `127.0.0.1:8080`)
 
 ```bash
-go run . service start
+cd frontend
+yarn dev
 ```
 
-http://localhost:8080 でWeb画面が開きます（APIサーバーは8081。`service stop` / `status`はAPIポートへ接続します）。実行時データ（DBファイルなど）は実行ファイルと同じ場所の`data/`に作成されます。
+### Starting
 
-### Lintとテスト
+```bash
+go run . --data-dir ./data setup
+go run . --data-dir ./data service start
+```
+
+The web interface and the API open at http://localhost:8080. `service stop`, `status` and `reload` connect, on every OS, to the `control.sock` (an AF_UNIX socket) in the data directory. In a release build, the runtime data (the database and so on) is created in `data/` next to the executable by default. The server writes its log files per day to `logs/<kind>/` in the data directory. With `go run`, `--data-dir` is required (without it the command stops with exit code 2).
+
+Until the first release (v0.1.0) is tagged, `app/migrations/0001_init.sql` is edited in place. When 0001 changes, delete the database and run `setup` again:
+
+```bash
+rm -rf ./data
+go run . --data-dir ./data setup
+```
+
+### Lint and tests
 
 ```bash
 make lint
 make test
 ```
 
-### ビルドやリリース方法
+`make lint` runs `go vet` for Linux, Windows and macOS, then staticcheck, govulncheck, the check of the modernc.org/libc version, the license check (`go run ./tools/licensegen -check`), the check of absolute URLs in the built web interface, `yarn lint` and `yarn npm audit`. staticcheck and govulncheck run with `go run` at the versions in the Makefile, built with the toolchain of go.mod. `make lint` needs access to proxy.golang.org, vuln.go.dev and the npm registry. `make test` runs `go test ./...` and `yarn test`.
 
-ビルド（事前に`cd frontend && yarn build`が必要）
+The license check fails when a dependency of the release, the tests or the frontend build has no reviewed entry in `tools/licensegen/approved.json`, uses a license that is not allowed, has license files that changed, or has a NOTICE that `NOTICE` does not reproduce, when `NOTICE` has third-party text that no NOTICE of the release accounts for, and when `THIRD_PARTY_LICENSES.txt` is out of date. After adding or updating a dependency:
 
 ```bash
-go build
+make licenses                                    # shows the dependencies that lack an entry
+go run ./tools/licensegen -print-entry <name>    # prints an entry with the hashes of its license files
+# review the license, add the entry to tools/licensegen/approved.json
+# (and the dependency's NOTICE to NOTICE, after the paragraph that
+# introduces the third-party notices; see Documents/システム仕様.md 8.2), then:
+make licenses                                    # rewrites THIRD_PARTY_LICENSES.txt
 ```
 
-リリース
+Commit `approved.json`, `NOTICE` and `THIRD_PARTY_LICENSES.txt` together.
+
+The browser tests (Playwright) build the server, start it in two temporary installations, at the root and under the sub-path `/share`, and run in Chromium, Firefox and WebKit. Install the browsers first:
+
+```bash
+cd frontend && yarn playwright install --with-deps
+make e2e
+```
+
+To include Google Chrome, set `SECURE_HANDS_E2E_CHROME` to its executable (for example `SECURE_HANDS_E2E_CHROME=/opt/google/chrome/chrome make e2e`).
+
+The idle test (Linux only, about 12 minutes) leaves a started server idle for 10 minutes and checks its CPU time, disk writes, wake-ups, goroutines and next deadline. Run it after adding or changing server work, and before a release.
+
+```bash
+make idle-test
+```
+
+### Developer tools
+
+The `tools/` directory holds permanent developer tools written with the standard library only:
+
+- `tools/licensegen`: writes `THIRD_PARTY_LICENSES.txt` and checks the licenses of the dependencies (`make licenses`, `make lint`).
+- `tools/checksums`: writes `release/SHA256SUMS` (`make pack`).
+- `tools/tzlistgen`: generates the list of time zones from an IANA tzdata archive.
+
+### Building and releasing
+
+Build (also builds the frontend; requires the Go version of the `toolchain` line of go.mod)
 
 ```bash
 make
 ```
+
+Release (checks the licenses, fails while `NOTICE` still contains `<COPYRIGHT HOLDER>`, builds the six binaries and writes one zip per OS and architecture to `release/`, each with the executable, `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.txt`, plus `release/SHA256SUMS`; on Linux and macOS it needs the `zip` command)
+
+```bash
+make pack
+```
+
+The version is `VERSION` in the Makefile (SemVer); the git tag is `v<version>`.

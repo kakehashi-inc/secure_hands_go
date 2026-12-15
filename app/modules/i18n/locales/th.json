@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "เข้าสู่ระบบ - {{siteName}}",
+      "share": "ดาวน์โหลดไฟล์ - {{siteName}}",
+      "request": "ส่งไฟล์ - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "มีการแชร์ไฟล์",
+      "request": "กำลังรับไฟล์"
+    },
+    "unsupportedBrowser": "เบราว์เซอร์ของคุณไม่สามารถแสดงหน้านี้ได้ โปรดเปิดด้วย Chrome, Edge, Firefox หรือ Safari เวอร์ชันล่าสุด"
+  }
+}

@@ -1,0 +1,5 @@
+# The license texts are embedded in the executable and compared byte for byte
+# by the license check, so they keep LF line ends on every OS.
+LICENSE text eol=lf
+NOTICE text eol=lf
+THIRD_PARTY_LICENSES.txt text eol=lf

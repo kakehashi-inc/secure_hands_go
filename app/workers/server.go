@@ -4,20 +4,29 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io/fs"
+	"html/template"
+	"log"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"develop_app/app/models"
-	"develop_app/app/modules"
+	"secure_hands/app/models"
+	"secure_hands/app/modules"
+	"secure_hands/app/modules/control"
+	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/services"
+	"secure_hands/app/modules/settings"
 )
 
 func init() {
@@ -25,278 +34,443 @@ func init() {
 	modules.StartServer = startServer
 }
 
-// ctxKey is the type for request-context keys.
-type ctxKey int
+// reloader is one part of the server state that POST /reload reads again.
+type reloader struct {
+	name string
+	fn   func() error
+}
 
-const tokenCtxKey ctxKey = 0
-
-// core holds the shared state for both the API and Web servers. The data
-// handlers on *core contain NO transport-auth logic, keeping the two servers
-// fully independent at the auth layer.
+// core holds the state shared by the public HTTP server and the control
+// server.
 type core struct {
-	db        *sql.DB
-	spaFS     fs.FS
-	startTime time.Time
-	apiListen string
-	webListen string
-	apiPort   int
-	webPort   int
+	db            *sql.DB
+	startTime     time.Time
+	dataDir       string
+	listen        string // host:port of the public listener
+	schemaVersion int64
+	controlToken  string
 
-	apiSrv       *http.Server
-	webSrv       *http.Server
-	shutdownOnce sync.Once
+	// site holds what the public URL saved at start decides for the run.
+	site site
+	// crossOrigin rejects cross-origin requests that change state; it trusts
+	// the origin of the public URL.
+	crossOrigin *http.CrossOriginProtection
+	// index is the index.html template of the SPA build.
+	index *template.Template
+	// static holds the other files of the SPA build and legal the license
+	// texts, by URL path without the leading "/".
+	static map[string]*staticFile
+	legal  map[string]*staticFile
+	// cert is the TLS certificate of the public listener; nil when the
+	// listener speaks plain HTTP.
+	cert *certificate
+
+	// settings holds the current settings snapshot. The server.* values of
+	// the running server are the ones read at start, whatever later
+	// snapshots hold.
+	settings *settings.Store
+	// startSettings holds the saved server.* settings read at start; reload
+	// compares the saved values against them to report restart_required.
+	startSettings map[string]string
+	// reloaders run in order on POST /reload.
+	reloaders []reloader
+	// unblock clears the rate-limit records matching kind and value and
+	// returns how many it cleared; nil while no rate limiter keeps records.
+	unblock func(kind, value string) int
+	// stoppers run in order on stop, after the public server has stopped and
+	// before the database is closed.
+	stoppers []func()
+	// logFiles are the log files of the data directory; expiry is the expiry
+	// timer. Both are nil until the server has opened them.
+	logFiles *modules.LogFiles
+	expiry   *services.Expiry
+
+	httpSrv    *http.Server
+	controlSrv *http.Server
+	stopping   chan struct{}
+	stopOnce   sync.Once
 }
 
-// needsLoopbackListener reports whether addr is a specific interface IP that
-// does not itself cover loopback, and therefore needs a separate 127.0.0.1
-// listener added alongside it. Addresses that already reach loopback --
-// "" / 0.0.0.0 / 127.0.0.1 / localhost -- do not (a second 127.0.0.1 bind would
-// collide, since 0.0.0.0 already includes it).
-func needsLoopbackListener(addr string) bool {
-	switch addr {
-	case "", "0.0.0.0", "127.0.0.1", "localhost":
-		return false
-	default:
-		return true
-	}
-}
-
-// listenWithLoopback opens the listener for addr:port and, when addr is a
-// specific interface IP (e.g. 192.168.1.5), an additional listener on
-// 127.0.0.1:port bound to the same port (different IP, so no conflict). The
-// extra loopback listener keeps localhost-only endpoints -- the control plane,
-// and the reachability that service stop/status rely on -- available even when
-// the server is bound to a single external interface.
-func listenWithLoopback(addr string, port int) ([]net.Listener, error) {
-	main, err := net.Listen("tcp", fmt.Sprintf("%s:%d", addr, port))
+// startServer runs the server for the data directory until it is stopped by
+// SIGINT, SIGTERM or POST /shutdown on the control socket. The order of the
+// start-up steps is fixed: data directory permissions and database file,
+// control socket path length and the data directory lock; then, with the log
+// files open, the warning about running as root, the steps of runServer, and
+// the stop. An error that ends the run after the log files are open is also
+// written to the error file. The log files are closed and the lock is
+// released at the end.
+func startServer(opts modules.ServerOptions) error {
+	dataDir, err := modules.DataDir()
 	if err != nil {
-		return nil, err
-	}
-	if !needsLoopbackListener(addr) {
-		return []net.Listener{main}, nil
-	}
-	loop, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
-	if err != nil {
-		main.Close()
-		return nil, err
-	}
-	return []net.Listener{main, loop}, nil
-}
-
-func startServer(apiListen, webListen string, apiPort, webPort int) error {
-	if _, err := modules.EnsureDataDir(); err != nil {
-		return fmt.Errorf("failed to create data directory: %w", err)
-	}
-	db, err := modules.OpenDB("")
-	if err != nil {
-		return fmt.Errorf("failed to open database: %w", err)
-	}
-	defer db.Close()
-
-	// Resolve settings for use this run: explicit arg > saved setting > default. A
-	// setting with no saved row resolves from the current code default — that is what
-	// lets a changed default take effect.
-	apiListen = resolveStr(db, modules.SettingApiListen, apiListen, modules.DefaultApiListenAddr)
-	webListen = resolveStr(db, modules.SettingWebListen, webListen, modules.DefaultWebListenAddr)
-	apiPort = resolveInt(db, modules.SettingApiPort, apiPort, modules.DefaultApiPort)
-	webPort = resolveInt(db, modules.SettingWebPort, webPort, modules.DefaultWebPort)
-
-	if apiPort == webPort {
-		return fmt.Errorf("API port and Web port must differ (both are %d)", apiPort)
-	}
-
-	// Persist ONLY values that differ from the code default; when a value equals the
-	// default, delete any stale row instead of writing it. This keeps settings holding
-	// only real overrides, so a later change to a default takes effect (a baked-in
-	// default would otherwise win).
-	for _, s := range []struct {
-		key       string
-		val       string
-		isDefault bool
-	}{
-		{modules.SettingApiListen, apiListen, apiListen == modules.DefaultApiListenAddr},
-		{modules.SettingWebListen, webListen, webListen == modules.DefaultWebListenAddr},
-		{modules.SettingApiPort, strconv.Itoa(apiPort), apiPort == modules.DefaultApiPort},
-		{modules.SettingWebPort, strconv.Itoa(webPort), webPort == modules.DefaultWebPort},
-	} {
-		var err error
-		if s.isDefault {
-			err = models.DeleteSetting(db, s.key)
-		} else {
-			err = models.SetSetting(db, s.key, s.val)
-		}
-		if err != nil {
-			slog.Warn(fmt.Sprintf("failed to persist setting %s: %v", s.key, err))
-		}
-	}
-
-	// Ensure a default token exists. Deleting the default never promotes another
-	// token: on the next start an existing "default" token is made the default,
-	// otherwise a new one is created.
-	if _, err := models.GetDefaultToken(db); err == sql.ErrNoRows {
-		if _, gerr := models.GetTokenByIdentifier(db, "default"); gerr == nil {
-			if serr := models.SetDefaultToken(db, "default"); serr != nil {
-				return fmt.Errorf("failed to set default token: %w", serr)
-			}
-			slog.Info(fmt.Sprintf("Default token set to %q", "default"))
-		} else if gerr == sql.ErrNoRows {
-			tok, cerr := modules.CreateToken(db, "default", "default", sql.NullTime{}, true)
-			if cerr != nil {
-				return fmt.Errorf("failed to create default token: %w", cerr)
-			}
-			slog.Info(fmt.Sprintf("Created default token: %s", tok.Token))
-		} else {
-			return gerr
-		}
-	} else if err != nil {
 		return err
 	}
-
-	spaFS, err := fs.Sub(modules.FrontendFS, "frontend/dist")
-	if err != nil {
-		return fmt.Errorf("failed to load embedded frontend: %w", err)
+	if err := modules.CheckDataDir(); err != nil {
+		return err
 	}
-
-	c := &core{
-		db: db, spaFS: spaFS, startTime: time.Now(),
-		apiListen: apiListen, webListen: webListen, apiPort: apiPort, webPort: webPort,
+	if err := modules.RequireSetUp(); err != nil {
+		return err
 	}
-
-	// net/http's internal errors (handler panics, accept failures, ...) are
-	// logged as Error lines.
-	errLog := slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)
-	c.apiSrv = &http.Server{Handler: c.apiHandler(), ReadHeaderTimeout: modules.ReadHeaderTimeout, ErrorLog: errLog}
-	c.webSrv = &http.Server{Handler: c.webHandler(), ReadHeaderTimeout: modules.ReadHeaderTimeout, ErrorLog: errLog}
-
-	apiLns, err := listenWithLoopback(apiListen, apiPort)
-	if err != nil {
-		return fmt.Errorf("failed to listen on API port %d: %w", apiPort, err)
+	sockPath := control.SocketPath(dataDir)
+	if err := control.CheckSocketPath(sockPath); err != nil {
+		return err
 	}
-	webLn, err := net.Listen("tcp", fmt.Sprintf("%s:%d", webListen, webPort))
-	if err != nil {
-		for _, ln := range apiLns {
-			ln.Close()
-		}
-		return fmt.Errorf("failed to listen on Web port %d: %w", webPort, err)
+	if err := modules.Lock(); err != nil {
+		return err
 	}
+	defer func() { _ = modules.Unlock() }()
 
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	defer signal.Stop(sigCh)
-	go func() {
-		<-sigCh
-		slog.Info("Shutting down...")
-		c.shutdown()
+	// From here on the app and error records also go to the log files.
+	prevLogger := slog.Default()
+	logFiles := modules.OpenLogFiles(dataDir, prevLogger.Handler(), modules.LogKinds...)
+	slog.SetDefault(slog.New(modules.NewFileLogHandler(prevLogger.Handler(), logFiles)))
+	defer func() {
+		slog.SetDefault(prevLogger)
+		logFiles.Close()
 	}()
+	modules.WarnRunningAsRoot()
+	err = runServer(opts, dataDir, sockPath, logFiles)
+	logFailure(logFiles, err)
+	return err
+}
 
-	slog.Info(fmt.Sprintf("API server listening on %s:%d", apiListen, apiPort))
-	if len(apiLns) > 1 {
-		slog.Info(fmt.Sprintf("API server also listening on 127.0.0.1:%d for local control", apiPort))
+// logFailure writes err, the error that ends the run, to the error file
+// only, as an ERROR line; the command prints it to the standard error. Nil
+// and empty errors are not written.
+func logFailure(files *modules.LogFiles, err error) {
+	if err == nil || err.Error() == "" {
+		return
 	}
-	slog.Info(fmt.Sprintf("Web server listening on %s:%d", webListen, webPort))
+	slog.New(modules.NewFileLogHandler(slog.DiscardHandler, files)).Error(err.Error())
+}
 
-	errCh := make(chan error, 1)
-	var wg sync.WaitGroup
-	serve := func(srv *http.Server, ln net.Listener, name string) {
-		defer wg.Done()
-		if serr := srv.Serve(ln); serr != nil && serr != http.ErrServerClosed {
-			select {
-			case errCh <- fmt.Errorf("%s server error: %w", name, serr):
-			default:
-			}
-			// Stop the rest so wg.Wait() below can return.
-			c.shutdown()
-		}
-	}
-	wg.Add(1 + len(apiLns))
-	go serve(c.webSrv, webLn, "web")
-	for _, ln := range apiLns {
-		go serve(c.apiSrv, ln, "api")
-	}
-	wg.Wait()
-	select {
-	case err := <-errCh:
+// runServer starts and runs the server once the data directory lock is held
+// and the log files are open. The order of the steps is fixed: the setup
+// state, read without applying migrations; secret.key (presence, permissions
+// and format), so that a missing or wrong key file stops the start before
+// the database is migrated or backed up; the database, its migrations and
+// PRAGMA optimize; the match of secret.key with the database and the control
+// token; the settings; the count of active administrators (a warning
+// follows the other start-up warnings when there is none); the web
+// interface of the public URL and the TLS certificate; a stale control
+// socket; the control listener; then the expiry timer and the public
+// listener.
+func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *modules.LogFiles) error {
+	ctx := context.Background()
+	dbPath, err := modules.ResolveDBPath()
+	if err != nil {
 		return err
-	default:
-		return nil
 	}
+	completed, err := modules.ReadSetupCompleted(ctx, dbPath)
+	if err != nil {
+		return err
+	}
+	if !completed {
+		return modules.NewExitError(modules.ExitConfig, modules.NotSetUpMessage)
+	}
+	keyring, err := encryption.Load(dataDir)
+	if err != nil {
+		return err
+	}
+	db, err := modules.OpenDB(dbPath)
+	if err != nil {
+		return err
+	}
+	// The database is closed by stop on a normal shutdown; this covers the
+	// failures before the servers run. Closing twice is harmless.
+	defer db.Close()
+	modules.OptimizeDB(db)
+	if err := encryption.VerifyDatabase(ctx, db, keyring); err != nil {
+		return err
+	}
+	token, err := control.Token(keyring)
+	if err != nil {
+		return err
+	}
+	schemaVersion, err := modules.SchemaVersion(db)
+	if err != nil {
+		return modules.NewExitErrorf(modules.ExitConfig, "failed to read the schema version: %v", err)
+	}
+	snap, err := loadStartSettings(db)
+	if err != nil {
+		return err
+	}
+	hasAdmin, err := hasActiveAdmin(db)
+	if err != nil {
+		return err
+	}
+	host, port := resolveListen(snap, opts)
+	startSettings, err := serverSettings(db)
+	if err != nil {
+		return modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
+	}
+	c := &core{
+		db:            db,
+		startTime:     time.Now(),
+		dataDir:       dataDir,
+		listen:        net.JoinHostPort(host, strconv.Itoa(port)),
+		schemaVersion: schemaVersion,
+		controlToken:  token,
+		settings:      settings.NewStore(db, snap),
+		startSettings: startSettings,
+		stopping:      make(chan struct{}),
+		logFiles:      logFiles,
+	}
+	c.expiry = services.NewExpiry(db, c.settings.Snapshot, logFiles)
+	logFiles.SetOnChange(c.expiry.Recompute)
+	if err := c.initWeb(modules.FrontendFS, modules.LegalFS, snap.String(settings.ServerPublicURL)); err != nil {
+		return err
+	}
+	if c.cert, err = startCertificate(snap); err != nil {
+		return err
+	}
+
+	if err := control.RemoveStale(sockPath); err != nil {
+		return err
+	}
+	controlLn, err := control.Listen(sockPath)
+	if err != nil {
+		return err
+	}
+	httpLn, err := net.Listen("tcp", c.listen)
+	if err != nil {
+		_ = controlLn.Close()
+		return modules.NewExitErrorf(modules.ExitExec, "failed to listen on %s: %v", c.listen, err)
+	}
+
+	c.reloaders = append(c.reloaders, reloader{name: "settings", fn: c.reloadSettings})
+	if c.cert != nil {
+		c.reloaders = append(c.reloaders, reloader{name: "tls", fn: c.cert.reload})
+	}
+	c.reloaders = append(c.reloaders, reloader{name: "timer", fn: func() error {
+		c.expiry.Recompute()
+		return nil
+	}})
+	c.stoppers = append(c.stoppers, c.expiry.Stop)
+	// net/http's internal errors (TLS handshake failures, accept failures,
+	// ...) are logged as Error lines.
+	errLog := slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)
+	c.httpSrv = c.newPublicServer(errLog)
+	c.controlSrv = &http.Server{
+		Handler:           c.controlHandler(),
+		ReadHeaderTimeout: modules.ControlReadHeaderTimeout,
+		ErrorLog:          errLog,
+	}
+
+	snap.LogProblems(true)
+	if publicURL := snap.String(settings.ServerPublicURL); !settings.IsSecurePublicURL(publicURL) {
+		slog.Warn(settings.NotHTTPSWarning, "url", publicURL)
+	}
+	if !hasAdmin {
+		slog.Warn(modules.NoAdminWarning)
+	}
+	// Reading and compressing the embedded files leaves megabytes of garbage.
+	// Collecting it and returning the memory to the OS here keeps the runtime
+	// from releasing it bit by bit while the server is idle.
+	debug.FreeOSMemory()
+	slog.Info(listenMessage(host, port))
+	c.expiry.Start()
+	return c.run(httpLn, controlLn)
 }
 
-// shutdown gracefully stops both servers. Safe to call multiple times (signal
-// handler and control endpoint may both trigger it).
-func (c *core) shutdown() {
-	c.shutdownOnce.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), modules.ShutdownGraceTimeout)
-		defer cancel()
-		if c.apiSrv != nil {
-			_ = c.apiSrv.Shutdown(ctx)
+// newPublicServer returns the http.Server of the public listener: HTTP/1.1
+// only for plain HTTP, and HTTP/1.1 and HTTP/2 over TLS when c.cert is set.
+// The deadlines of each request are set by the handler; OPTIONS * is passed
+// to the handler as well.
+func (c *core) newPublicServer(errLog *log.Logger) *http.Server {
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	srv := &http.Server{
+		Handler:                      c.webHandler(),
+		ReadHeaderTimeout:            modules.ReadHeaderTimeout,
+		IdleTimeout:                  modules.IdleTimeout,
+		MaxHeaderBytes:               modules.MaxHeaderBytes,
+		DisableGeneralOptionsHandler: true,
+		ErrorLog:                     errLog,
+		Protocols:                    protocols,
+	}
+	if c.cert != nil {
+		protocols.SetHTTP2(true)
+		srv.TLSConfig = c.cert.tlsConfig()
+	}
+	return srv
+}
+
+// loadStartSettings reads the settings snapshot that the server starts with.
+// An invalid saved server.* value is an ExitError with ExitConfig, and so is
+// a missing public URL, which means that setup has not completed.
+func loadStartSettings(db *sql.DB) (*settings.Snapshot, error) {
+	snap, err := settings.Load(context.Background(), db)
+	if err != nil {
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
+	}
+	if err := snap.ServerProblem(); err != nil {
+		return nil, modules.NewExitError(modules.ExitConfig, err.Error())
+	}
+	if snap.String(settings.ServerPublicURL) == "" {
+		return nil, modules.NewExitError(modules.ExitConfig, modules.NotSetUpMessage)
+	}
+	return snap, nil
+}
+
+// hasActiveAdmin reports whether an administrator is active. A failure to
+// count them is an ExitError with ExitConfig.
+func hasActiveAdmin(db *sql.DB) (bool, error) {
+	n, err := models.CountActiveAdmins(context.Background(), db)
+	if err != nil {
+		return false, modules.NewExitErrorf(modules.ExitConfig, "failed to count the administrators: %v", err)
+	}
+	return n > 0, nil
+}
+
+// reloadSettings reads the settings again (POST /reload).
+func (c *core) reloadSettings() error {
+	return c.settings.Reload(context.Background())
+}
+
+// run serves both listeners until a signal, a shutdown request or a serve
+// failure, then stops the servers.
+func (c *core) run(httpLn, controlLn net.Listener) error {
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
+
+	errCh := make(chan error, 2)
+	serve := func(name string, fn func() error) {
+		if err := fn(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- fmt.Errorf("%s server error: %w", name, err)
 		}
-		if c.webSrv != nil {
-			_ = c.webSrv.Shutdown(ctx)
+	}
+	go serve("http", func() error {
+		if c.cert != nil {
+			// The certificate comes from TLSConfig.GetCertificate.
+			return c.httpSrv.ServeTLS(httpLn, "", "")
 		}
+		return c.httpSrv.Serve(httpLn)
 	})
-}
+	go serve("control", func() error { return c.controlSrv.Serve(controlLn) })
 
-// tokenFrom returns the authenticated token attached by an auth middleware.
-//
-//lint:ignore U1000 accessor for API handlers (none are registered yet)
-func tokenFrom(r *http.Request) *models.Token {
-	if t, ok := r.Context().Value(tokenCtxKey).(*models.Token); ok {
-		return t
+	var runErr error
+	select {
+	case <-sigCh:
+	case <-c.stopping:
+	case runErr = <-errCh:
+	}
+	slog.Info("shutting down")
+	c.stop()
+	if runErr != nil {
+		return modules.NewExitError(modules.ExitExec, runErr.Error())
 	}
 	return nil
 }
 
-// withToken returns a copy of r with the token attached to its context.
-func withToken(r *http.Request, tok *models.Token) *http.Request {
-	return r.WithContext(context.WithValue(r.Context(), tokenCtxKey, tok))
+// requestStop starts the shutdown; it is safe to call more than once.
+func (c *core) requestStop() {
+	c.stopOnce.Do(func() { close(c.stopping) })
 }
 
-// =============================================================================
-// Shared data handlers (auth-agnostic; read the token from the context).
-// These contain NO cookie/bearer logic — that lives in the per-server middleware.
-// =============================================================================
-
-// handleHealth is the liveness endpoint; it also exposes the build version so
-// the Web UI can show it.
-func (c *core) handleHealth(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{
-		"status":  "ok",
-		"version": modules.AppVersion,
-	})
+// stop shuts the server down in order: it stops accepting connections on
+// the public listener, waits up to ShutdownGraceTimeout for the requests in
+// flight and closes the rest, runs the stoppers, optimizes and closes the
+// database, and finally stops the control server, which removes the control
+// socket.
+func (c *core) stop() {
+	ctx, cancel := context.WithTimeout(context.Background(), modules.ShutdownGraceTimeout)
+	defer cancel()
+	if err := c.httpSrv.Shutdown(ctx); err != nil {
+		_ = c.httpSrv.Close()
+	}
+	for _, fn := range c.stoppers {
+		fn()
+	}
+	modules.OptimizeDB(c.db)
+	if err := c.db.Close(); err != nil {
+		slog.Warn("failed to close the database", "error", err)
+	}
+	ctx2, cancel2 := context.WithTimeout(context.Background(), modules.ControlShutdownTimeout)
+	defer cancel2()
+	if err := c.controlSrv.Shutdown(ctx2); err != nil {
+		_ = c.controlSrv.Close()
+	}
 }
 
-func resolveStr(db *sql.DB, key, arg, fallback string) string {
-	if arg != "" {
-		return arg
+// listenMessage returns the log line announcing the public listener.
+func listenMessage(host string, port int) string {
+	msg := "listening on " + net.JoinHostPort(host, strconv.Itoa(port))
+	if host == "0.0.0.0" || host == "::" {
+		msg += " (all IPv4 and IPv6 addresses)"
 	}
-	if saved := models.GetSetting(db, key); saved != "" {
-		return saved
-	}
-	return fallback
+	return msg
 }
 
-func resolveInt(db *sql.DB, key string, arg, fallback int) int {
-	if arg != 0 {
-		return arg
+// resolveListen returns the listen address and port for this run: the flag,
+// else the saved setting, else the code default (the snapshot holds the
+// default when nothing valid is saved).
+func resolveListen(snap *settings.Snapshot, opts modules.ServerOptions) (string, int) {
+	host := opts.Listen
+	if host == "" {
+		host = snap.String(settings.ServerListenAddress)
 	}
-	if saved := models.GetSetting(db, key); saved != "" {
-		if v, err := strconv.Atoi(saved); err == nil && v != 0 {
-			return v
+	port := opts.Port
+	if port == 0 {
+		port = int(snap.Int(settings.ServerPort))
+	}
+	return host, port
+}
+
+// serverSettings returns the saved settings whose keys start with "server.".
+func serverSettings(db *sql.DB) (map[string]string, error) {
+	all, err := models.ListSettings(context.Background(), db)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string)
+	for _, s := range all {
+		if strings.HasPrefix(s.Key, settings.ServerPrefix) {
+			out[s.Key] = s.Value
 		}
 	}
-	return fallback
+	return out, nil
 }
 
-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
-	w.Header().Set("Content-Type", "application/json")
+// changedKeys returns, sorted, the keys whose values differ between a and b,
+// including keys present in only one of them.
+func changedKeys(a, b map[string]string) []string {
+	keys := []string{}
+	for k, v := range a {
+		if w, ok := b[k]; !ok || w != v {
+			keys = append(keys, k)
+		}
+	}
+	for k := range b {
+		if _, ok := a[k]; !ok {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// writeJSON writes v as a JSON response with the given status.
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func formatDuration(d time.Duration) string {
-	h := int(d.Hours())
-	m := int(d.Minutes()) % 60
-	sec := int(d.Seconds()) % 60
-	return fmt.Sprintf("%dh %dm %ds", h, m, sec)
+// writeError writes the JSON error body {"error":{"code","message","params"}}.
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, control.ErrorBody{Error: control.ErrorDetail{Code: code, Message: message, Params: map[string]any{}}})
+}
+
+// handleHealthz answers 200 {"status":"ok"} when the database answers a ping
+// within HealthPingTimeout, and 503 {"status":"unavailable"} otherwise.
+func (c *core) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), modules.HealthPingTimeout)
+	defer cancel()
+	if err := c.db.PingContext(ctx); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

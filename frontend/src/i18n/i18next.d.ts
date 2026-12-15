@@ -1,7 +1,7 @@
-// Typed translation keys: t('home.greeting') is checked against ja.json, so a
-// typo or a missing key fails "yarn lint" instead of rendering the raw key.
+// Typed translation keys: t('page.login') is checked against locales/ja.json,
+// so a typo or a missing key fails "yarn lint" instead of showing the key.
 import 'i18next';
-import type ja from './ja.json';
+import type ja from './locales/ja.json';
 
 declare module 'i18next' {
     interface CustomTypeOptions {
@@ -9,5 +9,6 @@ declare module 'i18next' {
         resources: {
             translation: typeof ja;
         };
+        returnNull: false;
     }
 }

@@ -1,0 +1,107 @@
+{
+  "description": "Keyring vectors: HKDF-SHA256 keys of every purpose, the two forms of keyring_id, and encrypted values with fixed nonces (layout: generation u32 big-endian || nonce 12 || ciphertext and tag 16).",
+  "hkdf_salt": "secure_hands/keyring/v1",
+  "info_format": "secure_hands/<purpose>/v1",
+  "derive": [
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "kek",
+      "key_hex": "3e0fe5667c759e642a43c53bf5f3ad7a356ab90d426514b7ca06f3745482b397"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "api-key",
+      "key_hex": "988fcc1219c9a3acd3ea5f64432879bb57ab259b77c7f84eb883d074b4ddaadb"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "totp",
+      "key_hex": "e0f38a4b6ba38e968e294e2102db94c44d07096d190ce5c288eb40bc86b71a5b"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "settings",
+      "key_hex": "4d5bd278e3a02b5ab6cda0821919e1dd1992961dbd70405af30270f032076a8e"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "csrf",
+      "key_hex": "5de6604fc2b250c688121eb10ea9fb83e32367a4808f397b218e68bca207b273"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "unlock",
+      "key_hex": "3dc0a0222e4ca7c7a2e60f0090deda4a8f13adda8a205307eac504fb59439b24"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "resume",
+      "key_hex": "d2e5f29374678c6eb4d53a0c26d9868315df3406d60a9026a6a505baf27346b1"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "request",
+      "key_hex": "72b20e8f01473aa7f9c0a5bd996a376f6623b9b24b3f0383c4cc052cd90abcce"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "control-token",
+      "key_hex": "150aa39fac9699268f983989d89f2b50f48f511ddd5a9e5738004c016454bb68"
+    },
+    {
+      "ikm_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "purpose": "email-code",
+      "key_hex": "51fb7a992627c2980dd3da7986ec8bfb0a5c3406cad94f268282655c2b82b7b2"
+    }
+  ],
+  "keyring": {
+    "secret_key": "{\n  \"format\": \"secure_hands.keyring\",\n  \"version\": 1,\n  \"keyring_id\": \"oKGio6SlpqeoqaqrrK2urw\",\n  \"current\": 258,\n  \"keys\": [\n    {\n      \"generation\": 1,\n      \"created_at\": \"2026-01-02T03:04:05Z\",\n      \"key\": \"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"\n    },\n    {\n      \"generation\": 258,\n      \"created_at\": \"2026-12-15T00:00:00Z\",\n      \"key\": \"__79_Pv6-fj39vX08_Lx8O_u7ezr6uno5-bl5OPi4eA\"\n    }\n  ]\n}\n",
+    "keyring_id_base64url": "oKGio6SlpqeoqaqrrK2urw",
+    "keyring_id_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+    "current": 258,
+    "generations": [
+      1,
+      258
+    ]
+  },
+  "encrypt": [
+    {
+      "name": "setting smtp.password",
+      "generation": 258,
+      "purpose": "settings",
+      "aad": "settings/value/smtp.password",
+      "nonce_hex": "0102030405060708090a0b0c",
+      "plaintext_hex": "70c3a473732077307264",
+      "sealed_hex": "000001020102030405060708090a0b0c4222b77935b4f67e5f349554f64b5cd201f060b5459934f833a5",
+      "text": "enc:v1:AAABAgECAwQFBgcICQoLDEIit3k1tPZ-XzSVVPZLXNIB8GC1RZk0-DOl"
+    },
+    {
+      "name": "setting compat.legacy_password_salt",
+      "generation": 1,
+      "purpose": "settings",
+      "aad": "settings/value/compat.legacy_password_salt",
+      "nonce_hex": "101112131415161718191a1b",
+      "plaintext_hex": "6c65676163792d73616c742d30313233343536373839",
+      "sealed_hex": "00000001101112131415161718191a1b9c62bdd8065a3854a5ffee5418ebb4f8f46a291b0ed1f7e4a8e907da7089af55420873fe3356",
+      "text": "enc:v1:AAAAARAREhMUFRYXGBkaG5xivdgGWjhUpf_uVBjrtPj0aikbDtH35KjpB9pwia9VQghz_jNW"
+    },
+    {
+      "name": "blob column blobs.wrapped_dek",
+      "generation": 258,
+      "purpose": "kek",
+      "aad": "blobs/wrapped_dek/42",
+      "nonce_hex": "202122232425262728292a2b",
+      "plaintext_hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "sealed_hex": "00000102202122232425262728292a2b359a8e97cae798c768ebb77a28a104e89add8c974cbc33708c96420a9b3fa18aebedae5149a3e24e7b88bd6a353e4423"
+    },
+    {
+      "name": "key canary",
+      "generation": 258,
+      "purpose": "kek",
+      "aad": "system_state/key_canary/1",
+      "nonce_hex": "000000000000000000000000",
+      "plaintext_hex": "7365637572655f68616e6473",
+      "sealed_hex": "00000102000000000000000000000000afb1ac251b39da2ce6d753b7e72827a82719a199a74299da564f7975"
+    }
+  ]
+}

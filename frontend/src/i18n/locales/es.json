@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Iniciar sesión",
+        "files": "Archivos",
+        "share": "Descargar archivo",
+        "notFound": "Página no encontrada"
+    },
+    "notFound": {
+        "description": "Compruebe la URL.",
+        "back": "Volver a archivos"
+    },
+    "machineTranslation": {
+        "notice": "Esta página se muestra con traducción automática"
+    },
+    "swProbe": {
+        "title": "Comprobación del Service Worker",
+        "registering": "Registrando",
+        "activated": "Activo",
+        "unavailable": "No disponible",
+        "save": "Guardar datos de prueba",
+        "saved": "Guardado",
+        "failed": "No se pudo guardar"
+    }
+}

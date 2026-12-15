@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Đăng nhập",
+        "files": "Tệp",
+        "share": "Tải xuống tệp",
+        "notFound": "Không tìm thấy trang"
+    },
+    "notFound": {
+        "description": "Vui lòng kiểm tra URL.",
+        "back": "Quay lại tệp"
+    },
+    "machineTranslation": {
+        "notice": "Trang này được hiển thị bằng bản dịch máy"
+    },
+    "swProbe": {
+        "title": "Kiểm tra Service Worker",
+        "registering": "Đang đăng ký",
+        "activated": "Đang hoạt động",
+        "unavailable": "Không khả dụng",
+        "save": "Lưu dữ liệu thử nghiệm",
+        "saved": "Đã lưu",
+        "failed": "Không thể lưu"
+    }
+}

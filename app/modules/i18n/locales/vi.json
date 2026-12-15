@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Đăng nhập - {{siteName}}",
+      "share": "Tải xuống tệp - {{siteName}}",
+      "request": "Gửi tệp - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "Một tệp đã được chia sẻ",
+      "request": "Đang nhận tệp"
+    },
+    "unsupportedBrowser": "Trình duyệt của bạn không thể hiển thị trang này. Vui lòng mở trang bằng phiên bản mới nhất của Chrome, Edge, Firefox hoặc Safari."
+  }
+}

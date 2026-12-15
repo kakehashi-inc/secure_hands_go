@@ -1,0 +1,17 @@
+[
+    { "code": "ja", "name": "日本語", "status": "reviewed" },
+    { "code": "en", "name": "English", "status": "reviewed" },
+    { "code": "zh-Hans", "name": "简体中文", "status": "machine" },
+    { "code": "zh-Hant", "name": "繁體中文", "status": "machine" },
+    { "code": "ko", "name": "한국어", "status": "machine" },
+    { "code": "vi", "name": "Tiếng Việt", "status": "machine" },
+    { "code": "fil", "name": "Filipino", "status": "machine" },
+    { "code": "ne", "name": "नेपाली", "status": "machine" },
+    { "code": "id", "name": "Bahasa Indonesia", "status": "machine" },
+    { "code": "my", "name": "မြန်မာ", "status": "machine" },
+    { "code": "pt-BR", "name": "Português (Brasil)", "status": "machine" },
+    { "code": "es", "name": "Español", "status": "machine" },
+    { "code": "th", "name": "ไทย", "status": "machine" },
+    { "code": "de", "name": "Deutsch", "status": "machine" },
+    { "code": "fr", "name": "Français", "status": "machine" }
+]

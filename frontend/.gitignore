@@ -57,3 +57,11 @@ jspm_packages/
 
 # build dir
 dist/
+
+# Input of the third-party license notices, written by the build
+.license-report.json
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/

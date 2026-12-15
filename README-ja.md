@@ -1,0 +1,270 @@
+# SecureHands
+
+[English](README.md)
+
+## 1. システム概要
+
+SecureHands は、ファイルを安全に受け渡すための、自分で運用するサーバーです。サーバー、コマンドラインのインターフェース（CLI）、Web 画面を 1 つの実行ファイルにまとめ、データ（SQLite の DB と鍵ファイル）はホストの 1 つのデータディレクトリに置きます。
+
+SecureHands は開発中です。今の時点で使えるものは次のとおりです。
+
+- `secure_hands setup` は、データディレクトリに新しいインストールを作ります。公開 URL と公開のしかたを質問し、すべての答えを引数で渡すこともできます。
+- `secure_hands service start` は、Web 画面、API、ヘルスチェックの `/healthz` を 1 つのポートで配信します。HTTP か、証明書を指定すれば HTTPS（HTTP/2）で待ち受け、`https://example.org/share` のようなサブパスの下でも動きます。
+- `service stop`、`service status`、`service reload` は、データディレクトリのローカルのソケットだけを通して動作中のサーバーに接続し、ネットワークは使いません。
+- サーバーは種類ごと・日ごとのログのファイルを自分で書き、待機中は裏で処理をしません。
+- Web 画面は OS のライト / ダークの設定に従い、15 言語で表示できます（日本語と英語以外は機械翻訳で、その旨を表示します）。
+
+### 動作環境
+
+ブラウザ: 主要ブラウザの最新の 2 版です。
+
+| ブラウザ | 対応する版 |
+| --- | --- |
+| Chrome、Edge、Firefox（デスクトップ） | 最新の版と、その 1 つ前の版 |
+| Safari（macOS） | 最新のメジャー版と、その 1 つ前のメジャー版 |
+| iOS・iPadOS の Safari と、WebKit を使うほかのブラウザ | 最新のメジャー版と、その 1 つ前のメジャー版 |
+| Android の Chrome | 最新の版と、その 1 つ前の版 |
+
+Web 画面は Trusted Types（Chrome と Edge は 83、Firefox は 148、Safari は 26.0 以降）、`light-dark()`、Web Crypto、Service Worker、Web Locks を前提にしています。これ以外のブラウザと古い版、iOS・iPadOS で WebKit 以外のエンジンを使うブラウザは動作保証外です。利用は止めず、Web 画面を動かせないブラウザには最新のブラウザで開くよう案内を出します。
+
+OS（サーバーと CLI。amd64 と arm64）:
+
+| OS | 最低の版 |
+| --- | --- |
+| Linux | カーネル 3.2 |
+| macOS | 13 Ventura |
+| Windows | Windows 10 の 1903。Windows Server は、AF_UNIX のソケットと OS の ICU を同じく使える版 |
+
+インストーラーとサービスの定義はありません。`secure_hands service start` を前面で動かし、常駐のさせ方はホスティングする人が選びます。Docker のイメージは用意していません。
+
+### 実行
+
+```bash
+secure_hands setup
+secure_hands service start
+```
+
+- データディレクトリの既定は、実行ファイルの隣の `data/` です。`--data-dir` でほかの場所を指定できます。ローカルのファイルシステムに置いてください。
+- データディレクトリと `secret.key` は、SecureHands を動かすユーザーだけが使える状態にします。Linux と macOS ではディレクトリを 0700、鍵ファイルを 0600 にし、Windows では ACL でそのユーザー、SYSTEM、Administrators だけに限定します。緩い場合、サーバーとコマンドは起動せず、直すためのコマンドを表示します。自動では直しません。
+- `secret.key` はインストールの鍵を持ちます。DB とは別の場所にバックアップしてください。鍵ファイルが無いと DB は使えず、既存のインストールのために新しい鍵を作ることはありません。
+- サイトは HTTPS で公開してください（SecureHands に証明書を指定するか、リバースプロキシを使います）。平文の HTTP では、パスワードと Cookie が暗号化されずに送られ、HSTS も使えません。この場合、サーバーは起動時に警告を出します。
+- 運用の手順（直接公開、リバースプロキシ、起動と停止、更新）は `Documents/運用手順.md` にあります。
+
+### プライバシーと法令
+
+SecureHands は IP アドレスを記録します。既定では完全なアドレスを記録して 90 日で消し、ログの行は 365 日残します。記録の方式（完全、丸める、記録しない）と期間は設定で変えられます。SecureHands のサイトを運用する人は、IP アドレスとメールアドレスの記録、保持の期間、本人からの請求への対応が、そのサイトに適用される法令に合っているかを確かめてください。
+
+### セキュリティ
+
+脆弱性は [SECURITY.md](SECURITY.md) のとおりに報告してください（GitHub の非公開の脆弱性報告だけを受け付けます）。
+
+### ライセンス
+
+SecureHands のライセンスは Apache License, Version 2.0 です（[LICENSE](LICENSE)。[NOTICE](NOTICE) も参照）。リリースに含まれる第三者のソフトウェアのライセンスは [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあります。リリースの zip にはこの 3 つのファイルが入っており、`secure_hands licenses` で表示でき、サーバーは `<公開 URL>/legal/LICENSE.txt`、`/legal/NOTICE.txt`、`/legal/THIRD_PARTY_LICENSES.txt` で配信します。
+
+### 貢献
+
+貢献は Developer Certificate of Origin（DCO、https://developercertificate.org/ ）で受け付けます。すべてのコミットに sign-off（`git commit -s`）を付けてください。名前とメールアドレスの `Signed-off-by:` の行が付きます。貢献者のライセンス契約（CLA）はありません。
+
+## 2. 開発者向けリファレンス
+
+### アイコン生成
+
+```bash
+convert frontend/public/icons/app-icon-org.png -define icon:auto-resize=256,128,96,64,48,32,24,16 frontend/public/favicon.ico
+
+convert frontend/public/icons/app-icon-org.png -resize 72x72   frontend/public/icons/icon-72x72.png
+convert frontend/public/icons/app-icon-org.png -resize 96x96   frontend/public/icons/icon-96x96.png
+convert frontend/public/icons/app-icon-org.png -resize 128x128 frontend/public/icons/icon-128x128.png
+convert frontend/public/icons/app-icon-org.png -resize 144x144 frontend/public/icons/icon-144x144.png
+convert frontend/public/icons/app-icon-org.png -resize 152x152 frontend/public/icons/icon-152x152.png
+convert frontend/public/icons/app-icon-org.png -resize 192x192 frontend/public/icons/icon-192x192.png
+convert frontend/public/icons/app-icon-org.png -resize 384x384 frontend/public/icons/icon-384x384.png
+convert frontend/public/icons/app-icon-org.png -resize 512x512 frontend/public/icons/icon-512x512.png
+convert frontend/public/icons/app-icon-org.png -resize 180x180 frontend/public/icons/apple-touch-icon.png
+```
+
+### Go 操作コマンド
+
+デバッグモジュールの追加・更新
+
+```bash
+go install github.com/go-delve/delve/cmd/dlv@latest
+```
+
+モジュールの追加
+
+```bash
+go get <package-name>
+```
+
+モジュールの追加・ビルド
+
+```bash
+go install <package-name>
+```
+
+モジュールファイルの作成
+
+```bash
+go mod init <module-name>
+```
+
+モジュールのダウンロード（モジュール名を省略するとgo.modの全て）
+
+```bash
+go mod download <module-name>
+```
+
+モジュールの最適化（ソースとgo.modの双方向での一致）
+
+```bash
+go mod tidy
+```
+
+モジュールの最新化（go.mod の直接の依存ごとに `go get` を実行し、最後に整理する。`go get -u` は使わない）
+
+```bash
+go get <module>@latest
+go mod tidy
+```
+
+Go バージョンの更新
+
+```bash
+go mod tidy --go=1.27.4
+```
+
+キャッシュのクリア
+
+```bash
+go clean --cache --testcache
+```
+
+### フロントエンド操作コマンド
+
+依存パッケージのインストール（`yarn.lock`のとおりに入れる。依存を変えるときは`--immutable`を外す）
+
+```bash
+cd frontend
+yarn install --immutable
+```
+
+ビルド（`frontend/dist`に出力。Goの`go:embed`が参照するため、`go build`や`go vet`の前に必要。ライセンスの表示の入力の`frontend/.license-report.json`も書く）
+
+```bash
+cd frontend
+yarn build
+```
+
+型チェックとESLint
+
+```bash
+cd frontend
+yarn lint
+```
+
+単体テスト（Vitest）
+
+```bash
+cd frontend
+yarn test
+```
+
+整形（`src`、`e2e`、`plugins`、設定ファイル、`public`のスクリプト）
+
+```bash
+cd frontend
+yarn format
+```
+
+Material Iconsフォントの配置（`node_modules`から`src/assets/fonts`へコピー）
+
+```bash
+cd frontend
+yarn setup:fonts
+```
+
+開発用のサーバー（http://127.0.0.1:5173 。APIなどの要求は`127.0.0.1:8080`で動かしたサーバーへ中継する）
+
+```bash
+cd frontend
+yarn dev
+```
+
+### 起動
+
+```bash
+go run . --data-dir ./data setup
+go run . --data-dir ./data service start
+```
+
+http://localhost:8080 でWeb画面とAPIが開きます。`service stop` / `status` / `reload`は、どのOSでもデータディレクトリの`control.sock`（AF_UNIXのソケット）に接続します。実行時データ（DBファイルなど）は、リリース版の既定では実行ファイルと同じ場所の`data/`に作成されます。サーバーのログのファイルは、データディレクトリの`logs/<種類>/`に日ごとに書かれます。`go run`では`--data-dir`が必須です（省略すると終了コード2で止まります）。
+
+最初のリリース（v0.1.0）のタグを付けるまでは`app/migrations/0001_init.sql`を直接書き換えます。0001が変わったらDBを消し、`setup`からやり直してください。
+
+```bash
+rm -rf ./data
+go run . --data-dir ./data setup
+```
+
+### Lintとテスト
+
+```bash
+make lint
+make test
+```
+
+`make lint`は`go vet`をLinux、Windows、macOS向けに実行し、続けてstaticcheck、govulncheck、modernc.org/libcの版の検査、ライセンスの検査（`go run ./tools/licensegen -check`）、ビルドした画面のURLの検査、`yarn lint`、`yarn npm audit`を実行します。staticcheckとgovulncheckは、Makefileに書いた版を`go run`で、go.modのtoolchainでビルドして動かします。`make lint`にはproxy.golang.org、vuln.go.dev、npmのレジストリへの接続が必要です。`make test`は`go test ./...`と`yarn test`を実行します。
+
+ライセンスの検査は、リリース・テスト・フロントエンドのビルドの依存に`tools/licensegen/approved.json`の審査済みのエントリが無いとき、許可していないライセンスを使うとき、ライセンスのファイルが変わったとき、依存のNOTICEが`NOTICE`に転記されていないとき、リリースのどの依存のNOTICEにも当たらない第三者の文が`NOTICE`にあるとき、`THIRD_PARTY_LICENSES.txt`が古いときに失敗します。依存を足したり更新したりしたら、次の手順で直します。
+
+```bash
+make licenses                                    # エントリが無い依存を表示して失敗する
+go run ./tools/licensegen -print-entry <名前>     # ライセンスのファイルのハッシュ入りのエントリを表示する
+# ライセンスを読んで確かめ、エントリを tools/licensegen/approved.json に加える
+# （依存に NOTICE があれば、その原文を NOTICE の第三者の表示の前置きの段落の後に加える。
+# Documents/システム仕様.md の 8.2）。その後:
+make licenses                                    # THIRD_PARTY_LICENSES.txt を書き直す
+```
+
+`approved.json`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`は同じコミットに入れます。
+
+画面のE2Eテスト（Playwright）は、サーバーをビルドし、ルートとサブパス（`/share`）の2つの一時のインストールで起動して、Chromium、Firefox、WebKitで実行します。最初にブラウザを入れておきます。
+
+```bash
+cd frontend && yarn playwright install --with-deps
+make e2e
+```
+
+Google Chromeでも実行するときは、`SECURE_HANDS_E2E_CHROME`に実行ファイルのパスを指定します（例 `SECURE_HANDS_E2E_CHROME=/opt/google/chrome/chrome make e2e`）。
+
+待機テスト（Linuxのみ、約12分）は、起動したサーバーを10分間待機させ、CPU時間・ディスクへの書き込み・起床の回数・goroutineの数・次の期限を確かめます。サーバーの処理を足したり変えたりしたときと、リリースの前に実行します。
+
+```bash
+make idle-test
+```
+
+### 開発用のツール
+
+`tools/`には、標準ライブラリだけで書いた恒久的な開発用のツールを置きます。
+
+- `tools/licensegen`: `THIRD_PARTY_LICENSES.txt`を書き、依存のライセンスを検査する（`make licenses`、`make lint`）
+- `tools/checksums`: `release/SHA256SUMS`を書く（`make pack`）
+- `tools/tzlistgen`: IANAのtzdataの配布物からタイムゾーンの一覧を作る
+
+### ビルドやリリース方法
+
+ビルド（フロントエンドもビルドする。go.modの`toolchain`の行と同じGoの版が必要）
+
+```bash
+make
+```
+
+リリース（ライセンスを検査し、`NOTICE`に`<COPYRIGHT HOLDER>`が残っていれば失敗する。6つのバイナリをビルドし、OSとアーキテクチャごとに、実行ファイル、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`を入れたzipを`release/`に作り、`release/SHA256SUMS`も書く。LinuxとmacOSでは`zip`コマンドが必要）
+
+```bash
+make pack
+```
+
+版はMakefileの`VERSION`（SemVer）で、gitのタグは`v<版>`です。

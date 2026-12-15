@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Mag-log in - {{siteName}}",
+      "share": "I-download ang file - {{siteName}}",
+      "request": "Magpadala ng mga file - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "May file na ibinahagi",
+      "request": "Tumatanggap ng mga file"
+    },
+    "unsupportedBrowser": "Hindi maipakita ang pahinang ito sa iyong browser. Buksan ito sa pinakabagong bersyon ng Chrome, Edge, Firefox o Safari."
+  }
+}

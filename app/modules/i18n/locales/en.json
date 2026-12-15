@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Log in - {{siteName}}",
+      "share": "Download file - {{siteName}}",
+      "request": "Send files - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "A file has been shared",
+      "request": "Accepting file uploads"
+    },
+    "unsupportedBrowser": "This page cannot be displayed in your browser. Open it in the latest version of Chrome, Edge, Firefox or Safari."
+  }
+}

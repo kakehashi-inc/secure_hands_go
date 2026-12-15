@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "로그인 - {{siteName}}",
+      "share": "파일 다운로드 - {{siteName}}",
+      "request": "파일 보내기 - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "파일이 공유되었습니다",
+      "request": "파일을 받고 있습니다"
+    },
+    "unsupportedBrowser": "사용 중인 브라우저에서는 이 페이지를 표시할 수 없습니다. 최신 버전의 Chrome, Edge, Firefox 또는 Safari에서 열어 주세요."
+  }
+}

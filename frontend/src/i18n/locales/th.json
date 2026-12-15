@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "เข้าสู่ระบบ",
+        "files": "ไฟล์",
+        "share": "ดาวน์โหลดไฟล์",
+        "notFound": "ไม่พบหน้านี้"
+    },
+    "notFound": {
+        "description": "โปรดตรวจสอบ URL",
+        "back": "กลับไปที่ไฟล์"
+    },
+    "machineTranslation": {
+        "notice": "หน้านี้แสดงด้วยการแปลด้วยเครื่อง"
+    },
+    "swProbe": {
+        "title": "การตรวจสอบ Service Worker",
+        "registering": "กำลังลงทะเบียน",
+        "activated": "ใช้งานอยู่",
+        "unavailable": "ใช้งานไม่ได้",
+        "save": "บันทึกข้อมูลทดสอบ",
+        "saved": "บันทึกแล้ว",
+        "failed": "บันทึกไม่ได้"
+    }
+}

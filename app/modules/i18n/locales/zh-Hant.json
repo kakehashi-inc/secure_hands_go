@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "登入 - {{siteName}}",
+      "share": "下載檔案 - {{siteName}}",
+      "request": "傳送檔案 - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "已分享檔案",
+      "request": "正在接收檔案"
+    },
+    "unsupportedBrowser": "您的瀏覽器無法顯示此頁面。請使用最新版本的 Chrome、Edge、Firefox 或 Safari 開啟。"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "登录 - {{siteName}}",
+      "share": "下载文件 - {{siteName}}",
+      "request": "发送文件 - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "已共享文件",
+      "request": "正在接收文件"
+    },
+    "unsupportedBrowser": "您的浏览器无法显示此页面。请使用最新版本的 Chrome、Edge、Firefox 或 Safari 打开。"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Iniciar sesión - {{siteName}}",
+      "share": "Descargar archivo - {{siteName}}",
+      "request": "Enviar archivos - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "Se ha compartido un archivo",
+      "request": "Se están recibiendo archivos"
+    },
+    "unsupportedBrowser": "Su navegador no puede mostrar esta página. Ábrala en la versión más reciente de Chrome, Edge, Firefox o Safari."
+  }
+}

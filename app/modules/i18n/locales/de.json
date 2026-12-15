@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "Anmelden - {{siteName}}",
+      "share": "Datei herunterladen - {{siteName}}",
+      "request": "Dateien senden - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "Eine Datei wurde freigegeben",
+      "request": "Dateien werden entgegengenommen"
+    },
+    "unsupportedBrowser": "Diese Seite kann in Ihrem Browser nicht angezeigt werden. Öffnen Sie sie in der neuesten Version von Chrome, Edge, Firefox oder Safari."
+  }
+}

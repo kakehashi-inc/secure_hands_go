@@ -1,0 +1,77 @@
+package models
+
+import "context"
+
+// UserE2EKey is one row of user_e2e_keys: the end-to-end encryption key of a
+// user. The wrapped columns are nil once the key is revoked; the public key
+// stays.
+type UserE2EKey struct {
+	ID                 int64
+	UserID             int64
+	Version            int64
+	UMKByPassphrase    []byte
+	UMKByRecovery      []byte
+	ECDHPrivateWrapped []byte
+	PassphraseKDF      string // JSON
+	ECDHPublicKey      []byte // 65 bytes, uncompressed P-256 point
+	CreatedAt          int64
+	UpdatedAt          int64
+	RevokedAt          *int64
+}
+
+const userE2EKeyColumns = `id, user_id, version, umk_by_passphrase, umk_by_recovery,
+	ecdh_private_wrapped, passphrase_kdf, ecdh_public_key, created_at, updated_at, revoked_at`
+
+func scanUserE2EKey(r rowScanner) (UserE2EKey, error) {
+	var k UserE2EKey
+	err := r.Scan(&k.ID, &k.UserID, &k.Version, &k.UMKByPassphrase, &k.UMKByRecovery,
+		&k.ECDHPrivateWrapped, &k.PassphraseKDF, &k.ECDHPublicKey, &k.CreatedAt, &k.UpdatedAt,
+		&k.RevokedAt)
+	return k, err
+}
+
+// InsertUserE2EKey adds k and sets k.ID and k.Version.
+func InsertUserE2EKey(ctx context.Context, q Querier, k *UserE2EKey) error {
+	id, err := insertRow(ctx, q,
+		`INSERT INTO user_e2e_keys (user_id, umk_by_passphrase, umk_by_recovery, ecdh_private_wrapped,
+		     passphrase_kdf, ecdh_public_key, created_at, updated_at, revoked_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		k.UserID, k.UMKByPassphrase, k.UMKByRecovery, k.ECDHPrivateWrapped, k.PassphraseKDF,
+		k.ECDHPublicKey, k.CreatedAt, k.UpdatedAt, k.RevokedAt)
+	if err != nil {
+		return err
+	}
+	k.ID, k.Version = id, 1
+	return nil
+}
+
+// GetUserE2EKey returns the key with id, or sql.ErrNoRows.
+func GetUserE2EKey(ctx context.Context, q Querier, id int64) (UserE2EKey, error) {
+	return scanUserE2EKey(q.QueryRowContext(ctx,
+		`SELECT `+userE2EKeyColumns+` FROM user_e2e_keys WHERE id = ?`, id))
+}
+
+// GetActiveUserE2EKey returns the key of the user that is not revoked, or
+// sql.ErrNoRows.
+func GetActiveUserE2EKey(ctx context.Context, q Querier, userID int64) (UserE2EKey, error) {
+	return scanUserE2EKey(q.QueryRowContext(ctx,
+		`SELECT `+userE2EKeyColumns+` FROM user_e2e_keys WHERE user_id = ? AND revoked_at IS NULL`, userID))
+}
+
+// RevokeUserE2EKeys revokes the active key of the user at at and drops its
+// wrapped columns.
+func RevokeUserE2EKeys(ctx context.Context, q Querier, userID, at int64) error {
+	_, err := q.ExecContext(ctx,
+		`UPDATE user_e2e_keys
+		    SET revoked_at = ?, updated_at = ?, umk_by_passphrase = NULL, umk_by_recovery = NULL,
+		        ecdh_private_wrapped = NULL
+		  WHERE user_id = ? AND revoked_at IS NULL`, at, at, userID)
+	return err
+}
+
+// DeleteUserE2EKey removes the key with id. A key that files or uploads still
+// point to cannot be removed.
+func DeleteUserE2EKey(ctx context.Context, q Querier, id int64) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM user_e2e_keys WHERE id = ?`, id)
+	return err
+}

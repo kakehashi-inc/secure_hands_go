@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "ログイン",
+        "files": "ファイル",
+        "share": "ファイルのダウンロード",
+        "notFound": "ページが見つかりません"
+    },
+    "notFound": {
+        "description": "URL を確かめてください。",
+        "back": "ファイルへ戻る"
+    },
+    "machineTranslation": {
+        "notice": "この画面は機械翻訳で表示しています"
+    },
+    "swProbe": {
+        "title": "Service Worker の確認",
+        "registering": "登録しています",
+        "activated": "有効",
+        "unavailable": "使えません",
+        "save": "試験データを保存",
+        "saved": "保存しました",
+        "failed": "保存できませんでした"
+    }
+}

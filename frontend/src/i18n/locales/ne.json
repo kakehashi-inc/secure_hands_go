@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "लग इन",
+        "files": "फाइलहरू",
+        "share": "फाइल डाउनलोड",
+        "notFound": "पृष्ठ फेला परेन"
+    },
+    "notFound": {
+        "description": "कृपया URL जाँच गर्नुहोस्।",
+        "back": "फाइलहरूमा फर्कनुहोस्"
+    },
+    "machineTranslation": {
+        "notice": "यो पृष्ठ मेसिन अनुवादमा देखाइएको छ"
+    },
+    "swProbe": {
+        "title": "Service Worker जाँच",
+        "registering": "दर्ता हुँदैछ",
+        "activated": "सक्रिय",
+        "unavailable": "उपलब्ध छैन",
+        "save": "परीक्षण डेटा सुरक्षित गर्नुहोस्",
+        "saved": "सुरक्षित गरियो",
+        "failed": "सुरक्षित गर्न सकिएन"
+    }
+}

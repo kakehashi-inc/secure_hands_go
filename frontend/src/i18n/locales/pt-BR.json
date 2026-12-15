@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Entrar",
+        "files": "Arquivos",
+        "share": "Baixar arquivo",
+        "notFound": "Página não encontrada"
+    },
+    "notFound": {
+        "description": "Verifique o URL.",
+        "back": "Voltar para arquivos"
+    },
+    "machineTranslation": {
+        "notice": "Esta página é exibida com tradução automática"
+    },
+    "swProbe": {
+        "title": "Verificação do Service Worker",
+        "registering": "Registrando",
+        "activated": "Ativo",
+        "unavailable": "Indisponível",
+        "save": "Salvar dados de teste",
+        "saved": "Salvo",
+        "failed": "Não foi possível salvar"
+    }
+}

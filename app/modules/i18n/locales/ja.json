@@ -1,0 +1,14 @@
+{
+  "server": {
+    "pageTitle": {
+      "login": "ログイン - {{siteName}}",
+      "share": "ファイルのダウンロード - {{siteName}}",
+      "request": "ファイルの送信 - {{siteName}}"
+    },
+    "ogDescription": {
+      "share": "ファイルが共有されています",
+      "request": "ファイルを受け付けています"
+    },
+    "unsupportedBrowser": "お使いのブラウザではこのページを表示できません。最新の Chrome、Edge、Firefox、Safari でお開きください。"
+  }
+}

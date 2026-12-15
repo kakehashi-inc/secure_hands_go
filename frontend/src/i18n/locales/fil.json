@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Mag-log in",
+        "files": "Mga file",
+        "share": "I-download ang file",
+        "notFound": "Hindi nahanap ang pahina"
+    },
+    "notFound": {
+        "description": "Pakisuri ang URL.",
+        "back": "Bumalik sa mga file"
+    },
+    "machineTranslation": {
+        "notice": "Ang pahinang ito ay ipinapakita sa pagsasalin ng makina"
+    },
+    "swProbe": {
+        "title": "Pagsusuri ng Service Worker",
+        "registering": "Nagrerehistro",
+        "activated": "Aktibo",
+        "unavailable": "Hindi magagamit",
+        "save": "I-save ang test data",
+        "saved": "Nai-save na",
+        "failed": "Hindi ma-save"
+    }
+}

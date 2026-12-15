@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "ဝင်ရောက်ရန်",
+        "files": "ဖိုင်များ",
+        "share": "ဖိုင် ဒေါင်းလုဒ်လုပ်ရန်",
+        "notFound": "စာမျက်နှာ မတွေ့ပါ"
+    },
+    "notFound": {
+        "description": "URL ကို စစ်ဆေးပါ။",
+        "back": "ဖိုင်များသို့ ပြန်သွားရန်"
+    },
+    "machineTranslation": {
+        "notice": "ဤစာမျက်နှာကို စက်ဘာသာပြန်ဖြင့် ပြသထားသည်"
+    },
+    "swProbe": {
+        "title": "Service Worker စစ်ဆေးခြင်း",
+        "registering": "မှတ်ပုံတင်နေသည်",
+        "activated": "အသက်ဝင်နေသည်",
+        "unavailable": "အသုံးမပြုနိုင်ပါ",
+        "save": "စမ်းသပ်ဒေတာ သိမ်းရန်",
+        "saved": "သိမ်းပြီးပါပြီ",
+        "failed": "မသိမ်းနိုင်ပါ"
+    }
+}

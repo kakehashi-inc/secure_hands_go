@@ -2,7 +2,7 @@ import gulp from "gulp";
 import { mkdirSync } from "fs";
 
 const FONT_PKG = "node_modules/@material-design-icons/font";
-const FONT_DEST = "public/fonts/material-icons";
+const FONT_DEST = "src/assets/fonts/material-icons";
 
 function setupFonts() {
   mkdirSync(FONT_DEST, { recursive: true });

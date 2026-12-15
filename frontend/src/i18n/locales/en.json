@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Log in",
+        "files": "Files",
+        "share": "Download file",
+        "notFound": "Page not found"
+    },
+    "notFound": {
+        "description": "Check the URL.",
+        "back": "Return to files"
+    },
+    "machineTranslation": {
+        "notice": "This page is shown in a machine translation"
+    },
+    "swProbe": {
+        "title": "Service Worker check",
+        "registering": "Registering",
+        "activated": "Active",
+        "unavailable": "Unavailable",
+        "save": "Save test data",
+        "saved": "Saved",
+        "failed": "Could not save"
+    }
+}

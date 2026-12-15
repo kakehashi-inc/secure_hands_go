@@ -1,61 +1,84 @@
-import i18n from 'i18next';
+import i18n, { type Resource, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { DEFAULT_LANG, LANG_STORAGE_KEY, SUPPORTED_LANGS, type Lang } from '../constants';
-import en from './en.json';
-import ja from './ja.json';
+import { DEFAULT_LANG, LANGUAGES, isLanguage, type Lang } from './languages';
+import en from './locales/en.json';
+import ja from './locales/ja.json';
+import { matchLanguage } from './match';
 
-function isLang(value: unknown): value is Lang {
-    return SUPPORTED_LANGS.includes(value as Lang);
+// en and ja are in the bundle because every language falls back to them; the
+// other languages are separate files loaded when used.
+const bundled: Resource = { en: { translation: en }, ja: { translation: ja } };
+const lazy = import.meta.glob<{ default: ResourceKey }>([
+    './locales/*.json',
+    '!./locales/en.json',
+    '!./locales/ja.json',
+]);
+
+/**
+ * Returns the language of the page: the lang of <html> that the server chose,
+ * or, when it is not a language of the web interface (the development server),
+ * the first match of the browser's languages, or en.
+ */
+export function pageLanguage(): Lang {
+    const lang = document.documentElement.lang;
+    if (isLanguage(lang)) {
+        return lang;
+    }
+    return matchLanguage(navigator.languages) ?? DEFAULT_LANG;
+}
+
+/** Loads the texts of lang unless they are already loaded. */
+async function loadLanguage(lang: Lang): Promise<void> {
+    if (i18n.hasResourceBundle(lang, 'translation')) {
+        return;
+    }
+    const load = lazy[`./locales/${lang}.json`];
+    if (load === undefined) {
+        throw new Error(`no texts for the language ${lang}`);
+    }
+    const texts = await load();
+    i18n.addResourceBundle(lang, 'translation', texts.default);
 }
 
 /**
- * Initial language: an explicit choice saved earlier wins, then the browser's
- * preferred languages in order, then the default.
+ * Starts i18next in the language of the page after its texts are loaded, and
+ * returns the language. When the texts cannot be loaded, the page is shown in
+ * en. <html lang> is set to the language used.
  */
-function detectLang(): Lang {
+export async function startI18n(): Promise<Lang> {
+    await i18n.use(initReactI18next).init({
+        resources: bundled,
+        lng: DEFAULT_LANG,
+        supportedLngs: LANGUAGES.map(l => l.code),
+        // Missing texts come from en and then ja; zh-Hans and zh-Hant do not
+        // fill in for each other.
+        fallbackLng: ['en', 'ja'],
+        load: 'currentOnly',
+        nonExplicitSupportedLngs: false,
+        returnNull: false,
+        returnEmptyString: false,
+        // React escapes the values it renders.
+        interpolation: { escapeValue: false },
+    });
+    let lang = pageLanguage();
     try {
-        const stored = localStorage.getItem(LANG_STORAGE_KEY);
-        if (isLang(stored)) return stored;
-    } catch {
-        // Storage can be unavailable (private mode, blocked site data).
+        await loadLanguage(lang);
+    } catch (e) {
+        console.error('failed to load the texts of the page language; showing English', e);
+        lang = DEFAULT_LANG;
     }
-    const candidates = typeof navigator !== 'undefined' ? navigator.languages : [];
-    for (const tag of candidates) {
-        const base = tag.toLowerCase().split('-')[0];
-        if (isLang(base)) return base;
-    }
-    return DEFAULT_LANG;
+    await changeLanguage(lang);
+    return lang;
 }
 
-i18n.use(initReactI18next).init({
-    resources: { ja: { translation: ja }, en: { translation: en } },
-    lng: detectLang(),
-    fallbackLng: DEFAULT_LANG,
-    supportedLngs: [...SUPPORTED_LANGS],
-    interpolation: { escapeValue: false }, // React already escapes
-});
-
-// Keep <html lang> in sync for screen readers, hyphenation and font selection.
-function applyDocumentLang(lng: string) {
-    document.documentElement.lang = lng;
-}
-applyDocumentLang(i18n.language);
-i18n.on('languageChanged', applyDocumentLang);
-
-/** Switches the UI language and remembers the choice for the next visit. */
-export function changeLanguage(lng: Lang): Promise<unknown> {
-    try {
-        localStorage.setItem(LANG_STORAGE_KEY, lng);
-    } catch {
-        // Not fatal: the choice simply is not remembered.
-    }
-    return i18n.changeLanguage(lng);
-}
-
-/** The currently active language, narrowed to one the UI supports. */
-export function currentLang(): Lang {
-    const base = i18n.language.toLowerCase().split('-')[0];
-    return isLang(base) ? base : DEFAULT_LANG;
+/**
+ * Switches the texts to lang after they are loaded, and sets <html lang> to
+ * lang.
+ */
+export async function changeLanguage(lang: Lang): Promise<void> {
+    await loadLanguage(lang);
+    await i18n.changeLanguage(lang);
+    document.documentElement.lang = lang;
 }
 
 export default i18n;

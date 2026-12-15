@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "Masuk",
+        "files": "File",
+        "share": "Unduh file",
+        "notFound": "Halaman tidak ditemukan"
+    },
+    "notFound": {
+        "description": "Periksa URL-nya.",
+        "back": "Kembali ke file"
+    },
+    "machineTranslation": {
+        "notice": "Halaman ini ditampilkan dengan terjemahan mesin"
+    },
+    "swProbe": {
+        "title": "Pemeriksaan Service Worker",
+        "registering": "Mendaftarkan",
+        "activated": "Aktif",
+        "unavailable": "Tidak tersedia",
+        "save": "Simpan data uji",
+        "saved": "Tersimpan",
+        "failed": "Tidak dapat menyimpan"
+    }
+}

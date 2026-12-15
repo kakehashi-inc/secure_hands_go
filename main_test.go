@@ -1,0 +1,158 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"secure_hands/app/modules"
+)
+
+// runArgs runs the command line args and returns the exit code and output.
+func runArgs(args ...string) (int, string, string) {
+	var out, errb bytes.Buffer
+	code := run(args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func TestRunVersion(t *testing.T) {
+	code, out, errOut := runArgs("version")
+	if code != 0 || out != version+"\n" || errOut != "" {
+		t.Errorf("version = %d %q %q", code, out, errOut)
+	}
+	code, out, _ = runArgs("--json", "version")
+	var v map[string]string
+	if code != 0 || json.Unmarshal([]byte(out), &v) != nil || v["version"] != version {
+		t.Errorf("--json version = %d %q", code, out)
+	}
+}
+
+func TestRunLicenses(t *testing.T) {
+	code, out, errOut := runArgs("licenses")
+	if code != 0 || errOut != "" {
+		t.Fatalf("licenses = %d %q", code, errOut)
+	}
+	license := strings.Index(out, "Apache License\n                           Version 2.0, January 2004")
+	notice := strings.Index(out, "SecureHands\nCopyright 2026 ")
+	thirdParty := strings.Index(out, "SecureHands - third-party licenses\n")
+	if license < 0 || notice < license || thirdParty < notice || !strings.Contains(out, "\nGo (runtime and standard library)\n") {
+		t.Errorf("licenses prints the texts at %d, %d and %d", license, notice, thirdParty)
+	}
+	code, out, _ = runArgs("licenses", "--file", "notice")
+	if code != 0 || !strings.HasPrefix(out, "SecureHands\nCopyright 2026 ") || strings.Contains(out, "Apache License") {
+		t.Errorf("licenses --file notice = %d %q", code, out)
+	}
+}
+
+func TestRunHelp(t *testing.T) {
+	code, out, errOut := runArgs("--help")
+	if code != 0 || !strings.Contains(out, "Usage: secure_hands") || errOut != "" {
+		t.Errorf("--help = %d %q %q", code, out, errOut)
+	}
+	code, out, _ = runArgs("service", "start", "--help")
+	if code != 0 || !strings.Contains(out, "--listen=ADDR") || !strings.Contains(out, "--port=N") {
+		t.Errorf("service start --help = %d %q", code, out)
+	}
+	code, out, _ = runArgs("setup", "--help")
+	if code != 0 || !strings.Contains(out, "--public-url=URL") || !strings.Contains(out, "--port=N") ||
+		!strings.Contains(out, "(default: 8080)") || !strings.Contains(out, "--no-admin") ||
+		strings.Contains(out, "--admin-email") || strings.Contains(out, "--s3-") {
+		t.Errorf("setup --help = %d %q", code, out)
+	}
+}
+
+func TestRunFlagErrors(t *testing.T) {
+	code, out, errOut := runArgs("-q", "--json", "version")
+	if code != 2 || out != "" || errOut != "Error: --quiet and --json cannot be used together\n" {
+		t.Errorf("-q --json = %d %q %q", code, out, errOut)
+	}
+
+	// A command line kong cannot parse prints the usage to stdout and the
+	// error to stderr as text, even with --json.
+	for _, args := range [][]string{{"bogus"}, {"--json", "bogus"}, {"service", "start", "--port", "x"}} {
+		code, out, errOut = runArgs(args...)
+		if code != 80 || !strings.Contains(out, "Usage: secure_hands") ||
+			!strings.HasPrefix(errOut, "Error: ") || strings.Count(errOut, "\n") != 1 {
+			t.Errorf("%q = %d %q %q", args, code, out, errOut)
+		}
+	}
+}
+
+// commandPattern matches a command line of the program in a message: the
+// program name followed by one or more arguments, a double-quoted argument
+// counting as one.
+var commandPattern = regexp.MustCompile(`\bsecure_hands((?: (?:"[^"]*"|[^\s"',;]+))+)`)
+
+// argumentPattern matches one argument of a command line of commandPattern.
+var argumentPattern = regexp.MustCompile(`"[^"]*"|[^\s"]+`)
+
+// guidanceCommands returns the arguments of every command line that text
+// names. A placeholder such as <email> becomes a sample value, and a period
+// that ends the sentence is not part of the last argument.
+func guidanceCommands(text string) [][]string {
+	var commands [][]string
+	for _, m := range commandPattern.FindAllStringSubmatch(text, -1) {
+		var args []string
+		for _, tok := range argumentPattern.FindAllString(m[1], -1) {
+			switch {
+			case strings.HasPrefix(tok, `"`):
+				tok = strings.Trim(tok, `"`)
+			case strings.HasPrefix(tok, "<") && strings.HasSuffix(tok, ">"):
+				tok = "user@example.org"
+			}
+			args = append(args, tok)
+		}
+		if n := len(args) - 1; n >= 0 {
+			args[n] = strings.TrimSuffix(args[n], ".")
+		}
+		commands = append(commands, args)
+	}
+	return commands
+}
+
+func TestGuidanceCommandsParse(t *testing.T) {
+	old := slog.Default()
+	t.Cleanup(func() {
+		slog.SetDefault(old)
+		_ = modules.SetDataDir("")
+	})
+	dir := filepath.Join(t.TempDir(), "my data")
+	code, out, errOut := runArgs("--data-dir", dir, "--json", "setup", "--public-url", "https://files.example.org",
+		"--exposure", "proxy", "--no-admin")
+	var res struct {
+		NextSteps []string `json:"next_steps"`
+	}
+	if code != 0 || json.Unmarshal([]byte(out), &res) != nil {
+		t.Fatalf("setup = %d %q %q", code, out, errOut)
+	}
+	texts := append(res.NextSteps, modules.NotSetUpMessage, modules.NoAdminWarning)
+	_, _, errOut = runArgs("--data-dir", dir, "setup", "--set", "smtp.password=x")
+	texts = append(texts, errOut)
+
+	found := 0
+	for _, text := range texts {
+		for _, args := range guidanceCommands(text) {
+			found++
+			var c CLI
+			parser, err := newParser(&c, io.Discard, io.Discard)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := parser.Parse(args); err != nil {
+				t.Errorf("%q names %q, which does not parse: %v", text, args, err)
+			}
+		}
+	}
+	if found < 2 {
+		t.Errorf("found %d command lines in %q", found, texts)
+	}
+	if got := guidanceCommands(`stop it with "secure_hands service stop", then run secure_hands setup.`); len(got) != 2 ||
+		strings.Join(got[0], " ") != "service stop" || strings.Join(got[1], " ") != "setup" {
+		t.Errorf("guidanceCommands = %q", got)
+	}
+}

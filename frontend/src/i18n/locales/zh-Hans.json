@@ -1,0 +1,27 @@
+{
+    "app": {
+        "documentTitle": "{{page}} - {{siteName}}"
+    },
+    "page": {
+        "login": "登录",
+        "files": "文件",
+        "share": "下载文件",
+        "notFound": "找不到页面"
+    },
+    "notFound": {
+        "description": "请检查 URL。",
+        "back": "返回文件"
+    },
+    "machineTranslation": {
+        "notice": "本页面为机器翻译"
+    },
+    "swProbe": {
+        "title": "Service Worker 检查",
+        "registering": "正在注册",
+        "activated": "已启用",
+        "unavailable": "不可用",
+        "save": "保存测试数据",
+        "saved": "已保存",
+        "failed": "无法保存"
+    }
+}

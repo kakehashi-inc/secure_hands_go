@@ -1,4 +1,4 @@
-EXECUTABLE=develop_app
+EXECUTABLE=secure_hands
 WINDOWS_AMD64=$(EXECUTABLE)_windows_amd64.exe
 WINDOWS_ARM64=$(EXECUTABLE)_windows_arm64.exe
 LINUX_AMD64=$(EXECUTABLE)_linux_amd64
@@ -7,10 +7,27 @@ DARWIN_AMD64=$(EXECUTABLE)_macos_amd64
 DARWIN_ARM64=$(EXECUTABLE)_macos_arm64
 VERSION=0.1.0
 
+# -trimpath leaves the paths of the build machine out of the binaries.
 LDFLAGS=-s -w -X main.version=$(VERSION)
+BUILD_FLAGS=-trimpath -ldflags="$(LDFLAGS)"
 BIN_DIR=bin
 RELEASE_DIR=release
 FRONTEND_DIR=frontend
+
+# The license files that each release archive contains next to the binary.
+LEGAL_FILES=LICENSE NOTICE THIRD_PARTY_LICENSES.txt
+empty=
+space=$(empty) $(empty)
+comma=,
+
+# Developer tools, run with "go run" at these versions (they are not in go.mod).
+STATICCHECK=honnef.co/go/tools/cmd/staticcheck@v0.8.2
+GOVULNCHECK=golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+# The toolchain line of go.mod (the only word of go.mod that starts with
+# "go1."). Release builds require exactly this Go version, and the developer
+# tools are built with it so that they read the Go version of the sources.
+GO_TOOLCHAIN=$(firstword $(filter go1.%,$(file < go.mod)))
 
 # OS detection for shell commands
 ifeq ($(OS),Windows_NT)
@@ -19,61 +36,115 @@ ifeq ($(OS),Windows_NT)
     RM = powershell -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $(BIN_DIR), $(RELEASE_DIR)"
     # Windows targets keep the .exe extension so they remain executable after extraction.
     define ZIP_FILE
-	powershell -Command "Copy-Item -Force $(BIN_DIR)/$(1) $(BIN_DIR)/$(3); Compress-Archive -Force -Path $(BIN_DIR)/$(3) -DestinationPath $(RELEASE_DIR)/$(2); Remove-Item $(BIN_DIR)/$(3)"
+	powershell -Command "Copy-Item -Force $(BIN_DIR)/$(1) $(BIN_DIR)/$(3); Compress-Archive -Force -Path $(BIN_DIR)/$(3),$(subst $(space),$(comma),$(LEGAL_FILES)) -DestinationPath $(RELEASE_DIR)/$(2); Remove-Item $(BIN_DIR)/$(3)"
     endef
 else
     MKDIR = mkdir -p $(BIN_DIR)
     MKDIR_RELEASE = mkdir -p $(RELEASE_DIR)
     RM = rm -rf $(BIN_DIR) $(RELEASE_DIR)
     # cp -p preserves the original file mode (including the executable bit) on the renamed copy.
-    # zip -j stores the file without its directory, so no cd into $(BIN_DIR) is needed.
+    # zip -j stores the files without their directories, so no cd into $(BIN_DIR) is needed.
     define ZIP_FILE
-	cp -p $(BIN_DIR)/$(1) $(BIN_DIR)/$(3) && zip -qj $(RELEASE_DIR)/$(2) $(BIN_DIR)/$(3) && rm -f $(BIN_DIR)/$(3)
+	cp -p $(BIN_DIR)/$(1) $(BIN_DIR)/$(3) && rm -f $(RELEASE_DIR)/$(2) && zip -qj $(RELEASE_DIR)/$(2) $(BIN_DIR)/$(3) $(LEGAL_FILES) && rm -f $(BIN_DIR)/$(3)
     endef
 endif
 
-.PHONY: all build windows linux darwin clean prepare frontend pack format lint test
+ZIPS=$(foreach t,windows_amd64 windows_arm64 linux_amd64 linux_arm64 macos_amd64 macos_arm64,$(RELEASE_DIR)/$(EXECUTABLE)_$(VERSION)_$(t).zip)
+
+.PHONY: all build windows linux darwin clean prepare frontend pack release-licenses format lint vet vet-windows vet-darwin staticcheck govulncheck licenses check-toolchain test idle-test e2e
 
 all: build
 
 frontend:
-	@test -d $(FRONTEND_DIR)/node_modules || (cd $(FRONTEND_DIR) && yarn install)
+	@test -d $(FRONTEND_DIR)/node_modules || (cd $(FRONTEND_DIR) && yarn install --immutable)
 	cd $(FRONTEND_DIR) && yarn build
 
-build: frontend windows linux darwin
+build: check-toolchain frontend windows linux darwin
+
+# Fails unless the Go command in use is the toolchain that go.mod names.
+check-toolchain:
+	$(if $(GO_TOOLCHAIN),,$(error go.mod has no toolchain line))
+	$(if $(filter $(GO_TOOLCHAIN),$(shell go env GOVERSION)),,$(error release builds require $(GO_TOOLCHAIN)))
 
 # Format the Go sources (gofmt via go fmt) and the frontend sources (Prettier).
 format:
 	go fmt ./...
-	@test -d $(FRONTEND_DIR)/node_modules || (cd $(FRONTEND_DIR) && yarn install)
+	@test -d $(FRONTEND_DIR)/node_modules || (cd $(FRONTEND_DIR) && yarn install --immutable)
 	cd $(FRONTEND_DIR) && yarn format
 
-# Static checks for both halves. Requires a frontend build once (the Go embed
-# pattern needs frontend/dist to exist) and staticcheck on PATH:
-#   go install honnef.co/go/tools/cmd/staticcheck@latest
-lint: frontend
-	go vet ./...
-	staticcheck ./...
+# Static checks for both halves, in this order: go vet for Linux, Windows and
+# macOS (the data directory lock, the file permission checks and the control
+# socket have OS-specific files), staticcheck, govulncheck, the modernc.org/libc
+# version, the third-party licenses, the absolute URLs of the frontend build
+# (they break a site under a base path), yarn lint (tsc and ESLint) and the
+# npm audit. staticcheck, govulncheck and the audit need access to
+# proxy.golang.org, vuln.go.dev and the npm registry.
+lint: frontend vet vet-windows vet-darwin staticcheck govulncheck
+	go test -run '^TestModerncLibcVersion$$' -count=1 .
+	go run ./tools/licensegen -check
+	go test -run '^TestFrontendDistRelativeURLs$$' -count=1 .
 	cd $(FRONTEND_DIR) && yarn lint
+	cd $(FRONTEND_DIR) && yarn npm audit --all --recursive --severity high
+
+vet:
+	go vet ./...
+
+vet-windows: export GOOS=windows
+vet-windows:
+	go vet ./...
+
+vet-darwin: export GOOS=darwin
+vet-darwin:
+	go vet ./...
+
+staticcheck: export GOTOOLCHAIN=$(GO_TOOLCHAIN)
+staticcheck:
+	go run $(STATICCHECK) ./...
+
+govulncheck: export GOTOOLCHAIN=$(GO_TOOLCHAIN)
+govulncheck:
+	go run $(GOVULNCHECK) ./...
+
+# Rewrites THIRD_PARTY_LICENSES.txt from the frontend build and the Go
+# packages of the release targets; fails while a dependency lacks a reviewed
+# entry in tools/licensegen/approved.json.
+licenses: frontend
+	go run ./tools/licensegen
 
 test: frontend
 	go test ./...
+	cd $(FRONTEND_DIR) && yarn test
+
+# Leaves a freshly set up server idle for 10 minutes and checks that it does
+# no periodic work (Linux only; reads /proc).
+idle-test: frontend
+	SECURE_HANDS_IDLE_TEST=1 go test ./app/workers -run TestIdle -count=1 -timeout 30m
+
+# Browser tests (Playwright: Chromium, Firefox and WebKit) against the built
+# binary, served at the root and under the base path /share on
+# 127.0.0.1:18080 and 127.0.0.1:18081. Install the browsers once with
+#   cd frontend && yarn playwright install --with-deps
+E2E_BIN=$(BIN_DIR)/e2e/$(EXECUTABLE)
+
+e2e: frontend
+	go build -o $(E2E_BIN) .
+	cd $(FRONTEND_DIR) && SECURE_HANDS_E2E_BIN=$(abspath $(E2E_BIN)) yarn e2e
 
 prepare:
 	$(MKDIR)
 
-windows: frontend prepare $(WINDOWS_AMD64) $(WINDOWS_ARM64)
+windows: check-toolchain frontend prepare $(WINDOWS_AMD64) $(WINDOWS_ARM64)
 
-linux: frontend prepare $(LINUX_AMD64) $(LINUX_ARM64)
+linux: check-toolchain frontend prepare $(LINUX_AMD64) $(LINUX_ARM64)
 
-darwin: frontend prepare $(DARWIN_AMD64) $(DARWIN_ARM64)
+darwin: check-toolchain frontend prepare $(DARWIN_AMD64) $(DARWIN_ARM64)
 
 # Build target macro
 define build-target
 $(1): export GOOS=$(2)
 $(1): export GOARCH=$(3)
 $(1):
-	go build -o $(BIN_DIR)/$(1) -ldflags="$(LDFLAGS)" .
+	go build -o $(BIN_DIR)/$(1) $(BUILD_FLAGS) .
 endef
 
 $(eval $(call build-target,$(WINDOWS_AMD64),windows,amd64))
@@ -83,8 +154,14 @@ $(eval $(call build-target,$(LINUX_ARM64),linux,arm64))
 $(eval $(call build-target,$(DARWIN_AMD64),darwin,amd64))
 $(eval $(call build-target,$(DARWIN_ARM64),darwin,arm64))
 
-# Zip each binary from $(BIN_DIR) into $(RELEASE_DIR).
-pack:
+# Checks the licenses of the release and that NOTICE names the copyright
+# holder.
+release-licenses: frontend
+	go run ./tools/licensegen -check -release
+
+# Builds the release: the binaries, one zip per binary with the license
+# files in $(RELEASE_DIR), and $(RELEASE_DIR)/SHA256SUMS.
+pack: check-toolchain release-licenses windows linux darwin
 	$(MKDIR_RELEASE)
 	$(call ZIP_FILE,$(WINDOWS_AMD64),$(EXECUTABLE)_$(VERSION)_windows_amd64.zip,$(EXECUTABLE).exe)
 	$(call ZIP_FILE,$(WINDOWS_ARM64),$(EXECUTABLE)_$(VERSION)_windows_arm64.zip,$(EXECUTABLE).exe)
@@ -92,6 +169,7 @@ pack:
 	$(call ZIP_FILE,$(LINUX_ARM64),$(EXECUTABLE)_$(VERSION)_linux_arm64.zip,$(EXECUTABLE))
 	$(call ZIP_FILE,$(DARWIN_AMD64),$(EXECUTABLE)_$(VERSION)_macos_amd64.zip,$(EXECUTABLE))
 	$(call ZIP_FILE,$(DARWIN_ARM64),$(EXECUTABLE)_$(VERSION)_macos_arm64.zip,$(EXECUTABLE))
+	go run ./tools/checksums -o $(RELEASE_DIR)/SHA256SUMS $(ZIPS)
 
 clean:
 	$(RM)

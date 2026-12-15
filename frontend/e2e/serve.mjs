@@ -1,12 +1,16 @@
 // Runs a server for the browser tests: setup with arguments only in a new
-// data directory, then "service start" in the foreground. The data directory
-// is removed when the server stops.
+// data directory, with the administrator of e2e/accounts.json, then "service
+// start" in the foreground. The data directory is removed when the server
+// stops.
 //
 //   SECURE_HANDS_E2E_BIN=<binary> node e2e/serve.mjs <public URL>
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import accounts from './accounts.json' with { type: 'json' };
+
+const ADMIN = accounts.admin;
 
 const bin = process.env.SECURE_HANDS_E2E_BIN;
 const publicURL = process.argv[2];
@@ -17,6 +21,9 @@ if (!bin || !publicURL) {
 
 const dataDir = mkdtempSync(join(tmpdir(), 'secure-hands-e2e-'));
 const removeDataDir = () => rmSync(dataDir, { recursive: true, force: true });
+const secretDir = mkdtempSync(join(tmpdir(), 'secure-hands-e2e-secret-'));
+const passwordFile = join(secretDir, 'admin-password');
+writeFileSync(passwordFile, `${ADMIN.password}\n`, { mode: 0o600 });
 
 const setup = spawnSync(
     bin,
@@ -31,11 +38,19 @@ const setup = spawnSync(
         'proxy',
         '--port',
         new URL(publicURL).port,
-        '--no-admin',
+        '--admin-email',
+        ADMIN.email,
+        '--admin-display-name',
+        ADMIN.displayName,
+        '--admin-password-file',
+        passwordFile,
+        '--admin-language',
+        'en',
         '-y',
     ],
     { stdio: 'inherit' }
 );
+rmSync(secretDir, { recursive: true, force: true });
 if (setup.status !== 0) {
     removeDataDir();
     console.error(`setup failed with exit code ${setup.status}`);

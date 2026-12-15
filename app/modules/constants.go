@@ -16,8 +16,9 @@ const (
 
 const (
 	// NoAdminWarning is the warning about a server without an active
-	// administrator.
-	NoAdminWarning = "no active administrator"
+	// administrator, with the command that creates one.
+	NoAdminWarning = "no active administrator; create one with: " + AppName +
+		" user create <email> --role admin --generate-password"
 )
 
 // --- Data directory ---

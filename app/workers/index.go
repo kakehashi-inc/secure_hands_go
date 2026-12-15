@@ -12,8 +12,10 @@ import (
 	"strings"
 	"time"
 
+	"secure_hands/app/models"
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/i18n"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
@@ -33,8 +35,9 @@ const (
 	indexRightDelim = "\x02"
 )
 
-// headTemplate is the block inserted before </head> of every index.html
-// response. html/template escapes each value for its attribute.
+// headTemplate is the block inserted in the <head> of every index.html
+// response, before the first script of the head so that the script reads
+// its meta elements. html/template escapes each value for its attribute.
 const headTemplate = `<title>{{.Title}}</title>
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
@@ -54,6 +57,12 @@ const headTemplate = `<title>{{.Title}}</title>
 {{- if .LoginNotice}}
 <meta name="sh-login-notice" content="{{.LoginNotice}}">
 {{- end}}
+{{- if .SignedIn}}
+<meta name="sh-signed-in" content="true">
+{{- end}}
+{{- if .Theme}}
+<meta name="sh-theme" content="{{.Theme}}">
+{{- end}}
 <link rel="manifest" href="{{.ManifestURL}}">
 `
 
@@ -62,6 +71,7 @@ var (
 	langAttribute  = regexp.MustCompile(`(?i)\s+lang\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)`)
 	titleElement   = regexp.MustCompile(`(?is)<title\b[^>]*>.*?</title\s*>\s*`)
 	headEndTag     = regexp.MustCompile(`(?i)</head\s*>`)
+	scriptStartTag = regexp.MustCompile(`(?i)<script\b`)
 	unsupportedDiv = regexp.MustCompile(`(?is)(<div\b[^>]*\bid\s*=\s*"unsupported"[^>]*>)\s*(</div\s*>)`)
 	noscriptBlock  = regexp.MustCompile(`(?is)(<noscript\b[^>]*>)\s*(</noscript\s*>)`)
 	urlAttrDouble  = regexp.MustCompile(`(?i)(\s(?:src|href)\s*=\s*")([^"]*)(")`)
@@ -92,6 +102,12 @@ type indexData struct {
 	// are none.
 	FooterLinks string
 	LoginNotice string
+	// SignedIn is set when the request carries a session past its second
+	// factor.
+	SignedIn bool
+	// Theme is the theme of the user of that session on the pages after
+	// login, empty elsewhere.
+	Theme       string
 	ManifestURL string
 	Unsupported string
 }
@@ -102,7 +118,8 @@ type indexData struct {
 //   - src and href values that start with "./" or "/" (but not "//") get the
 //     base path: "./x" and "/x" become "<base path>/x".
 //   - The lang attribute of <html> and every <title> are replaced by the
-//     values of each response, and headTemplate is inserted before </head>.
+//     values of each response, and headTemplate is inserted before the
+//     first <script> of the head, or before </head> when the head has none.
 //   - The empty <div id="unsupported"> and <noscript> elements, when present,
 //     get the message for browsers that cannot run the page.
 //
@@ -127,7 +144,11 @@ func newIndexTemplate(raw []byte, basePath string) (*template.Template, error) {
 	if end == nil {
 		return nil, errors.New("index.html has no </head> end tag")
 	}
-	doc = doc[:end[0]] + action(`template "head" .`) + doc[end[0]:]
+	at := end[0]
+	if script := scriptStartTag.FindStringIndex(doc[:end[0]]); script != nil {
+		at = script[0]
+	}
+	doc = doc[:at] + action(`template "head" .`) + doc[at:]
 	doc = unsupportedDiv.ReplaceAllString(doc, "${1}"+action(".Unsupported")+"${2}")
 	doc = noscriptBlock.ReplaceAllString(doc, "${1}"+action(".Unsupported")+"${2}")
 
@@ -193,6 +214,43 @@ func isTokenPath(p, prefix string) bool {
 	return ok && rest != "" && !strings.Contains(rest, "/")
 }
 
+// isPublicPage reports whether p (without the base path) is a page that
+// follows Accept-Language and the OS theme even for a signed-in user: the
+// paths that start with /s/, /r/, /login or /legal, and /password/forgot
+// and /password/reset.
+func isPublicPage(p string) bool {
+	for _, prefix := range []string{"/s/", "/r/", "/login", "/legal"} {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return p == "/password/forgot" || p == "/password/reset"
+}
+
+// pageUser returns the user of the session cookie of r when the session is
+// valid and past its second factor, or nil. It only reads: the session is
+// neither touched nor rotated, and a cookie that fails is left as it is.
+func (c *core) pageUser(r *http.Request) *models.User {
+	if c.sessions == nil {
+		return nil
+	}
+	cookie, err := r.Cookie(c.site.sessionCookieName())
+	if err != nil || cookie.Value == "" {
+		return nil
+	}
+	auth, err := c.sessions.Lookup(r.Context(), cookie.Value)
+	if err != nil {
+		if !errors.Is(err, services.ErrUnauthenticated) {
+			slog.Warn("failed to read the session of a page request", "error", err)
+		}
+		return nil
+	}
+	if auth.Session.State == models.SessionMFAPending {
+		return nil
+	}
+	return &auth.User
+}
+
 // requestLanguage returns the language of the pages of r: the language that
 // Accept-Language selects, or defaultPageLanguage.
 func requestLanguage(r *http.Request) string {
@@ -202,12 +260,23 @@ func requestLanguage(r *http.Request) string {
 	return defaultPageLanguage
 }
 
-// serveIndex answers with index.html for a page of kind, with status. The
-// values come from the current settings snapshot and the language of the
-// request; Content-Language is that language.
-func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, kind pageKind, status int) {
+// serveIndex answers with index.html for a page of kind at the path p
+// (without the base path), with status. The values come from the current
+// settings snapshot and the language of the request; Content-Language is
+// that language. With a session past its second factor the page is marked
+// as signed in, and the pages after login (every page but the public ones)
+// take the language and the theme of its user.
+func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, p string, kind pageKind, status int) {
 	snap := c.settings.Snapshot(r.Context())
 	lang := requestLanguage(r)
+	user := c.pageUser(r)
+	theme := ""
+	if user != nil && !isPublicPage(p) {
+		if i18n.IsLanguage(user.Language) {
+			lang = user.Language
+		}
+		theme = user.Theme
+	}
 	name := snap.String(settings.SiteName)
 	d := indexData{
 		Lang:        lang,
@@ -216,6 +285,8 @@ func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, kind pageKind,
 		BasePath:    c.site.basePath,
 		PrivacyURL:  snap.String(settings.SitePrivacyPolicyURL),
 		LoginNotice: snap.String(settings.SiteLoginNotice),
+		SignedIn:    user != nil,
+		Theme:       theme,
 		ManifestURL: c.site.path("/manifest.webmanifest"),
 		Unsupported: i18n.Text(lang, "server.unsupportedBrowser", nil),
 	}
@@ -250,7 +321,7 @@ func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, kind pageKind,
 
 // handleIndex answers GET / with index.html.
 func (c *core) handleIndex(w http.ResponseWriter, r *http.Request) {
-	c.serveIndex(w, r, pageOther, http.StatusOK)
+	c.serveIndex(w, r, "/", pageOther, http.StatusOK)
 }
 
 // handleFallback answers the GET requests that no other route matches: an
@@ -270,7 +341,7 @@ func (c *core) handleFallback(w http.ResponseWriter, r *http.Request) {
 		c.serveFile(w, r, f, staticKind(name))
 		return
 	}
-	c.serveIndex(w, r, pageKindOf(p), http.StatusOK)
+	c.serveIndex(w, r, p, pageKindOf(p), http.StatusOK)
 }
 
 // handleRobots answers GET /robots.txt: every path is disallowed.

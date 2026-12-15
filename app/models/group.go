@@ -69,3 +69,104 @@ func MarkGroupDeleted(ctx context.Context, q Querier, id, at int64) error {
 		 WHERE id = ? AND deleted_at IS NULL`, at, at, id)
 	return err
 }
+
+// ListUsersGroups returns, for each of the users userIDs, the groups the
+// user belongs to, ordered by name_fold and id.
+func ListUsersGroups(ctx context.Context, q Querier, userIDs []int64) (map[int64][]Group, error) {
+	out := map[int64][]Group{}
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	rows, err := q.QueryContext(ctx,
+		`SELECT gm.user_id, `+prefixColumns("g.", groupColumns)+`
+		   FROM group_members gm JOIN groups g ON g.id = gm.group_id
+		  WHERE gm.user_id IN (SELECT value FROM json_each(?))
+		  ORDER BY g.name_fold, g.id`, int64sJSON(userIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var userID int64
+		var g Group
+		if err := rows.Scan(&userID, &g.ID, &g.Name, &g.NameFold, &g.Description, &g.E2ERekeySuggestedAt,
+			&g.RowVersion, &g.CreatedAt, &g.UpdatedAt, &g.DeletedAt); err != nil {
+			return nil, err
+		}
+		out[userID] = append(out[userID], g)
+	}
+	return out, rows.Err()
+}
+
+// GroupFilter selects the groups of ListGroups and CountGroups.
+type GroupFilter struct {
+	// Deleted selects the deleted groups only; otherwise only the groups
+	// that are not deleted.
+	Deleted bool
+	// Contains, when not empty, keeps the groups whose name_fold contains
+	// it; it must be folded as name_fold is.
+	Contains string
+}
+
+// where returns the WHERE clause of f and its arguments.
+func (f GroupFilter) where() (string, []any) {
+	clause := `deleted_at IS NULL`
+	if f.Deleted {
+		clause = `deleted_at IS NOT NULL`
+	}
+	if f.Contains == "" {
+		return clause, nil
+	}
+	return clause + ` AND instr(name_fold, ?) > 0`, []any{f.Contains}
+}
+
+// ListGroups returns at most limit groups selected by f, ordered by
+// name_fold and id, that come after the group with afterName and afterID
+// in that order; afterID 0 starts at the first group.
+func ListGroups(ctx context.Context, q Querier, f GroupFilter, afterName string, afterID int64, limit int) ([]Group, error) {
+	clause, args := f.where()
+	if afterID > 0 {
+		clause += ` AND (name_fold > ? OR (name_fold = ? AND id > ?))`
+		args = append(args, afterName, afterName, afterID)
+	}
+	args = append(args, limit)
+	return queryRows(ctx, q, scanGroup,
+		`SELECT `+groupColumns+` FROM groups WHERE `+clause+` ORDER BY name_fold, id LIMIT ?`, args...)
+}
+
+// CountGroups returns the number of groups selected by f.
+func CountGroups(ctx context.Context, q Querier, f GroupFilter) (int64, error) {
+	clause, args := f.where()
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM groups WHERE `+clause, args...).Scan(&n)
+	return n, err
+}
+
+// SaveGroup writes name, name_fold and description of the group g that is
+// not deleted, adds 1 to row_version and sets updated_at to at. It reports
+// false, changing nothing, when the row is deleted or its row_version is no
+// longer g.RowVersion; on success g.RowVersion and g.UpdatedAt hold the new
+// values.
+func SaveGroup(ctx context.Context, q Querier, g *Group, at int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE groups SET name = ?, name_fold = ?, description = ?, updated_at = ?, row_version = row_version + 1
+		 WHERE id = ? AND row_version = ? AND deleted_at IS NULL`,
+		g.Name, g.NameFold, g.Description, at, g.ID, g.RowVersion)
+	if err != nil || n != 1 {
+		return false, err
+	}
+	g.RowVersion++
+	g.UpdatedAt = at
+	return true, nil
+}
+
+// SuggestRekeyOfMemberGroups sets e2e_rekey_suggested_at to at on the groups
+// whose key the user holds a share of, only the group with groupID when it
+// is not 0, and returns how many groups it changed.
+func SuggestRekeyOfMemberGroups(ctx context.Context, q Querier, userID, groupID, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE groups SET e2e_rekey_suggested_at = ?1
+		  WHERE id IN (SELECT k.group_id FROM group_e2e_key_shares s
+		                 JOIN group_e2e_keys k ON k.id = s.group_e2e_key_id
+		                WHERE s.user_id = ?2 AND (?3 = 0 OR k.group_id = ?3))`, at, userID, groupID)
+}

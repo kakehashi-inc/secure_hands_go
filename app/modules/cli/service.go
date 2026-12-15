@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -20,14 +21,16 @@ const notRunningMessage = "Server is not running"
 
 // ServiceCmd groups the commands that run and control the server.
 type ServiceCmd struct {
-	Start  ServiceStartCmd  `cmd:"" help:"Start the server in the foreground"`
-	Stop   ServiceStopCmd   `cmd:"" help:"Stop the running server"`
-	Status ServiceStatusCmd `cmd:"" help:"Show the status of the running server"`
-	Reload ServiceReloadCmd `cmd:"" help:"Make the running server reload its settings"`
+	Start     ServiceStartCmd     `cmd:"" help:"Start the server in the foreground"`
+	Stop      ServiceStopCmd      `cmd:"" help:"Stop the running server"`
+	Status    ServiceStatusCmd    `cmd:"" help:"Show the status of the running server"`
+	Reload    ServiceReloadCmd    `cmd:"" help:"Make the running server reload its settings"`
+	UnblockIP ServiceUnblockIPCmd `cmd:"" name:"unblock-ip" help:"Clear the failed logins of an IP address in the running server"`
 }
 
 // ServiceStartCmd runs the server until SIGINT, SIGTERM or "service stop".
 type ServiceStartCmd struct {
+	localCommand
 	Listen *string `help:"Listen address for this run: an IPv4 or IPv6 address (default: saved setting or ${default_listen})" placeholder:"ADDR"`
 	Port   *int    `help:"Listen port for this run (default: saved setting or ${default_port})" placeholder:"N"`
 }
@@ -57,7 +60,9 @@ func (c *ServiceStartCmd) Run(_ *Env) error {
 
 // ServiceStopCmd stops the running server and waits until it has released
 // the data directory lock.
-type ServiceStopCmd struct{}
+type ServiceStopCmd struct {
+	localCommand
+}
 
 // Run sends POST /shutdown and polls the lock every StopPollInterval for up
 // to StopWaitTimeout.
@@ -98,7 +103,9 @@ func (c *ServiceStopCmd) Run(env *Env) error {
 }
 
 // ServiceStatusCmd shows the status of the running server.
-type ServiceStatusCmd struct{}
+type ServiceStatusCmd struct {
+	localCommand
+}
 
 // Run prints the status as a table (text), "running" (-q) or the status
 // object with times in the OS time zone (--json). When no server runs it
@@ -133,7 +140,9 @@ func (c *ServiceStatusCmd) Run(env *Env) error {
 }
 
 // ServiceReloadCmd makes the running server reload its settings.
-type ServiceReloadCmd struct{}
+type ServiceReloadCmd struct {
+	localCommand
+}
 
 // Run sends POST /reload and prints what was reloaded and which saved
 // settings need a restart. With -q it prints only the keys that need a
@@ -168,6 +177,52 @@ func (c *ServiceReloadCmd) Run(env *Env) error {
 		env.Quiet(k)
 	}
 	return env.JSON(res)
+}
+
+// ServiceUnblockIPCmd clears the failed logins of an IP address.
+type ServiceUnblockIPCmd struct {
+	localCommand
+	Address string `arg:"" placeholder:"ADDRESS" help:"IPv4 or IPv6 address; an IPv6 address stands for its /64 network"`
+}
+
+// Run asks the running server to clear the records of the address (POST
+// /unblock on the control socket).
+func (c *ServiceUnblockIPCmd) Run(env *Env) error {
+	addr, err := netip.ParseAddr(strings.TrimSpace(c.Address))
+	if err != nil || addr.Zone() != "" {
+		return argumentErrorf("invalid ADDRESS %q: give one IPv4 or IPv6 address", c.Address)
+	}
+	ip := addr.Unmap().String()
+	return clearFailedLogins(env, control.UnblockIP, ip, "address", "from "+ip)
+}
+
+// clearFailedLogins sends POST /unblock {kind, value} to the running server
+// and prints how many records it cleared; key names the value in the JSON
+// result and what describes it in the text. The records live in the memory
+// of the server, so nothing is done when it is not running.
+func clearFailedLogins(env *Env, kind, value, key, what string) error {
+	cl, err := controlClient(modules.ControlRequestTimeout)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), modules.ControlRequestTimeout)
+	defer cancel()
+	n, err := cl.Unblock(ctx, kind, value)
+	if err != nil {
+		running, rerr := serverRunning(err)
+		if rerr != nil {
+			return rerr
+		}
+		if !running {
+			env.Text("%s; the failed logins are kept in its memory only, so nothing is locked.", notRunningMessage)
+			env.Quiet("not running")
+			return env.JSON(map[string]string{"status": "not_running"})
+		}
+		return controlError(err)
+	}
+	env.Text("Cleared %d records of failed logins %s.", n, what)
+	env.Quiet(strconv.Itoa(n))
+	return env.JSON(map[string]any{key: value, "cleared": n})
 }
 
 // controlClient checks that the data directory is set up and private, and

@@ -31,9 +31,9 @@ test.describe('zh-TW', () => {
     test.use({ locale: 'zh-TW' });
 
     test('Traditional Chinese is chosen for Taiwan', async ({ page }) => {
-        await page.goto('files');
+        await page.goto('login');
         await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('檔案');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('登入');
     });
 });
 
@@ -41,8 +41,8 @@ test.describe('unsupported language', () => {
     test.use({ locale: 'nb-NO' });
 
     test('falls back to English', async ({ page }) => {
-        await page.goto('files');
+        await page.goto('login');
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Files');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
     });
 });

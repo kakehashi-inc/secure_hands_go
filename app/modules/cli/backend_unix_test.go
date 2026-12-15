@@ -39,7 +39,7 @@ func TestNotifyServer(t *testing.T) {
 	t.Cleanup(func() { slog.SetDefault(old) })
 
 	// No server: nothing is printed.
-	LocalBackend{}.NotifyServer()
+	notifyServer()
 	if logs.Len() != 0 {
 		t.Errorf("NotifyServer without a server printed %q", logs.String())
 	}
@@ -53,7 +53,7 @@ func TestNotifyServer(t *testing.T) {
 	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		t.Fatal(err)
 	}
-	LocalBackend{}.NotifyServer()
+	notifyServer()
 	if !strings.Contains(logs.String(), " WARN the running server was not notified; ") {
 		t.Errorf("NotifyServer with an unreachable server printed %q", logs.String())
 	}

@@ -128,6 +128,91 @@ func MarkUserDeleted(ctx context.Context, q Querier, id, at int64) error {
 	return err
 }
 
+// SaveUser writes the columns that user operations change (email,
+// display_name, password_hash, role, language, timezone, theme,
+// must_change_password, quota_bytes, list_preferences and
+// password_changed_at) of the user u that is not deleted, adds 1 to
+// row_version and sets updated_at to at. It reports false, changing nothing,
+// when the row is deleted or its row_version is no longer u.RowVersion; on
+// success u.RowVersion and u.UpdatedAt hold the new values.
+func SaveUser(ctx context.Context, q Querier, u *User, at int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET email = ?, display_name = ?, password_hash = ?, role = ?, language = ?,
+		     timezone = ?, theme = ?, must_change_password = ?, quota_bytes = ?, list_preferences = ?,
+		     password_changed_at = ?, updated_at = ?, row_version = row_version + 1
+		 WHERE id = ? AND row_version = ? AND deleted_at IS NULL`,
+		u.Email, u.DisplayName, u.PasswordHash, u.Role, u.Language, u.Timezone, u.Theme,
+		u.MustChangePassword, u.QuotaBytes, u.ListPreferences, u.PasswordChangedAt, at,
+		u.ID, u.RowVersion)
+	if err != nil || n != 1 {
+		return false, err
+	}
+	u.RowVersion++
+	u.UpdatedAt = at
+	return true, nil
+}
+
+// UserFilter selects the users of ListUsers and CountUsers.
+type UserFilter struct {
+	// Deleted selects the deleted users only; otherwise only the users that
+	// are not deleted.
+	Deleted bool
+	// Contains, when not empty, keeps the users whose email or display name
+	// (with ASCII letters in lower case) contains it; it must be in lower
+	// case.
+	Contains string
+}
+
+// where returns the WHERE clause of f and its arguments.
+func (f UserFilter) where() (string, []any) {
+	clause := `deleted_at IS NULL`
+	if f.Deleted {
+		clause = `deleted_at IS NOT NULL`
+	}
+	if f.Contains == "" {
+		return clause, nil
+	}
+	return clause + ` AND (instr(email, ?) > 0 OR instr(lower(display_name), ?) > 0)`, []any{f.Contains, f.Contains}
+}
+
+// ListUsers returns at most limit users selected by f whose id is greater
+// than afterID, ordered by id.
+func ListUsers(ctx context.Context, q Querier, f UserFilter, afterID int64, limit int) ([]User, error) {
+	clause, args := f.where()
+	args = append(args, afterID, limit)
+	return queryRows(ctx, q, scanUser,
+		`SELECT `+userColumns+` FROM users WHERE `+clause+` AND id > ? ORDER BY id LIMIT ?`, args...)
+}
+
+// CountUsers returns the number of users selected by f.
+func CountUsers(ctx context.Context, q Querier, f UserFilter) (int64, error) {
+	clause, args := f.where()
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE `+clause, args...).Scan(&n)
+	return n, err
+}
+
+// SetUserLastLogin records at as the last completed login of the user.
+func SetUserLastLogin(ctx context.Context, q Querier, id, at int64) error {
+	_, err := q.ExecContext(ctx, `UPDATE users SET last_login_at = ? WHERE id = ?`, at, id)
+	return err
+}
+
+// SetUserLastSeen records at as the last use of the account by the user.
+func SetUserLastSeen(ctx context.Context, q Querier, id, at int64) error {
+	_, err := q.ExecContext(ctx, `UPDATE users SET last_seen_at = ? WHERE id = ?`, at, id)
+	return err
+}
+
+// ReplaceUserPasswordHash replaces the password hash of the user from
+// oldHash to newHash (the same password hashed with other parameters)
+// without counting it as a change of the user. It reports false, changing
+// nothing, when the hash is no longer oldHash.
+func ReplaceUserPasswordHash(ctx context.Context, q Querier, id int64, oldHash, newHash string) (bool, error) {
+	n, err := execAffected(ctx, q, `UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?`, newHash, id, oldHash)
+	return n == 1, err
+}
+
 // ListUserEncryptedHeads returns the distinct first n bytes of the non-NULL
 // totp_secret_enc and totp_pending_secret_enc values.
 func ListUserEncryptedHeads(ctx context.Context, q Querier, n int) ([][]byte, error) {
@@ -135,4 +220,13 @@ func ListUserEncryptedHeads(ctx context.Context, q Querier, n int) ([][]byte, er
 		`SELECT substr(totp_secret_enc, 1, ?1) FROM users WHERE totp_secret_enc IS NOT NULL
 		 UNION
 		 SELECT substr(totp_pending_secret_enc, 1, ?1) FROM users WHERE totp_pending_secret_enc IS NOT NULL`, n)
+}
+
+// ListUsersByIDs returns the users among ids, deleted or not, ordered by id.
+func ListUsersByIDs(ctx context.Context, q Querier, ids []int64) ([]User, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return queryRows(ctx, q, scanUser,
+		`SELECT `+userColumns+` FROM users WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id`, int64sJSON(ids))
 }

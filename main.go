@@ -13,6 +13,7 @@ import (
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/cli"
+	"secure_hands/app/modules/client"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/settings"
 	_ "secure_hands/app/workers" // registers modules.StartServer via init()
@@ -30,10 +31,27 @@ type CLI struct {
 	Quiet   bool   `help:"Print only the result" short:"q"`
 	JSON    bool   `help:"Print the result, warnings and errors as JSON" name:"json"`
 
+	RemoteMode bool    `name:"remote" help:"Run the command through the API of a server: the site saved by \"remote login\", or --server with --api-key-file"`
+	Server     *string `help:"Public URL of the server of the remote mode (with --remote and --api-key-file)" placeholder:"URL"`
+	APIKeyFile *string `help:"File with the API key on its first line (- for the standard input)" name:"api-key-file" placeholder:"FILE|-"`
+	CAFile     *string `help:"PEM file of a certificate authority to trust besides those of the system" name:"ca-file" placeholder:"FILE"`
+	AllowHTTP  bool    `help:"Accept plain HTTP to a host that is not a loopback address; the API key and passwords travel unencrypted" name:"allow-http"`
+
 	Setup    cli.SetupCmd    `cmd:"" help:"Set up the data directory, or change its settings while the server is stopped"`
 	Service  cli.ServiceCmd  `cmd:"" help:"Run and control the server"`
-	Version  cli.VersionCmd  `cmd:"" help:"Show the version"`
+	Remote   cli.RemoteCmd   `cmd:"" help:"Save, remove or check the site and the API key of the remote mode"`
+	System   cli.SystemCmd   `cmd:"" help:"Show the version, the API description and the time zones of the server"`
+	User     cli.UserCmd     `cmd:"" help:"Manage the users"`
+	Group    cli.GroupCmd    `cmd:"" help:"Manage the groups"`
+	APIKey   cli.APIKeyCmd   `cmd:"" name:"apikey" help:"Manage the API keys"`
+	Me       cli.MeCmd       `cmd:"" help:"Manage your own account (remote mode only)"`
+	Version  cli.VersionCmd  `cmd:"" help:"Show the version of this executable (system info shows the version of the server)"`
 	Licenses cli.LicensesCmd `cmd:"" help:"Show the license texts"`
+}
+
+// conn returns the connection flags of the remote mode.
+func (c *CLI) conn() cli.ConnFlags {
+	return cli.ConnFlags{Remote: c.RemoteMode, Server: c.Server, APIKeyFile: c.APIKeyFile, CAFile: c.CAFile, AllowHTTP: c.AllowHTTP}
 }
 
 // exitRequest is the panic value of the kong exit hook. It carries the exit
@@ -51,6 +69,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	modules.MigrationsFS = migrationsFS
 	modules.FrontendFS = frontendFS
 	modules.LegalFS = legalFS
+	modules.APIFS = apiFS
 	modules.AppVersion = version
 
 	var c CLI
@@ -87,11 +106,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	slog.SetDefault(slog.New(modules.NewLogHandler(stdout, stderr, mode)))
 
-	err = modules.SetDataDir(c.DataDir)
+	conn := c.conn()
+	err = cli.CheckCommand(ctx.Selected().Target.Addr().Interface(), conn)
 	if err == nil {
-		err = ctx.Run(cli.NewEnv(mode, stdout, stderr))
+		err = modules.SetDataDir(c.DataDir)
 	}
-	if err != nil {
+	if err == nil {
+		env := cli.NewEnv(mode, stdout, stderr)
+		env.Conn = conn
+		err = ctx.Run(env)
+		env.Close()
+	}
+	if err = client.ExitErrorOf(err); err != nil {
 		if msg := err.Error(); msg != "" {
 			modules.WriteError(stderr, msg, modules.ErrorCodeOf(err), mode)
 		}

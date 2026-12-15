@@ -152,3 +152,35 @@ func ListUploadSessionKEKIDs(ctx context.Context, q Querier) ([]int64, error) {
 	return queryRows(ctx, q, scanInt64,
 		`SELECT DISTINCT kek_id FROM upload_sessions WHERE kek_id IS NOT NULL`)
 }
+
+// AbortUserUploadSessions moves the open sessions of the user to aborted
+// without an error code at at and returns how many it changed.
+func AbortUserUploadSessions(ctx context.Context, q Querier, userID, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE upload_sessions SET status = 'aborted', error_code = NULL, finished_at = ?, last_activity_at = ?
+		  WHERE user_id = ? AND status = 'open'`, at, at, userID)
+}
+
+// CountGroupFinalizingUploads returns the number of sessions in completing
+// that create a file owned by the group or replace a file of the group.
+func CountGroupFinalizingUploads(ctx context.Context, q Querier, groupID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM upload_sessions
+		  WHERE status = 'completing'
+		    AND (owner_group_id = ?1 OR replace_file_id IN (SELECT id FROM files WHERE owner_group_id = ?1))`,
+		groupID).Scan(&n)
+	return n, err
+}
+
+// AbortGroupUploadSessions moves to aborted with errorCode at at the open
+// sessions that create a file owned by the group or replace a file of the
+// group, only those of the user with userID when it is not 0, and returns
+// how many it changed.
+func AbortGroupUploadSessions(ctx context.Context, q Querier, groupID, userID int64, errorCode string, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE upload_sessions SET status = 'aborted', error_code = ?1, finished_at = ?2, last_activity_at = ?2
+		  WHERE status = 'open'
+		    AND (owner_group_id = ?3 OR replace_file_id IN (SELECT id FROM files WHERE owner_group_id = ?3))
+		    AND (?4 = 0 OR user_id = ?4)`, errorCode, at, groupID, userID)
+}

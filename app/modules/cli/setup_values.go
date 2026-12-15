@@ -39,13 +39,14 @@ func (s *setupRun) resolve(base *settings.Snapshot, initial bool) (map[string]st
 		if exposureMissing {
 			missing = append(missing, "--exposure")
 		}
-		if initial && !s.cmd.AdminFlags.NoAdmin && s.prompter == nil {
-			missing = append(missing, "--no-admin")
+		if initial && !s.cmd.AdminFlags.NoAdmin && s.cmd.AdminFlags.AdminEmail == nil && s.prompter == nil {
+			missing = append(missing, "--admin-email with --admin-password-file (or --no-admin)")
 		}
 		if len(missing) > 0 {
 			return nil, argumentErrorf("missing required arguments: %s", strings.Join(missing, ", "))
 		}
 	}
+	s.asked = ask != nil
 	r := &resolver{s: s, base: base, ask: ask, values: map[string]string{}}
 	if err := r.resolve(initial); err != nil {
 		if errors.Is(err, errInputClosed) {

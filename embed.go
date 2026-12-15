@@ -13,3 +13,8 @@ var frontendFS embed.FS
 //
 //go:embed LICENSE NOTICE THIRD_PARTY_LICENSES.txt
 var legalFS embed.FS
+
+// apiFS holds the API description served at /api/v1/openapi.json.
+//
+//go:embed Documents/openapi.json
+var apiFS embed.FS

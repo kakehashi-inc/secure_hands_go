@@ -135,6 +135,116 @@ func (p *Prompter) readLine(prompt string) (string, error) {
 	return strings.TrimSpace(line), nil
 }
 
+// maxSecretFileBytes caps what readPasswordFile reads of a file.
+const maxSecretFileBytes = 64 << 10
+
+// readFirstLine returns the first line of the file at path ("-" for the
+// standard input of env) without surrounding spaces: the API key and code
+// files hold one value on their first line. A file that cannot be read is an
+// ExitError with ExitFileIO, an empty first line one with ExitArgument.
+func readFirstLine(env *Env, path string) (string, error) {
+	line, err := readPasswordFile(env, path)
+	if err != nil {
+		return "", err
+	}
+	if line = strings.TrimSpace(line); line == "" {
+		return "", argumentErrorf("%s is empty", fileLabel(path))
+	}
+	return line, nil
+}
+
+// readPasswordFile returns the password on the first line of the file at
+// path ("-" for the standard input of env): only the line ending (LF or
+// CRLF) is removed, so that spaces stay part of the password. A file that
+// cannot be read is an ExitError with ExitFileIO, an empty first line one
+// with ExitArgument.
+func readPasswordFile(env *Env, path string) (string, error) {
+	var r io.Reader
+	if path == "-" {
+		r = env.Stdin
+	} else {
+		f, err := os.Open(path)
+		if err != nil {
+			return "", modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", path, err)
+		}
+		defer f.Close()
+		r = f
+	}
+	line, err := bufio.NewReader(io.LimitReader(r, maxSecretFileBytes)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", fileLabel(path), err)
+	}
+	line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+	if line == "" {
+		return "", argumentErrorf("%s is empty", fileLabel(path))
+	}
+	return line, nil
+}
+
+// fileLabel names the file argument path in messages.
+func fileLabel(path string) string {
+	if path == "-" {
+		return "the standard input"
+	}
+	return path
+}
+
+// askSecret prints prompt to stdout and reads one answer without echo, with
+// ReadSecret or from the terminal of the standard input. The end of the
+// input is errInputClosed.
+func (e *Env) askSecret(prompt string) (string, error) {
+	if e.ReadSecret != nil {
+		return e.ReadSecret(prompt)
+	}
+	f, ok := e.Stdin.(*os.File)
+	if !ok || !term.IsTerminal(int(f.Fd())) {
+		return "", argumentErrorf("a terminal is required to ask: %s", strings.TrimSuffix(strings.TrimSpace(prompt), ":"))
+	}
+	fmt.Fprint(e.Stdout, prompt)
+	b, err := term.ReadPassword(int(f.Fd()))
+	fmt.Fprintln(e.Stdout)
+	if err != nil {
+		return "", err
+	}
+	if len(b) == 0 {
+		return "", nil
+	}
+	return string(b), nil
+}
+
+// askNewPassword asks for a new password twice on the terminal until both
+// answers are the same and not empty. The end of the input cancels it with
+// an ExitError with ExitArgument.
+func (e *Env) askNewPassword(label string) (string, error) {
+	for {
+		p, err := e.askSecret(label + ": ")
+		if err != nil {
+			return "", cancelled(err)
+		}
+		if p == "" {
+			modules.WriteError(e.Stderr, "a value is required", "", modules.OutputText)
+			continue
+		}
+		again, err := e.askSecret(label + " (again): ")
+		if err != nil {
+			return "", cancelled(err)
+		}
+		if p == again {
+			return p, nil
+		}
+		modules.WriteError(e.Stderr, "the passwords do not match", "", modules.OutputText)
+	}
+}
+
+// cancelled converts the end of the input while asking into an ExitError
+// with ExitArgument; other errors are returned as they are.
+func cancelled(err error) error {
+	if errors.Is(err, errInputClosed) || errors.Is(err, io.EOF) {
+		return argumentErrorf("cancelled; nothing was changed")
+	}
+	return err
+}
+
 // fail reports an invalid answer.
 func (p *Prompter) fail(msg string) {
 	modules.WriteError(p.errOut, msg, "", modules.OutputText)

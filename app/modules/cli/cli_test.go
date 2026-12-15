@@ -160,9 +160,11 @@ func TestServiceCommandsNotSetUp(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = modules.SetDataDir("") })
 	for name, cmd := range map[string]interface{ Run(*Env) error }{
-		"stop":   &ServiceStopCmd{},
-		"status": &ServiceStatusCmd{},
-		"reload": &ServiceReloadCmd{},
+		"stop":       &ServiceStopCmd{},
+		"status":     &ServiceStatusCmd{},
+		"reload":     &ServiceReloadCmd{},
+		"unblock-ip": &ServiceUnblockIPCmd{Address: "192.0.2.1"},
+		"unlock":     &UserUnlockCmd{Email: "user@example.org"},
 	} {
 		env, out, _ := newEnv(modules.OutputText)
 		err := cmd.Run(env)
@@ -175,6 +177,19 @@ func TestServiceCommandsNotSetUp(t *testing.T) {
 	}
 	if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("the data directory was created: %v", err)
+	}
+}
+
+func TestServiceUnblockIPAddress(t *testing.T) {
+	for _, bad := range []string{"", "example.org", "192.0.2.0/24", "fe80::1%eth0", "192.0.2.1, 192.0.2.2"} {
+		env, out, _ := newEnv(modules.OutputText)
+		err := (&ServiceUnblockIPCmd{Address: bad}).Run(env)
+		if modules.ExitCodeOf(err) != modules.ExitArgument || !strings.HasPrefix(err.Error(), "invalid ADDRESS") {
+			t.Errorf("%q = %v, want invalid ADDRESS", bad, err)
+		}
+		if out.Len() != 0 {
+			t.Errorf("%q printed %q", bad, out)
+		}
 	}
 }
 

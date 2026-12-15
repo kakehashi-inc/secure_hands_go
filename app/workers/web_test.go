@@ -18,6 +18,7 @@ import (
 
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
@@ -398,7 +399,8 @@ func TestNewIndexTemplate(t *testing.T) {
 	if err := tmpl.Execute(&buf, indexData{Lang: "ja", Title: "t"}); err != nil {
 		t.Fatal(err)
 	}
-	if out := buf.String(); !strings.HasPrefix(out, `<html lang="ja"><head><script src="/a.js"></script><title>t</title>`) ||
+	if out := buf.String(); !strings.HasPrefix(out, `<html lang="ja"><head><title>t</title>`) ||
+		!strings.Contains(out, "<link rel=\"manifest\" href=\"\">\n<script src=\"/a.js\"></script></head>") ||
 		!strings.Contains(out, "<body>{{.Lang}}</body>") {
 		t.Errorf("rendered %q", out)
 	}
@@ -450,10 +452,13 @@ func testRoutes(c *core) []route {
 		_, _ = io.WriteString(w, recordOf(r).route+" "+string(b))
 	}
 	return append(c.routes(),
-		route{pattern: "POST /api/v1/test/json", handler: echo, body: bodyJSON},
-		route{pattern: "PUT /api/v1/test/chunk", handler: echo, body: bodyOctet},
-		route{pattern: "DELETE /api/v1/test/none", handler: echo},
-		route{pattern: "GET /api/v1/test/panic", handler: func(http.ResponseWriter, *http.Request) { panic("boom") }},
+		route{pattern: "POST /api/v1/test/json", handler: echo, auth: authPublic, body: bodyJSON},
+		route{pattern: "PUT /api/v1/test/chunk", handler: echo, auth: authPublic, body: bodyOctet},
+		route{pattern: "DELETE /api/v1/test/none", handler: echo, auth: authPublic},
+		route{pattern: "GET /api/v1/test/session", handler: echo, auth: authSession},
+		route{pattern: "POST /api/v1/test/any", handler: echo, auth: authAny, body: bodyJSON},
+		route{pattern: "GET /api/v1/test/unset", handler: echo},
+		route{pattern: "GET /api/v1/test/panic", handler: func(http.ResponseWriter, *http.Request) { panic("boom") }, auth: authPublic},
 		route{pattern: "GET /panic/{token}", handler: func(http.ResponseWriter, *http.Request) { panic("boom") }},
 		route{pattern: "GET /redirect", handler: func(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/files?x=1", http.StatusSeeOther)
@@ -498,6 +503,11 @@ func TestRouteWrapper(t *testing.T) {
 		{"chunk as json", http.MethodPut, "/api/v1/test/chunk", "application/json", "data", nil, 415, "unsupported_media_type"},
 		{"no body", http.MethodDelete, "/api/v1/test/none", "", "", nil, 200, "DELETE /api/v1/test/none"},
 		{"unwanted body", http.MethodDelete, "/api/v1/test/none", "application/json", "{}", nil, 400, `"code":"bad_request"`},
+		{"session route", http.MethodGet, "/api/v1/test/session", "", "", nil, 401, `"code":"unauthenticated"`},
+		{"any route before the body rule", http.MethodPost, "/api/v1/test/any", "text/plain", "{}", nil, 401, `"code":"unauthenticated"`},
+		{"any route after cross-origin", http.MethodPost, "/api/v1/test/any", "application/json", "{}",
+			[]string{"Sec-Fetch-Site", "cross-site"}, 403, `"code":"cross_origin_rejected"`},
+		{"API route without auth kind", http.MethodGet, "/api/v1/test/unset", "", "", nil, 401, `"code":"unauthenticated"`},
 		{"unwanted body on a page", http.MethodGet, "/files", "text/plain", "x", nil, 400, "request body is not allowed"},
 		{"wrong method", http.MethodGet, "/api/v1/test/json", "", "", nil, 405, `"code":"method_not_allowed"`},
 		{"options", http.MethodOptions, "/api/v1/test/json", "", "", nil, 405, `"code":"method_not_allowed"`},
@@ -637,7 +647,112 @@ func TestRouteTable(t *testing.T) {
 		if rt.handler == nil {
 			t.Errorf("route %s has no handler", rt.pattern)
 		}
+		if api := isAPIPattern(rt.pattern); api != (rt.auth != authNone) {
+			t.Errorf("route %s: auth kind %d for an API route %v", rt.pattern, rt.auth, api)
+		}
+		checkRouteAuthRules(t, rt)
 	}
 	// Registering the table must not panic on conflicting patterns.
 	_ = c.webHandler()
+}
+
+// checkRouteAuthRules checks the states and the re-authentication of rt:
+// only authenticated routes accept states other than active, mfa_pending
+// only on session routes; only routes of the session or an API key carry a
+// re-authentication mode, the body mode with a JSON body and the header
+// mode without one.
+func checkRouteAuthRules(t *testing.T, rt route) {
+	t.Helper()
+	authenticated := rt.auth == authSession || rt.auth == authAny
+	if rt.states != 0 && !authenticated {
+		t.Errorf("route %s: states without authentication", rt.pattern)
+	}
+	if rt.states.has(stateMFAPending) && rt.auth != authSession {
+		t.Errorf("route %s: mfa_pending on a route that API keys reach", rt.pattern)
+	}
+	switch rt.reauth {
+	case reauthNone:
+	case reauthBody:
+		if rt.auth != authAny || rt.body != bodyJSON {
+			t.Errorf("route %s: body re-authentication needs auth any and a JSON body", rt.pattern)
+		}
+	case reauthHeader:
+		if rt.auth != authAny || rt.body == bodyJSON {
+			t.Errorf("route %s: header re-authentication needs auth any and no JSON body", rt.pattern)
+		}
+	default:
+		t.Errorf("route %s: unknown re-authentication mode %d", rt.pattern, rt.reauth)
+	}
+}
+
+func TestOpenAPIRoute(t *testing.T) {
+	c := newTestCore(t, "https://files.example.org")
+	h := c.webHandler()
+	restricted := []string{
+		"Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox",
+		"X-Frame-Options", "DENY", "Cross-Origin-Resource-Policy", "same-origin", "Cache-Control", "no-store",
+	}
+
+	// The route requires a session or an API key.
+	for _, auth := range []string{"Bearer shk_" + strings.Repeat("A", 46), ""} {
+		rec := get(h, "/api/v1/openapi.json", "Authorization", auth)
+		if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), `"code":"unauthenticated"`) ||
+			strings.Contains(rec.Body.String(), "openapi") {
+			t.Errorf("GET with %q: %d %q", auth, rec.Code, rec.Body.String())
+		}
+		wantHeaders(t, "GET with "+auth, rec, "Content-Type", "application/json; charset=utf-8")
+		wantHeaders(t, "GET with "+auth, rec, restricted...)
+	}
+	if rec := get(h, "/api/v1/openapi.json"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("GET without credentials: %d", rec.Code)
+	}
+	u := models.User{
+		Email: "u@example.test", DisplayName: "u", Role: models.RoleUser, Language: "en", Timezone: "UTC",
+		PasswordHash: "$argon2id$v=19$m=64,t=1,p=1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA", CreatedAt: 1, UpdatedAt: 1,
+	}
+	if err := models.InsertUser(context.Background(), c.db, &u); err != nil {
+		t.Fatal(err)
+	}
+	token, _, _, err := c.sessions.Create(context.Background(), services.NewSession{UserID: u.ID, State: models.SessionActive})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := get(h, "/api/v1/openapi.json", "Cookie", "__Host-sh_session="+token); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "openapi") {
+		t.Errorf("GET with a session: %d %.100q", rec.Code, rec.Body.String())
+	}
+	based := newTestCore(t, "https://files.example.org/share").webHandler()
+	if rec := get(based, "/share/api/v1/openapi.json"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("GET /share/api/v1/openapi.json: %d", rec.Code)
+	}
+	if rec := serve(h, httptest.NewRequest(http.MethodPost, "/api/v1/openapi.json", nil)); rec.Code != http.StatusMethodNotAllowed ||
+		rec.Header().Get("Allow") != "GET, HEAD" {
+		t.Errorf("POST /api/v1/openapi.json: %d, Allow %q", rec.Code, rec.Header().Get("Allow"))
+	}
+
+	// The handler serves the embedded file as it is.
+	rec := httptest.NewRecorder()
+	c.handleOpenAPI(rec, httptest.NewRequest(http.MethodGet, "/api/v1/openapi.json", nil))
+	want, err := testAPI.ReadFile(modules.OpenAPIFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusOK || rec.Body.String() != string(want) {
+		t.Errorf("handleOpenAPI: %d %q", rec.Code, rec.Body.String())
+	}
+	wantHeaders(t, "handleOpenAPI", rec, "Content-Type", "application/json")
+	wantHeaders(t, "handleOpenAPI", rec, restricted...)
+	if rec.Header().Get("ETag") == "" {
+		t.Error("handleOpenAPI: no ETag")
+	}
+
+	// Without an API description the handler answers the JSON 404.
+	none := newTestCore(t, "https://files.example.org")
+	if err := none.initWeb(testFrontend, testLegal, nil, "https://files.example.org"); err != nil {
+		t.Fatal(err)
+	}
+	rec = httptest.NewRecorder()
+	none.handleOpenAPI(rec, httptest.NewRequest(http.MethodGet, "/api/v1/openapi.json", nil))
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `"code":"not_found"`) {
+		t.Errorf("handleOpenAPI without a file: %d %q", rec.Code, rec.Body.String())
+	}
 }

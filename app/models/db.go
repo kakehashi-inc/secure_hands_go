@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 
 	"modernc.org/sqlite"
@@ -137,6 +138,35 @@ func queryRows[T any](ctx context.Context, q Querier, scan func(rowScanner) (T, 
 	return out, rows.Err()
 }
 
+// queryIDs runs a statement that returns one integer column per row and
+// collects the values.
+func queryIDs(ctx context.Context, q Querier, query string, args ...any) ([]int64, error) {
+	return queryRows(ctx, q, func(r rowScanner) (int64, error) {
+		var id int64
+		err := r.Scan(&id)
+		return id, err
+	}, query, args...)
+}
+
+// queryCounts runs a statement that returns an id and a number per row and
+// collects them by id.
+func queryCounts(ctx context.Context, q Querier, query string, args ...any) (map[int64]int64, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]int64{}
+	for rows.Next() {
+		var id, n int64
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
 // insertRow runs an INSERT statement and returns the rowid of the new row.
 func insertRow(ctx context.Context, q Querier, query string, args ...any) (int64, error) {
 	res, err := q.ExecContext(ctx, query, args...)
@@ -172,6 +202,37 @@ func oldestAt(ctx context.Context, q Querier, query string) (*int64, error) {
 // scanInt64 scans a single integer column.
 func scanInt64(r rowScanner) (int64, error) {
 	var v int64
+	err := r.Scan(&v)
+	return v, err
+}
+
+// prefixColumns returns the comma-separated column list columns with each
+// name qualified by prefix (such as "g.").
+func prefixColumns(prefix, columns string) string {
+	names := strings.Split(columns, ",")
+	for i, name := range names {
+		names[i] = prefix + strings.TrimSpace(name)
+	}
+	return strings.Join(names, ", ")
+}
+
+// int64sJSON returns ids as a JSON array, the argument of json_each in
+// statements that take a list of ids.
+func int64sJSON(ids []int64) string {
+	b := make([]byte, 0, 2+len(ids)*8)
+	b = append(b, '[')
+	for i, id := range ids {
+		if i > 0 {
+			b = append(b, ',')
+		}
+		b = strconv.AppendInt(b, id, 10)
+	}
+	return string(append(b, ']'))
+}
+
+// scanString scans a single TEXT column.
+func scanString(r rowScanner) (string, error) {
+	var v string
 	err := r.Scan(&v)
 	return v, err
 }

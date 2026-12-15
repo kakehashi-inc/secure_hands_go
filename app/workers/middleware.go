@@ -7,10 +7,13 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"secure_hands/app/modules/services"
 )
 
 // Request limits of the public listener.
@@ -70,6 +73,13 @@ type requestRecord struct {
 	// api is true for requests under /api.
 	api bool
 	w   *responseWriter
+	// ip is the client IP of a request that matched a route.
+	ip netip.Addr
+	// actor is the authenticated user of a request to a route that
+	// requires authentication; session is set when it authenticated with a
+	// session.
+	actor   *services.Actor
+	session *services.SessionAuth
 }
 
 // recordKey is the context key of the requestRecord.
@@ -294,19 +304,22 @@ func (s site) stripBasePath(next http.Handler) http.Handler {
 }
 
 // wrapRoute returns the handler registered for rt. Before rt.handler runs,
-// it records the route pattern, applies the deadline rule, and checks, in
-// this order, the cross-origin protection (methods other than GET, HEAD and
-// OPTIONS) and the body rule.
+// it records the route pattern and the client IP, applies the deadline
+// rule, and checks, in this order, the cross-origin protection (methods
+// other than GET, HEAD and OPTIONS), the authentication of rt.auth, the
+// body rule, and the rules of the authenticated request (see
+// authorizeRequest).
 func (c *core) wrapRoute(rt route) http.Handler {
 	api := isAPIPattern(rt.pattern)
 	checked := c.crossOrigin.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if c.checkBody(w, r, rt.body, api) {
+		if c.authenticate(w, r, rt, api) && c.checkBody(w, r, rt.body, api) && c.authorizeRequest(w, r, rt) {
 			rt.handler(w, r)
 		}
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec := recordOf(r)
 		rec.route = r.Pattern
+		rec.ip = c.clientIPs.ClientIP(r)
 		if rec.w != nil {
 			rec.w.setDeadline(rt.deadline)
 			if rt.deadline == deadlineProgress && r.Body != nil && r.Body != http.NoBody {

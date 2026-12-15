@@ -188,8 +188,11 @@ func (p *Plan) Diffs() []Diff {
 // Write stores the plan with q, which should be a transaction: it adds 1 to
 // settings_revision, which must still be the revision of the base snapshot
 // (ErrConcurrentChange otherwise), then inserts, replaces or removes the
-// rows. A row equal to the default is never kept. A plan without changes
-// writes nothing and returns the base revision.
+// rows. A row equal to the default is never kept. When the plan changes
+// the session lifetimes, the deadlines of the existing sessions are moved
+// back to the new lifetimes in the same transaction (longer lifetimes do
+// not extend them). A plan without changes writes nothing and returns the
+// base revision.
 func (p *Plan) Write(ctx context.Context, q models.Querier) (int64, error) {
 	if !p.Changed() {
 		return p.base.revision, nil
@@ -212,7 +215,36 @@ func (p *Plan) Write(ctx context.Context, q models.Querier) (int64, error) {
 			return 0, fmt.Errorf("failed to save %s: %w", diff.Key, err)
 		}
 	}
+	if err := p.clampSessions(ctx, q); err != nil {
+		return 0, fmt.Errorf("failed to apply the session lifetimes: %w", err)
+	}
 	return rev, nil
+}
+
+// clampSessions moves the deadlines of the existing sessions back to the
+// session lifetimes after the plan when the plan changes one of them.
+func (p *Plan) clampSessions(ctx context.Context, q models.Querier) error {
+	idle, absolute := p.base.Int(SecuritySessionIdleHours), p.base.Int(SecuritySessionAbsoluteHours)
+	changed := false
+	for _, d := range p.diffs {
+		target := &idle
+		switch d.Key {
+		case SecuritySessionIdleHours:
+		case SecuritySessionAbsoluteHours:
+			target = &absolute
+		default:
+			continue
+		}
+		v, err := strconv.ParseInt(d.After, 10, 64)
+		if err != nil {
+			return err
+		}
+		*target, changed = v, true
+	}
+	if !changed {
+		return nil
+	}
+	return models.ClampSessionDeadlines(ctx, q, idle*3600, absolute*3600)
 }
 
 // mergedView is the value of every setting after a set of changes.

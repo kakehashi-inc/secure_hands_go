@@ -1,0 +1,2 @@
+# Written by yarn gen:api from Documents/openapi.json; yarn lint compares it byte for byte.
+src/api/schema.d.ts

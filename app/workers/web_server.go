@@ -21,9 +21,11 @@ import (
 // initWeb prepares the web interface of the public listener for the public
 // URL saved at start: the site values, the cross-origin protection that
 // trusts the origin of the public URL, the index.html template and the other
-// files of the SPA build (frontend/dist in frontend), and the license texts
-// of legal. An invalid public URL is an ExitError with ExitConfig.
-func (c *core) initWeb(frontend, legal fs.FS, publicURL string) error {
+// files of the SPA build (frontend/dist in frontend), the license texts of
+// legal, and the API description of api (modules.OpenAPIFile; a nil api
+// leaves GET /api/v1/openapi.json without a file). An invalid public URL is
+// an ExitError with ExitConfig.
+func (c *core) initWeb(frontend, legal, api fs.FS, publicURL string) error {
 	s, err := newSite(publicURL)
 	if err != nil {
 		return modules.NewExitError(modules.ExitConfig, err.Error())
@@ -48,12 +50,18 @@ func (c *core) initWeb(frontend, legal fs.FS, publicURL string) error {
 	if err != nil {
 		return fmt.Errorf("failed to load the license texts: %w", err)
 	}
+	var openAPI *staticFile
+	if api != nil {
+		if openAPI, err = loadStaticFile(api, modules.OpenAPIFile, openAPIPath); err != nil {
+			return fmt.Errorf("failed to load the API description: %w", err)
+		}
+	}
 	cop := http.NewCrossOriginProtection()
 	if err := cop.AddTrustedOrigin(s.origin); err != nil {
 		return modules.NewExitError(modules.ExitConfig, err.Error())
 	}
 	cop.SetDenyHandler(http.HandlerFunc(denyCrossOrigin))
-	c.site, c.crossOrigin, c.index, c.static, c.legal = s, cop, index, static, legalFiles
+	c.site, c.crossOrigin, c.index, c.static, c.legal, c.openAPI = s, cop, index, static, legalFiles, openAPI
 	return nil
 }
 
@@ -96,7 +104,11 @@ func contentType(name string) string {
 
 // compressedExtensions are the extensions of the embedded files that are
 // also kept gzip-compressed.
-var compressedExtensions = map[string]bool{".js": true, ".css": true, ".svg": true}
+var compressedExtensions = map[string]bool{".js": true, ".css": true, ".svg": true, ".json": true}
+
+// openAPIPath is the URL path of the API description without the leading
+// "/". It decides the Content-Type and the compression of the file.
+const openAPIPath = "api/v1/openapi.json"
 
 // noFallbackPrefixes are the paths that never get index.html: a missing file
 // under them is a 404.
@@ -302,6 +314,16 @@ func (c *core) handleLegal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.serveFile(w, r, f, headersLegal)
+}
+
+// handleOpenAPI serves the API description (GET /api/v1/openapi.json) with
+// the restricted headers, or the JSON 404 not_found when there is none.
+func (c *core) handleOpenAPI(w http.ResponseWriter, r *http.Request) {
+	if c.openAPI == nil {
+		writeError(w, http.StatusNotFound, "not_found", "not found")
+		return
+	}
+	c.serveFile(w, r, c.openAPI, headersRestricted)
 }
 
 // notFound answers the text 404 with the restricted headers.

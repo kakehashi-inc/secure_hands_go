@@ -11,8 +11,8 @@ test('a slow translation file does not show the browser message', async ({ page 
         await new Promise(resolve => setTimeout(resolve, 3_000));
         await route.continue();
     });
-    await page.goto('files', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dateien', { timeout: 10_000 });
+    await page.goto('login', { waitUntil: 'load' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anmelden', { timeout: 10_000 });
     await expect(page.locator('#unsupported')).toBeHidden();
     await watch.expectClean();
 });
@@ -22,7 +22,7 @@ test('a bundle that the browser cannot parse shows the message in the page langu
     await page.route(/\/assets\/index-[^/]+\.js$/, route =>
         route.fulfill({ contentType: 'text/javascript', body: 'let let = ;' })
     );
-    await page.goto('files', { waitUntil: 'load' });
+    await page.goto('login', { waitUntil: 'load' });
     await expect(page.locator('#unsupported')).toBeVisible();
     await expect(page.locator('#unsupported')).toContainText(MESSAGE_DE);
     await expect(page.locator('html')).not.toHaveAttribute('data-app', /.*/);
@@ -38,7 +38,7 @@ test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
     test('the noscript message is shown', async ({ page }) => {
-        await page.goto('files');
+        await page.goto('login');
         // The rendered text: the same message in the hidden #unsupported does
         // not count.
         await expect(page.locator('#unsupported')).toBeHidden();

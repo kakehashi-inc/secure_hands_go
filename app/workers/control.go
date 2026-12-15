@@ -71,12 +71,21 @@ func (c *core) status() control.Status {
 		TLS:                    c.cert != nil,
 		DataDir:                c.dataDir,
 		SchemaVersion:          c.schemaVersion,
+		SSEConnections:         c.eventStreams(),
 		Goroutines:             runtime.NumGoroutine(),
 		MemoryTotalBytes:       total,
 		MemoryHeapObjectsBytes: heap,
 		NextTimerAt:            c.nextTimerAt(),
 		LogFiles:               c.logFilesStatus(),
 	}
+}
+
+// eventStreams returns the number of open event streams.
+func (c *core) eventStreams() int {
+	if c.events == nil {
+		return 0
+	}
+	return c.events.Streams()
 }
 
 // nextTimerAt returns the computed next deadline of the expiry timer, or nil

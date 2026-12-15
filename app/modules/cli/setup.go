@@ -51,7 +51,6 @@ const (
 	confirmationMessage   = "confirmation required: pass -y"
 	e2eUnchangedMessage   = "E2E policy is left unchanged because the public URL is not HTTPS"
 	stdinOnceMessage      = "standard input can be used by only one argument"
-	noAdminCreationMsg    = "setup cannot create an administrator: use --no-admin"
 	noS3Message           = "setup can set up only the local storage: use --storage local"
 	subPathWarning        = "the public URL has a path: do not run other web applications on the same origin"
 	urlChangeWarning      = "changing the public URL: links show the new URL after the restart, " +
@@ -76,8 +75,10 @@ var setupItemKeys = []string{
 }
 
 // SetupCmd creates a new installation in the data directory, or changes the
-// settings of a set-up data directory while the server is stopped.
+// settings of a set-up data directory while the server is stopped, and
+// creates an administrator when asked.
 type SetupCmd struct {
+	localCommand
 	PublicURL        *string  `name:"public-url" placeholder:"URL" help:"Public URL of the site: http or https, with an optional port and path"`
 	Exposure         *string  `placeholder:"direct|proxy" help:"How the server is reached: direct (it faces the network) or proxy (behind a reverse proxy)"`
 	Listen           *string  `placeholder:"ADDR" help:"Listen address: an IPv4 or IPv6 address (default: 0.0.0.0 for direct, 127.0.0.1 for proxy)"`
@@ -155,15 +156,15 @@ func (s *setupStorageFlags) check() error {
 	return nil
 }
 
-// setupAdminFlags are the administrator arguments of setup. Setup creates
-// no administrator, so only --no-admin is accepted.
+// setupAdminFlags are the administrator arguments of setup: the
+// administrator to create, or --no-admin to create none.
 type setupAdminFlags struct {
-	AdminEmail        *string `name:"admin-email" placeholder:"EMAIL" hidden:"" help:"Login ID (email address) of the first administrator"`
-	AdminDisplayName  *string `name:"admin-display-name" placeholder:"NAME" hidden:"" help:"Display name of the first administrator"`
-	AdminPasswordFile *string `name:"admin-password-file" placeholder:"FILE|-" hidden:"" help:"File with the password of the first administrator"`
-	AdminLanguage     *string `name:"admin-language" placeholder:"CODE" hidden:"" help:"Language of the first administrator"`
-	AdminTimezone     *string `name:"admin-timezone" placeholder:"ZONE" hidden:"" help:"Time zone of the first administrator"`
-	NoAdmin           bool    `name:"no-admin" help:"Create no administrator (required when setup runs without questions)"`
+	AdminEmail        *string `name:"admin-email" placeholder:"EMAIL" help:"Login ID (email address) of an administrator to create, with --admin-password-file"`
+	AdminDisplayName  *string `name:"admin-display-name" placeholder:"NAME" help:"Display name of the administrator (default: the part of the email address before @)"`
+	AdminPasswordFile *string `name:"admin-password-file" placeholder:"FILE|-" help:"File with the password of the administrator on its first line (- for the standard input)"`
+	AdminLanguage     *string `name:"admin-language" placeholder:"CODE" help:"Language of the administrator (default: the default language of the site)"`
+	AdminTimezone     *string `name:"admin-timezone" placeholder:"ZONE" help:"Time zone of the administrator (default: the default time zone of the site)"`
+	NoAdmin           bool    `name:"no-admin" help:"Create no administrator (without questions, a new installation needs this or --admin-email)"`
 }
 
 // adminFlags returns the names of the --admin-* arguments that are given.
@@ -186,10 +187,10 @@ func (a *setupAdminFlags) adminFlags() []string {
 	return names
 }
 
-// check validates the administrator arguments: --no-admin excludes every
-// --admin-* argument, --admin-email and --admin-password-file go together
-// and the other --admin-* arguments need them. Creating an administrator is
-// rejected.
+// check validates the combination of the administrator arguments:
+// --no-admin excludes every --admin-* argument, --admin-email and
+// --admin-password-file go together and the other --admin-* arguments need
+// them.
 func (a *setupAdminFlags) check() error {
 	names := a.adminFlags()
 	switch {
@@ -202,7 +203,7 @@ func (a *setupAdminFlags) check() error {
 	case a.AdminEmail == nil:
 		return argumentErrorf("%s require --admin-email and --admin-password-file", strings.Join(names, ", "))
 	}
-	return argumentErrorf("%s", noAdminCreationMsg)
+	return nil
 }
 
 // setupValue is a setting value given on the command line.
@@ -391,9 +392,9 @@ func fieldMessage(err error) string {
 }
 
 // anySettingGiven reports whether an argument that changes the installation
-// is given.
+// is given: a setting, the exposure, or an administrator to create.
 func (s *setupRun) anySettingGiven() bool {
-	return len(s.given) > 0 || s.cmd.Exposure != nil
+	return len(s.given) > 0 || s.cmd.Exposure != nil || s.cmd.AdminFlags.AdminEmail != nil
 }
 
 // setupRun is one run of setup.
@@ -408,6 +409,8 @@ type setupRun struct {
 	// ask (no terminal, -q, --json, or an argument reads the standard
 	// input).
 	prompter *Prompter
+	// asked is set when the questions of the setup items run.
+	asked bool
 }
 
 // run creates a new installation or changes the existing one, depending on
@@ -483,7 +486,9 @@ type setupOutput struct {
 	Storage       string            `json:"storage"`
 	Changes       []setupChange     `json:"changes,omitempty"`
 	BackupFile    string            `json:"backup_file,omitempty"`
-	NextSteps     []string          `json:"next_steps"`
+	// Admin is the administrator that this run created.
+	Admin     *setupAdminResult `json:"admin,omitempty"`
+	NextSteps []string          `json:"next_steps"`
 }
 
 // setupChange is one saved change of the --json result. Before and After
@@ -496,12 +501,17 @@ type setupChange struct {
 }
 
 // report prints the result: the settings of the setup items and of --set,
-// the storage, the secret.key backup advice for a new installation and the
-// next steps. With -q it prints the public URL only.
-func (s *setupRun) report(ctx context.Context, db models.Querier, result string, diffs []settings.Diff, backup string) error {
+// the storage, the administrator created (admin, nil for none), the
+// secret.key backup advice for a new installation and the next steps. With
+// -q it prints the public URL only.
+func (s *setupRun) report(ctx context.Context, db models.Querier, result string, diffs []settings.Diff, backup string, admin *setupAdminResult) error {
 	snap, err := settings.Read(ctx, db)
 	if err != nil {
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
+	}
+	admins, err := models.CountActiveAdmins(ctx, db)
+	if err != nil {
+		return modules.NewExitErrorf(modules.ExitConfig, "failed to read the users: %v", err)
 	}
 	keys := append(slices.Clone(setupItemKeys), s.setKeys...)
 	out := setupOutput{
@@ -512,7 +522,8 @@ func (s *setupRun) report(ctx context.Context, db models.Querier, result string,
 		Settings:      make(map[string]string, len(keys)),
 		Storage:       models.StorageKindLocal,
 		BackupFile:    backup,
-		NextSteps:     s.nextSteps(result, diffs),
+		Admin:         admin,
+		NextSteps:     s.nextSteps(snap, result, diffs, admin, admins > 0),
 	}
 	rows := [][]string{{"KEY", "VALUE"}}
 	for _, k := range keys {
@@ -538,6 +549,9 @@ func (s *setupRun) report(ctx context.Context, db models.Querier, result string,
 	s.env.Text("")
 	s.env.Table(rows)
 	s.env.Text("Storage: local (%s)", filepath.Join(s.dir, "blobs"))
+	if admin != nil {
+		s.env.Text("Administrator: %s (ID %d)", admin.Email, admin.ID)
+	}
 	if result == "created" {
 		s.env.Text("")
 		s.env.Text("secret.key: %s", out.SecretKeyFile)
@@ -555,15 +569,24 @@ func (s *setupRun) report(ctx context.Context, db models.Querier, result string,
 	return s.env.JSON(out)
 }
 
-// nextSteps returns what to do after setup: start the server, and after a
-// change of an encryption policy, note that it applies to new uploads only.
-func (s *setupRun) nextSteps(result string, diffs []settings.Diff) []string {
+// nextSteps returns what to do after setup: start the server, sign in as
+// the administrator created (admin), or create one when there is no active
+// administrator (hasAdmin false), and after a change of an encryption
+// policy, note that it applies to new uploads only.
+func (s *setupRun) nextSteps(snap *settings.Snapshot, result string, diffs []settings.Diff, admin *setupAdminResult, hasAdmin bool) []string {
 	var steps []string
 	switch result {
 	case "created":
 		steps = append(steps, "Start the server: "+commandLine(s.dir, "service", "start"))
 	case "updated":
 		steps = append(steps, "Start the server to apply the changes: "+commandLine(s.dir, "service", "start"))
+	}
+	switch {
+	case admin != nil:
+		steps = append(steps, "Sign in at "+snap.String(settings.ServerPublicURL)+"/login as "+admin.Email+".")
+	case !hasAdmin:
+		steps = append(steps, "Create an administrator: "+
+			commandLine(s.dir, "user", "create", "<email>", "--role", "admin", "--generate-password"))
 	}
 	if slices.ContainsFunc(diffs, func(d settings.Diff) bool {
 		return d.Key == settings.EncryptionServerPolicy || d.Key == settings.EncryptionE2EPolicy

@@ -75,3 +75,15 @@ func DeleteUserE2EKey(ctx context.Context, q Querier, id int64) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM user_e2e_keys WHERE id = ?`, id)
 	return err
 }
+
+// ListUsersWithActiveE2EKey returns the ids of the users among userIDs that
+// have a key that is not revoked, ordered by id.
+func ListUsersWithActiveE2EKey(ctx context.Context, q Querier, userIDs []int64) ([]int64, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
+	}
+	return queryIDs(ctx, q,
+		`SELECT user_id FROM user_e2e_keys
+		  WHERE user_id IN (SELECT value FROM json_each(?)) AND revoked_at IS NULL ORDER BY user_id`,
+		int64sJSON(userIDs))
+}

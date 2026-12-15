@@ -1,0 +1,7 @@
+{
+    "admin": {
+        "email": "admin@example.com",
+        "displayName": "E2E Admin",
+        "password": "e2e-Root-passw0rd-7"
+    }
+}

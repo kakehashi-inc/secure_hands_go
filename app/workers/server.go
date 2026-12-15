@@ -25,6 +25,7 @@ import (
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/control"
 	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
@@ -61,6 +62,8 @@ type core struct {
 	// texts, by URL path without the leading "/".
 	static map[string]*staticFile
 	legal  map[string]*staticFile
+	// openAPI is the API description; nil when the binary has none.
+	openAPI *staticFile
 	// cert is the TLS certificate of the public listener; nil when the
 	// listener speaks plain HTTP.
 	cert *certificate
@@ -77,6 +80,27 @@ type core struct {
 	// unblock clears the rate-limit records matching kind and value and
 	// returns how many it cleared; nil while no rate limiter keeps records.
 	unblock func(kind, value string) int
+	// keyring is the secret.key read at start.
+	keyring *encryption.Keyring
+	// clientIPs finds the client IP of requests through the trusted proxies
+	// read at start.
+	clientIPs *security.ClientIPResolver
+	// authLog, limits, sessions and reauth are the authentication of the
+	// public listener, auth the login, users the account operations and
+	// groups the group operations (initAuth).
+	authLog  *services.AuthLog
+	limits   *services.AuthLimits
+	sessions *services.Sessions
+	reauth   *services.Reauthenticator
+	auth     *services.Auth
+	users    *services.Users
+	groups   *services.Groups
+	// apiKeys authenticates API keys; while it is nil every key is
+	// unauthenticated (reason invalid). keys runs the API key operations
+	// and events delivers the change notifications to the event streams.
+	apiKeys apiKeyAuth
+	keys    *services.APIKeys
+	events  *services.Events
 	// stoppers run in order on stop, after the public server has stopped and
 	// before the database is closed.
 	stoppers []func()
@@ -149,7 +173,8 @@ func logFailure(files *modules.LogFiles, err error) {
 // and format), so that a missing or wrong key file stops the start before
 // the database is migrated or backed up; the database, its migrations and
 // PRAGMA optimize; the match of secret.key with the database and the control
-// token; the settings; the count of active administrators (a warning
+// token; the settings and the authentication of the public listener; the
+// count of active administrators (a warning
 // follows the other start-up warnings when there is none); the web
 // interface of the public URL and the TLS certificate; a stale control
 // socket; the control listener; then the expiry timer and the public
@@ -214,10 +239,16 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 		startSettings: startSettings,
 		stopping:      make(chan struct{}),
 		logFiles:      logFiles,
+		keyring:       keyring,
+	}
+	if err := c.initAuth(keyring, snap, logFiles); err != nil {
+		return err
 	}
 	c.expiry = services.NewExpiry(db, c.settings.Snapshot, logFiles)
 	logFiles.SetOnChange(c.expiry.Recompute)
-	if err := c.initWeb(modules.FrontendFS, modules.LegalFS, snap.String(settings.ServerPublicURL)); err != nil {
+	c.sessions.Kick, c.sessions.Recompute = c.expiry.Kick, c.expiry.Recompute
+	c.keys.Kick, c.keys.Recompute = c.expiry.Kick, c.expiry.Recompute
+	if err := c.initWeb(modules.FrontendFS, modules.LegalFS, modules.APIFS, snap.String(settings.ServerPublicURL)); err != nil {
 		return err
 	}
 	if c.cert, err = startCertificate(snap); err != nil {
@@ -242,9 +273,10 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 		c.reloaders = append(c.reloaders, reloader{name: "tls", fn: c.cert.reload})
 	}
 	c.reloaders = append(c.reloaders, reloader{name: "timer", fn: func() error {
+		c.logFiles.Rescan()
 		c.expiry.Recompute()
 		return nil
-	}})
+	}}, reloader{name: "events", fn: c.reloadEvents})
 	c.stoppers = append(c.stoppers, c.expiry.Stop)
 	// net/http's internal errors (TLS handshake failures, accept failures,
 	// ...) are logged as Error lines.
@@ -272,10 +304,19 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 	return c.run(httpLn, controlLn)
 }
 
+// reloadEvents tells every event stream that anything may have changed
+// (resync), as after a change that the CLI in local mode made, and reads the
+// access of the connected users again.
+func (c *core) reloadEvents() error {
+	c.events.Publish(context.Background(), services.Event{Kind: services.EventResync})
+	return nil
+}
+
 // newPublicServer returns the http.Server of the public listener: HTTP/1.1
 // only for plain HTTP, and HTTP/1.1 and HTTP/2 over TLS when c.cert is set.
 // The deadlines of each request are set by the handler; OPTIONS * is passed
-// to the handler as well.
+// to the handler as well. The event streams end when the server starts to
+// shut down.
 func (c *core) newPublicServer(errLog *log.Logger) *http.Server {
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -291,6 +332,9 @@ func (c *core) newPublicServer(errLog *log.Logger) *http.Server {
 	if c.cert != nil {
 		protocols.SetHTTP2(true)
 		srv.TLSConfig = c.cert.tlsConfig()
+	}
+	if c.events != nil {
+		srv.RegisterOnShutdown(c.events.Close)
 	}
 	return srv
 }

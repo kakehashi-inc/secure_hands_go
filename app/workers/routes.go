@@ -3,17 +3,96 @@ package workers
 import (
 	"net/http"
 	"strings"
+
+	"secure_hands/app/models"
+	"secure_hands/app/modules/services"
 )
 
 // route is one entry of the route table.
 type route struct {
 	// pattern is the ServeMux pattern "METHOD /path" without the base path.
 	// A GET pattern also serves HEAD.
-	pattern  string
-	handler  http.HandlerFunc
+	pattern string
+	handler http.HandlerFunc
+	// auth is the authentication the route requires: the x-sh-auth of its
+	// operation in Documents/openapi.json for the API routes, authNone for
+	// the others.
+	auth     authKind
 	body     bodyRule
 	deadline deadlineRule
+	// states are the states other than active (of the session, or of the
+	// user of an API key) in which a request may reach the route.
+	states stateSet
+	// reauth is how an API key request carries the re-authentication of
+	// the route: the x-sh-reauth of its operation.
+	reauth reauthMode
+	// scopes are the API key scopes of the route, any one of which is
+	// enough: the x-sh-scope of its operation. Routes without scopes take
+	// any key.
+	scopes []string
+	// passive marks a route whose requests do not count as a use of the
+	// session: its last use and idle deadline stay as they are.
+	passive bool
 }
+
+// authKind is the authentication a route requires.
+type authKind int
+
+const (
+	// authNone: a route outside the API. An API route that leaves auth at
+	// this value is refused like one that requires authentication.
+	authNone authKind = iota
+	// authPublic: no authentication (x-sh-auth public).
+	authPublic
+	// authSession: the session cookie only (x-sh-auth session).
+	authSession
+	// authAny: the session cookie or an API key (x-sh-auth any).
+	authAny
+)
+
+// stateSet is a set of the states other than active of a request.
+type stateSet uint8
+
+const (
+	// stateMFAPending: a session waiting for its second factor.
+	stateMFAPending stateSet = 1 << iota
+	// statePasswordChange: a user who must change the password.
+	statePasswordChange
+	// stateTOTPEnrollment: a user who must enable two-factor
+	// authentication.
+	stateTOTPEnrollment
+)
+
+// has reports whether the set holds every state of t.
+func (s stateSet) has(t stateSet) bool {
+	return s&t == t
+}
+
+// reauthMode is how an API key request re-authenticates for a critical
+// operation.
+type reauthMode int
+
+const (
+	// reauthNone: the route is not a critical operation for API keys; the
+	// X-SH-Reauth header is refused.
+	reauthNone reauthMode = iota
+	// reauthBody: the member reauth of the JSON body (x-sh-reauth body);
+	// the X-SH-Reauth header is refused.
+	reauthBody
+	// reauthHeader: the X-SH-Reauth header (x-sh-reauth header).
+	reauthHeader
+)
+
+// The scope lists of the route table.
+var (
+	scopesMeRead     = []string{models.ScopeMeRead}
+	scopesMeWrite    = []string{models.ScopeMeWrite}
+	scopesUsersRead  = []string{models.ScopeUsersRead}
+	scopesUsersWrite = []string{models.ScopeUsersWrite}
+	scopesLookup     = []string{models.ScopeRequestsWrite, models.ScopeFilesRead}
+	scopesKeysRead   = []string{models.ScopeAPIKeysRead}
+	scopesKeysWrite  = []string{models.ScopeAPIKeysWrite}
+)
 
 // routes is the route table of the public listener: every route of the web
 // interface, the API, the public pages and the embedded files. Patterns
@@ -31,6 +110,70 @@ func (c *core) routes() []route {
 		{pattern: "GET /icons/", handler: c.handleStatic, deadline: deadlineProgress},
 		{pattern: "GET /boot/", handler: c.handleStatic, deadline: deadlineProgress},
 		{pattern: "GET /_sw/", handler: c.handleStatic, deadline: deadlineProgress},
+		{pattern: "GET /api/v1/openapi.json", handler: c.handleOpenAPI, auth: authAny, deadline: deadlineProgress},
+		{pattern: "POST /api/v1/auth/login", handler: c.handleLogin, auth: authPublic, body: bodyJSON},
+		{pattern: "POST /api/v1/auth/reauth", handler: c.handleReauth, auth: authSession, body: bodyJSON, states: stateTOTPEnrollment},
+		{pattern: "POST /api/v1/auth/logout", handler: c.handleLogout, auth: authSession,
+			states: stateMFAPending | statePasswordChange | stateTOTPEnrollment},
+		{pattern: "GET /api/v1/me", handler: c.handleGetMe, auth: authAny, scopes: scopesMeRead,
+			states: statePasswordChange | stateTOTPEnrollment},
+		{pattern: "PATCH /api/v1/me", handler: c.handleUpdateMe, auth: authAny, body: bodyJSON, scopes: scopesMeWrite},
+		{pattern: "POST /api/v1/me/email-change", handler: c.handleRequestEmailChange, auth: authAny, body: bodyJSON,
+			scopes: scopesMeWrite, reauth: reauthBody},
+		{pattern: "DELETE /api/v1/me/email-change", handler: c.handleCancelEmailChange, auth: authAny, scopes: scopesMeWrite},
+		{pattern: "POST /api/v1/me/password", handler: c.handleChangeMyPassword, auth: authAny, body: bodyJSON,
+			scopes: scopesMeWrite, reauth: reauthBody, states: statePasswordChange},
+		{pattern: "GET /api/v1/me/sessions", handler: c.handleListMySessions, auth: authAny, scopes: scopesMeRead},
+		{pattern: "DELETE /api/v1/me/sessions", handler: c.handleRevokeMySessions, auth: authAny, scopes: scopesMeWrite},
+		{pattern: "DELETE /api/v1/me/sessions/{id}", handler: c.handleRevokeMySession, auth: authAny, scopes: scopesMeWrite},
+		{pattern: "POST /api/v1/me/sessions/revoke-others", handler: c.handleRevokeOtherSessions, auth: authSession},
+		{pattern: "GET /api/v1/me/groups", handler: c.handleListMyGroups, auth: authAny, scopes: scopesMeRead},
+		{pattern: "GET /api/v1/users/lookup", handler: c.handleLookupUser, auth: authAny, scopes: scopesLookup},
+		{pattern: "GET /api/v1/users", handler: c.handleListUsers, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "POST /api/v1/users", handler: c.handleCreateUser, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "GET /api/v1/users/{id}", handler: c.handleGetUser, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "PATCH /api/v1/users/{id}", handler: c.handleUpdateUser, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "DELETE /api/v1/users/{id}", handler: c.handleDeleteUser, auth: authAny,
+			scopes: scopesUsersWrite, reauth: reauthHeader},
+		{pattern: "PUT /api/v1/users/{id}/permissions", handler: c.handleSetUserPermissions, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "POST /api/v1/users/{id}/password-reissue", handler: c.handleReissuePassword, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "GET /api/v1/users/{id}/sessions", handler: c.handleListUserSessions, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "DELETE /api/v1/users/{id}/sessions", handler: c.handleRevokeUserSessions, auth: authAny,
+			scopes: scopesUsersWrite},
+		{pattern: "GET /api/v1/groups/lookup", handler: c.handleLookupGroup, auth: authAny, scopes: scopesLookup},
+		{pattern: "GET /api/v1/groups", handler: c.handleListGroups, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "POST /api/v1/groups", handler: c.handleCreateGroup, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "GET /api/v1/groups/{id}", handler: c.handleGetGroup, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "PATCH /api/v1/groups/{id}", handler: c.handleUpdateGroup, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite},
+		{pattern: "DELETE /api/v1/groups/{id}", handler: c.handleDeleteGroup, auth: authAny,
+			scopes: scopesUsersWrite, reauth: reauthHeader},
+		{pattern: "PUT /api/v1/groups/{id}/permissions", handler: c.handleSetGroupPermissions, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "GET /api/v1/groups/{id}/members", handler: c.handleListGroupMembers, auth: authAny, scopes: scopesUsersRead},
+		{pattern: "POST /api/v1/groups/{id}/members", handler: c.handleAddGroupMember, auth: authAny, body: bodyJSON,
+			scopes: scopesUsersWrite, reauth: reauthBody},
+		{pattern: "PUT /api/v1/groups/{id}/members/{user_id}", handler: c.handlePutGroupMember, auth: authAny,
+			scopes: scopesUsersWrite, reauth: reauthHeader},
+		{pattern: "DELETE /api/v1/groups/{id}/members/{user_id}", handler: c.handleRemoveGroupMember, auth: authAny,
+			scopes: scopesUsersWrite, reauth: reauthHeader},
+		{pattern: "GET /api/v1/api-keys", handler: c.handleListAPIKeys, auth: authAny, scopes: scopesKeysRead},
+		{pattern: "POST /api/v1/api-keys", handler: c.handleCreateAPIKey, auth: authAny, body: bodyJSON,
+			scopes: scopesKeysWrite, reauth: reauthBody},
+		{pattern: "GET /api/v1/api-keys/{id}", handler: c.handleGetAPIKey, auth: authAny, scopes: scopesKeysRead},
+		{pattern: "PATCH /api/v1/api-keys/{id}", handler: c.handleUpdateAPIKey, auth: authAny, body: bodyJSON,
+			scopes: scopesKeysWrite},
+		{pattern: "DELETE /api/v1/api-keys/{id}", handler: c.handleDeleteAPIKey, auth: authAny, scopes: scopesKeysWrite},
+		{pattern: "POST /api/v1/api-keys/{id}/revoke", handler: c.handleRevokeAPIKey, auth: authAny, scopes: scopesKeysWrite},
+		{pattern: "GET /api/v1/events", handler: c.handleEvents, auth: authSession, deadline: deadlineProgress, passive: true},
+		{pattern: "GET /api/v1/system/info", handler: c.handleSystemInfo, auth: authAny},
+		{pattern: "GET /api/v1/system/config", handler: c.handleSystemConfig, auth: authAny},
+		{pattern: "GET /api/v1/system/timezones", handler: c.handleListTimezones, auth: authAny},
 		{pattern: "GET /{$}", handler: c.handleIndex, deadline: deadlineProgress},
 		{pattern: "GET /", handler: c.handleFallback, deadline: deadlineProgress},
 	}
@@ -75,9 +218,9 @@ func (c *core) buildHandler(routes []route) http.Handler {
 }
 
 // serveAPI serves the API ServeMux. A request that no API route matches is
-// answered with the JSON 404 not_found, or with the JSON 405
-// method_not_allowed and the Allow header when routes of other methods match
-// the path.
+// answered with the JSON 404 not_found with params.reason no_route, or with
+// the JSON 405 method_not_allowed and the Allow header when routes of other
+// methods match the path.
 func serveAPI(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		recordOf(r).api = true
@@ -93,7 +236,7 @@ func serveAPI(mux *http.ServeMux) http.Handler {
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
 			return
 		}
-		writeError(w, http.StatusNotFound, "not_found", "not found")
+		writeServiceError(w, r, services.NoRoute())
 	})
 }
 

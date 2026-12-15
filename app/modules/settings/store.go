@@ -24,6 +24,14 @@ type Store struct {
 	checked atomic.Int64
 	// mu serializes the loads and swaps of the snapshot and the saves.
 	mu sync.Mutex
+	// onChange is called when a newer revision becomes current.
+	onChange atomic.Pointer[func()]
+}
+
+// OnChange makes fn be called, with the store locked, each time a snapshot
+// of a newer revision becomes current; fn must not call the store.
+func (s *Store) OnChange(fn func()) {
+	s.onChange.Store(&fn)
 }
 
 // NewStore returns a store for db that starts with snap.
@@ -74,13 +82,17 @@ func (s *Store) Reload(ctx context.Context) error {
 	return nil
 }
 
-// swap makes snap current unless the current snapshot is newer. s.mu must be
-// held.
+// swap makes snap current unless the current snapshot is newer, and calls
+// the OnChange function when its revision is newer. s.mu must be held.
 func (s *Store) swap(snap *Snapshot) {
-	if snap.Revision() >= s.current.Load().Revision() {
+	before := s.current.Load().Revision()
+	if snap.Revision() >= before {
 		s.current.Store(snap)
 	}
 	s.checked.Store(now().UnixNano())
+	if fn := s.onChange.Load(); fn != nil && snap.Revision() > before {
+		(*fn)()
+	}
 }
 
 // Save validates and stores changes in one transaction (see Prepare and

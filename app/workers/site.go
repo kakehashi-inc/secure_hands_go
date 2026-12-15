@@ -2,6 +2,7 @@ package workers
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 )
 
@@ -37,4 +38,32 @@ func newSite(publicURL string) (site, error) {
 // path returns p (which starts with "/") under the base path.
 func (s site) path(p string) string {
 	return s.basePath + p
+}
+
+// sessionCookieName returns the name of the session cookie:
+// __Host-sh_session for HTTPS at the root, __Secure-sh_session for HTTPS
+// under a base path and sh_session for plain HTTP.
+func (s site) sessionCookieName() string {
+	switch {
+	case s.https && s.basePath == "":
+		return "__Host-sh_session"
+	case s.https:
+		return "__Secure-sh_session"
+	}
+	return "sh_session"
+}
+
+// sessionCookie returns the session cookie holding value for maxAge
+// seconds; a negative maxAge deletes the cookie. It is HttpOnly,
+// SameSite=Strict, without Domain, on the base path, and Secure over HTTPS.
+func (s site) sessionCookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name:     s.sessionCookieName(),
+		Value:    value,
+		Path:     s.basePath + "/",
+		MaxAge:   maxAge,
+		Secure:   s.https,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	}
 }

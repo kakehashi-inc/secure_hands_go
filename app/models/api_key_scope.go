@@ -39,15 +39,34 @@ func AddAPIKeyScope(ctx context.Context, q Querier, apiKeyID int64, scope string
 
 // ListAPIKeyScopes returns the scopes of the key ordered by name.
 func ListAPIKeyScopes(ctx context.Context, q Querier, apiKeyID int64) ([]string, error) {
-	return queryRows(ctx, q, func(r rowScanner) (string, error) {
-		var s string
-		err := r.Scan(&s)
-		return s, err
-	}, `SELECT scope FROM api_key_scopes WHERE api_key_id = ? ORDER BY scope`, apiKeyID)
+	return queryRows(ctx, q, scanString,
+		`SELECT scope FROM api_key_scopes WHERE api_key_id = ? ORDER BY scope`, apiKeyID)
 }
 
 // RemoveAPIKeyScope takes scope away from the key.
 func RemoveAPIKeyScope(ctx context.Context, q Querier, apiKeyID int64, scope string) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM api_key_scopes WHERE api_key_id = ? AND scope = ?`, apiKeyID, scope)
 	return err
+}
+
+// ListAPIKeysScopes returns the scopes of the keys with ids, each list
+// ordered by name, by key id. Keys without scopes are absent.
+func ListAPIKeysScopes(ctx context.Context, q Querier, ids []int64) (map[int64][]string, error) {
+	rows, err := q.QueryContext(ctx,
+		`SELECT api_key_id, scope FROM api_key_scopes
+		  WHERE api_key_id IN (SELECT value FROM json_each(?)) ORDER BY api_key_id, scope`, int64sJSON(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64][]string{}
+	for rows.Next() {
+		var id int64
+		var scope string
+		if err := rows.Scan(&id, &scope); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], scope)
+	}
+	return out, rows.Err()
 }

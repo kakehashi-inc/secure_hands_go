@@ -1,4 +1,17 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {
+    test as base,
+    expect,
+    type APIRequestContext,
+    type Browser,
+    type BrowserContext,
+    type BrowserContextOptions,
+    type Page,
+    type TestInfo,
+} from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import accounts from './accounts.json' with { type: 'json' };
 
 /** The base path of the site under test ("" at the root). */
 export function basePath(info: TestInfo): string {
@@ -60,4 +73,134 @@ export async function watchPage(page: Page): Promise<PageWatch> {
         }
     });
     return watch;
+}
+
+/** Returns the login page that returns to path (without the base path) after login. */
+export function loginReturningTo(info: TestInfo, path: string): string {
+    return `login?next=${encodeURIComponent(`${basePath(info)}/${path}`)}`;
+}
+
+/** The administrator of the test servers (e2e/serve.mjs). */
+export const ADMIN = accounts.admin;
+
+/** The file of the signed-in browser state of the administrator for project (without "-setup"). */
+export function adminStateFile(info: TestInfo, project: string = info.project.name): string {
+    return join(info.project.outputDir, '.auth', `${project}.json`);
+}
+
+/** The test with the browser signed in as the administrator (e2e/auth.setup.ts). */
+export const adminTest = base.extend({
+    // Playwright reads which fixtures a fixture needs from the destructuring
+    // of its first argument; this one needs none.
+    // eslint-disable-next-line no-empty-pattern
+    storageState: async ({}, use, info) => {
+        await use(adminStateFile(info));
+    },
+});
+
+/**
+ * Opens a browser context with the project settings and options in which no
+ * one is signed in.
+ */
+export async function signedOutContext(browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> {
+    return browser.newContext({ ...options, storageState: { cookies: [], origins: [] } });
+}
+
+/** Expects no axe violation of WCAG 2.2 A and AA on page. */
+export async function expectAccessible(page: Page): Promise<void> {
+    const result = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    expect(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target.join(' ')) }))).toEqual([]);
+}
+
+/** Expects page to need no horizontal scrolling; a failure names the elements that reach past the screen. */
+export async function expectNoSideScroll(page: Page): Promise<void> {
+    const wide = await page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth <= width) {
+            return [];
+        }
+        return Array.from(document.body.querySelectorAll('*'))
+            .filter(el => el.getBoundingClientRect().right > width + 0.5)
+            .slice(0, 5)
+            .map(
+                el =>
+                    `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}">: ${el.textContent?.slice(0, 60) ?? ''}`
+            );
+    });
+    expect(wide, 'elements wider than the screen').toEqual([]);
+}
+
+let serial = 0;
+
+/** Returns an email address that no other test uses. */
+export function uniqueEmail(prefix: string): string {
+    serial++;
+    return `${prefix}-${Date.now().toString(36)}-${process.pid}-${serial}@example.com`;
+}
+
+/** Calls the API in the session of request: reads the CSRF token and re-authenticates for important operations. */
+export async function apiSession(request: APIRequestContext, password: string) {
+    const me = await request.get('api/v1/me');
+    expect(me.status()).toBe(200);
+    const { csrf_token: csrf } = (await me.json()) as { csrf_token: string };
+    const headers = { 'X-CSRF-Token': csrf };
+    return {
+        async reauth(): Promise<void> {
+            const res = await request.post('api/v1/auth/reauth', { headers, data: { password } });
+            expect(res.status()).toBe(204);
+        },
+        async get<T>(path: string): Promise<T> {
+            const res = await request.get(`api/v1/${path}`);
+            expect(res.status(), await res.text()).toBe(200);
+            return (await res.json()) as T;
+        },
+        async post<T>(path: string, data: unknown, status = 200): Promise<T> {
+            const res = await request.post(`api/v1/${path}`, { headers, data });
+            expect(res.status(), await res.text()).toBe(status);
+            return (await res.json()) as T;
+        },
+    };
+}
+
+/** A user that a test created. */
+export interface TestUser {
+    id: number;
+    email: string;
+    password: string;
+}
+
+/**
+ * Creates a user through the API in the administrator session of request;
+ * the user must change the password at the first login when mustChange.
+ */
+export async function createUser(
+    request: APIRequestContext,
+    opts: { prefix: string; role?: 'admin' | 'user'; mustChange?: boolean; permissions?: string[] }
+): Promise<TestUser> {
+    const email = uniqueEmail(opts.prefix);
+    const password = `T3st-${randomUUID()}`;
+    const session = await apiSession(request, ADMIN.password);
+    await session.reauth();
+    const body: Record<string, unknown> = {
+        email,
+        password,
+        role: opts.role ?? 'user',
+        must_change_password: opts.mustChange ?? false,
+        language: 'en',
+    };
+    if (opts.permissions !== undefined) {
+        body.permissions = opts.permissions;
+    }
+    const user = await session.post<{ id: number }>('users', body, 201);
+    return { id: user.id, email, password };
+}
+
+/** Logs in through the login page as user and waits for the page after login. */
+export async function logIn(page: Page, user: { email: string; password: string }, path = 'login'): Promise<void> {
+    await page.goto(path);
+    await page.getByLabel('Login ID', { exact: true }).fill(user.email);
+    await page.getByLabel('Password', { exact: true }).fill(user.password);
+    await page.getByRole('button', { name: 'Log in' }).click();
 }

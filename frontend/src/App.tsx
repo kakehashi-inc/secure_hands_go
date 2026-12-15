@@ -2,29 +2,72 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { BASE_PATH } from './basePath';
 import { AppShell } from './components/AppShell';
 import { PublicShell } from './components/PublicShell';
+import { ToastProvider } from './components/Toast';
+import { AccountLayout } from './pages/account/AccountLayout';
+import { PreferencesPage } from './pages/account/PreferencesPage';
+import { SecurityPage } from './pages/account/SecurityPage';
+import { GroupCreateDialog } from './pages/admin/groups/GroupCreateDialog';
+import { GroupDetailPage } from './pages/admin/groups/GroupDetailPage';
+import { GroupsPage } from './pages/admin/groups/GroupsPage';
+import { UserCreateDialog } from './pages/admin/users/UserCreateDialog';
+import { UserDetailPage } from './pages/admin/users/UserDetailPage';
+import { UsersPage } from './pages/admin/users/UsersPage';
+import { ApiKeysPage } from './pages/apikeys/ApiKeysPage';
 import { FilesPage } from './pages/files/FilesPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/notfound/NotFoundPage';
+import { PasswordChangePage } from './pages/password/PasswordChangePage';
 import { SharePage } from './pages/share/SharePage';
+import { RequireAdmin } from './session/RequireAdmin';
+import { SessionGate } from './session/SessionGate';
+import { SIGNED_IN } from './site';
 
 // The routes of the web interface under the base path. The server answers
-// every one of them with index.html, so they also work on a full reload.
+// every one of them with index.html, so they also work on a full reload. A
+// path that no page matches shows the not-found page in the frame of the
+// signed-in pages when the page was served with a session, and in the
+// public frame otherwise.
 export default function App() {
     return (
         <BrowserRouter basename={BASE_PATH || '/'}>
-            <Routes>
-                <Route element={<PublicShell />}>
-                    <Route path='login' element={<LoginPage />} />
-                    <Route path='s/:token' element={<SharePage />} />
-                </Route>
-                <Route element={<AppShell />}>
-                    <Route index element={<Navigate to='/files' replace />} />
-                    <Route path='files' element={<FilesPage />} />
-                </Route>
-                <Route element={<PublicShell />}>
-                    <Route path='*' element={<NotFoundPage />} />
-                </Route>
-            </Routes>
+            <ToastProvider>
+                <Routes>
+                    <Route element={<PublicShell />}>
+                        <Route path='login' element={<LoginPage />} />
+                        <Route path='s/:token' element={<SharePage />} />
+                    </Route>
+                    <Route element={<SessionGate />}>
+                        <Route path='password/change' element={<PasswordChangePage />} />
+                        <Route element={<AppShell />}>
+                            <Route index element={<Navigate to='/files' replace />} />
+                            <Route path='files' element={<FilesPage />} />
+                            <Route path='api-keys' element={<ApiKeysPage />} />
+                            <Route path='account' element={<AccountLayout />}>
+                                <Route index element={<Navigate to='/account/preferences' replace />} />
+                                <Route path='preferences' element={<PreferencesPage />} />
+                                <Route path='security' element={<SecurityPage />} />
+                            </Route>
+                            <Route path='admin' element={<RequireAdmin />}>
+                                <Route index element={<Navigate to='/admin/users' replace />} />
+                                <Route path='users' element={<UsersPage />}>
+                                    <Route path='new' element={<UserCreateDialog />} />
+                                </Route>
+                                <Route path='users/:userId' element={<UserDetailPage />} />
+                                <Route path='groups' element={<GroupsPage />}>
+                                    <Route path='new' element={<GroupCreateDialog />} />
+                                </Route>
+                                <Route path='groups/:groupId' element={<GroupDetailPage />} />
+                            </Route>
+                            {SIGNED_IN !== false && <Route path='*' element={<NotFoundPage />} />}
+                        </Route>
+                    </Route>
+                    {SIGNED_IN === false && (
+                        <Route element={<PublicShell />}>
+                            <Route path='*' element={<NotFoundPage />} />
+                        </Route>
+                    )}
+                </Routes>
+            </ToastProvider>
         </BrowserRouter>
     );
 }

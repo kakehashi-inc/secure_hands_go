@@ -1,0 +1,97 @@
+{
+  "description": "Token test vectors. link_tokens: each input byte selects abcdefghijklmnopqrstuvwxyz234567[byte & 31]. prefixed_tokens: prefix + base64url without padding of 32 bytes, with the SHA-256 of the whole token in lower-case hex. api_keys: the random bytes in the order they are read (bytes of 248 or more are skipped, the others select 0-9A-Za-z[byte % 62]) and the resulting key with the CRC-32 checksum in base62.",
+  "link_tokens": [
+    {
+      "input_hex": "0000000000000000000000000000000000000000000000000000",
+      "token": "aaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "input_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "token": "77777777777777777777777777"
+    },
+    {
+      "input_hex": "000102030405060708090a0b0c0d0e0f10111213141516171819",
+      "token": "abcdefghijklmnopqrstuvwxyz"
+    },
+    {
+      "input_hex": "e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "token": "ghijklmnopqrstuvwxyz234567"
+    },
+    {
+      "input_hex": "97c0bcedf3c0cc629721475c33f1ca13b5e79db13bf712e6856b",
+      "token": "xa4ntamcxbh4trktvh5r3xsgfl"
+    },
+    {
+      "input_hex": "ebd0a2be95fe74443004364f56c180985110e42e0233ed754c87",
+      "token": "lqc6v6ueqewpwbayrqeoctnvmh"
+    }
+  ],
+  "prefixed_tokens": [
+    {
+      "prefix": "shs_",
+      "input_hex": "d9311bd2fe973ccfd298afda4be59acc222c1d378bdd8eddd7f22b808fe43979",
+      "token": "shs_2TEb0v6XPM_SmK_aS-WazCIsHTeL3Y7d1_IrgI_kOXk",
+      "sha256": "504560689d479167cb93f5d4449259bc418af52b3a42cd128e56b22c1aa6e431"
+    },
+    {
+      "prefix": "shs_",
+      "input_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "token": "shs___________________________________________8",
+      "sha256": "9500b5026fccb84b609efe3c6ffd7bb70cb1d17d30c5735565f2322db68ad480"
+    },
+    {
+      "prefix": "shw_",
+      "input_hex": "dbabf9bb5918b6ebed7932eb4e46b589e87105e0eaae5253808a39d9a8c476a7",
+      "token": "shw_26v5u1kYtuvteTLrTka1iehxBeDqrlJTgIo52ajEdqc",
+      "sha256": "f0dde24fe6231949454267a7aec3da4203805ae2b176ba9f96e14ca7c3b681f9"
+    },
+    {
+      "prefix": "shw_",
+      "input_hex": "6b1682b3e5d66237e8ae7f01883c459c0a2ace35c304df06b94c8c82e6ed8c7b",
+      "token": "shw_axaCs-XWYjforn8BiDxFnAoqzjXDBN8GuUyMgubtjHs",
+      "sha256": "5e8e1067783485fb799342f8831c5d92c3b73e65b601be56f2f3fbbc38a4b81b"
+    },
+    {
+      "prefix": "shu_",
+      "input_hex": "12af3118dddac8012ba5f2ae47aafe74f097a46a7d3f4f9722f0cca0777c2ea5",
+      "token": "shu_Eq8xGN3ayAErpfKuR6r-dPCXpGp9P0-XIvDMoHd8LqU",
+      "sha256": "10a15ec0f6f28a2fc750322129b4c2f38994f7c331e4573c9ac15b95aa540f12"
+    },
+    {
+      "prefix": "shu_",
+      "input_hex": "1ab2614e19b14a5439790173ffa234811e1b8e2d0b9e1fa50cacce78610db206",
+      "token": "shu_GrJhThmxSlQ5eQFz_6I0gR4bji0Lnh-lDKzOeGENsgY",
+      "sha256": "d3af487f711e6f50e89f8080e9d9ed48415d8cb0fbe1ea7708c9a9edce246dbe"
+    },
+    {
+      "prefix": "shp_",
+      "input_hex": "c881809cc2e998db6c64a05f59f99f232e56496ff82988a7f00996d6a749ff11",
+      "token": "shp_yIGAnMLpmNtsZKBfWfmfIy5WSW_4KYin8AmW1qdJ_xE",
+      "sha256": "a02c6f056a7a057c339492fd0da8167d75941d8aff76477cbe5f6407867834b3"
+    },
+    {
+      "prefix": "shp_",
+      "input_hex": "d37c8d83d953730cdd4de4b0a9c38759cb829d43de1bcf7baa252e12111dffc2",
+      "token": "shp_03yNg9lTcwzdTeSwqcOHWcuCnUPeG897qiUuEhEd_8I",
+      "sha256": "478807391454b73d4fc4fc8f7cdc0b57b3971aec9aca1608a5a8763e35a10b47"
+    }
+  ],
+  "api_keys": [
+    {
+      "random_hex": "304315654fee0e3c49ae73785c8a734f1b5fba3f603c0e2a5f1fd2a0ca2b95a0de1996f5e2b806eb",
+      "key": "shk_m5LdHqEyBorwUErHRX01YyEgXVOaGhPaaPQxey6n1sQWjS"
+    },
+    {
+      "random_hex": "4f3b9ce1190b4b4f57b889d4418383f7ad6c4ca1c1b56b970bf8ccea1084a86fee15d5ecfb73970bace5",
+      "key": "shk_HxWdPBDHPyDQ377znkEb7vjRBImG8inqLRorRBmh1LXoWj"
+    },
+    {
+      "random_hex": "f800f93dfa3efff7000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223",
+      "key": "shk_0z0z0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ3MtOHr"
+    },
+    {
+      "random_hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "key": "shk_00000000000000000000000000000000000000002kaqcA"
+    }
+  ]
+}

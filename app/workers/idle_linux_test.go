@@ -88,10 +88,11 @@ type idleStatus struct {
 }
 
 // TestIdle checks that the server does no periodic work while idle: after
-// setup without an administrator, a start and one /healthz request, it
-// leaves the server and a minimal reference server alone for idleWindow and
-// compares their CPU time, writes and context switches, the files of the
-// data directory, the goroutine count and the next timer deadline.
+// setup with an administrator, a start, one /healthz request and a login
+// and logout of the administrator, it leaves the server and a minimal
+// reference server alone for idleWindow and compares their CPU time, writes
+// and context switches, the files of the data directory, the goroutine
+// count and the next timer deadline.
 func TestIdle(t *testing.T) {
 	if os.Getenv(idleTestEnv) != "1" {
 		t.Skip("set " + idleTestEnv + "=1 to run the idle test (make idle-test)")
@@ -112,8 +113,12 @@ func TestIdle(t *testing.T) {
 	if err := idleWait(func() error { _, err := idleReadStatus(bin, dataDir); return err }); err != nil {
 		t.Fatalf("server did not start: %v\n%s", err, srvOut.String())
 	}
-	if err := idleGet("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port)) + "/healthz"); err != nil {
+	base := "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	if err := idleGet(base + "/healthz"); err != nil {
 		t.Fatalf("healthz: %v\n%s", err, srvOut.String())
+	}
+	if err := idleLoginLogout(base); err != nil {
+		t.Fatalf("login and logout: %v\n%s", err, srvOut.String())
 	}
 	refProc := idleStart(t, refOut, ref, "-addr", net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)))
 	if err := idleWait(func() error { return idleGet("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)) + "/") }); err != nil {
@@ -211,16 +216,69 @@ func idleFreePort(t *testing.T) int {
 	return ln.Addr().(*net.TCPAddr).Port
 }
 
-// idleSetup sets up dataDir with bin: local storage, no administrator, the
-// public URL on 127.0.0.1:port behind a proxy.
+// The administrator that idleSetup creates.
+const (
+	idleAdminEmail    = "admin@example.org"
+	idleAdminPassword = "quiet harbor lantern 2048"
+)
+
+// idleSetup sets up dataDir with bin: local storage, the administrator
+// idleAdminEmail, the public URL on 127.0.0.1:port behind a proxy.
 func idleSetup(t *testing.T, bin, dataDir string, port int) {
 	t.Helper()
+	passwordFile := filepath.Join(t.TempDir(), "password")
+	if err := os.WriteFile(passwordFile, []byte(idleAdminPassword+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	url := "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	cmd := exec.Command(bin, "--data-dir", dataDir, "-q", "setup",
-		"--public-url", url, "--exposure", "proxy", "--port", strconv.Itoa(port), "--no-admin", "-y")
+		"--public-url", url, "--exposure", "proxy", "--port", strconv.Itoa(port),
+		"--admin-email", idleAdminEmail, "--admin-password-file", passwordFile, "-y")
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("setup: %v\n%s", err, b)
 	}
+}
+
+// idleLoginLogout signs the administrator in at base and out again, each
+// request on its own connection.
+func idleLoginLogout(base string) error {
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 10 * time.Second}
+	body, err := json.Marshal(map[string]string{"email": idleAdminEmail, "password": idleAdminPassword})
+	if err != nil {
+		return err
+	}
+	resp, err := client.Post(base+"/api/v1/auth/login", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	var login struct {
+		CSRFToken string `json:"csrf_token"`
+	}
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("login: status %d", resp.StatusCode)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&login); err != nil {
+		return fmt.Errorf("login: %v", err)
+	}
+	req, err := http.NewRequest(http.MethodPost, base+"/api/v1/auth/logout", nil)
+	if err != nil {
+		return err
+	}
+	// The session cookie is Secure, so it is sent by hand over plain HTTP.
+	for _, c := range resp.Cookies() {
+		req.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+	}
+	req.Header.Set("X-CSRF-Token", login.CSRFToken)
+	out, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer out.Body.Close()
+	if out.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("logout: status %d", out.StatusCode)
+	}
+	return nil
 }
 
 // idleStart starts name with args and GOMAXPROCS=idleGOMAXPROCS, writing

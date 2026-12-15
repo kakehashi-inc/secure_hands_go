@@ -1,6 +1,9 @@
 package models
 
-import "context"
+import (
+	"context"
+	"slices"
+)
 
 // Permission names of user_permissions and group_permissions. A manage
 // permission always comes with the view permission of the same area.
@@ -54,4 +57,35 @@ func RevokeUserPermission(ctx context.Context, q Querier, userID int64, permissi
 	_, err := q.ExecContext(ctx,
 		`DELETE FROM user_permissions WHERE user_id = ? AND permission = ?`, userID, permission)
 	return err
+}
+
+// DeleteUserPermissions removes every permission granted to the user
+// directly, the manage permissions first, and returns the names it removed
+// ordered by name.
+func DeleteUserPermissions(ctx context.Context, q Querier, userID int64) ([]string, error) {
+	manage, err := queryRows(ctx, q, scanString,
+		`DELETE FROM user_permissions WHERE user_id = ? AND permission LIKE '%.manage' RETURNING permission`, userID)
+	if err != nil {
+		return nil, err
+	}
+	rest, err := queryRows(ctx, q, scanString,
+		`DELETE FROM user_permissions WHERE user_id = ? RETURNING permission`, userID)
+	if err != nil {
+		return nil, err
+	}
+	names := append(manage, rest...)
+	slices.Sort(names)
+	return names, nil
+}
+
+// ListUserEffectivePermissions returns the permissions of the user granted
+// directly or through any group the user belongs to, ordered by name. The
+// role is not considered.
+func ListUserEffectivePermissions(ctx context.Context, q Querier, userID int64) ([]string, error) {
+	return queryRows(ctx, q, scanString,
+		`SELECT permission FROM user_permissions WHERE user_id = ?1
+		 UNION
+		 SELECT gp.permission FROM group_members gm JOIN group_permissions gp ON gp.group_id = gm.group_id
+		  WHERE gm.user_id = ?1
+		 ORDER BY 1`, userID)
 }

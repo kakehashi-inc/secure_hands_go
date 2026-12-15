@@ -129,6 +129,62 @@ func TestStoreSave(t *testing.T) {
 	}
 }
 
+func TestSessionLifetimeClamp(t *testing.T) {
+	store, db, _ := newStore(t)
+	u := models.User{
+		Email: "u@example.test", DisplayName: "u", Role: models.RoleUser, Language: "en", Timezone: "UTC",
+		PasswordHash: "$argon2id$v=19$m=64,t=1,p=1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA", CreatedAt: 1, UpdatedAt: 1,
+	}
+	if err := models.InsertUser(ctx, db, &u); err != nil {
+		t.Fatal(err)
+	}
+	const created, lastSeen = 1_000_000, 1_100_000
+	sess := models.Session{
+		UserID: u.ID, TokenHash: strings.Repeat("a", 64), State: models.SessionActive, CSRFSecret: make([]byte, 32),
+		CreatedAt: created, RotatedAt: created, LastSeenAt: lastSeen,
+		IdleExpiresAt: lastSeen + 168*3600, AbsoluteExpiresAt: created + 720*3600,
+	}
+	if err := models.InsertSession(ctx, db, &sess); err != nil {
+		t.Fatal(err)
+	}
+	deadlines := func() (int64, int64) {
+		t.Helper()
+		got, err := models.GetSession(ctx, db, sess.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.IdleExpiresAt, got.AbsoluteExpiresAt
+	}
+
+	// Other settings leave the sessions alone.
+	if _, err := store.Save(ctx, []settings.Change{{Key: settings.SiteName, Value: "Files"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if idle, abs := deadlines(); idle != sess.IdleExpiresAt || abs != sess.AbsoluteExpiresAt {
+		t.Errorf("deadlines moved by another setting: %d %d", idle, abs)
+	}
+	// Shorter lifetimes move the deadlines back in the same write.
+	if _, err := store.Save(ctx, []settings.Change{
+		{Key: settings.SecuritySessionIdleHours, Value: "24"},
+		{Key: settings.SecuritySessionAbsoluteHours, Value: "100"},
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if idle, abs := deadlines(); idle != lastSeen+24*3600 || abs != created+100*3600 {
+		t.Errorf("after shortening: idle %d absolute %d", idle, abs)
+	}
+	// Longer lifetimes, here by going back to the defaults, extend nothing.
+	if _, err := store.Save(ctx, []settings.Change{
+		{Key: settings.SecuritySessionIdleHours, Reset: true},
+		{Key: settings.SecuritySessionAbsoluteHours, Reset: true},
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if idle, abs := deadlines(); idle != lastSeen+24*3600 || abs != created+100*3600 {
+		t.Errorf("after lengthening: idle %d absolute %d", idle, abs)
+	}
+}
+
 func TestPlanWriteConcurrentChange(t *testing.T) {
 	db := openDB(t)
 	base, err := settings.Load(ctx, db)
@@ -154,6 +210,8 @@ func TestPlanWriteConcurrentChange(t *testing.T) {
 
 func TestStoreRevisionCheck(t *testing.T) {
 	store, db, c := newStore(t)
+	changes := 0
+	store.OnChange(func() { changes++ })
 	// Another process changes the settings.
 	if _, ok, err := models.AdvanceSettingsRevision(ctx, db, 0); !ok || err != nil {
 		t.Fatalf("advance = %v, %v", ok, err)
@@ -169,6 +227,9 @@ func TestStoreRevisionCheck(t *testing.T) {
 	if snap := store.Snapshot(ctx); snap.Revision() != 1 || snap.String(settings.SiteName) != "Changed" {
 		t.Errorf("after the interval: revision %d, name %q", snap.Revision(), snap.String(settings.SiteName))
 	}
+	if changes != 1 {
+		t.Errorf("OnChange calls after a new revision = %d, want 1", changes)
+	}
 
 	// Reload reads the settings at once.
 	if _, ok, err := models.AdvanceSettingsRevision(ctx, db, 1); !ok || err != nil {
@@ -182,6 +243,13 @@ func TestStoreRevisionCheck(t *testing.T) {
 	}
 	if snap := store.Snapshot(ctx); snap.Revision() != 2 || snap.String(settings.SiteName) != "Again" {
 		t.Errorf("after Reload: revision %d, name %q", snap.Revision(), snap.String(settings.SiteName))
+	}
+	// A reload of the same revision changes nothing.
+	if err := store.Reload(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if changes != 2 {
+		t.Errorf("OnChange calls after two new revisions and a reload = %d, want 2", changes)
 	}
 
 	// A failed check keeps the current snapshot.

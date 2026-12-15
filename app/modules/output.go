@@ -476,6 +476,17 @@ func (l *LogFiles) Write(kind LogKind, line []byte) {
 	}
 }
 
+// WriteText appends the text line "YYYY-MM-DD HH:MM:SS LEVEL msg key=value
+// ..." (the time of the OS time zone) to the file of kind. Nothing happens
+// for a kind that l does not write.
+func (l *LogFiles) WriteText(kind LogKind, level slog.Level, msg string, attrs ...slog.Attr) {
+	if !l.Writes(kind) {
+		return
+	}
+	ts := l.now().In(l.loc).Format(logTimeLayout)
+	l.Write(kind, textLogLine(ts, level, renderAttrs(msg, "", attrs)))
+}
+
 // openFile opens the file of f for day, creating its directory (0700) and
 // the file (0600) when missing. A newly started file updates the oldest day.
 func (l *LogFiles) openFile(f *logFile, day time.Time) error {
@@ -680,6 +691,22 @@ func (l *LogFiles) rescan(f *logFile) {
 		if f.oldest.IsZero() || e.day.Before(f.oldest) {
 			f.oldest = e.day
 		}
+	}
+}
+
+// Rescan reads the directory of every kind again and updates the oldest
+// days, so that files written by another process count for the retention.
+func (l *LogFiles) Rescan() {
+	if l == nil {
+		return
+	}
+	for _, f := range l.files {
+		if f == nil {
+			continue
+		}
+		f.mu.Lock()
+		l.rescan(f)
+		f.mu.Unlock()
 	}
 }
 

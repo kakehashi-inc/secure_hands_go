@@ -9,9 +9,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && eslint .",
+    "gen:api": "openapi-typescript ../Documents/openapi.json -o src/api/schema.d.ts",
+    "lint": "yarn gen:api --check && tsc -p tsconfig.json && tsc -p tsconfig.node.json && eslint .",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "node e2e/run.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"e2e/**/*.{ts,mjs}\" \"plugins/**/*.ts\" \"*.ts\" eslint.config.js \"public/**/*.js\"",
     "format:style": "prettier --write \"scss/**/*.{css,scss}\"",
     "setup:fonts": "gulp setup-fonts"
@@ -37,6 +38,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "gulp": "5.0.1",
+    "openapi-typescript": "7.13.0",
     "playwright-core": "1.66.0",
     "prettier": "3.10.3",
     "sass-embedded": "1.109.0",

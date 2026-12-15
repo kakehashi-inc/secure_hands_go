@@ -61,7 +61,8 @@ dist/
 # Input of the third-party license notices, written by the build
 .license-report.json
 
-# Playwright output
+# Playwright output and the lock of a running e2e/run.mjs
+.e2e-run.lock
 test-results/
 playwright-report/
 blob-report/

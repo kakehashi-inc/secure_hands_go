@@ -1,0 +1,121 @@
+package services
+
+import (
+	"secure_hands/app/modules/settings"
+)
+
+// MaxFilesPerUpload is how many files one drop or selection of files may
+// add to the upload queue.
+const MaxFilesPerUpload = 1000
+
+// SystemLimits are the upload limits in GET /system/config. A zero
+// MaxExpiryDays or MaxDownloads is no limit.
+type SystemLimits struct {
+	MaxFileBytes            int64 `json:"max_file_bytes"`
+	MaxFilesPerUpload       int64 `json:"max_files_per_upload"`
+	MaxExpiryDays           int64 `json:"max_expiry_days"`
+	MaxDownloads            int64 `json:"max_downloads"`
+	AllowNoExpiry           bool  `json:"allow_no_expiry"`
+	AllowUnlimitedDownloads bool  `json:"allow_unlimited_downloads"`
+	ChunkSize               int64 `json:"chunk_size"`
+}
+
+// SystemEncryption is the encryption policy in GET /system/config.
+type SystemEncryption struct {
+	// Server is unavailable, optional_off, optional_on or required.
+	Server string `json:"server"`
+	// E2E is unavailable, optional or required.
+	E2E             string `json:"e2e"`
+	E2EBlobMaxBytes int64  `json:"e2e_blob_max_bytes"`
+}
+
+// SystemFeatures tells which features the site offers.
+type SystemFeatures struct {
+	Requests               bool `json:"requests"`
+	Hotlinks               bool `json:"hotlinks"`
+	E2EAvailable           bool `json:"e2e_available"`
+	ServiceWorkerDownloads bool `json:"service_worker_downloads"`
+}
+
+// SystemConfig is the answer of GET /system/config: the site values that
+// the screens and the CLI read.
+type SystemConfig struct {
+	SiteName               string                `json:"site_name"`
+	LogoURL                *string               `json:"logo_url"`
+	PrivacyPolicyURL       *string               `json:"privacy_policy_url"`
+	FooterLinks            []settings.FooterLink `json:"footer_links"`
+	LoginNotice            string                `json:"login_notice"`
+	Limits                 SystemLimits          `json:"limits"`
+	Encryption             SystemEncryption      `json:"encryption"`
+	Features               SystemFeatures        `json:"features"`
+	MailAvailable          bool                  `json:"mail_available"`
+	PasswordResetAvailable bool                  `json:"password_reset_available"`
+}
+
+// NewSystemConfig returns the site values of snap for a site that browsers
+// reach over HTTPS when https is set. Over plain HTTP, end-to-end
+// encryption and the downloads through the Service Worker are unavailable.
+// Mail is available when smtp.host is set, and password reset when mail is
+// available and security.password_reset_enabled is on. The site has no
+// logo, so logo_url is null.
+func NewSystemConfig(snap *settings.Snapshot, https bool) SystemConfig {
+	cfg := SystemConfig{
+		SiteName:    snap.String(settings.SiteName),
+		FooterLinks: snap.FooterLinks(),
+		LoginNotice: snap.String(settings.SiteLoginNotice),
+		Limits: SystemLimits{
+			MaxFileBytes:            snap.Int(settings.UploadMaxFileBytes),
+			MaxFilesPerUpload:       MaxFilesPerUpload,
+			MaxExpiryDays:           snap.Int(settings.UploadMaxExpiryDays),
+			MaxDownloads:            snap.Int(settings.UploadMaxDownloads),
+			AllowNoExpiry:           snap.Bool(settings.UploadAllowNoExpiry),
+			AllowUnlimitedDownloads: snap.Bool(settings.UploadAllowUnlimitedDownloads),
+			ChunkSize:               snap.Int(settings.UploadChunkBytes),
+		},
+		Encryption: SystemEncryption{
+			Server:          serverEncryption(snap.String(settings.EncryptionServerPolicy)),
+			E2E:             e2eEncryption(snap.String(settings.EncryptionE2EPolicy), https),
+			E2EBlobMaxBytes: snap.Int(settings.E2EBlobFallbackMaxBytes),
+		},
+		MailAvailable: snap.String(settings.SMTPHost) != "",
+	}
+	if cfg.FooterLinks == nil {
+		cfg.FooterLinks = []settings.FooterLink{}
+	}
+	if u := snap.String(settings.SitePrivacyPolicyURL); u != "" {
+		cfg.PrivacyPolicyURL = &u
+	}
+	cfg.Features = SystemFeatures{
+		Requests:               snap.Bool(settings.RequestsEnabled),
+		Hotlinks:               snap.Bool(settings.HotlinkEnabled),
+		E2EAvailable:           cfg.Encryption.E2E != encryptionUnavailable,
+		ServiceWorkerDownloads: https,
+	}
+	cfg.PasswordResetAvailable = cfg.MailAvailable && snap.Bool(settings.SecurityPasswordResetEnabled)
+	return cfg
+}
+
+// encryptionUnavailable is the encryption policy of a disabled kind of
+// encryption in SystemEncryption.
+const encryptionUnavailable = "unavailable"
+
+// serverEncryption returns the server value of SystemEncryption for
+// encryption.server_policy.
+func serverEncryption(policy string) string {
+	if policy == settings.PolicyDisabled {
+		return encryptionUnavailable
+	}
+	return policy
+}
+
+// e2eEncryption returns the e2e value of SystemEncryption for
+// encryption.e2e_policy on a site reached over HTTPS when https is set.
+func e2eEncryption(policy string, https bool) string {
+	switch {
+	case !https || policy == settings.PolicyDisabled:
+		return encryptionUnavailable
+	case policy == settings.PolicyRequired:
+		return settings.PolicyRequired
+	}
+	return "optional"
+}

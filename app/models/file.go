@@ -116,3 +116,37 @@ func DeleteFile(ctx context.Context, q Querier, id int64) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM files WHERE id = ?`, id)
 	return err
 }
+
+// CountUsersSentFiles returns, for each of the users userIDs that owns any,
+// the number of sent files the user owns that are not deleted.
+func CountUsersSentFiles(ctx context.Context, q Querier, userIDs []int64) (map[int64]int64, error) {
+	if len(userIDs) == 0 {
+		return map[int64]int64{}, nil
+	}
+	return queryCounts(ctx, q,
+		`SELECT owner_user_id, count(*) FROM files
+		  WHERE owner_user_id IN (SELECT value FROM json_each(?)) AND received = 0 AND deleted_at IS NULL
+		  GROUP BY owner_user_id`, int64sJSON(userIDs))
+}
+
+// CountGroupsSentFiles returns, for each of the groups groupIDs that owns
+// any, the number of sent files the group owns that are not deleted.
+func CountGroupsSentFiles(ctx context.Context, q Querier, groupIDs []int64) (map[int64]int64, error) {
+	if len(groupIDs) == 0 {
+		return map[int64]int64{}, nil
+	}
+	return queryCounts(ctx, q,
+		`SELECT owner_group_id, count(*) FROM files
+		  WHERE owner_group_id IN (SELECT value FROM json_each(?)) AND received = 0 AND deleted_at IS NULL
+		  GROUP BY owner_group_id`, int64sJSON(groupIDs))
+}
+
+// SumGroupSentFileSizes returns the total size_bytes of the sent files that
+// the group owns and that are not deleted.
+func SumGroupSentFileSizes(ctx context.Context, q Querier, groupID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(size_bytes), 0) FROM files
+		  WHERE owner_group_id = ? AND received = 0 AND deleted_at IS NULL`, groupID).Scan(&n)
+	return n, err
+}

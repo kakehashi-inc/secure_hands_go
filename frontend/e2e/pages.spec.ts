@@ -1,11 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { watchPage } from './support';
+import { expectAccessible, expectNoSideScroll, watchPage } from './support';
 
 const PAGES = [
     { path: 'login', heading: 'Log in' },
-    { path: 'files', heading: 'Files' },
     { path: 's/0123456789abcdef', heading: 'Download file' },
+    { path: 'no/such/page', heading: 'Page not found' },
 ];
 
 test.use({ locale: 'en-US' });
@@ -30,12 +29,16 @@ for (const { path, heading } of PAGES) {
                 'content',
                 colorScheme === 'dark' ? '#0b0f17' : '#f8fafc'
             );
-            const result = await new AxeBuilder({ page })
-                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-                .analyze();
-            expect(result.violations).toEqual([]);
+            await expectAccessible(page);
         });
     }
+
+    test(`/${path} fits a 320 px wide screen`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+        await expectNoSideScroll(page);
+    });
 }
 
 test('the theme follows a change of the OS preference', async ({ page }) => {
@@ -47,16 +50,29 @@ test('the theme follows a change of the OS preference', async ({ page }) => {
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0b0f17');
 });
 
-test('the root opens the files page', async ({ page }) => {
-    await page.goto('');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Files');
-    await expect(page).toHaveURL(/\/files$/);
-    await expect(page).toHaveTitle('Files - SecureHands');
+test('a page after login opens the login page with next without asking the API', async ({ page }) => {
+    const watch = await watchPage(page);
+    const apiCalls: string[] = [];
+    page.on('request', req => {
+        if (req.url().includes('/api/')) {
+            apiCalls.push(req.url());
+        }
+    });
+    await page.goto('admin/users?q=a');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
+    expect(new URL(page.url()).searchParams.get('next')).toMatch(/\/admin\/users\?q=a$/);
+    await expect(page).toHaveTitle('Log in - SecureHands');
+    expect(apiCalls).toEqual([]);
+    await watch.expectClean();
 });
 
-test('an unknown path shows the not-found page', async ({ page }) => {
+test('the root opens the login page without a session', async ({ page }) => {
+    await page.goto('');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
+});
+
+test('the not-found page links to the files', async ({ page }) => {
     await page.goto('no/such/page');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
     await page.getByRole('link', { name: 'Return to files' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Files');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
 });

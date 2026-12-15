@@ -29,6 +29,7 @@ import (
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/settings"
 )
 
@@ -236,7 +237,8 @@ func TestSetupCreateQuietAndJSON(t *testing.T) {
 	}
 	if got.Result != "created" || got.DataDir != dir || got.Storage != "local" ||
 		got.Settings[settings.ServerListenAddress] != "127.0.0.1" ||
-		got.Settings[settings.ServerTrustedProxies] != "127.0.0.1/32,::1/128" || len(got.NextSteps) != 1 {
+		got.Settings[settings.ServerTrustedProxies] != "127.0.0.1/32,::1/128" || len(got.NextSteps) != 2 ||
+		got.Admin != nil || !strings.Contains(got.NextSteps[1], "user create <email> --role admin --generate-password") {
 		t.Errorf("--json = %+v", got)
 	}
 }
@@ -247,13 +249,13 @@ func TestSetupArgumentErrors(t *testing.T) {
 		args []string
 		want string
 	}{
-		{nil, "missing required arguments: --public-url, --exposure, --no-admin"},
-		{[]string{"--exposure", "direct"}, "missing required arguments: --public-url, --no-admin"},
+		{nil, "missing required arguments: --public-url, --exposure, --admin-email with --admin-password-file (or --no-admin)"},
+		{[]string{"--exposure", "direct"}, "missing required arguments: --public-url, --admin-email with --admin-password-file (or --no-admin)"},
 		{append(slices.Clone(base), "--exposure", "both"), `invalid --exposure "both"`},
 		{append(slices.Clone(base), "--exposure", "direct", "--admin-email", "a@example.org"), "--no-admin cannot be used with --admin-email"},
 		{[]string{"--admin-email", "a@example.org"}, "--admin-email and --admin-password-file must be given together"},
 		{[]string{"--admin-language", "en"}, "--admin-language require --admin-email and --admin-password-file"},
-		{[]string{"--admin-email", "a@example.org", "--admin-password-file", "pw"}, noAdminCreationMsg},
+		{[]string{"--admin-email", "a@example.org", "--admin-password-file", "pw"}, "missing required arguments: --public-url, --exposure"},
 		{[]string{"--admin-password-file", "-", "--s3-secret-file", "-"}, stdinOnceMessage},
 		{[]string{"--storage", "nfs"}, `invalid --storage "nfs"`},
 		{[]string{"--s3-bucket", "b"}, "--s3-bucket require --storage s3"},
@@ -542,8 +544,22 @@ func TestSetupDialog(t *testing.T) {
 		"",                         // language: from the OS
 		"",                         // time zone: from the OS
 		"required",                 // server-side encryption
+		"",                         // create the first administrator: yes
+		"not an address",           // rejected
+		"Admin@Example.org",        // administrator login ID
+		"",                         // display name: the local part
+		"xx",                       // rejected language
+		"en",                       // language
+		"",                         // time zone: the site default
 	}, "\n") + "\n"
 	env, out, errb := terminalEnv(answers)
+	secrets := []string{"short", "a long enough password", "another long password", "a long enough password", "a long enough password"}
+	env.ReadSecret = func(prompt string) (string, error) {
+		out.WriteString(prompt)
+		answer := secrets[0]
+		secrets = secrets[1:]
+		return answer, nil
+	}
 	if err := runSetup(t, env); err != nil {
 		t.Fatalf("setup = %v; stderr %q", err, errb)
 	}
@@ -555,7 +571,14 @@ func TestSetupDialog(t *testing.T) {
 		"fr) [en]: ",
 		"[Europe/Paris]: ",
 		e2eUnchangedMessage,
+		"Create the first administrator? [Y/n]: ",
+		"Administrator login ID (email address): ",
+		"Administrator display name [admin]: ",
+		"Administrator password (again): ",
+		"Administrator time zone [Europe/Paris]: ",
 		"Setup completed in",
+		"Administrator: admin@example.org (ID 1)",
+		"Sign in at http://files.example.org/login as admin@example.org.",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("stdout lacks %q:\n%s", want, out)
@@ -564,7 +587,9 @@ func TestSetupDialog(t *testing.T) {
 	if strings.Contains(out.String(), "End-to-end encryption policy") {
 		t.Error("the E2E policy was asked for an HTTP public URL")
 	}
-	if n := strings.Count(errb.String(), "Error: "); n != 2 {
+	// The URL, the exposure, the address, the language and the two
+	// passwords that do not pass or do not match.
+	if n := strings.Count(errb.String(), "Error: "); n != 6 {
 		t.Errorf("stderr reports %d invalid answers: %q", n, errb)
 	}
 	if !strings.Contains(logs.String(), " WARN "+settings.NotHTTPSWarning) {
@@ -580,13 +605,25 @@ func TestSetupDialog(t *testing.T) {
 		settings.EncryptionE2EPolicy:    "optional_off",
 	})
 
-	// A re-run with no arguments asks every item with the current value.
-	env, out, _ = terminalEnv(strings.Repeat("\n", 10))
+	_, db := openSnapshot(t, dir)
+	admin, err := models.GetActiveUserByEmail(context.Background(), db, "admin@example.org")
+	if err != nil || admin.Role != models.RoleAdmin || admin.DisplayName != "admin" || admin.Language != "en" ||
+		admin.Timezone != "Europe/Paris" || admin.MustChangePassword {
+		t.Errorf("administrator = %+v, %v", admin, err)
+	}
+	if ok, _, err := security.UserPasswords.Verify(context.Background(), "a long enough password", admin.PasswordHash); !ok || err != nil {
+		t.Errorf("the password of the administrator does not verify: %v", err)
+	}
+
+	// A re-run with no arguments asks every item with the current value,
+	// and whether to add an administrator, by default not.
+	env, out, _ = terminalEnv(strings.Repeat("\n", 11))
 	if err := runSetup(t, env); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "Public URL (for example https://files.example.org) [http://files.example.org]: ") ||
 		!strings.Contains(out.String(), "Exposure: direct (the server faces the network) or proxy (behind a reverse proxy) [direct]: ") ||
+		!strings.Contains(out.String(), "Add an administrator? [y/N]: ") ||
 		!strings.Contains(out.String(), "No changes; nothing was saved.") {
 		t.Errorf("re-run printed %q", out)
 	}

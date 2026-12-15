@@ -40,3 +40,10 @@ func DeleteGroupE2EKeyShare(ctx context.Context, q Querier, groupE2EKeyID, userI
 		`DELETE FROM group_e2e_key_shares WHERE group_e2e_key_id = ? AND user_id = ?`, groupE2EKeyID, userID)
 	return err
 }
+
+// ListGroupE2EKeyHolders returns the ids of the users that hold a share of
+// the generation, ordered by id.
+func ListGroupE2EKeyHolders(ctx context.Context, q Querier, groupE2EKeyID int64) ([]int64, error) {
+	return queryIDs(ctx, q,
+		`SELECT user_id FROM group_e2e_key_shares WHERE group_e2e_key_id = ? ORDER BY user_id`, groupE2EKeyID)
+}

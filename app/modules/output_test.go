@@ -454,7 +454,19 @@ func TestLogFilesExpiry(t *testing.T) {
 	}
 	files.Close()
 
+	// A file that another process wrote counts after Rescan.
+	before, _ := files.NextExpiry(dayOf)
+	mk("audit/audit-2026-12-01.jsonl")
+	if next, ok := files.NextExpiry(dayOf); !ok || !next.Equal(before) {
+		t.Errorf("NextExpiry before Rescan = %v %v, want %v", next, ok, before)
+	}
+	files.Rescan()
+	if next, ok := files.NextExpiry(dayOf); !ok || !next.Equal(time.Date(2026, 12, 3, 0, 0, 0, 0, testZone)) {
+		t.Errorf("NextExpiry after Rescan = %v %v", next, ok)
+	}
+
 	var none *LogFiles
+	none.Rescan()
 	if _, ok := none.NextExpiry(dayOf); ok {
 		t.Error("NextExpiry of nil log files")
 	}

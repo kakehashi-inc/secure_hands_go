@@ -16,14 +16,16 @@ import (
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
-// create asks for or takes the values of a new installation, then creates
-// it: the data directory (dirExists tells whether it exists), the lock, the
-// database, secret.key and, in one transaction, the settings, the key
-// identifier and canary and the time the setup completed. When a step fails,
-// everything this run created is removed.
+// create asks for or takes the values of a new installation and its
+// administrator, then creates it: the data directory (dirExists tells
+// whether it exists), the lock, the database, secret.key and, in one
+// transaction, the settings, the key identifier and canary, the time the
+// setup completed and the administrator. When a step fails, everything this
+// run created is removed.
 func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 	defaults := settings.Defaults()
 	values, err := s.resolve(defaults, true)
@@ -35,6 +37,10 @@ func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 		return s.settingsError(err)
 	}
 	s.warnCertificate(values, false)
+	admin, err := s.resolveAdmin(ctx, nil, values, s.passwordMinLength(defaults), true)
+	if err != nil {
+		return err
+	}
 
 	// Interrupting the creation would leave a partial installation; signals
 	// are held until it has completed or been cleaned up.
@@ -43,13 +49,14 @@ func (s *setupRun) create(ctx context.Context, dirExists bool) error {
 	defer signal.Stop(sig)
 
 	n := &newInstallation{dir: s.dir}
-	if err := n.build(ctx, s, plan, dirExists); err != nil {
+	created, err := n.build(ctx, s, plan, admin, dirExists)
+	if err != nil {
 		n.cleanup()
 		return err
 	}
 	defer func() { _ = modules.Unlock() }()
 	defer n.db.Close()
-	return s.report(ctx, n.db, "created", nil, "")
+	return s.report(ctx, n.db, "created", nil, "", created)
 }
 
 // newInstallation tracks what one run of setup creates, so that a failed
@@ -73,16 +80,17 @@ var cleanupDirs = []string{"blobs", "tmp", modules.BackupsDirName}
 
 // build creates the installation in the order: data directory, lock,
 // database (OpenDB applies the migrations under the lock), secret.key, and
-// one transaction with the settings of plan, the key identifier and canary
-// and the completion time.
-func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings.Plan, dirExists bool) error {
+// one transaction with the settings of plan, the key identifier and canary,
+// the completion time and admin (nil for none), and returns the
+// administrator created.
+func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings.Plan, admin *services.SetupAdmin, dirExists bool) (*setupAdminResult, error) {
 	if !dirExists {
 		first, err := firstMissingDir(n.dir)
 		if err != nil {
-			return modules.NewExitErrorf(modules.ExitFileIO, "cannot access the data directory: %v", err)
+			return nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot access the data directory: %v", err)
 		}
 		if _, err := modules.EnsureDataDir(); err != nil {
-			return err
+			return nil, err
 		}
 		n.firstCreatedDir = first
 	}
@@ -90,17 +98,17 @@ func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings
 	for _, d := range cleanupDirs {
 		exists, err := pathExists(filepath.Join(n.dir, d))
 		if err != nil {
-			return modules.NewExitErrorf(modules.ExitFileIO, "cannot access the data directory: %v", err)
+			return nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot access the data directory: %v", err)
 		}
 		n.existingDirs[d] = exists
 	}
 	lockPath := filepath.Join(n.dir, modules.LockFileName)
 	lockExists, err := pathExists(lockPath)
 	if err != nil {
-		return modules.NewExitErrorf(modules.ExitFileIO, "cannot access the lock file: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot access the lock file: %v", err)
 	}
 	if err := lock(); err != nil {
-		return err
+		return nil, err
 	}
 	n.locked = true
 	n.lockCreated = !lockExists
@@ -109,50 +117,56 @@ func (n *newInstallation) build(ctx context.Context, s *setupRun, plan *settings
 	// taken.
 	dbExists, keyExists, err := s.installationFiles()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if dbExists || keyExists {
-		return modules.NewExitError(modules.ExitConfig, setupRaceMessage)
+		return nil, modules.NewExitError(modules.ExitConfig, setupRaceMessage)
 	}
 
 	n.dbCreated = true
 	db, err := modules.OpenDB(s.dbPath())
 	if err != nil {
-		return err
+		return nil, err
 	}
 	n.db = db
 
 	keyring, err := encryption.Generate(s.now)
 	if err != nil {
-		return modules.NewExitErrorf(modules.ExitGeneral, "failed to generate the keys: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitGeneral, "failed to generate the keys: %v", err)
 	}
 	n.keyCreated = true
 	if err := keyring.Save(n.dir); err != nil {
-		return modules.NewExitErrorf(modules.ExitFileIO, "failed to write secret.key: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitFileIO, "failed to write secret.key: %v", err)
 	}
 	canary, err := keyring.NewCanary()
 	if err != nil {
-		return modules.NewExitErrorf(modules.ExitGeneral, "failed to create the key canary: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitGeneral, "failed to create the key canary: %v", err)
 	}
 
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	if _, err := plan.Write(ctx, tx); err != nil {
-		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the settings: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the settings: %v", err)
 	}
 	if err := models.SetKeyring(ctx, tx, keyring.IDHex(), canary); err != nil {
-		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the key identifier: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the key identifier: %v", err)
 	}
 	if err := models.SetSetupCompleted(ctx, tx, s.now.Unix()); err != nil {
-		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
+	}
+	var created *setupAdminResult
+	if admin != nil {
+		if created, err = s.createAdmin(ctx, tx, admin); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
-		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
+		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to save the setup: %v", err)
 	}
-	return nil
+	return created, nil
 }
 
 // cleanup removes what the failed run created: the database and its WAL
@@ -221,13 +235,15 @@ func firstMissingDir(dir string) (string, error) {
 	return first, nil
 }
 
-// update changes the settings of the set-up installation: under the lock it
-// checks that the setup completed (without applying migrations), loads
-// secret.key, opens the database (applying pending migrations), checks that
-// secret.key belongs to it, asks for or takes the new values, shows the
-// changes, makes a pre-setup backup and saves the changes in one
-// transaction. A missing or wrong key file stops it before the database is
-// migrated. Without changes nothing is backed up or saved.
+// update changes the settings of the set-up installation and adds an
+// administrator when asked: under the lock it checks that the setup
+// completed (without applying migrations), loads secret.key, opens the
+// database (applying pending migrations), checks that secret.key belongs to
+// it, asks for or takes the new values and the administrator, shows the
+// changes, makes a pre-setup backup and saves the changes and the
+// administrator in one transaction. A missing or wrong key file stops it
+// before the database is migrated. Without changes nothing is backed up or
+// saved.
 func (s *setupRun) update(ctx context.Context) error {
 	if err := lock(); err != nil {
 		return err
@@ -267,12 +283,18 @@ func (s *setupRun) update(ctx context.Context) error {
 		return s.settingsError(err)
 	}
 	s.warnCertificate(values, !changesCertificate(plan))
-	if !plan.Changed() {
+	admin, err := s.resolveAdmin(ctx, db, values, s.passwordMinLength(base), s.asked)
+	if err != nil {
+		return err
+	}
+	if !plan.Changed() && admin == nil {
 		s.env.Text("No changes; nothing was saved.")
-		return s.report(ctx, db, "unchanged", nil, "")
+		return s.report(ctx, db, "unchanged", nil, "", nil)
 	}
 	diffs := plan.Diffs()
-	s.showChanges(diffs)
+	if len(diffs) > 0 {
+		s.showChanges(diffs)
+	}
 	if err := s.confirmPublicURL(diffs); err != nil {
 		return err
 	}
@@ -295,10 +317,16 @@ func (s *setupRun) update(ctx context.Context) error {
 		}
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the settings: %v", err)
 	}
+	var created *setupAdminResult
+	if admin != nil {
+		if created, err = s.createAdmin(ctx, tx, admin); err != nil {
+			return err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return modules.NewExitErrorf(modules.ExitConfig, "failed to save the settings: %v", err)
 	}
-	return s.report(ctx, db, "updated", diffs, backup)
+	return s.report(ctx, db, "updated", diffs, backup, created)
 }
 
 // changesCertificate reports whether the plan changes a TLS file path.

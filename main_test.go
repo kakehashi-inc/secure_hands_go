@@ -5,10 +5,14 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/alecthomas/kong"
 
 	"secure_hands/app/modules"
 )
@@ -61,7 +65,7 @@ func TestRunHelp(t *testing.T) {
 	code, out, _ = runArgs("setup", "--help")
 	if code != 0 || !strings.Contains(out, "--public-url=URL") || !strings.Contains(out, "--port=N") ||
 		!strings.Contains(out, "(default: 8080)") || !strings.Contains(out, "--no-admin") ||
-		strings.Contains(out, "--admin-email") || strings.Contains(out, "--s3-") {
+		!strings.Contains(out, "--admin-password-file=FILE|-") || strings.Contains(out, "--s3-") {
 		t.Errorf("setup --help = %d %q", code, out)
 	}
 }
@@ -154,5 +158,70 @@ func TestGuidanceCommandsParse(t *testing.T) {
 	if got := guidanceCommands(`stop it with "secure_hands service stop", then run secure_hands setup.`); len(got) != 2 ||
 		strings.Join(got[0], " ") != "service stop" || strings.Join(got[1], " ") != "setup" {
 		t.Errorf("guidanceCommands = %q", got)
+	}
+}
+
+// TestCLIOperationCommandsExist checks that every command named in the
+// x-sh-cli of an operation of Documents/openapi.json that has a route
+// (it is not in testdata/pending_operations.txt) is a command of the CLI.
+func TestCLIOperationCommandsExist(t *testing.T) {
+	raw, err := os.ReadFile("Documents/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pendingRaw, err := os.ReadFile("testdata/pending_operations.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending := strings.Fields(string(pendingRaw))
+	var doc struct {
+		Paths map[string]map[string]struct {
+			OperationID string `json:"operationId"`
+			CLI         any    `json:"x-sh-cli"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var c CLI
+	parser, err := newParser(&c, io.Discard, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for path, item := range doc.Paths {
+		for method, op := range item {
+			if op.OperationID == "" || slices.Contains(pending, op.OperationID) {
+				continue
+			}
+			var names []string
+			switch v := op.CLI.(type) {
+			case string:
+				names = []string{v}
+			case []any:
+				for _, s := range v {
+					name, _ := s.(string)
+					names = append(names, name)
+				}
+			}
+			for _, name := range names {
+				if name == "-" {
+					continue
+				}
+				checked++
+				node := parser.Model.Node
+				for _, word := range strings.Fields(name) {
+					i := slices.IndexFunc(node.Children, func(n *kong.Node) bool { return n.Name == word })
+					if i < 0 {
+						t.Errorf("%s %s lists %q, which is not a command", strings.ToUpper(method), path, name)
+						break
+					}
+					node = node.Children[i]
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no operation lists a command")
 	}
 }

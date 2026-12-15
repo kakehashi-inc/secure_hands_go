@@ -13,6 +13,12 @@ import {
     relativeTime,
     timeZoneDisplayName,
     zonedTimeToUtc,
+    formatBytes,
+    formatTimeOfDay,
+    formatWallTimeInput,
+    parseWallTimeInput,
+    utcToZonedTime,
+    type WallTime,
 } from './format';
 import { LANGUAGES } from './languages';
 
@@ -171,5 +177,30 @@ describe('zonedTimeToUtc', () => {
             '2026-06-01T12:00:00.000Z'
         );
         expect(zonedTimeToUtc(wall(50, 1, 1, 0, 0), 'UTC').toISOString()).toBe('0050-01-01T00:00:00.000Z');
+    });
+});
+
+describe('formatBytes', () => {
+    it.each([
+        [0, 'en', '0 B'],
+        [1023, 'en', '1,023 B'],
+        [1536, 'en', '1.5 KiB'],
+        [10 * 1024 ** 3, 'en', '10 GiB'],
+        [1.25 * 1024 ** 4, 'de', '1,3 TiB'],
+    ])('formats %d in %s', (bytes, lang, want) => {
+        expect(formatBytes(bytes, lang)).toBe(want);
+    });
+});
+
+describe('wall time of inputs', () => {
+    it('formats the time of day and the datetime-local value in the time zone', () => {
+        const at = '2026-12-15T05:07:30Z';
+        expect(formatTimeOfDay(at, 'Asia/Tokyo')).toBe('14:07');
+        const wall = utcToZonedTime(at, 'America/New_York');
+        expect(formatWallTimeInput(wall)).toBe('2026-12-15T00:07');
+        expect(
+            zonedTimeToUtc(parseWallTimeInput('2026-12-15T00:07') as WallTime, 'America/New_York').toISOString()
+        ).toBe('2026-12-15T05:07:00.000Z');
+        expect(parseWallTimeInput('2026-12-15')).toBeNull();
     });
 });

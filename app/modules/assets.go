@@ -7,6 +7,7 @@ import "io/fs"
 //   - MigrationsFS: root contains "app/migrations/*.sql" (goose migrations).
 //   - FrontendFS:   root contains "frontend/dist/**" (the built SPA).
 //   - LegalFS:      root contains the license texts (see LegalFiles).
+//   - APIFS:        root contains the API description (see OpenAPIFile).
 //
 // They are package-level variables (mirroring the StartServer pattern) so that
 // modules/workers can reach the binary-embedded assets without an import cycle
@@ -15,7 +16,11 @@ var (
 	MigrationsFS fs.FS
 	FrontendFS   fs.FS
 	LegalFS      fs.FS
+	APIFS        fs.FS
 )
+
+// OpenAPIFile is the name of the API description (OpenAPI 3.1) in APIFS.
+const OpenAPIFile = "Documents/openapi.json"
 
 // LegalFiles are the names of the license texts in LegalFS, in the order the
 // licenses command prints them.

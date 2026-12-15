@@ -1,18 +1,20 @@
+import type { ReactNode } from 'react';
 import { Outlet } from 'react-router';
-import { MachineTranslationNotice } from './MachineTranslationNotice';
+import { PublicFooter } from './PublicFooter';
 import { SiteHeader } from './SiteHeader';
 
-/** The frame of the pages that need no login: the login page and the public pages. */
-export function PublicShell() {
+/**
+ * The frame of the pages without the menu: the login page, the public
+ * pages and the password change that a user must make first. It shows
+ * children, or the matched route without them; actions go to the right of
+ * the header.
+ */
+export function PublicShell({ children, actions }: { children?: ReactNode; actions?: ReactNode }) {
     return (
         <div className='flex min-h-screen flex-col'>
-            <SiteHeader />
-            <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-10'>
-                <Outlet />
-            </main>
-            <footer>
-                <MachineTranslationNotice />
-            </footer>
+            <SiteHeader actions={actions} />
+            <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-10'>{children ?? <Outlet />}</main>
+            <PublicFooter />
         </div>
     );
 }

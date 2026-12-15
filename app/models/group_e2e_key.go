@@ -69,12 +69,17 @@ func RetireGroupE2EKey(ctx context.Context, q Querier, id, at int64) error {
 }
 
 // DeleteDeletedGroupE2EKeys removes every generation of the group in one
-// statement, only when the group is deleted. Generations that files or
-// uploads still point to make the statement fail.
+// statement, only when the group is deleted and no file and no upload
+// session points to any of its generations; otherwise it removes nothing.
 func DeleteDeletedGroupE2EKeys(ctx context.Context, q Querier, groupID int64) error {
 	_, err := q.ExecContext(ctx,
 		`DELETE FROM group_e2e_keys
-		  WHERE group_id = ?
-		    AND EXISTS (SELECT 1 FROM groups WHERE id = ? AND deleted_at IS NOT NULL)`, groupID, groupID)
+		  WHERE group_id = ?1
+		    AND EXISTS (SELECT 1 FROM groups WHERE id = ?1 AND deleted_at IS NOT NULL)
+		    AND NOT EXISTS (SELECT 1 FROM files
+		                     WHERE e2e_group_key_id IN (SELECT id FROM group_e2e_keys WHERE group_id = ?1))
+		    AND NOT EXISTS (SELECT 1 FROM upload_sessions
+		                     WHERE e2e_group_key_id IN (SELECT id FROM group_e2e_keys WHERE group_id = ?1))`,
+		groupID)
 	return err
 }

@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -21,6 +22,7 @@ import (
 
 	"secure_hands/app/models"
 	"secure_hands/app/modules"
+	"secure_hands/app/modules/cli"
 	"secure_hands/app/modules/control"
 	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/security"
@@ -62,6 +64,11 @@ var testFrontend = fstest.MapFS{
 	"frontend/dist/_sw/download.js":            {Data: []byte("self.x=1;")},
 	"frontend/dist/boot/theme.js":              {Data: []byte("var x=1;")},
 	"frontend/dist/fonts/material-icons.woff2": {Data: []byte("woff2")},
+}
+
+// testAPI holds an API description.
+var testAPI = fstest.MapFS{
+	modules.OpenAPIFile: {Data: []byte(`{"openapi":"3.1.0","info":{"title":"test","version":"1"},"paths":{}}` + "\n")},
 }
 
 // testLegal holds two of the three license texts.
@@ -134,7 +141,14 @@ func newTestCore(t *testing.T, publicURL string) *core {
 		startSettings: map[string]string{},
 		stopping:      make(chan struct{}),
 	}
-	if err := c.initWeb(testFrontend, testLegal, publicURL); err != nil {
+	if err := c.initWeb(testFrontend, testLegal, testAPI, publicURL); err != nil {
+		t.Fatal(err)
+	}
+	keyring, err := encryption.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.initAuth(keyring, snap, nil); err != nil {
 		t.Fatal(err)
 	}
 	return c
@@ -467,6 +481,32 @@ func TestStartServer(t *testing.T) {
 	if res, err := client.Reload(ctx); err != nil || len(res.RestartRequired) != 0 || !slices.Contains(res.Reloaded, "timer") {
 		t.Errorf("reload: %+v %v", res, err)
 	}
+
+	// A failed login leaves a record of the IP and of the login ID, which
+	// "service unblock-ip" and "user unlock" clear in the running server.
+	resp, err = http.Post(base+"/api/v1/auth/login", "application/json",
+		strings.NewReader(`{"email":"nobody@example.org","password":"wrong password"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("failed login: %d", resp.StatusCode)
+	}
+	for _, tc := range []struct {
+		cmd  interface{ Run(*cli.Env) error }
+		want string
+	}{
+		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 1 records of failed logins from 127.0.0.1.\n"},
+		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 0 records of failed logins from 127.0.0.1.\n"},
+		{&cli.UserUnlockCmd{Email: "Nobody@Example.org"}, "Cleared 1 records of failed logins of nobody@example.org.\n"},
+	} {
+		var out, errb bytes.Buffer
+		if err := tc.cmd.Run(cli.NewEnv(modules.OutputText, &out, &errb)); err != nil || out.String() != tc.want {
+			t.Errorf("%T: %q %v, want %q", tc.cmd, out.String(), err, tc.want)
+		}
+	}
+
 	if err := client.Shutdown(ctx); err != nil {
 		t.Fatalf("shutdown: %v", err)
 	}
@@ -489,6 +529,10 @@ func TestStartServer(t *testing.T) {
 	}
 	if _, err := client.Status(ctx); !errors.Is(err, control.ErrUnreachable) {
 		t.Errorf("status after stop: %v", err)
+	}
+	var out, errb bytes.Buffer
+	if err := (&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}).Run(cli.NewEnv(modules.OutputQuiet, &out, &errb)); err != nil || out.String() != "not running\n" {
+		t.Errorf("unblock-ip after stop: %q %v", out.String(), err)
 	}
 }
 

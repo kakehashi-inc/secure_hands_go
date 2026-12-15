@@ -38,9 +38,16 @@ export default defineConfig({
     retries: 0,
     reporter: [['list']],
     use: { trace: 'retain-on-failure' },
-    projects: browsers.flatMap(({ name, device }) => [
-        { name, use: { ...device, baseURL: `${ROOT_URL}/` } },
-        { name: `${name}-subpath`, use: { ...device, baseURL: `${SUBPATH_URL}/` } },
-    ]),
+    // Each project first logs in the administrator once (e2e/auth.setup.ts);
+    // the tests that need the session reuse it.
+    projects: browsers.flatMap(({ name, device }) =>
+        [
+            { name, baseURL: `${ROOT_URL}/` },
+            { name: `${name}-subpath`, baseURL: `${SUBPATH_URL}/` },
+        ].flatMap(p => [
+            { name: `${p.name}-setup`, testMatch: /auth\.setup\.ts$/, use: { ...device, baseURL: p.baseURL } },
+            { name: p.name, dependencies: [`${p.name}-setup`], use: { ...device, baseURL: p.baseURL } },
+        ])
+    ),
     webServer: [server(ROOT_URL), server(SUBPATH_URL)],
 });

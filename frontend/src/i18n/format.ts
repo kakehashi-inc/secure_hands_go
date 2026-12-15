@@ -121,6 +121,15 @@ export function formatLogDateTime(value: DateInput, timeZone: string): string {
 }
 
 /**
+ * Formats the time of day "HH:mm" of a time in timeZone (UTC when the
+ * browser does not know timeZone).
+ */
+export function formatTimeOfDay(value: DateInput, timeZone: string): string {
+    const { fields: f } = numericFields(toDate(value), timeZone);
+    return `${f.hour}:${f.minute}`;
+}
+
+/**
  * Formats a time for file names: "YYYYMMDD-HHmmss" in timeZone (UTC when the
  * browser does not know timeZone).
  */
@@ -251,6 +260,27 @@ export function formatRelative(value: DateInput, lang: Lang, timeZone: string, n
     return new Intl.RelativeTimeFormat(`${lang}-u-nu-latn`, { numeric: 'auto' }).format(rel.value, rel.unit);
 }
 
+/** The binary units of formatBytes, from the smallest. */
+const BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
+
+/**
+ * Formats a size in bytes with a binary unit (such as "1.5 GiB"): bytes
+ * as a whole number, larger units with up to one decimal.
+ */
+export function formatBytes(bytes: number, lang: Lang): string {
+    let value = bytes;
+    let unit = 0;
+    while (Math.abs(value) >= 1024 && unit < BYTE_UNITS.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    const n = new Intl.NumberFormat(lang, {
+        numberingSystem: 'latn',
+        maximumFractionDigits: unit === 0 ? 0 : 1,
+    }).format(value);
+    return `${n} ${BYTE_UNITS[unit]}`;
+}
+
 /** Formats a number in the language, with Latin digits. */
 export function formatNumber(n: number, lang: Lang): string {
     return new Intl.NumberFormat(lang, { numberingSystem: 'latn' }).format(n);
@@ -323,6 +353,37 @@ function offsetAt(instant: number, timeZone: string): number {
     const { fields: f } = numericFields(new Date(instant), timeZone);
     const wall = utcMillis(+f.year, +f.month, +f.day, +f.hour, +f.minute, +f.second);
     return wall - Math.floor(instant / 1000) * 1000;
+}
+
+/**
+ * Returns the wall time of the clocks of timeZone at the time value (UTC
+ * when the browser does not know timeZone), to the minute.
+ */
+export function utcToZonedTime(value: DateInput, timeZone: string): WallTime {
+    const { fields: f } = numericFields(toDate(value), timeZone);
+    return { year: +f.year, month: +f.month, day: +f.day, hour: +f.hour, minute: +f.minute, second: 0 };
+}
+
+/** Formats a wall time as the value of <input type="datetime-local"> ("YYYY-MM-DDTHH:mm"). */
+export function formatWallTimeInput(w: WallTime): string {
+    const p = (n: number, len = 2) => String(n).padStart(len, '0');
+    return `${p(w.year, 4)}-${p(w.month)}-${p(w.day)}T${p(w.hour)}:${p(w.minute)}`;
+}
+
+/** Reads the value of <input type="datetime-local">, or returns null when it is not one. */
+export function parseWallTimeInput(value: string): WallTime | null {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+    if (m === null) {
+        return null;
+    }
+    return {
+        year: +m[1],
+        month: +m[2],
+        day: +m[3],
+        hour: +m[4],
+        minute: +m[5],
+        second: m[6] === undefined ? 0 : +m[6],
+    };
 }
 
 /**

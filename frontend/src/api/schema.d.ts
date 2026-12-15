@@ -2377,6 +2377,8 @@ export interface components {
              * @description e2e_loss_not_accepted, last_key_holder: received files that could no longer be decrypted.
              */
             received_files?: number;
+            /** @description not_found of POST /files/archive: the files that do not exist or are not visible. */
+            file_ids?: number[];
         };
         Error: {
             error: {
@@ -5337,6 +5339,8 @@ export interface operations {
                 encryption?: string;
                 owner_user_id?: number;
                 owner_email?: components["schemas"]["Email"];
+                /** @description Files owned by this group. */
+                owner_group_id?: number;
                 uploaded_by_user_id?: number;
                 uploaded_by_email?: components["schemas"]["Email"];
                 /** @description Comma-separated image, video, audio, document, archive, other. */

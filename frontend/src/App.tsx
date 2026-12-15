@@ -13,6 +13,7 @@ import { UserCreateDialog } from './pages/admin/users/UserCreateDialog';
 import { UserDetailPage } from './pages/admin/users/UserDetailPage';
 import { UsersPage } from './pages/admin/users/UsersPage';
 import { ApiKeysPage } from './pages/apikeys/ApiKeysPage';
+import { FileDetailDialog } from './pages/files/FileDetailDialog';
 import { FilesPage } from './pages/files/FilesPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/notfound/NotFoundPage';
@@ -40,7 +41,9 @@ export default function App() {
                         <Route path='password/change' element={<PasswordChangePage />} />
                         <Route element={<AppShell />}>
                             <Route index element={<Navigate to='/files' replace />} />
-                            <Route path='files' element={<FilesPage />} />
+                            <Route path='files' element={<FilesPage />}>
+                                <Route path=':fileId' element={<FileDetailDialog />} />
+                            </Route>
                             <Route path='api-keys' element={<ApiKeysPage />} />
                             <Route path='account' element={<AccountLayout />}>
                                 <Route index element={<Navigate to='/account/preferences' replace />} />

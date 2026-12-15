@@ -56,6 +56,12 @@ func ListDueStorageGarbage(ctx context.Context, q Querier, now int64, limit int)
 		   FROM storage_garbage WHERE not_before <= ? ORDER BY not_before, id LIMIT ?`, now, limit)
 }
 
+// NextStorageGarbageAt returns the earliest not_before of the rows, or nil
+// when there are none.
+func NextStorageGarbageAt(ctx context.Context, q Querier) (*int64, error) {
+	return oldestAt(ctx, q, `SELECT not_before FROM storage_garbage ORDER BY not_before LIMIT 1`)
+}
+
 // RecordStorageGarbageFailure counts one more failed attempt of the row with
 // id: it stores lastError, sets first_failed_at on the first failure and
 // moves not_before to notBefore.

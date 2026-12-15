@@ -1,0 +1,56 @@
+// The value of the date and time input: a date "YYYY-MM-DD" and the hour
+// and minute of the 24-hour clock, read as the wall time of a time zone.
+import { zonedTimeToUtc } from '../i18n/format';
+import { parseIsoDate } from './calendar';
+
+/** What the date and time input holds, as typed. */
+export interface DateTimeValue {
+    date: string;
+    hour: string;
+    minute: string;
+}
+
+export const EMPTY_DATE_TIME: DateTimeValue = { date: '', hour: '', minute: '' };
+
+/** Why a date and time cannot be read. */
+export type DateTimeProblem = 'empty' | 'date' | 'time';
+
+/** Reads the hour and the minute; both empty is the end of the day (23:59:59). */
+export function parseTimeOfDay(hour: string, minute: string): { hour: number; minute: number; second: number } | null {
+    const h = hour.trim();
+    const m = minute.trim();
+    if (h === '' && m === '') {
+        return { hour: 23, minute: 59, second: 59 };
+    }
+    if (!/^\d{1,2}$/.test(h) || !/^(\d{1,2})?$/.test(m)) {
+        return null;
+    }
+    const hh = Number(h);
+    const mm = m === '' ? 0 : Number(m);
+    return hh <= 23 && mm <= 59 ? { hour: hh, minute: mm, second: 0 } : null;
+}
+
+/**
+ * Reads v as the wall time of timeZone and returns the instant, or why it
+ * cannot. A time that daylight saving time skips moves forward; a time that
+ * occurs twice is the earlier one.
+ */
+export function readDateTime(v: DateTimeValue, timeZone: string): Date | DateTimeProblem {
+    if (v.date.trim() === '') {
+        return 'empty';
+    }
+    const d = parseIsoDate(v.date.trim());
+    if (d === null) {
+        return 'date';
+    }
+    const time = parseTimeOfDay(v.hour, v.minute);
+    if (time === null) {
+        return 'time';
+    }
+    return zonedTimeToUtc({ year: d.year, month: d.month, day: d.day, ...time }, timeZone);
+}
+
+/** Pads a typed hour or minute to two digits when it is a number. */
+export function padTimePart(s: string): string {
+    return /^\d$/.test(s.trim()) ? `0${s.trim()}` : s;
+}

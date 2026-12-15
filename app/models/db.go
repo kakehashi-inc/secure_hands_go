@@ -6,6 +6,7 @@ package models
 import (
 	"context"
 	"database/sql"
+	"encoding/json/v2"
 	"errors"
 	"strconv"
 	"strings"
@@ -80,6 +81,17 @@ func TriggerReason(err error) string {
 		}
 	}
 	return ""
+}
+
+// ErrWriteBusy is the failure of a write that did not get its turn among
+// the writes of its connection pool within the busy timeout.
+var ErrWriteBusy = errors.New("database is locked: no turn to write within the busy timeout")
+
+// IsBusy reports whether err is ErrWriteBusy, or SQLITE_BUSY or one of its
+// extended codes: the database stayed locked by another connection for the
+// busy timeout.
+func IsBusy(err error) bool {
+	return errors.Is(err, ErrWriteBusy) || sqliteCode(err)&0xff == sqlite3.SQLITE_BUSY
 }
 
 // IsCheckViolation reports whether err is the failure of a CHECK constraint.
@@ -242,4 +254,13 @@ func scanBytes(r rowScanner) ([]byte, error) {
 	var v []byte
 	err := r.Scan(&v)
 	return v, err
+}
+
+// stringsJSON returns values as a JSON array, for json_each.
+func stringsJSON(values []string) string {
+	if values == nil {
+		values = []string{}
+	}
+	b, _ := json.Marshal(values)
+	return string(b)
 }

@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"secure_hands/app/modules/mail"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
+	"secure_hands/app/modules/storage"
 )
 
 // Mode is where a command carries out its operations.
@@ -209,6 +212,25 @@ type Backend interface {
 	SystemConfig(ctx context.Context) (services.SystemConfig, error)
 	ListTimezones(ctx context.Context) (services.Timezones, error)
 	OpenAPI(ctx context.Context) ([]byte, error)
+
+	ListFiles(ctx context.Context, query url.Values) (services.FilePage, error)
+	GetFile(ctx context.Context, id int64) (services.File, error)
+	UpdateFile(ctx context.Context, id int64, in services.FileUpdate) (services.File, error)
+	DuplicateFile(ctx context.Context, id int64, in services.FileDuplicate) (services.File, error)
+	ReplaceFile(ctx context.Context, id int64, in services.FileReplace) (services.File, error)
+	TransferFile(ctx context.Context, id int64, in services.FileTransfer) (services.File, error)
+	RegenerateLinks(ctx context.Context, id int64, in services.RegenerateLinks) (services.File, error)
+	CreateHotlink(ctx context.Context, id int64) (services.Hotlink, error)
+	DeleteHotlink(ctx context.Context, id int64) error
+	BulkFiles(ctx context.Context, in services.BulkAction) (services.BulkResult, error)
+	// OpenFileContent opens the content of the file with id from offset
+	// (0 for all of it); etag, when not empty, is the ETag of the content
+	// already read, and a file whose content changed is sent whole.
+	OpenFileContent(ctx context.Context, id, offset int64, etag string) (*fileContent, error)
+	// ZipFiles writes the ZIP archive of the files ids to w and returns
+	// the number of files it holds.
+	ZipFiles(ctx context.Context, ids []int64, w io.Writer) (int64, error)
+	uploadBackend
 }
 
 // Backend returns the Backend of the run, opening it on the first call: the
@@ -272,13 +294,19 @@ func (e *Env) remoteBackend(reauth *ReauthFlags) (*RemoteBackend, error) {
 // right of an administrator, no re-authentication), without the data
 // directory lock.
 type LocalBackend struct {
-	db    *sql.DB
-	snap  *settings.Snapshot
-	logs  *modules.LogFiles
-	users *services.Users
-	group *services.Groups
-	keys  *services.APIKeys
-	actor *services.Actor
+	dataDir string
+	db      *sql.DB
+	keyring *encryption.Keyring
+	snap    *settings.Snapshot
+	logs    *modules.LogFiles
+	users   *services.Users
+	group   *services.Groups
+	keys    *services.APIKeys
+	actor   *services.Actor
+	// files and store are the file operations and their storage, opened
+	// by the first file operation.
+	files *services.Files
+	store *storage.Local
 	// notify tells a running server about the changes on Close; nil tells
 	// nobody.
 	notify func()
@@ -328,7 +356,7 @@ func OpenLocalBackend(ctx context.Context) (*LocalBackend, error) {
 		return nil, modules.NewExitErrorf(modules.ExitConfig, "failed to read settings: %v", err)
 	}
 	logs := modules.OpenLogFiles(dir, slog.Default().Handler(), modules.LogAudit)
-	b, err := NewLocalBackend(db, keyring, snap, logs)
+	b, err := NewLocalBackend(dir, db, keyring, snap, logs)
 	if err != nil {
 		logs.Close()
 		db.Close()
@@ -338,10 +366,11 @@ func OpenLocalBackend(ctx context.Context) (*LocalBackend, error) {
 	return b, nil
 }
 
-// NewLocalBackend returns the local backend of the operations on db with the
-// keys of keyring under the settings snap, writing the audit rows also to
-// logs (nil for none). Close closes db and logs.
-func NewLocalBackend(db *sql.DB, keyring *encryption.Keyring, snap *settings.Snapshot, logs *modules.LogFiles) (*LocalBackend, error) {
+// NewLocalBackend returns the local backend of the operations on db and on
+// the storage of the data directory dataDir with the keys of keyring under
+// the settings snap, writing the audit rows also to logs (nil for none).
+// Close closes db, the storage and logs.
+func NewLocalBackend(dataDir string, db *sql.DB, keyring *encryption.Keyring, snap *settings.Snapshot, logs *modules.LogFiles) (*LocalBackend, error) {
 	snapshot := func(context.Context) *settings.Snapshot { return snap }
 	sessions, err := services.NewSessions(db, keyring, snapshot)
 	if err != nil {
@@ -349,7 +378,7 @@ func NewLocalBackend(db *sql.DB, keyring *encryption.Keyring, snap *settings.Sna
 	}
 	users := services.NewUsers(db, snapshot, sessions, nil, nil, services.NewAudit(snapshot, logs))
 	return &LocalBackend{
-		db: db, snap: snap, logs: logs,
+		dataDir: dataDir, db: db, keyring: keyring, snap: snap, logs: logs,
 		users: users, group: services.NewGroups(users), keys: services.NewAPIKeys(users, keyring),
 		actor: services.LocalActor(),
 	}, nil
@@ -358,11 +387,17 @@ func NewLocalBackend(db *sql.DB, keyring *encryption.Keyring, snap *settings.Sna
 // Mode reports ModeLocal.
 func (b *LocalBackend) Mode() Mode { return ModeLocal }
 
-// Close tells a running server about the changes, then closes the log files
-// and the database.
+// Close writes the usage statistics, tells a running server about the
+// changes, then closes the storage, the log files and the database.
 func (b *LocalBackend) Close() {
+	if b.files != nil {
+		b.files.SaveUsage()
+	}
 	if b.changed && b.notify != nil {
 		b.notify()
+	}
+	if b.store != nil {
+		_ = b.store.Close()
 	}
 	b.logs.Close()
 	_ = b.db.Close()

@@ -19,6 +19,15 @@ const offsetRFC3339Layout = "2006-01-02T15:04:05-07:00"
 // fileStampUTCLayout is the UTC time stamp in the names of backup files.
 const fileStampUTCLayout = "20060102T150405Z"
 
+// fileStampLayout is the local time stamp in the names of downloaded
+// archives.
+const fileStampLayout = "20060102-150405"
+
+// FileStamp renders t in loc as "YYYYMMDD-HHmmss", to the second.
+func FileStamp(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(fileStampLayout)
+}
+
 // FormatTableTime renders t in loc as "2006-01-02 15:04:05 -07:00".
 func FormatTableTime(t time.Time, loc *time.Location) string {
 	return t.In(loc).Format(tableTimeLayout)

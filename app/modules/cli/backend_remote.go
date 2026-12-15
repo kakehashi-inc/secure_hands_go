@@ -115,7 +115,7 @@ func OpenRemoteBackend(env *Env) (*RemoteBackend, error) {
 // authority of --ca-file and the plain HTTP rule with --allow-http of env.
 // The saved connection of the remote mode is not used.
 func OpenPublicClient(env *Env, server *url.URL) (*client.Client, error) {
-	opts := client.Options{Server: server, AllowHTTP: env.Conn.AllowHTTP}
+	opts := client.Options{Server: server, AllowHTTP: env.Conn.AllowHTTP, Transport: env.PublicTransport}
 	if env.Conn.CAFile != nil {
 		pool, err := client.LoadCAPool(*env.Conn.CAFile)
 		if err != nil {

@@ -17,6 +17,10 @@ const (
 	cspRestricted = "default-src 'none'; frame-ancestors 'none'; sandbox"
 	// cspWorker is the Content-Security-Policy of the Service Worker scripts.
 	cspWorker = "default-src 'none'"
+	// cspFileAttachment and cspFileInline are the Content-Security-Policy
+	// of the files of users sent as an attachment and inline.
+	cspFileAttachment = "sandbox; default-src 'none'"
+	cspFileInline     = "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"
 
 	permissionsPolicyPage = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), " +
 		"hid=(), bluetooth=(), midi=(), display-capture=(), clipboard-read=(), clipboard-write=(self), web-share=(self)"
@@ -25,6 +29,7 @@ const (
 	robotsTagValue  = "noindex, nofollow"
 	referrerPolicy  = "no-referrer"
 	sameOrigin      = "same-origin"
+	crossOrigin     = "cross-origin"
 	frameOptionDeny = "DENY"
 
 	cacheNoStore   = "no-store"
@@ -52,6 +57,15 @@ const (
 	// headersLegal: the license texts; the restricted headers with
 	// Cache-Control no-cache.
 	headersLegal
+	// headersFileAttachment: a file of a user sent as an attachment (/dl,
+	// the content of a file, a ZIP archive).
+	headersFileAttachment
+	// headersFileInline: a file of a user shown inline on the site (the
+	// preview).
+	headersFileInline
+	// headersFileHotlink: a file of a user shown inline on any site (/i),
+	// with Cache-Control no-store.
+	headersFileHotlink
 )
 
 // kindHeaders are the headers that differ between the kinds; applyHeaders
@@ -109,5 +123,17 @@ func (s site) applyHeaders(h http.Header, kind headerKind) {
 		h.Set("Content-Security-Policy", cspWorker)
 		h.Set("Cross-Origin-Resource-Policy", sameOrigin)
 		h.Set("Cache-Control", cacheNoCache)
+	case headersFileAttachment:
+		h.Set("Content-Security-Policy", cspFileAttachment)
+		h.Set("Cross-Origin-Resource-Policy", sameOrigin)
+		h.Set("Cache-Control", cacheNoStore)
+	case headersFileInline:
+		h.Set("Content-Security-Policy", cspFileInline)
+		h.Set("Cross-Origin-Resource-Policy", sameOrigin)
+		h.Set("Cache-Control", cacheNoStore)
+	case headersFileHotlink:
+		h.Set("Content-Security-Policy", cspFileInline)
+		h.Set("Cross-Origin-Resource-Policy", crossOrigin)
+		h.Set("Cache-Control", cacheNoStore)
 	}
 }

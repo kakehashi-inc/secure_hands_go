@@ -114,12 +114,30 @@ func TestApprovedValidate(t *testing.T) {
 		"uppercase hash":  func(e *entry) { e.Files = []fileHash{{"LICENSE", strings.ToUpper("ab" + hashA[2:])}} },
 		"short hash":      func(e *entry) { e.Files = []fileHash{{"LICENSE", "abc"}} },
 		"npm build files": func(e *entry) { e.Ecosystem, e.Scope = ecosystemNpm, scopeBuild },
+		"supplied outside": func(e *entry) {
+			e.Supplied = &supplied{Path: "../LICENSE", Source: fileHash{"dist/a.js", hashA}}
+		},
+		"supplied unrecorded": func(e *entry) {
+			e.Supplied = &supplied{Path: "texts/m/COPYING", Source: fileHash{"dist/a.js", hashA}}
+		},
+		"supplied source hash": func(e *entry) {
+			e.Supplied = &supplied{Path: "texts/m/LICENSE", Source: fileHash{"dist/a.js", "abc"}}
+		},
+		"supplied test scope": func(e *entry) {
+			e.Scope = scopeTest
+			e.Supplied = &supplied{Path: "texts/m/LICENSE", Source: fileHash{"dist/a.js", hashA}}
+		},
 	} {
 		e := ok
 		change(&e)
 		if err := validApproved(e).validate(); err == nil {
 			t.Errorf("%s: validate succeeded", name)
 		}
+	}
+	withText := ok
+	withText.Supplied = &supplied{Path: "texts/m/LICENSE", Source: fileHash{"dist/a.js", hashA}}
+	if err := validApproved(withText).validate(); err != nil {
+		t.Errorf("supplied text: %v", err)
 	}
 	if err := validApproved(ok, ok).validate(); err == nil || !strings.Contains(err.Error(), "twice") {
 		t.Errorf("duplicate entry: %v", err)
@@ -440,6 +458,56 @@ func TestCheckDependencies(t *testing.T) {
 
 	if checkRelease("Copyright 2026 "+holderPlaceholder) == nil || checkRelease("Copyright 2026 Example") != nil {
 		t.Error("checkRelease")
+	}
+}
+
+func TestSupplyTexts(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{
+		"pkg/dist/a.js":         "// Copyright X, MIT\n",
+		"tools/texts/a/LICENSE": "MIT License\n\nCopyright X\n",
+	})
+	source := hashFiles([]licenseFile{{"dist/a.js", []byte("// Copyright X, MIT\n")}})[0]
+	text := []licenseFile{{"LICENSE", []byte("MIT License\n\nCopyright X\n")}}
+	e := entry{Ecosystem: ecosystemNpm, Name: "a", License: "MIT", Scope: scopeDist, Files: hashFiles(text),
+		Supplied: &supplied{Path: "texts/a/LICENSE", Source: source}, Reviewed: "2026-12-15"}
+	newDep := func() *dependency {
+		return &dependency{ecosystem: ecosystemNpm, name: "a", scope: scopeDist, dir: filepath.Join(dir, "pkg")}
+	}
+
+	d := newDep()
+	a := validApproved(e)
+	if problems := supplyTexts(a, []*dependency{d}, filepath.Join(dir, "tools")); len(problems) != 0 {
+		t.Fatalf("problems = %q", problems)
+	}
+	if !reflect.DeepEqual(d.files, text) {
+		t.Errorf("files = %q", d.files)
+	}
+	if problems := checkDependencies(a, []*dependency{d}, nil, "Product\n"); len(problems) != 0 {
+		t.Errorf("check with the supplied text: %q", problems)
+	}
+
+	for name, c := range map[string]struct {
+		change func(d *dependency, e *entry)
+		want   string
+	}{
+		"own files": {func(d *dependency, _ *entry) { d.files = text }, "npm a has license files of its own; remove supplied from its entry and record them"},
+		"changed source": {func(_ *dependency, e *entry) {
+			e.Supplied = &supplied{Path: "texts/a/LICENSE", Source: fileHash{"dist/a.js", hashA}}
+		}, "npm a: dist/a.js changed; review its license and update approved.json"},
+		"missing source": {func(_ *dependency, e *entry) {
+			e.Supplied = &supplied{Path: "texts/a/LICENSE", Source: fileHash{"dist/b.js", hashA}}
+		}, "npm a: open "},
+		"missing text": {func(_ *dependency, e *entry) {
+			e.Supplied = &supplied{Path: "texts/b/LICENSE", Source: source}
+		}, "npm a: supplied text: open "},
+	} {
+		d, e := newDep(), e
+		c.change(d, &e)
+		problems := supplyTexts(validApproved(e), []*dependency{d}, filepath.Join(dir, "tools"))
+		if len(problems) != 1 || !strings.HasPrefix(problems[0], c.want) {
+			t.Errorf("%s: problems = %q, want %q", name, problems, c.want)
+		}
 	}
 }
 

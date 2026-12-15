@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { basePath, watchPage } from './support';
+import { UNKNOWN_SHARE, basePath, watchPage } from './support';
 
 // The check of the download Service Worker (#sw-probe on the download page):
 // registration under the CSP and Trusted Types, and saving 1 MiB of fixed
 // data through it. The worker's requests are not routed or replaced.
 
-const PROBE_PAGE = 's/0123456789abcdef#sw-probe';
+// The probe runs on the download page of an unknown link, which answers 404.
+const PROBE_PAGE = `s/${UNKNOWN_SHARE.token}#sw-probe`;
 const PROBE_SIZE = 1024 * 1024;
 
 /** The test data that the probe saves: byte i is i modulo 251. */
@@ -42,7 +43,7 @@ test('the worker registers through Trusted Types and activates in its scope', as
         script: new URL(`${basePath(info)}/_sw/download.js`, page.url()).href,
         trustedTypes: 'object',
     });
-    await watch.expectClean();
+    await watch.expectClean(UNKNOWN_SHARE.errors, UNKNOWN_SHARE.responses);
 });
 
 test('1 MiB is saved through the worker with the same content', async ({ page }) => {
@@ -59,7 +60,7 @@ test('1 MiB is saved through the worker with the same content', async ({ page })
     expect(saved.length).toBe(PROBE_SIZE);
     expect(saved.equals(probeData())).toBe(true);
     await expect(page.locator('[data-sw-save]')).toHaveAttribute('data-sw-save', 'saved');
-    await watch.expectClean();
+    await watch.expectClean(UNKNOWN_SHARE.errors, UNKNOWN_SHARE.responses);
 });
 
 test('without Trusted Types the worker registers with the URL string', async ({ page }) => {
@@ -85,5 +86,5 @@ test('without Trusted Types the worker registers with the URL string', async ({ 
     await expect(page.locator('[data-sw-state]')).toHaveAttribute('data-sw-state', 'activated', {
         timeout: 15_000,
     });
-    await watch.expectClean();
+    await watch.expectClean(UNKNOWN_SHARE.errors, UNKNOWN_SHARE.responses);
 });

@@ -163,7 +163,9 @@ func TestGuidanceCommandsParse(t *testing.T) {
 
 // TestCLIOperationCommandsExist checks that every command named in the
 // x-sh-cli of an operation of Documents/openapi.json that has a route
-// (it is not in testdata/pending_operations.txt) is a command of the CLI.
+// (it is not in testdata/pending_operations.txt) is a command of the CLI,
+// except the commands of testdata/pending_cli_commands.txt, which the
+// document names and the CLI does not have yet.
 func TestCLIOperationCommandsExist(t *testing.T) {
 	raw, err := os.ReadFile("Documents/openapi.json")
 	if err != nil {
@@ -174,6 +176,8 @@ func TestCLIOperationCommandsExist(t *testing.T) {
 		t.Fatal(err)
 	}
 	pending := strings.Fields(string(pendingRaw))
+	pendingCommands := readPendingCommands(t, "testdata/pending_cli_commands.txt")
+	named := map[string]bool{}
 	var doc struct {
 		Paths map[string]map[string]struct {
 			OperationID string `json:"operationId"`
@@ -205,18 +209,13 @@ func TestCLIOperationCommandsExist(t *testing.T) {
 				}
 			}
 			for _, name := range names {
-				if name == "-" {
+				named[name] = true
+				if name == "-" || slices.Contains(pendingCommands, name) {
 					continue
 				}
 				checked++
-				node := parser.Model.Node
-				for _, word := range strings.Fields(name) {
-					i := slices.IndexFunc(node.Children, func(n *kong.Node) bool { return n.Name == word })
-					if i < 0 {
-						t.Errorf("%s %s lists %q, which is not a command", strings.ToUpper(method), path, name)
-						break
-					}
-					node = node.Children[i]
+				if !isCommand(parser.Model.Node, name) {
+					t.Errorf("%s %s lists %q, which is not a command", strings.ToUpper(method), path, name)
 				}
 			}
 		}
@@ -224,4 +223,44 @@ func TestCLIOperationCommandsExist(t *testing.T) {
 	if checked == 0 {
 		t.Error("no operation lists a command")
 	}
+	for _, name := range pendingCommands {
+		switch {
+		case !named[name]:
+			t.Errorf("pending command %q is not named in the document", name)
+		case isCommand(parser.Model.Node, name):
+			t.Errorf("pending command %q is a command: remove it from the list", name)
+		}
+	}
+}
+
+// isCommand reports whether the words of name lead from node to a command.
+func isCommand(node *kong.Node, name string) bool {
+	for _, word := range strings.Fields(name) {
+		i := slices.IndexFunc(node.Children, func(n *kong.Node) bool { return n.Name == word })
+		if i < 0 {
+			return false
+		}
+		node = node.Children[i]
+	}
+	return true
+}
+
+// readPendingCommands reads a list of commands, one per line, sorted and
+// without duplicates.
+func readPendingCommands(t *testing.T, path string) []string {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for line := range strings.Lines(string(raw)) {
+		if line = strings.TrimSpace(line); line != "" {
+			out = append(out, line)
+		}
+	}
+	if !slices.IsSorted(out) || len(slices.Compact(slices.Clone(out))) != len(out) {
+		t.Errorf("%s is not sorted or has duplicates", path)
+	}
+	return out
 }

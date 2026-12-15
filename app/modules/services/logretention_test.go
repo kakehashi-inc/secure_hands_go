@@ -165,7 +165,7 @@ func TestExpiryStartsWithLogRetention(t *testing.T) {
 	start := time.Now()
 	writeLogFile(t, dir, "app", "app-"+dayName(start)+".log")
 	files := modules.OpenLogFiles(dir, nil, modules.LogKinds...)
-	e := NewExpiry(db, loadSnapshot(t, db), files)
+	e := NewExpiry(db, loadSnapshot(t, db), files, nil)
 	e.rounds = make(chan struct{}, 1)
 	e.Start()
 	defer e.Stop()

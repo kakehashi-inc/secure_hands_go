@@ -61,13 +61,17 @@ func (u *Users) me(ctx context.Context, q models.Querier, actor *Actor, user *mo
 	if err != nil {
 		return Me{}, err
 	}
+	quota, err := quotaOf(ctx, q, u.snapshot(ctx), user)
+	if err != nil {
+		return Me{}, err
+	}
 	me := Me{
 		ID: user.ID, Email: user.Email, DisplayName: user.DisplayName, Role: user.Role,
 		Permissions: direct, GroupPermissions: groupPerms, EffectivePermissions: effective,
 		Groups: newGroupRefs(groups[user.ID]), HasRequestAccess: access, Language: user.Language,
 		Timezone: user.Timezone, Theme: user.Theme, TOTPEnabled: user.TOTPEnabled,
 		MustChangePassword: user.MustChangePassword, UploadLastValues: jsontext.Value(user.UploadLastValues),
-		ListPreferences: jsontext.Value(user.ListPreferences), Quota: quotaOf(u.snapshot(ctx), user),
+		ListPreferences: jsontext.Value(user.ListPreferences), Quota: quota,
 		RowVersion: user.RowVersion,
 	}
 	pending, err := models.GetEmailChangeRequest(ctx, q, user.ID)

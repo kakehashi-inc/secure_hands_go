@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -21,8 +23,10 @@ import (
 	"testing"
 	"time"
 
+	"secure_hands/app/models"
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/i18n"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
@@ -33,8 +37,8 @@ const (
 	// idleGOMAXPROCS is the GOMAXPROCS of the server and the reference server.
 	idleGOMAXPROCS = "2"
 	// idleSettle is the wait between the preparation and the first
-	// measurement.
-	idleSettle = 30 * time.Second
+	// measurement: the delay of the usage statistics and 30 seconds.
+	idleSettle = services.UsageSaveDelay + 30*time.Second
 	// idleWindow is how long the processes are left alone between the two
 	// measurements.
 	idleWindow = 10 * time.Minute
@@ -88,11 +92,11 @@ type idleStatus struct {
 }
 
 // TestIdle checks that the server does no periodic work while idle: after
-// setup with an administrator, a start, one /healthz request and a login
-// and logout of the administrator, it leaves the server and a minimal
-// reference server alone for idleWindow and compares their CPU time, writes
-// and context switches, the files of the data directory, the goroutine
-// count and the next timer deadline.
+// setup with an administrator, a start, one /healthz request and the
+// preparation of idlePrepare, it leaves the server and a minimal reference
+// server alone for idleWindow and compares their CPU time, writes and
+// context switches, the files of the data directory, the goroutine count
+// and the next timer deadline.
 func TestIdle(t *testing.T) {
 	if os.Getenv(idleTestEnv) != "1" {
 		t.Skip("set " + idleTestEnv + "=1 to run the idle test (make idle-test)")
@@ -117,8 +121,9 @@ func TestIdle(t *testing.T) {
 	if err := idleGet(base + "/healthz"); err != nil {
 		t.Fatalf("healthz: %v\n%s", err, srvOut.String())
 	}
-	if err := idleLoginLogout(base); err != nil {
-		t.Fatalf("login and logout: %v\n%s", err, srvOut.String())
+	expiresAt, err := idlePrepare(base)
+	if err != nil {
+		t.Fatalf("preparation: %v\n%s", err, srvOut.String())
 	}
 	refProc := idleStart(t, refOut, ref, "-addr", net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)))
 	if err := idleWait(func() error { return idleGet("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)) + "/") }); err != nil {
@@ -176,6 +181,10 @@ func TestIdle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected next timer: %v", err)
 	}
+	// The uploaded file is removed FilePurgeDelay after its expiry, which
+	// comes before any log retention deadline (at least a day away).
+	purge := expiresAt + models.FilePurgeDelay
+	lo, hi = min(lo, purge), min(hi, purge)
 	next, err := idleParseTime(status2.NextTimerAt)
 	if err != nil {
 		t.Errorf("next_timer_at: %v", err)
@@ -239,46 +248,125 @@ func idleSetup(t *testing.T, bin, dataDir string, port int) {
 	}
 }
 
-// idleLoginLogout signs the administrator in at base and out again, each
-// request on its own connection.
-func idleLoginLogout(base string) error {
+// The file that idlePrepare uploads: 1 KiB that expires in an hour and may
+// be downloaded 10 times.
+const (
+	idleFileSize      = 1024
+	idleFileExpiresIn = 3600
+	idleFileDownloads = 10
+)
+
+// idlePrepare signs the administrator in at base, uploads a file
+// (POST /api/v1/files), opens its download page (/s) and downloads it
+// (/dl), opens the event stream and closes it after its first line, and
+// signs out, each request on its own connection. It returns the expiry of
+// the file in UNIX seconds.
+func idlePrepare(base string) (int64, error) {
 	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 10 * time.Second}
 	body, err := json.Marshal(map[string]string{"email": idleAdminEmail, "password": idleAdminPassword})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	resp, err := client.Post(base+"/api/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
-		return err
+		return 0, err
 	}
-	defer resp.Body.Close()
 	var login struct {
 		CSRFToken string `json:"csrf_token"`
 	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("login: status %d", resp.StatusCode)
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&login); err != nil {
-		return fmt.Errorf("login: %v", err)
-	}
-	req, err := http.NewRequest(http.MethodPost, base+"/api/v1/auth/logout", nil)
+	err = idleDecode(resp, http.StatusOK, &login)
 	if err != nil {
-		return err
+		return 0, fmt.Errorf("login: %v", err)
 	}
-	// The session cookie is Secure, so it is sent by hand over plain HTTP.
-	for _, c := range resp.Cookies() {
-		req.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+	cookies := resp.Cookies()
+	// send sends a request of the signed-in administrator; the session
+	// cookie is Secure, so it is sent by hand over plain HTTP.
+	send := func(method, url string, body io.Reader, header map[string]string) (*http.Response, error) {
+		req, err := http.NewRequest(method, url, body)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range cookies {
+			req.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
+		}
+		req.Header.Set("X-CSRF-Token", login.CSRFToken)
+		for k, v := range header {
+			req.Header.Set(k, v)
+		}
+		return client.Do(req)
 	}
-	req.Header.Set("X-CSRF-Token", login.CSRFToken)
-	out, err := client.Do(req)
+
+	options, err := json.Marshal(map[string]any{
+		"name": "idle.txt", "expires_in": idleFileExpiresIn, "downloads_remaining": idleFileDownloads,
+	})
 	if err != nil {
-		return err
+		return 0, err
 	}
-	defer out.Body.Close()
-	if out.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("logout: status %d", out.StatusCode)
+	resp, err = send(http.MethodPost, base+"/api/v1/files", bytes.NewReader(make([]byte, idleFileSize)), map[string]string{
+		"Content-Type":        "application/octet-stream",
+		"X-SH-Upload-Options": base64.RawURLEncoding.EncodeToString(options),
+	})
+	if err != nil {
+		return 0, err
 	}
-	return nil
+	var file struct {
+		ExpiresAt string `json:"expires_at"`
+		ShareURL  string `json:"share_url"`
+		DirectURL string `json:"direct_url"`
+	}
+	if err := idleDecode(resp, http.StatusCreated, &file); err != nil {
+		return 0, fmt.Errorf("upload: %v", err)
+	}
+	expires, err := time.Parse(time.RFC3339, file.ExpiresAt)
+	if err != nil {
+		return 0, fmt.Errorf("upload: expires_at: %v", err)
+	}
+
+	if err := idleGet(file.ShareURL); err != nil {
+		return 0, fmt.Errorf("download page: %v", err)
+	}
+	resp, err = client.Get(file.DirectURL)
+	if err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if err != nil || resp.StatusCode != http.StatusOK || n != idleFileSize {
+		return 0, fmt.Errorf("download: status %d, %d bytes, %v", resp.StatusCode, n, err)
+	}
+
+	resp, err = send(http.MethodGet, base+"/api/v1/events", nil, map[string]string{"Accept": "text/event-stream"})
+	if err != nil {
+		return 0, err
+	}
+	_, err = bufio.NewReader(resp.Body).ReadString('\n')
+	resp.Body.Close()
+	if err != nil || resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("event stream: status %d, %v", resp.StatusCode, err)
+	}
+
+	resp, err = send(http.MethodPost, base+"/api/v1/auth/logout", nil, nil)
+	if err != nil {
+		return 0, err
+	}
+	if err := idleDecode(resp, http.StatusNoContent, nil); err != nil {
+		return 0, fmt.Errorf("logout: %v", err)
+	}
+	return expires.Unix(), nil
+}
+
+// idleDecode closes resp after checking its status and decoding its JSON
+// body into out, when out is not nil.
+func idleDecode(resp *http.Response, status int, out any) error {
+	defer resp.Body.Close()
+	if resp.StatusCode != status {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("status %d: %s", resp.StatusCode, b)
+	}
+	if out == nil {
+		return nil
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
 }
 
 // idleStart starts name with args and GOMAXPROCS=idleGOMAXPROCS, writing

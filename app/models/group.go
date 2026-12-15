@@ -170,3 +170,13 @@ func SuggestRekeyOfMemberGroups(ctx context.Context, q Querier, userID, groupID,
 		                 JOIN group_e2e_keys k ON k.id = s.group_e2e_key_id
 		                WHERE s.user_id = ?2 AND (?3 = 0 OR k.group_id = ?3))`, at, userID, groupID)
 }
+
+// ListGroupsByIDs returns the groups with ids, deleted ones included, in no
+// particular order.
+func ListGroupsByIDs(ctx context.Context, q Querier, ids []int64) ([]Group, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return queryRows(ctx, q, scanGroup,
+		`SELECT `+groupColumns+` FROM groups WHERE id IN (SELECT value FROM json_each(?))`, int64sJSON(ids))
+}

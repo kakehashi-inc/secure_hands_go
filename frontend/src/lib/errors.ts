@@ -2,7 +2,8 @@
 import i18next, { type TFunction } from 'i18next';
 import { ApiError, isApiError } from '../api/client';
 import type { ValidationError } from '../api/types';
-import { formatDuration } from '../i18n/format';
+import { formatBytes, formatDuration } from '../i18n/format';
+import type { RowError } from '../uploads/queue';
 
 /** Returns the message of a validation rule of field. */
 export function ruleMessage(
@@ -76,6 +77,9 @@ export function errorMessage(t: TFunction, err: unknown): string {
             if (err.params.reason === 'cannot_delete_self') {
                 return t('errors.cannotDeleteSelf');
             }
+            if (err.params.reason === 'not_group_member') {
+                return t('errors.notGroupMember');
+            }
             return t('errors.forbidden');
         case 'insufficient_scope':
         case 'session_required':
@@ -103,7 +107,62 @@ export function errorMessage(t: TFunction, err: unknown): string {
         case 'mail_unavailable':
             return t('errors.mailUnavailable');
         case 'state_conflict':
+            switch (err.params.reason) {
+                case 'owner_deleted':
+                    return t('errors.ownerDeleted');
+                case 'parent_deleted':
+                    return t('errors.parentDeleted');
+                case 'hotlink_not_allowed':
+                    return t('errors.hotlinkNotAllowed');
+            }
             return t('errors.stateConflict');
+        case 'password_incorrect':
+            return t('errors.passwordIncorrect');
+        case 'policy_violation':
+            return t('upload.error.policy');
+        case 'quota_exceeded':
+            return t('upload.error.quota');
+        case 'payload_too_large':
+            return t('upload.error.tooLarge', { limit: formatBytes(err.params.limit ?? 0, i18next.language || 'en') });
+        case 'insufficient_storage':
+            return t('upload.error.storage');
+        case 'storage_unavailable':
+            return t('errors.storageUnavailable');
     }
     return t('errors.generic', { code: err.code });
+}
+
+/** Returns the message of an error of an upload for the queue and the upload panel. */
+export function uploadErrorMessage(t: TFunction, error: RowError, admin: boolean): string {
+    switch (error.kind) {
+        case 'network':
+            return t('upload.error.network');
+        case 'unreadable':
+            return t('upload.error.unreadable');
+        case 'proxyTooLarge':
+            return admin
+                ? `${t('upload.error.proxyTooLarge')} ${t('upload.error.proxyTooLargeAdmin')}`
+                : t('upload.error.proxyTooLarge');
+        case 'gone':
+            return error.error.code === 'upload_revoked' ? t('upload.error.revoked') : t('upload.error.expired');
+    }
+    const err = error.error;
+    switch (err.code) {
+        case 'payload_too_large':
+            return t('upload.error.tooLarge', { limit: formatBytes(err.params.limit ?? 0, i18next.language || 'en') });
+        case 'quota_exceeded':
+            return t('upload.error.quota');
+        case 'insufficient_storage':
+            return t('upload.error.storage');
+        case 'concurrency_limited':
+            return t('upload.error.concurrency', { limit: err.params.limit ?? 0 });
+        case 'state_conflict':
+            if (err.params.reason === 'upload_target_changed') {
+                return t('upload.error.targetChanged');
+            }
+            break;
+        case 'policy_violation':
+            return t('upload.error.policy');
+    }
+    return errorMessage(t, err);
 }

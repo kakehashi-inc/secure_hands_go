@@ -1,7 +1,8 @@
 // Runs a server for the browser tests: setup with arguments only in a new
 // data directory, with the administrator of e2e/accounts.json, then "service
-// start" in the foreground. The data directory is removed when the server
-// stops.
+// start" in the foreground. The path of the data directory is written to
+// secure-hands-e2e-<port>.datadir in the temporary directory for the tests
+// that check its files. Both are removed when the server stops.
 //
 //   SECURE_HANDS_E2E_BIN=<binary> node e2e/serve.mjs <public URL>
 import { spawn, spawnSync } from 'node:child_process';
@@ -20,7 +21,12 @@ if (!bin || !publicURL) {
 }
 
 const dataDir = mkdtempSync(join(tmpdir(), 'secure-hands-e2e-'));
-const removeDataDir = () => rmSync(dataDir, { recursive: true, force: true });
+const pointer = join(tmpdir(), `secure-hands-e2e-${new URL(publicURL).port}.datadir`);
+writeFileSync(pointer, dataDir, { mode: 0o600 });
+const removeDataDir = () => {
+    rmSync(dataDir, { recursive: true, force: true });
+    rmSync(pointer, { force: true });
+};
 const secretDir = mkdtempSync(join(tmpdir(), 'secure-hands-e2e-secret-'));
 const passwordFile = join(secretDir, 'admin-password');
 writeFileSync(passwordFile, `${ADMIN.password}\n`, { mode: 0o600 });

@@ -16,6 +16,7 @@ import (
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
+	"secure_hands/app/modules/storage"
 )
 
 // csrfHeader carries the CSRF token of the session on requests that change
@@ -54,6 +55,14 @@ func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, fi
 	c.groups = services.NewGroups(c.users)
 	c.keys = services.NewAPIKeys(c.users, keyring)
 	c.apiKeys = c.keys.Authenticate
+	store, err := storage.OpenLocal(c.dataDir)
+	if err != nil {
+		return err
+	}
+	c.store = store
+	c.files = services.NewFiles(c.users, store, keyring)
+	c.files.AuthLog = c.authLog
+	c.users.UploadsAborted = c.files.RequestSweep
 	c.settings.OnChange(func() {
 		c.events.Publish(context.Background(), services.Event{Kind: services.EventSettingsChanged})
 	})
@@ -269,8 +278,9 @@ func (c *core) setSessionCookie(w http.ResponseWriter, token string, absoluteExp
 }
 
 // writeServiceError answers a request with err: the status, code, message
-// and params of a *services.Error, with Retry-After when it has one, and
-// 500 internal_error with an ERROR log line for any other error. A request
+// and params of a *services.Error, with Retry-After when it has one; 503
+// server_busy with Retry-After 1 and a WARN line for SQLITE_BUSY; and 500
+// internal_error with an ERROR log line for any other error. A request
 // whose context has ended (the client closed the connection or reset the
 // stream) gets no answer and no log line, since no one reads them.
 func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
@@ -278,7 +288,10 @@ func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	var se *services.Error
-	if !errors.As(err, &se) {
+	if models.IsBusy(err) {
+		slog.Warn("database busy", "method", r.Method, "route", r.Pattern)
+		se = services.ServerBusy(1)
+	} else if !errors.As(err, &se) {
 		slog.Error("request failed", "method", r.Method, "route", r.Pattern, "error", err)
 		writeError(w, http.StatusInternalServerError, services.CodeInternalError, "internal error")
 		return

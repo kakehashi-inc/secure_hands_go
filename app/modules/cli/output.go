@@ -9,6 +9,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"slices"
 	"strconv"
@@ -36,6 +37,9 @@ type Env struct {
 	// ReadSecret reads one answer without echo after printing prompt; nil
 	// reads it from the terminal of the standard input.
 	ReadSecret func(prompt string) (string, error)
+	// PublicTransport sends the requests of the public operations; nil
+	// sends them over the network.
+	PublicTransport http.RoundTripper
 
 	// backend is the Backend of the run, opened by the first command that
 	// needs it.

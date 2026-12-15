@@ -129,6 +129,29 @@ const (
 	// ReasonNoRoute: no operation of the API has the path of the request
 	// (not_found), so the server is older than the client.
 	ReasonNoRoute = "no_route"
+	// ReasonNotGroupMember: a group the actor does not belong to was given
+	// as the owner of a file.
+	ReasonNotGroupMember = "not_group_member"
+	// ReasonChunkInProgress: another request is writing the same chunk;
+	// the request can be repeated after Retry-After.
+	ReasonChunkInProgress = "chunk_in_progress"
+	// ReasonChunkConflict: the chunk was received before with another
+	// content.
+	ReasonChunkConflict = "chunk_conflict"
+	// ReasonUploadTargetChanged: the owner, the group or the replaced file
+	// of an upload no longer allows it to complete; the session failed.
+	ReasonUploadTargetChanged = "upload_target_changed"
+	// ReasonE2EKeyRequired: the operation needs the file key of an
+	// end-to-end encrypted file.
+	ReasonE2EKeyRequired = "e2e_key_required"
+	// ReasonOwnerDeleted: the group that owns the file was deleted.
+	ReasonOwnerDeleted = "owner_deleted"
+	// ReasonParentDeleted: the link the file was received through is being
+	// deleted.
+	ReasonParentDeleted = "parent_deleted"
+	// ReasonHotlinkNotAllowed: the file cannot have a hotlink (params.cause
+	// tells why) or has none to regenerate.
+	ReasonHotlinkNotAllowed = "hotlink_not_allowed"
 )
 
 // uploadFinalizingRetryAfter is the Retry-After, in seconds, of
@@ -185,6 +208,30 @@ func notNullable(members ...nullMember) []FieldError {
 	for _, m := range members {
 		if m.null {
 			errs = append(errs, Field(m.name, RuleNotNullable))
+		}
+	}
+	return errs
+}
+
+// presentMember is a member of a request body and whether it was sent.
+type presentMember struct {
+	name    string
+	present bool
+}
+
+// exclusive returns, for members of which at most one may be sent, the
+// not_allowed entries of the members sent after the first sent one, in the
+// order given.
+func exclusive(members ...presentMember) []FieldError {
+	var errs []FieldError
+	seen := false
+	for _, m := range members {
+		switch {
+		case !m.present:
+		case seen:
+			errs = append(errs, Field(m.name, RuleNotAllowed))
+		default:
+			seen = true
 		}
 	}
 	return errs

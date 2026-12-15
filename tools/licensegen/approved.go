@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -50,9 +52,25 @@ type entry struct {
 	Scope   string `json:"scope"`
 	// Files are the license files of the dependency with their SHA-256. A
 	// build or test npm package records none.
-	Files    []fileHash `json:"files,omitempty"`
-	Reviewed string     `json:"reviewed"`
-	Note     string     `json:"note,omitempty"`
+	Files []fileHash `json:"files,omitempty"`
+	// Supplied is the license text kept in this repository for a release
+	// dependency whose package has no license file.
+	Supplied *supplied `json:"supplied,omitempty"`
+	Reviewed string    `json:"reviewed"`
+	Note     string    `json:"note,omitempty"`
+}
+
+// supplied is a license text kept under tools/licensegen for a release
+// dependency whose package has no license file. The text stands for the
+// license file named by the last element of Path, which Files records like
+// any other license file.
+type supplied struct {
+	// Path is the text, relative to tools/licensegen, with "/".
+	Path string `json:"path"`
+	// Source is the file of the package that states its copyright and
+	// license, relative to the root of the package, with its SHA-256; a
+	// new version of the file calls for a new review.
+	Source fileHash `json:"source"`
 }
 
 // fileHash is one license file: its path relative to the root of the module
@@ -160,7 +178,38 @@ func (e *entry) validate() error {
 			return fmt.Errorf("file %s: sha256 is not 64 lowercase hex digits", f.Path)
 		}
 	}
+	if e.Supplied != nil {
+		return e.Supplied.validate(e)
+	}
 	return nil
+}
+
+// validate checks s, the supplied text of e.
+func (s *supplied) validate(e *entry) error {
+	if e.Scope != scopeDist {
+		return fmt.Errorf("supplied: only an entry of scope dist supplies a license text")
+	}
+	for _, p := range []string{s.Path, s.Source.Path} {
+		if !isLocalSlashPath(p) {
+			return fmt.Errorf("supplied: path %q is not a relative path with / inside its directory", p)
+		}
+	}
+	if !sha256Hex.MatchString(s.Source.SHA256) {
+		return fmt.Errorf("supplied: source %s: sha256 is not 64 lowercase hex digits", s.Source.Path)
+	}
+	name := path.Base(s.Path)
+	for _, f := range e.Files {
+		if f.Path == name {
+			return nil
+		}
+	}
+	return fmt.Errorf("supplied: files does not record %s", name)
+}
+
+// isLocalSlashPath reports whether p is a relative path with "/" that stays
+// inside its base directory.
+func isLocalSlashPath(p string) bool {
+	return p != "" && !strings.Contains(p, "\\") && path.Clean(p) == p && filepath.IsLocal(filepath.FromSlash(p))
 }
 
 // recordsFiles reports whether e records the hashes of its license files:

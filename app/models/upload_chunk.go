@@ -39,3 +39,14 @@ func ListUploadChunks(ctx context.Context, q Querier, uploadSessionID int64) ([]
 	           received_at
 	      FROM upload_chunks WHERE upload_session_id = ? ORDER BY chunk_index`, uploadSessionID)
 }
+
+// GetUploadChunk returns the chunk index of the session, or sql.ErrNoRows.
+func GetUploadChunk(ctx context.Context, q Querier, uploadSessionID, index int64) (UploadChunk, error) {
+	var c UploadChunk
+	err := q.QueryRowContext(ctx,
+		`SELECT upload_session_id, chunk_index, received_size, received_sha256, stored_sha256, etag, received_at
+		   FROM upload_chunks WHERE upload_session_id = ? AND chunk_index = ?`, uploadSessionID, index).
+		Scan(&c.UploadSessionID, &c.ChunkIndex, &c.ReceivedSize, &c.ReceivedSHA256, &c.StoredSHA256, &c.ETag,
+			&c.ReceivedAt)
+	return c, err
+}

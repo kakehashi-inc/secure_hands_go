@@ -12,6 +12,7 @@ SecureHands is under development. What works today:
 - `secure_hands service start` serves the web interface, the API and the `/healthz` health check on one port, over HTTP or, with a certificate, over HTTPS (HTTP/2), also under a sub-path such as `https://example.org/share`.
 - `service stop`, `service status` and `service reload` reach the running server only through a local socket in the data directory, never over the network.
 - The `user`, `group`, `apikey` and `system` commands manage users, groups and API keys, either directly on the data directory of the server's host or, with `--remote`, from another machine through the API with an API key saved by `secure_hands remote login`. The `me` commands manage the account of that API key.
+- Files are stored in the data directory without encryption. In the web interface, users upload files by drag and drop, by choosing them or by pasting, with an expiry and a download limit for each upload, keep them personally, for a group or in the shared area, filter, sort and edit the list, and share a download page, a direct download link, a hotlink for images and videos, or a QR code. Anyone with the link downloads the file from the download page, after entering its password when it has one. The `file` commands do the same from the command line, on the server's host or with `--remote`; the `upload` commands, which show and cancel your unfinished uploads, need `--remote`.
 - The server writes its own log files per kind and per day, and does no background work while idle.
 - In the web interface, users sign in, change their password, display name, language, time zone and theme, end their other browser sessions and manage their API keys, and administrators manage users and groups. Open pages update by themselves when something changes.
 - The web interface follows the light or dark appearance of the operating system (or the theme chosen in the personal settings) and is available in 15 languages (languages other than Japanese and English are machine translated and say so).
@@ -50,7 +51,8 @@ secure_hands service start
 - The data directory and `secret.key` must be accessible only to the user that runs SecureHands. On Linux and macOS the directory must have mode 0700 and the key file 0600; on Windows their ACL must grant access only to that user, SYSTEM and Administrators. When the permissions are looser, the server and the commands refuse to start and print the command that fixes them; nothing is changed automatically.
 - `secret.key` holds the keys of the installation. Back it up separately from the database: a database cannot be used without its key file, and a new key is never created for an existing installation.
 - Serve the site over HTTPS, either with a certificate in SecureHands or behind a reverse proxy. Over plain HTTP, passwords and cookies are sent unencrypted and HSTS is off; the server prints a warning at start.
-- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me` and `system` commands.
+- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me`, `system`, `file` and `upload` commands.
+- Uploads are sent in chunks of 8 MiB by default (`upload.chunk_bytes`, up to 64 MiB). A reverse proxy in front of the server must accept request bodies of at least one chunk; `Documents/運用手順.md` shows the settings for nginx and Apache.
 - Operating procedures (direct exposure, reverse proxies, start and stop, the command line from another machine, sign-in lockouts and fail2ban, updates) are in `Documents/運用手順.md`.
 
 ### Privacy and legal
@@ -244,10 +246,16 @@ To include Google Chrome, set `SECURE_HANDS_E2E_CHROME` to its executable (for e
 
 Only one browser test run can use a working tree at a time: a second `make e2e` stops with a message while the first one runs. The servers use the ports 18080 and 18081, so do not run the browser tests of two working trees on one machine at the same time.
 
-The idle test (Linux only, about 12 minutes) sets up a server with an administrator, starts it, signs the administrator in and out, then leaves it idle for 10 minutes and checks its CPU time, disk writes, wake-ups, goroutines and next deadline. Run it after adding or changing server work, and before a release.
+The idle test (Linux only, about 13 minutes) sets up a server with an administrator, starts it, signs the administrator in, uploads a file, opens its download page and downloads it, opens and closes the event stream and signs out, then leaves it idle for 10 minutes and checks its CPU time, disk writes, wake-ups, goroutines and next deadline. Run it after adding or changing server work, and before a release.
 
 ```bash
 make idle-test
+```
+
+The database load test (about 1 minute) runs in one process, for 60 seconds, the database work of a busy server: 100 parallel chunk uploads, 100 parallel downloads, 10 event streams, the expiry timer and 50 writes from a second connection standing for the command line in local mode. It fails on any `SQLITE_BUSY` or other database error and prints the waits. Run it after changing the database connection, the transactions or the indexes, and before a release.
+
+```bash
+make db-load-test
 ```
 
 ### Developer tools

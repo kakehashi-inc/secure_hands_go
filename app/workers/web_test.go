@@ -162,11 +162,16 @@ func TestResponseHeaders(t *testing.T) {
 		!strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
 		t.Errorf("POST /files: %d, Allow %q, %q", rec.Code, rec.Header().Get("Allow"), rec.Header().Get("Content-Type"))
 	}
-	for _, p := range []string{"/api", "/api/", "/api/v1/files"} {
+	for _, p := range []string{"/api", "/api/", "/api/v1/nothing"} {
 		rec := serve(h, httptest.NewRequest(http.MethodOptions, p, nil))
 		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `"code":"not_found"`) {
 			t.Errorf("OPTIONS %s: %d %q", p, rec.Code, rec.Body.String())
 		}
+	}
+	rec = serve(h, httptest.NewRequest(http.MethodOptions, "/api/v1/files", nil))
+	if rec.Code != http.StatusMethodNotAllowed || !strings.Contains(rec.Body.String(), `"code":"method_not_allowed"`) ||
+		rec.Header().Get("Allow") == "" {
+		t.Errorf("OPTIONS /api/v1/files: %d %q, Allow %q", rec.Code, rec.Body.String(), rec.Header().Get("Allow"))
 	}
 	if rec := serve(h, httptest.NewRequest(http.MethodOptions, "*", nil)); rec.Code != http.StatusNotFound {
 		t.Errorf("OPTIONS *: %d", rec.Code)

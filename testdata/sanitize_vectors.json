@@ -1,0 +1,100 @@
+{
+  "description": "Vectors of SanitizeFileName: each input and the name it becomes.",
+  "cases": [
+    {
+      "name": "bidi override",
+      "input": "photo\u202egpj.exe",
+      "expected": "photogpj.exe"
+    },
+    {
+      "name": "backslash traversal",
+      "input": "..\\evil.exe",
+      "expected": ".._evil.exe"
+    },
+    {
+      "name": "slash",
+      "input": "a/b\\c.txt",
+      "expected": "a_b_c.txt"
+    },
+    {
+      "name": "reserved name",
+      "input": "CON.txt",
+      "expected": "_CON.txt"
+    },
+    {
+      "name": "reserved name lower case",
+      "input": "con",
+      "expected": "_con"
+    },
+    {
+      "name": "reserved name with superscript",
+      "input": "COM\u00b9.log",
+      "expected": "_COM\u00b9.log"
+    },
+    {
+      "name": "not a reserved name",
+      "input": "CONSOLE.txt",
+      "expected": "CONSOLE.txt"
+    },
+    {
+      "name": "reserved name with digit",
+      "input": "lpt0.tar.gz",
+      "expected": "_lpt0.tar.gz"
+    },
+    {
+      "name": "japanese 300 bytes",
+      "input": "\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042.txt",
+      "expected": "\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042\u3042.txt"
+    },
+    {
+      "name": "long extension is not kept",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbb",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbb"
+    },
+    {
+      "name": "surrounding white space and trailing dots",
+      "input": " \u3000report.pdf . ",
+      "expected": "report.pdf"
+    },
+    {
+      "name": "only dots",
+      "input": "...",
+      "expected": "file"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "expected": "file"
+    },
+    {
+      "name": "only white space",
+      "input": " \u3000\u00a0",
+      "expected": "file"
+    },
+    {
+      "name": "controls",
+      "input": "tab\there\u0000\u007f\u0085.txt",
+      "expected": "tabhere.txt"
+    },
+    {
+      "name": "nfc",
+      "input": "e\u0301.txt",
+      "expected": "\u00e9.txt"
+    },
+    {
+      "name": "zero width joiner kept",
+      "input": "a\u200db\u200cc",
+      "expected": "a\u200db\u200cc"
+    },
+    {
+      "name": "invisible separators removed",
+      "input": "a\u200bb\u2028c\u2029d\ufeffe\u2066f\u061cg",
+      "expected": "abcdefg"
+    },
+    {
+      "name": "leading dot kept",
+      "input": ".env",
+      "expected": ".env"
+    }
+  ]
+}

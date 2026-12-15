@@ -1,12 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { SITE_NAME } from '../site';
+import { setQueuePanelOpen, useUploadQueue } from '../uploads/uploadQueue';
+import { buttonClass } from './Button';
 import { Icon } from './Icon';
 import { MachineTranslationNotice } from './MachineTranslationNotice';
 import { NavMenu } from './NavMenu';
 import { FOCUS_RING } from './styles';
+import { UploadQueuePanel } from './UploadQueuePanel';
 import { UserMenu } from './UserMenu';
+
+/** The state of a move to /files that opens the upload panel. */
+export interface OpenUploadState {
+    openUpload: number;
+}
+
+/**
+ * The upload button of the top bar, which opens the upload panel of the
+ * files page, and the progress of the upload queue while it has rows.
+ */
+function UploadButton() {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const view = useUploadQueue();
+    return (
+        <div className='flex items-center gap-1'>
+            {view.active && (
+                <button
+                    type='button'
+                    onClick={() => setQueuePanelOpen(true)}
+                    className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+                    aria-label={t('upload.showQueue', { done: view.done, total: view.total })}
+                >
+                    <Icon name='cloud_upload' className='animate-pulse text-lg text-accent' />
+                    <span aria-hidden='true'>
+                        {view.done}/{view.total}
+                    </span>
+                </button>
+            )}
+            <button
+                type='button'
+                className={buttonClass('primary', 'sm')}
+                onClick={() => void navigate('/files', { state: { openUpload: Date.now() } satisfies OpenUploadState })}
+            >
+                <Icon name='upload' className='text-base' />
+                <span className='max-sm:sr-only'>{t('upload.button')}</span>
+            </button>
+        </div>
+    );
+}
 
 function SiteLink({ onNavigate }: { onNavigate?: () => void }) {
     return (
@@ -108,7 +151,8 @@ export function AppShell() {
                         <div className='min-w-0 lg:hidden'>
                             <SiteLink />
                         </div>
-                        <div className='ml-auto'>
+                        <div className='ml-auto flex items-center gap-2'>
+                            <UploadButton />
                             <UserMenu />
                         </div>
                     </div>
@@ -121,6 +165,7 @@ export function AppShell() {
                 </footer>
             </div>
             <MenuDrawer open={drawer} onClose={() => setDrawer(false)} />
+            <UploadQueuePanel />
         </div>
     );
 }

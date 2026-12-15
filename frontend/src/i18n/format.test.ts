@@ -18,6 +18,9 @@ import {
     formatWallTimeInput,
     parseWallTimeInput,
     utcToZonedTime,
+    formatCalendarDate,
+    formatMonthYear,
+    weekdayNames,
     type WallTime,
 } from './format';
 import { LANGUAGES } from './languages';
@@ -202,5 +205,19 @@ describe('wall time of inputs', () => {
             zonedTimeToUtc(parseWallTimeInput('2026-12-15T00:07') as WallTime, 'America/New_York').toISOString()
         ).toBe('2026-12-15T05:07:00.000Z');
         expect(parseWallTimeInput('2026-12-15')).toBeNull();
+    });
+});
+
+describe('calendar labels', () => {
+    it('names the days of the week from Sunday', () => {
+        expect(weekdayNames('en', 'short')).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+        expect(weekdayNames('ja', 'narrow')[0]).toBe('日');
+    });
+
+    it('names a month and a date with Latin digits', () => {
+        expect(formatMonthYear(2026, 12, 'en')).toBe('December 2026');
+        expect(formatMonthYear(2026, 12, 'ja')).toBe('2026年12月');
+        expect(formatCalendarDate({ year: 2026, month: 12, day: 15 }, 'en')).toBe('Tuesday, December 15, 2026');
+        expect(formatMonthYear(2026, 1, 'th')).toMatch(/2026/);
     });
 });

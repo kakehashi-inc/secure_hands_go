@@ -9,16 +9,17 @@ import { RadioGroup, SelectField, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
 import { Section } from '../../components/PageHeader';
+import { QuotaSummary } from '../../components/QuotaSummary';
 import { TEXT_LINK } from '../../components/styles';
 import { TimezonePicker } from '../../components/TimezonePicker';
 import { UserLabel } from '../../components/UserLabel';
 import { useDebouncedSave } from '../../hooks/useDebouncedSave';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { formatBytes } from '../../i18n/format';
 import { LANGUAGES } from '../../i18n/languages';
 import { errorMessage, fieldErrors } from '../../lib/errors';
 import { MAX_DISPLAY_NAME, validDisplayName } from '../../lib/names';
 import { applyTheme, isAdmin, useMe } from '../../session/session';
+import { ListPreferencesSection } from './ListPreferencesSection';
 
 type SaveState = { kind: 'idle' } | { kind: 'saved' } | { kind: 'error'; message: string };
 
@@ -38,7 +39,7 @@ function useMeSaver() {
             return false;
         }
     };
-    return { state, save };
+    return { state, setState, save };
 }
 
 /** The permissions of me with where each one comes from. */
@@ -122,10 +123,10 @@ function MyGroups() {
 
 /** /account/preferences: the display name, language, time zone and theme, the permissions, the storage and the groups. */
 export function PreferencesPage() {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     useDocumentTitle(t('page.preferences'));
     const me = useMe();
-    const { state, save } = useMeSaver();
+    const { state, setState, save } = useMeSaver();
     const [name, setName] = useDebouncedSave(me.display_name, v => save({ display_name: v }), validDisplayName);
     const [zone, setZone] = useDebouncedSave(me.timezone, v => save({ timezone: v }));
     const nameError = validDisplayName(name) ? null : t('validation.displayName', { limit: MAX_DISPLAY_NAME });
@@ -208,14 +209,7 @@ export function PreferencesPage() {
                     <dd>{t(`roles.${me.role}`)}</dd>
                     <dt className='text-muted'>{t('preferences.storage')}</dt>
                     <dd>
-                        {me.quota.limit_bytes === null
-                            ? t('preferences.storageUnlimited', {
-                                  used: formatBytes(me.quota.used_bytes, i18n.language),
-                              })
-                            : t('preferences.storageUsed', {
-                                  used: formatBytes(me.quota.used_bytes, i18n.language),
-                                  limit: formatBytes(me.quota.limit_bytes, i18n.language),
-                              })}
+                        <QuotaSummary quota={me.quota} />
                     </dd>
                 </dl>
                 <div>
@@ -223,6 +217,10 @@ export function PreferencesPage() {
                     <PermissionList me={me} />
                 </div>
             </Section>
+            <ListPreferencesSection
+                onSaved={() => setState({ kind: 'saved' })}
+                onError={e => setState({ kind: 'error', message: errorMessage(t, e) })}
+            />
             <Section title={t('preferences.groups')} description={t('preferences.groupsDescription')}>
                 <MyGroups />
             </Section>

@@ -33,3 +33,10 @@ func GetLegacyLink(ctx context.Context, q Querier, kind, legacyID string) (Legac
 		kind, legacyID).Scan(&l.Kind, &l.LegacyID, &l.FileID, &l.ImportedAt)
 	return l, err
 }
+
+// ClearLegacyLinks detaches the imported links of kind from the file with
+// id.
+func ClearLegacyLinks(ctx context.Context, q Querier, fileID int64, kind string) error {
+	_, err := q.ExecContext(ctx, `UPDATE legacy_links SET file_id = NULL WHERE file_id = ? AND kind = ?`, fileID, kind)
+	return err
+}

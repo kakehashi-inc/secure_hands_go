@@ -184,3 +184,141 @@ func AbortGroupUploadSessions(ctx context.Context, q Querier, groupID, userID in
 		    AND (owner_group_id = ?3 OR replace_file_id IN (SELECT id FROM files WHERE owner_group_id = ?3))
 		    AND (?4 = 0 OR user_id = ?4)`, errorCode, at, groupID, userID)
 }
+
+// CountUserOpenUploads returns the number of open sessions of the user.
+func CountUserOpenUploads(ctx context.Context, q Querier, userID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM upload_sessions WHERE user_id = ? AND status = 'open'`, userID).Scan(&n)
+	return n, err
+}
+
+// SumUserOpenUploadReservations returns the bytes that the open sessions of
+// the user reserve: the declared size, and for a replacement the growth
+// over the file it replaces.
+func SumUserOpenUploadReservations(ctx context.Context, q Querier, userID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(CASE WHEN kind = 'replace'
+		                          THEN max(0, declared_size
+		                                      - coalesce((SELECT size_bytes FROM files WHERE id = replace_file_id), 0))
+		                          ELSE declared_size END), 0)
+		   FROM upload_sessions WHERE user_id = ? AND status = 'open'`, userID).Scan(&n)
+	return n, err
+}
+
+// SumPendingUploadBytes returns the bytes that the open sessions have
+// declared and not yet received.
+func SumPendingUploadBytes(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(s.declared_size - coalesce(
+		            (SELECT sum(c.received_size) FROM upload_chunks c WHERE c.upload_session_id = s.id), 0)), 0)
+		   FROM upload_sessions s WHERE s.status = 'open'`).Scan(&n)
+	return n, err
+}
+
+// SumUploadReceivedBytes returns the bytes received by the session with id.
+func SumUploadReceivedBytes(ctx context.Context, q Querier, id int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(received_size), 0) FROM upload_chunks WHERE upload_session_id = ?`, id).Scan(&n)
+	return n, err
+}
+
+// TouchUploadSession records a received chunk of the open session with id
+// at now: last_activity_at is now and expires_at the earlier of
+// now + idle and createdAt + lifetime. It reports whether the session was
+// open.
+func TouchUploadSession(ctx context.Context, q Querier, id, now, expiresAt int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE upload_sessions SET last_activity_at = ?, expires_at = ? WHERE id = ? AND status = 'open'`,
+		now, expiresAt, id)
+	return n == 1, err
+}
+
+// SetUploadDetectedContentType stores the sniffed media type of the
+// session with id.
+func SetUploadDetectedContentType(ctx context.Context, q Querier, id int64, contentType string) error {
+	_, err := q.ExecContext(ctx, `UPDATE upload_sessions SET detected_content_type = ? WHERE id = ?`, contentType, id)
+	return err
+}
+
+// StartUploadCompletion moves the open session with id to completing at
+// now and reports whether it was open.
+func StartUploadCompletion(ctx context.Context, q Querier, id, now int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE upload_sessions SET status = 'completing', last_activity_at = ? WHERE id = ? AND status = 'open'`,
+		now, id)
+	return n == 1, err
+}
+
+// CompleteUploadSession moves the completing session with id to completed
+// with the file fileID at now and reports whether it was completing.
+func CompleteUploadSession(ctx context.Context, q Querier, id, fileID, now int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE upload_sessions SET status = 'completed', result_file_id = ?, finished_at = ?, last_activity_at = ?
+		  WHERE id = ? AND status = 'completing'`, fileID, now, now, id)
+	return n == 1, err
+}
+
+// ListUserActiveUploads returns the open and completing sessions of the
+// user, the newest first.
+func ListUserActiveUploads(ctx context.Context, q Querier, userID int64) ([]UploadSession, error) {
+	return queryRows(ctx, q, scanUploadSession,
+		`SELECT `+uploadSessionColumns+` FROM upload_sessions
+		  WHERE user_id = ? AND status IN ('open', 'completing') ORDER BY created_at DESC, id DESC`, userID)
+}
+
+// ListActiveUploadPublicIDs returns the public ids of the open and
+// completing sessions.
+func ListActiveUploadPublicIDs(ctx context.Context, q Querier) ([]string, error) {
+	return queryRows(ctx, q, scanString,
+		`SELECT public_id FROM upload_sessions WHERE status IN ('open', 'completing')`)
+}
+
+// NextUploadExpiry returns the earliest expires_at of the open sessions, or
+// nil when there are none.
+func NextUploadExpiry(ctx context.Context, q Querier) (*int64, error) {
+	return oldestAt(ctx, q,
+		`SELECT expires_at FROM upload_sessions WHERE status = 'open' ORDER BY expires_at LIMIT 1`)
+}
+
+// ListExpiredUploads returns at most limit open sessions whose expires_at
+// is at or before now.
+func ListExpiredUploads(ctx context.Context, q Querier, now int64, limit int) ([]UploadSession, error) {
+	return queryRows(ctx, q, scanUploadSession,
+		`SELECT `+uploadSessionColumns+` FROM upload_sessions
+		  WHERE status = 'open' AND expires_at <= ? ORDER BY expires_at LIMIT ?`, now, limit)
+}
+
+// OldestFinishedUploadAt returns the earliest finished_at of the finished
+// sessions, or nil when there are none.
+func OldestFinishedUploadAt(ctx context.Context, q Querier) (*int64, error) {
+	return oldestAt(ctx, q,
+		`SELECT finished_at FROM upload_sessions WHERE finished_at IS NOT NULL ORDER BY finished_at LIMIT 1`)
+}
+
+// ListFinishedUploads returns at most limit sessions that finished at or
+// before cutoff, the earliest first.
+func ListFinishedUploads(ctx context.Context, q Querier, cutoff int64, limit int) ([]UploadSession, error) {
+	return queryRows(ctx, q, scanUploadSession,
+		`SELECT `+uploadSessionColumns+` FROM upload_sessions
+		  WHERE finished_at IS NOT NULL AND finished_at <= ? ORDER BY finished_at LIMIT ?`, cutoff, limit)
+}
+
+// OldestCompletingUploadAt returns the earliest last_activity_at of the
+// completing sessions, or nil when there are none.
+func OldestCompletingUploadAt(ctx context.Context, q Querier) (*int64, error) {
+	return oldestAt(ctx, q,
+		`SELECT last_activity_at FROM upload_sessions WHERE status = 'completing'
+		  ORDER BY last_activity_at LIMIT 1`)
+}
+
+// ListCompletingUploads returns at most limit completing sessions whose
+// last_activity_at is at or before cutoff.
+func ListCompletingUploads(ctx context.Context, q Querier, cutoff int64, limit int) ([]UploadSession, error) {
+	return queryRows(ctx, q, scanUploadSession,
+		`SELECT `+uploadSessionColumns+` FROM upload_sessions
+		  WHERE status = 'completing' AND last_activity_at <= ? ORDER BY last_activity_at LIMIT ?`, cutoff, limit)
+}

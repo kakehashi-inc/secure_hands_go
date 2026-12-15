@@ -44,6 +44,8 @@ type CLI struct {
 	User     cli.UserCmd     `cmd:"" help:"Manage the users"`
 	Group    cli.GroupCmd    `cmd:"" help:"Manage the groups"`
 	APIKey   cli.APIKeyCmd   `cmd:"" name:"apikey" help:"Manage the API keys"`
+	File     cli.FileCmd     `cmd:"" help:"Send, list, change, share and download files"`
+	Upload   cli.UploadCmd   `cmd:"" help:"List and cancel your unfinished uploads (remote mode only)"`
 	Me       cli.MeCmd       `cmd:"" help:"Manage your own account (remote mode only)"`
 	Version  cli.VersionCmd  `cmd:"" help:"Show the version of this executable (system info shows the version of the server)"`
 	Licenses cli.LicensesCmd `cmd:"" help:"Show the license texts"`

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { watchPage } from './support';
+import { UNKNOWN_SHARE, watchPage } from './support';
 
 test.describe('ja', () => {
     test.use({ locale: 'ja-JP' });
@@ -18,12 +18,12 @@ test.describe('de', () => {
 
     test('a machine-translated language is loaded and marked', async ({ page }) => {
         const watch = await watchPage(page);
-        await page.goto('s/0123456789abcdef');
+        await page.goto(`s/${UNKNOWN_SHARE.token}`);
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datei herunterladen');
         await expect(page).toHaveTitle('Datei herunterladen - SecureHands');
         await expect(page.getByText('Diese Seite wird maschinell übersetzt angezeigt')).toBeVisible();
-        await watch.expectClean();
+        await watch.expectClean(UNKNOWN_SHARE.errors, UNKNOWN_SHARE.responses);
     });
 });
 

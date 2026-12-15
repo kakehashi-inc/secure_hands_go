@@ -483,7 +483,8 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 	if err := g.users.requireReauth(ctx, actor, nil); err != nil {
 		return err
 	}
-	return g.users.audit.inTx(ctx, g.users.db, func(tx *sql.Tx, audit *auditBatch) error {
+	var aborted int64
+	err = g.users.audit.inTx(ctx, g.users.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
 		}
@@ -500,7 +501,7 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 			return StateConflict(ReasonUploadFinalizing, "an upload of the group is completing", uploadFinalizingRetryAfter)
 		}
 		now := g.users.now().Unix()
-		if _, err := models.AbortGroupUploadSessions(ctx, tx, id, 0, CodeUploadRevoked, now); err != nil {
+		if aborted, err = models.AbortGroupUploadSessions(ctx, tx, id, 0, CodeUploadRevoked, now); err != nil {
 			return err
 		}
 		if _, err := models.SuggestRekeyOfGroupRecipientLinks(ctx, tx, id, now); err != nil {
@@ -517,6 +518,10 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 		}
 		return audit.add(ctx, tx, actor, AuditEvent{Action: ActionGroupDelete, TargetType: TargetGroup, TargetID: id, Details: details})
 	})
+	if err == nil {
+		g.users.uploadsAborted(aborted)
+	}
+	return err
 }
 
 // deleteDetails checks the query of the deletion of the group with id and
@@ -863,7 +868,8 @@ func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID
 	if err := g.users.requireReauth(ctx, actor, nil); err != nil {
 		return err
 	}
-	return g.users.audit.inTx(ctx, g.users.db, func(tx *sql.Tx, audit *auditBatch) error {
+	var aborted int64
+	err := g.users.audit.inTx(ctx, g.users.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
 		}
@@ -876,9 +882,11 @@ func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID
 			return err
 		}
 		now := g.users.now().Unix()
-		if _, err := models.AbortGroupUploadSessions(ctx, tx, id, userID, CodeUploadRevoked, now); err != nil {
+		n, err := models.AbortGroupUploadSessions(ctx, tx, id, userID, CodeUploadRevoked, now)
+		if err != nil {
 			return err
 		}
+		aborted = n
 		marked, err := models.SuggestRekeyOfMemberGroups(ctx, tx, userID, id, now)
 		if err != nil {
 			return err
@@ -891,6 +899,10 @@ func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID
 			Details: map[string]any{"user_id": userID, "key_shares_removed": marked > 0},
 		})
 	})
+	if err == nil {
+		g.users.uploadsAborted(aborted)
+	}
+	return err
 }
 
 // LookupGroup returns the active group whose folded name equals the folded

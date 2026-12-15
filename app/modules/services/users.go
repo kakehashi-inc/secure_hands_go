@@ -47,6 +47,16 @@ type Users struct {
 	audit     *Audit
 	passwords *security.PasswordPool
 	now       func() time.Time
+	// UploadsAborted, when set, is told that upload sessions were aborted,
+	// so that their temporary files are removed.
+	UploadsAborted func()
+}
+
+// uploadsAborted reports n aborted upload sessions to UploadsAborted.
+func (u *Users) uploadsAborted(n int64) {
+	if n > 0 && u.UploadsAborted != nil {
+		u.UploadsAborted()
+	}
 }
 
 // NewUsers returns the account operations of db under the settings returned
@@ -232,10 +242,14 @@ func effectiveQuota(snap *settings.Snapshot, user *models.User) *int64 {
 	return &limit
 }
 
-// quotaOf returns the quota of user with a use of 0: no operation stores
-// files or uploads of users.
-func quotaOf(snap *settings.Snapshot, user *models.User) Quota {
-	return Quota{LimitBytes: effectiveQuota(snap, user)}
+// quotaOf returns the quota of user: the limit and the use, computed from
+// the files and the open upload sessions through q.
+func quotaOf(ctx context.Context, q models.Querier, snap *settings.Snapshot, user *models.User) (Quota, error) {
+	breakdown, used, err := usage(ctx, q, user.ID)
+	if err != nil {
+		return Quota{}, err
+	}
+	return Quota{LimitBytes: effectiveQuota(snap, user), UsedBytes: used, Breakdown: breakdown}, nil
 }
 
 // permissionsOf returns what the user holds directly, through each group,
@@ -327,10 +341,14 @@ func (u *Users) detail(ctx context.Context, q models.Querier, user models.User) 
 	if err != nil {
 		return AdminUserDetail{}, err
 	}
+	quota, err := quotaOf(ctx, q, u.snapshot(ctx), &user)
+	if err != nil {
+		return AdminUserDetail{}, err
+	}
 	return AdminUserDetail{
 		AdminUser: list[0], Language: user.Language, Timezone: user.Timezone,
 		GroupPermissions: groupPerms, EffectivePermissions: effective,
-		Quota: quotaOf(u.snapshot(ctx), &user), UpdatedAt: utcTime(user.UpdatedAt), RowVersion: user.RowVersion,
+		Quota: quota, UpdatedAt: utcTime(user.UpdatedAt), RowVersion: user.RowVersion,
 	}, nil
 }
 
@@ -1045,6 +1063,7 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 	if err := u.requireReauth(ctx, actor, nil); err != nil {
 		return err
 	}
+	var aborted int64
 	err = u.audit.inTx(ctx, u.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
@@ -1066,7 +1085,7 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		if err := models.DeleteUserSavedFilters(ctx, tx, id); err != nil {
 			return err
 		}
-		if _, err := models.AbortUserUploadSessions(ctx, tx, id, now); err != nil {
+		if aborted, err = models.AbortUserUploadSessions(ctx, tx, id, now); err != nil {
 			return err
 		}
 		if _, err := models.SuggestRekeyOfMemberGroups(ctx, tx, id, 0, now); err != nil {
@@ -1084,6 +1103,7 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		// The sessions are removed and, by the schema triggers, the API
 		// keys revoked.
 		u.sessions.recompute()
+		u.uploadsAborted(aborted)
 	}
 	return err
 }

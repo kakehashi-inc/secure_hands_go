@@ -125,7 +125,8 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(err)
 	}
-	problems := checkDependencies(a, deps, installed, string(notice))
+	problems := supplyTexts(a, deps, filepath.Join(o.root, filepath.Dir(approvedFile)))
+	problems = append(problems, checkDependencies(a, deps, installed, string(notice))...)
 	if o.release {
 		problems = append(problems, checkRelease(string(notice))...)
 	}

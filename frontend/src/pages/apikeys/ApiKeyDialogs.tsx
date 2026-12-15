@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { invalidate } from '../../api/query';
@@ -28,7 +29,7 @@ const MAX_NAME = 100;
 const LIFETIMES = ['', '7', '30', '90', '180', '365'] as const;
 
 /** Returns the error of a key name, or undefined when it is accepted. */
-function nameError(t: ReturnType<typeof useTranslation>['t'], name: string): string | undefined {
+function nameError(t: TFunction, name: string): string | undefined {
     const n = name.trim().length;
     if (n === 0) {
         return t('validation.required');

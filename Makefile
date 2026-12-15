@@ -51,7 +51,7 @@ endif
 
 ZIPS=$(foreach t,windows_amd64 windows_arm64 linux_amd64 linux_arm64 macos_amd64 macos_arm64,$(RELEASE_DIR)/$(EXECUTABLE)_$(VERSION)_$(t).zip)
 
-.PHONY: all build windows linux darwin clean prepare frontend pack release-licenses format lint vet vet-windows vet-darwin staticcheck govulncheck licenses check-toolchain test idle-test e2e
+.PHONY: all build windows linux darwin clean prepare frontend pack release-licenses format lint vet vet-windows vet-darwin staticcheck govulncheck licenses check-toolchain test idle-test db-load-test e2e
 
 all: build
 
@@ -119,6 +119,11 @@ test: frontend
 # no periodic work (Linux only; reads /proc).
 idle-test: frontend
 	SECURE_HANDS_IDLE_TEST=1 go test ./app/workers -run TestIdle -count=1 -timeout 30m
+
+# Runs the database work of a busy server for 60 seconds in one process and
+# fails on any SQLITE_BUSY or other database error.
+db-load-test:
+	SECURE_HANDS_DB_LOAD_TEST=1 go test ./app/modules -run '^TestDatabaseLoad$$' -count=1 -v -timeout 10m
 
 # Browser tests (Playwright: Chromium, Firefox and WebKit) against the built
 # binary, served at the root and under the base path /share on

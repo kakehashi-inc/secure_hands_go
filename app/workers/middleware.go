@@ -2,6 +2,7 @@ package workers
 
 import (
 	"context"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
@@ -13,7 +14,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"secure_hands/app/modules"
+	"secure_hands/app/modules/i18n"
 	"secure_hands/app/modules/services"
+	"secure_hands/app/modules/settings"
 )
 
 // Request limits of the public listener.
@@ -21,6 +25,9 @@ const (
 	// fixedRequestTimeout bounds reading and writing of a request with a fixed
 	// deadline, counted from its start.
 	fixedRequestTimeout = 30 * time.Second
+	// completionTimeout bounds the completion of an upload, which runs for
+	// up to services.UploadCompleteTimeout.
+	completionTimeout = 130 * time.Second
 	// progressTimeout is how long a request with a progress deadline may go
 	// without reading or writing.
 	progressTimeout = 60 * time.Second
@@ -47,6 +54,9 @@ const (
 	// time the request body is read or the response is written, at most once
 	// per progressExtendInterval.
 	deadlineProgress
+	// deadlineCompletion ends reading and writing completionTimeout after
+	// the request started.
+	deadlineCompletion
 )
 
 // bodyRule selects the request body that a route accepts.
@@ -80,6 +90,9 @@ type requestRecord struct {
 	// session.
 	actor   *services.Actor
 	session *services.SessionAuth
+	// outcome is the file and the event of a public route for the access
+	// log.
+	outcome services.PublicOutcome
 }
 
 // recordKey is the context key of the requestRecord.
@@ -106,7 +119,10 @@ type responseWriter struct {
 	// discardBody is set when the base path was added to a Location: the
 	// body that http.Redirect writes links to the path without it.
 	discardBody bool
-	rc          *http.ResponseController
+	// status is the final status sent; bytes counts the body bytes sent.
+	status int
+	bytes  int64
+	rc     *http.ResponseController
 	// progress is set when the deadline moves with progress; extended is the
 	// time (UnixNano) of the last move.
 	progress bool
@@ -135,8 +151,9 @@ func (w *responseWriter) WriteHeader(code int) {
 			w.discardBody = true
 		}
 	}
-	if code >= 200 {
+	if code >= 200 && !w.wroteHeader {
 		w.wroteHeader = true
+		w.status = code
 	}
 	w.ResponseWriter.WriteHeader(code)
 }
@@ -152,6 +169,7 @@ func (w *responseWriter) Write(b []byte) (int, error) {
 	}
 	n, err := w.ResponseWriter.Write(b)
 	if n > 0 {
+		w.bytes += int64(n)
 		w.progressed()
 	}
 	return n, err
@@ -180,6 +198,9 @@ func (w *responseWriter) setDeadline(rule deadlineRule) {
 		w.progress = true
 		w.extended.Store(now.UnixNano())
 		w.setDeadlines(now.Add(progressTimeout))
+	case deadlineCompletion:
+		w.progress = false
+		w.setDeadlines(now.Add(completionTimeout))
 	}
 }
 
@@ -221,18 +242,83 @@ func (b *progressBody) Read(p []byte) (int, error) {
 
 // outer is the first handler of every request of the public listener. It
 // puts a requestRecord in the context, sets the headers of every response
-// (see setBaseHeaders) and a fixed deadline, and turns a panic into a 500
-// response and an ERROR log line with the stack.
+// (see setBaseHeaders) and a fixed deadline, turns a panic into a 500
+// response and an ERROR log line with the stack, and writes the access log
+// line of the request.
 func (c *core) outer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := timeNow()
 		rw := newResponseWriter(w, c.site.basePath)
 		rec := &requestRecord{w: rw}
 		r = r.WithContext(context.WithValue(r.Context(), recordKey{}, rec))
 		c.site.setBaseHeaders(rw.Header())
 		rw.setDeadline(deadlineFixed)
+		defer c.writeAccess(r, rec, start)
 		defer c.recoverPanic(rw, r, rec)
 		next.ServeHTTP(rw, r)
 	})
+}
+
+// accessUserAgentRunes caps the User-Agent of an access log line.
+const accessUserAgentRunes = 256
+
+// accessLine is a line of the access log file. Route is the registered
+// pattern of the matched route (null when none matched); the path and the
+// query of the request are never written.
+type accessLine struct {
+	Time          string  `json:"time"`
+	IP            *string `json:"ip"`
+	Method        string  `json:"method"`
+	Route         *string `json:"route"`
+	Status        int     `json:"status"`
+	Bytes         int64   `json:"bytes"`
+	DurationMS    int64   `json:"duration_ms"`
+	UserAgent     *string `json:"user_agent"`
+	Event         *string `json:"event"`
+	FileID        *int64  `json:"file_id"`
+	FileRequestID *int64  `json:"file_request_id"`
+}
+
+// writeAccess appends the line of the request r, which started at start,
+// to the access log file. The IP and the User-Agent follow logs.ip_mode.
+func (c *core) writeAccess(r *http.Request, rec *requestRecord, start time.Time) {
+	if !c.logFiles.Writes(modules.LogAccess) {
+		return
+	}
+	ip := rec.ip
+	if !ip.IsValid() && c.clientIPs != nil {
+		ip = c.clientIPs.ClientIP(r)
+	}
+	mode := settings.IPModeFull
+	if c.settings != nil {
+		mode = c.settings.Snapshot(context.WithoutCancel(r.Context())).String(settings.LogsIPMode)
+	}
+	line := accessLine{
+		Time:       i18n.FormatRFC3339(start, time.Local),
+		IP:         services.RecordedIP(ip, mode),
+		Method:     r.Method,
+		Status:     rec.w.status,
+		Bytes:      rec.w.bytes,
+		DurationMS: timeNow().Sub(start).Milliseconds(),
+		UserAgent:  services.RecordedUserAgent(r.UserAgent(), mode, accessUserAgentRunes),
+	}
+	if line.Status == 0 {
+		line.Status = http.StatusOK
+	}
+	if rec.route != "" {
+		line.Route = &rec.route
+	}
+	if rec.outcome.Event != "" {
+		line.Event = &rec.outcome.Event
+	}
+	if rec.outcome.FileID != 0 {
+		line.FileID = &rec.outcome.FileID
+	}
+	b, err := json.Marshal(line)
+	if err != nil {
+		return
+	}
+	c.logFiles.Write(modules.LogAccess, append(b, '\n'))
 }
 
 // recoverPanic handles a panic of a handler: it logs the route (never the

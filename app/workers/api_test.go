@@ -32,10 +32,16 @@ type apiFixture struct {
 
 func newAPIFixture(t *testing.T) *apiFixture {
 	t.Helper()
+	return newAPIFixtureAt(t, "https://files.example.org")
+}
+
+// newAPIFixtureAt returns the API fixture of a server at publicURL.
+func newAPIFixtureAt(t *testing.T, publicURL string) *apiFixture {
+	t.Helper()
 	old := security.UserPasswords
 	security.UserPasswords = security.NewPasswordPool(security.Argon2Params{Memory: 64, Time: 1, Threads: 1}, 2, time.Second)
 	t.Cleanup(func() { security.UserPasswords = old })
-	c := newTestCore(t, "https://files.example.org")
+	c := newTestCore(t, publicURL)
 	f := &apiFixture{c: c, h: c.webHandler(), keys: map[string]int64{}}
 	f.admin = f.addUser(t, "admin@example.test", models.RoleAdmin)
 	f.user = f.addUser(t, "user@example.test", models.RoleUser)
@@ -119,7 +125,7 @@ func (f *apiFixture) do(t *testing.T, method, path, body string, s *apiSession, 
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if s != nil {
-		req.AddCookie(&http.Cookie{Name: "__Host-sh_session", Value: s.token})
+		req.AddCookie(&http.Cookie{Name: f.c.site.sessionCookie(s.token, 0).Name, Value: s.token})
 		req.Header.Set("X-CSRF-Token", s.csrf)
 	}
 	for i := 0; i+1 < len(headers); i += 2 {
@@ -333,7 +339,12 @@ func TestIndexOfSignedInUser(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := f.do(t, http.MethodGet, tc.path, "", tc.session, "Accept-Language", tc.acceptHeader)
 			body := rec.Body.String()
-			if rec.Code != http.StatusOK || !strings.Contains(body, `<html lang="`+tc.lang+`"`) {
+			// The download page of an unknown link is a 404 page.
+			want := http.StatusOK
+			if strings.HasPrefix(tc.path, "/s/") {
+				want = http.StatusNotFound
+			}
+			if rec.Code != want || !strings.Contains(body, `<html lang="`+tc.lang+`"`) {
 				t.Fatalf("%d, want lang %s in %s", rec.Code, tc.lang, body)
 			}
 			if got := rec.Header().Get("Content-Language"); got != tc.lang {

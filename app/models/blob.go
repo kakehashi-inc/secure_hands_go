@@ -65,3 +65,12 @@ func DeleteBlob(ctx context.Context, q Querier, id int64) error {
 func ListBlobKEKIDs(ctx context.Context, q Querier) ([]int64, error) {
 	return queryRows(ctx, q, scanInt64, `SELECT DISTINCT kek_id FROM blobs WHERE kek_id IS NOT NULL`)
 }
+
+// ListBlobsByIDs returns the blobs with ids, in no particular order.
+func ListBlobsByIDs(ctx context.Context, q Querier, ids []int64) ([]Blob, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return queryRows(ctx, q, scanBlob,
+		`SELECT `+blobColumns+` FROM blobs WHERE id IN (SELECT value FROM json_each(?))`, int64sJSON(ids))
+}

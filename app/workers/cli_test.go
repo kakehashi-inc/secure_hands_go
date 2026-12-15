@@ -34,6 +34,8 @@ type cliRoot struct {
 	APIKey cli.APIKeyCmd `cmd:"" name:"apikey"`
 	Me     cli.MeCmd     `cmd:""`
 	System cli.SystemCmd `cmd:""`
+	File   cli.FileCmd   `cmd:""`
+	Upload cli.UploadCmd `cmd:""`
 }
 
 // cliCall is one request of a command that is not auxiliary: the operation
@@ -42,13 +44,15 @@ type cliCall struct{ op, command string }
 
 // recordingTransport serves the requests of the client with the web handler
 // of the fixture and records the operation of each request that is not
-// auxiliary under the running command.
+// auxiliary under the running command. intercept, when set, may answer a
+// request in place of the handler (after it is recorded).
 type recordingTransport struct {
-	h       http.Handler
-	mux     *http.ServeMux
-	mu      sync.Mutex
-	command string
-	calls   map[cliCall]bool
+	h         http.Handler
+	mux       *http.ServeMux
+	mu        sync.Mutex
+	command   string
+	calls     map[cliCall]bool
+	intercept func(*http.Request) *http.Response
 }
 
 func newRecordingTransport(f *apiFixture) *recordingTransport {
@@ -68,6 +72,14 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 		rt.calls[cliCall{op: method + " " + strings.TrimPrefix(path, client.APIPath), command: rt.command}] = true
 		rt.mu.Unlock()
 	}
+	rt.mu.Lock()
+	intercept := rt.intercept
+	rt.mu.Unlock()
+	if intercept != nil {
+		if resp := intercept(req); resp != nil {
+			return resp, nil
+		}
+	}
 	r := req.Clone(req.Context())
 	r.RemoteAddr = "192.0.2.20:4000"
 	r.RequestURI = req.URL.RequestURI()
@@ -76,12 +88,14 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	return rec.Result(), nil
 }
 
-// cliRunner runs command lines of cliRoot in one mode.
+// cliRunner runs command lines of cliRoot in one mode; the public
+// operations send their requests through public.
 type cliRunner struct {
 	t      *testing.T
 	remote bool
 	open   func(env *cli.Env) cli.Backend
 	rt     *recordingTransport
+	public http.RoundTripper
 }
 
 // run runs args in mode and returns the standard output and the error.
@@ -100,6 +114,7 @@ func (r *cliRunner) run(mode modules.OutputMode, args ...string) (string, error)
 	env := cli.NewEnv(mode, &out, &errb)
 	env.Conn = cli.ConnFlags{Remote: r.remote}
 	env.Terminal = false
+	env.PublicTransport = r.public
 	env.WithBackend(r.open(env))
 	if err := cli.CheckCommand(ctx.Selected().Target.Addr().Interface(), env.Conn); err != nil {
 		return "", err
@@ -157,18 +172,19 @@ func remoteRunner(t *testing.T, rt *recordingTransport, key string) *cliRunner {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &cliRunner{t: t, remote: true, rt: rt, open: func(env *cli.Env) cli.Backend { return cli.NewRemoteBackend(env, c) }}
+	return &cliRunner{t: t, remote: true, rt: rt, public: rt, open: func(env *cli.Env) cli.Backend { return cli.NewRemoteBackend(env, c) }}
 }
 
-// localRunner returns the runner of the local mode on the database of f.
+// localRunner returns the runner of the local mode on the database and the
+// storage of f; its public operations reach the web handler of f.
 func localRunner(t *testing.T, f *apiFixture) *cliRunner {
 	keyring, err := encryption.Load(f.c.dataDir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	snap := f.c.settings.Snapshot(context.Background())
-	return &cliRunner{t: t, open: func(*cli.Env) cli.Backend {
-		b, err := cli.NewLocalBackend(f.c.db, keyring, snap, nil)
+	return &cliRunner{t: t, public: newRecordingTransport(f), open: func(*cli.Env) cli.Backend {
+		b, err := cli.NewLocalBackend(f.c.dataDir, f.c.db, keyring, snap, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -357,6 +373,7 @@ func TestCLILocalMode(t *testing.T) {
 	f := newAPIFixture(t)
 	r := localRunner(t, f)
 	cliUserScenario(t, r)
+	cliFileScenario(t, f, r, nil, "")
 
 	// The operations of the local mode only.
 	key := strings.TrimSpace(r.must(modules.OutputQuiet, "apikey", "create", "local", "--scope", models.ScopeMeRead,
@@ -403,6 +420,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	r := remoteRunner(t, rt, adminKey)
 	pw := writeSecret(t, apiPassword)
 	cliUserScenario(t, r, "--reauth-password-file", pw)
+	cliFileScenario(t, f, r, rt, adminKey)
 
 	// The account of the key owner.
 	var me struct {
@@ -513,10 +531,15 @@ func TestCLIRemoteWithoutMeRead(t *testing.T) {
 	}
 }
 
+// pendingCLICommandsFile lists the commands that the document names and
+// the CLI does not have yet.
+const pendingCLICommandsFile = "../../testdata/pending_cli_commands.txt"
+
 // checkCLIOperations checks the calls of the scenario against the x-sh-cli
 // of the operations that have a route: every call is listed (on the
 // operation, or on an operation whose x-sh-cli-via names it), and every
-// listed command called the operation, or its x-sh-cli-via operations.
+// listed command (except those of pendingCLICommandsFile) called the
+// operation, or its x-sh-cli-via operations.
 func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 	raw, err := os.ReadFile("../../Documents/openapi.json")
 	if err != nil {
@@ -540,6 +563,16 @@ func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 		t.Fatal(err)
 	}
 	pending := strings.Fields(string(pendingRaw))
+	pendingCommandsRaw, err := os.ReadFile(pendingCLICommandsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pendingCommands []string
+	for line := range strings.Lines(string(pendingCommandsRaw)) {
+		if line = strings.TrimSpace(line); line != "" {
+			pendingCommands = append(pendingCommands, line)
+		}
+	}
 	commands := map[string][]string{}
 	via := map[string][]string{}
 	for path, item := range doc.Paths {
@@ -550,13 +583,15 @@ func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 			key := strings.ToUpper(method) + " " + path
 			switch c := op.CLI.(type) {
 			case string:
-				if c != "-" {
+				if c != "-" && !slices.Contains(pendingCommands, c) {
 					commands[key] = []string{c}
 				}
 			case []any:
 				for _, v := range c {
 					s, _ := v.(string)
-					commands[key] = append(commands[key], s)
+					if !slices.Contains(pendingCommands, s) {
+						commands[key] = append(commands[key], s)
+					}
 				}
 			}
 			via[key] = op.CLIVia

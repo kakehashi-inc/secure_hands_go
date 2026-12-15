@@ -16,6 +16,8 @@ const (
 	AuthKindReauth = "reauth"
 	AuthKindUnlock = "unlock"
 	AuthKindAPIKey = "api_key"
+	// AuthKindToken is the rate limit of unknown link tokens.
+	AuthKindToken = "token"
 )
 
 // Messages of the lines of the auth log file.

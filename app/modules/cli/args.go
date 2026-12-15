@@ -49,18 +49,42 @@ func unitNames(units string) string {
 
 // parseExpiry reads a date-time argument of an expiration: RFC 3339 with
 // an offset, YYYY-MM-DDTHH:MM in loc, or YYYY-MM-DD, the end of that day
-// (23:59:59) in loc.
+// (23:59:59) in loc. A time of loc is read by wallTime.
 func parseExpiry(flag, s string, loc *time.Location) (time.Time, error) {
 	if t, err := time.Parse(time.RFC3339, s); err == nil {
 		return t, nil
 	}
-	if t, err := time.ParseInLocation("2006-01-02T15:04", s, loc); err == nil {
-		return t, nil
+	if t, err := time.Parse("2006-01-02T15:04", s); err == nil {
+		return wallTime(t, loc), nil
 	}
-	if t, err := time.ParseInLocation("2006-01-02", s, loc); err == nil {
-		return time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 0, loc), nil
+	if t, err := time.Parse("2006-01-02", s); err == nil {
+		return wallTime(t.Add(24*time.Hour-time.Second), loc), nil
 	}
 	return time.Time{}, argumentErrorf("invalid %s %q: give RFC 3339 (2026-12-31T23:59:00+09:00), YYYY-MM-DD or YYYY-MM-DDTHH:MM", flag, s)
+}
+
+// wallTime returns the instant at which the clocks of loc show the date and
+// time of w (read in UTC). A time that the clocks skip moves forward by
+// the length of the skip, and a time that they show twice is the earlier
+// instant.
+func wallTime(w time.Time, loc *time.Location) time.Time {
+	_, before := w.Add(-24 * time.Hour).In(loc).Zone()
+	_, after := w.Add(24 * time.Hour).In(loc).Zone()
+	var found []time.Time
+	for _, offset := range []int{before, after} {
+		t := w.Add(-time.Duration(offset) * time.Second)
+		if _, o := t.In(loc).Zone(); o == offset {
+			found = append(found, t)
+		}
+	}
+	switch {
+	case len(found) == 0:
+		// The clocks skip w: the offset before the skip moves it forward.
+		return w.Add(-time.Duration(before) * time.Second).In(loc)
+	case len(found) == 2 && found[1].Before(found[0]):
+		return found[1].In(loc)
+	}
+	return found[0].In(loc)
 }
 
 // splitList reads repeated and comma-separated values into one list

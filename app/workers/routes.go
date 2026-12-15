@@ -92,6 +92,10 @@ var (
 	scopesLookup     = []string{models.ScopeRequestsWrite, models.ScopeFilesRead}
 	scopesKeysRead   = []string{models.ScopeAPIKeysRead}
 	scopesKeysWrite  = []string{models.ScopeAPIKeysWrite}
+	scopesFilesRead  = []string{models.ScopeFilesRead}
+	scopesFilesWrite = []string{models.ScopeFilesWrite}
+	scopesFilesDel   = []string{models.ScopeFilesDelete}
+	scopesBulk       = []string{models.ScopeFilesDelete, models.ScopeFilesWrite}
 )
 
 // routes is the route table of the public listener: every route of the web
@@ -174,6 +178,57 @@ func (c *core) routes() []route {
 		{pattern: "GET /api/v1/system/info", handler: c.handleSystemInfo, auth: authAny},
 		{pattern: "GET /api/v1/system/config", handler: c.handleSystemConfig, auth: authAny},
 		{pattern: "GET /api/v1/system/timezones", handler: c.handleListTimezones, auth: authAny},
+		{pattern: "GET /api/v1/files", handler: c.handleListFiles, auth: authAny, scopes: scopesFilesRead},
+		{pattern: "POST /api/v1/files", handler: c.handleUploadFile, auth: authAny, body: bodyOctet,
+			deadline: deadlineProgress, scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/bulk", handler: c.handleBulkFiles, auth: authAny, body: bodyJSON, scopes: scopesBulk},
+		{pattern: "POST /api/v1/files/archive", handler: c.handleCreateArchive, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesRead},
+		{pattern: "GET /api/v1/files/archive/{ticket}/content", handler: c.handleDownloadArchive, auth: authAny,
+			deadline: deadlineProgress, scopes: scopesFilesRead},
+		{pattern: "GET /api/v1/files/{id}", handler: c.handleGetFile, auth: authAny, scopes: scopesFilesRead},
+		{pattern: "PATCH /api/v1/files/{id}", handler: c.handleUpdateFile, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesWrite},
+		{pattern: "DELETE /api/v1/files/{id}", handler: c.handleDeleteFile, auth: authAny, scopes: scopesFilesDel},
+		{pattern: "POST /api/v1/files/{id}/restore", handler: c.handleRestoreFile, auth: authAny, scopes: scopesFilesDel},
+		{pattern: "POST /api/v1/files/{id}/duplicate", handler: c.handleDuplicateFile, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/{id}/replace", handler: c.handleReplaceFile, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/{id}/transfer", handler: c.handleTransferFile, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/{id}/move-to-shared", handler: c.handleMoveToShared, auth: authAny,
+			scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/{id}/regenerate-links", handler: c.handleRegenerateLinks, auth: authAny,
+			body: bodyJSON, scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/files/{id}/hotlink", handler: c.handleCreateHotlink, auth: authAny, scopes: scopesFilesWrite},
+		{pattern: "DELETE /api/v1/files/{id}/hotlink", handler: c.handleDeleteHotlink, auth: authAny, scopes: scopesFilesWrite},
+		{pattern: "GET /api/v1/files/{id}/content", handler: c.handleDownloadFile, auth: authAny,
+			deadline: deadlineProgress, scopes: scopesFilesRead},
+		{pattern: "GET /api/v1/files/{id}/preview", handler: c.handlePreviewFile, auth: authSession,
+			deadline: deadlineProgress},
+		{pattern: "GET /api/v1/uploads", handler: c.handleListUploads, auth: authAny, scopes: scopesFilesRead},
+		{pattern: "POST /api/v1/uploads", handler: c.handleCreateUpload, auth: authAny, body: bodyJSON,
+			scopes: scopesFilesWrite},
+		{pattern: "GET /api/v1/uploads/{id}", handler: c.handleGetUpload, auth: authAny, scopes: scopesFilesRead},
+		{pattern: "DELETE /api/v1/uploads/{id}", handler: c.handleAbortUpload, auth: authAny, scopes: scopesFilesWrite},
+		{pattern: "PUT /api/v1/uploads/{id}/chunks/{index}", handler: c.handlePutChunk, auth: authAny, body: bodyOctet,
+			deadline: deadlineProgress, scopes: scopesFilesWrite},
+		{pattern: "POST /api/v1/uploads/{id}/complete", handler: c.handleCompleteUpload, auth: authAny,
+			deadline: deadlineCompletion, scopes: scopesFilesWrite},
+		{pattern: "GET /api/v1/me/saved-filters", handler: c.handleListSavedFilters, auth: authAny, scopes: scopesMeRead},
+		{pattern: "POST /api/v1/me/saved-filters", handler: c.handleCreateSavedFilter, auth: authAny, body: bodyJSON,
+			scopes: scopesMeWrite},
+		{pattern: "PATCH /api/v1/me/saved-filters/{id}", handler: c.handleUpdateSavedFilter, auth: authAny,
+			body: bodyJSON, scopes: scopesMeWrite},
+		{pattern: "DELETE /api/v1/me/saved-filters/{id}", handler: c.handleDeleteSavedFilter, auth: authAny,
+			scopes: scopesMeWrite},
+		{pattern: "GET /api/v1/public/shares/{token}", handler: c.handleGetPublicShare, auth: authPublic},
+		{pattern: "POST /api/v1/public/shares/{token}/unlock", handler: c.handleUnlockPublicShare, auth: authPublic,
+			body: bodyJSON},
+		{pattern: "GET /s/{token}", handler: c.handleSharePage, deadline: deadlineProgress},
+		{pattern: "GET /dl/{token}", handler: c.handleDirectDownload, deadline: deadlineProgress},
+		{pattern: "GET /i/{token}", handler: c.handleHotlink, deadline: deadlineProgress},
 		{pattern: "GET /{$}", handler: c.handleIndex, deadline: deadlineProgress},
 		{pattern: "GET /", handler: c.handleFallback, deadline: deadlineProgress},
 	}

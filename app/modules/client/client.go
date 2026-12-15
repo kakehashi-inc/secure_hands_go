@@ -181,11 +181,22 @@ func IsAuxiliary(ctx context.Context) bool {
 type Request struct {
 	Method string
 	// Path is the path under APIPath, such as "/users/3".
-	Path  string
-	Query url.Values
+	Path string
+	// SitePath, when set, is the path under the public URL of the site of
+	// a route outside the API, such as "/dl/<token>"; Path is then unused.
+	SitePath string
+	Query    url.Values
 	// Body is marshaled as the JSON body; nil for none. Absent members of
 	// the services bodies (services.Optional) are left out.
 	Body any
+	// Raw, when not nil, is sent as the body instead of Body, as
+	// application/octet-stream of RawLength bytes. A request with a Raw
+	// body ends when no byte moved for RequestTimeout, however long the
+	// whole transfer takes.
+	Raw       io.Reader
+	RawLength int64
+	// Header holds more request headers; nil for none.
+	Header http.Header
 	// IfMatch is the If-Match header; "" for none.
 	IfMatch string
 	// Reauth is sent in the X-SH-Reauth header; nil for none.
@@ -219,7 +230,13 @@ func (r *Response) ETag() int64 {
 func (c *Client) Do(ctx context.Context, req Request, out any) (*Response, error) {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, RequestTimeout)
+		if req.Raw != nil {
+			var idle *idleTimer
+			ctx, idle, cancel = withIdleTimeout(ctx, RequestTimeout)
+			req.Raw = &progressReader{r: req.Raw, kick: idle.kick}
+		} else {
+			ctx, cancel = context.WithTimeout(ctx, RequestTimeout)
+		}
 		defer cancel()
 	}
 	resp, body, err := c.send(ctx, req)
@@ -245,28 +262,62 @@ func (c *Client) Do(ctx context.Context, req Request, out any) (*Response, error
 
 // send sends req and reads the whole answer.
 func (c *Client) send(ctx context.Context, req Request) (*http.Response, []byte, error) {
+	resp, err := c.open(ctx, req)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer resp.Body.Close()
+	data, err := readAnswer(ctx, c, resp)
+	if err != nil {
+		return nil, nil, err
+	}
+	return resp, data, nil
+}
+
+// open sends req and returns the answer with its body still to be read. A
+// redirect is an ExitError with ExitExec.
+func (c *Client) open(ctx context.Context, req Request) (*http.Response, error) {
 	u := *c.server
-	u.Path = strings.TrimSuffix(u.Path, "/") + APIPath + req.Path
+	if req.SitePath != "" {
+		u.Path = strings.TrimSuffix(u.Path, "/") + req.SitePath
+	} else {
+		u.Path = strings.TrimSuffix(u.Path, "/") + APIPath + req.Path
+	}
 	u.RawPath = ""
 	if len(req.Query) > 0 {
 		u.RawQuery = req.Query.Encode()
 	}
 	var body io.Reader
-	if req.Body != nil {
+	switch {
+	case req.Raw != nil:
+		body = req.Raw
+	case req.Body != nil:
 		raw, err := json.Marshal(req.Body, json.OmitZeroStructFields(true))
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		body = bytes.NewReader(raw)
 	}
 	hr, err := http.NewRequestWithContext(ctx, req.Method, u.String(), body)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	hr.Header.Set("Accept", "application/json")
 	hr.Header.Set("User-Agent", modules.AppName+"/"+modules.AppVersion)
-	if req.Body != nil {
+	switch {
+	case req.Raw != nil:
+		hr.Header.Set("Content-Type", "application/octet-stream")
+		hr.ContentLength = req.RawLength
+		if req.RawLength == 0 {
+			hr.Body = http.NoBody
+		}
+	case req.Body != nil:
 		hr.Header.Set("Content-Type", "application/json")
+	}
+	for name, values := range req.Header {
+		for _, v := range values {
+			hr.Header.Add(name, v)
+		}
 	}
 	if c.apiKey != "" {
 		hr.Header.Set("Authorization", "Bearer "+c.apiKey)
@@ -277,42 +328,50 @@ func (c *Client) send(ctx context.Context, req Request) (*http.Response, []byte,
 	if req.Reauth != nil {
 		raw, err := json.Marshal(req.Reauth, json.OmitZeroStructFields(true))
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		hr.Header.Set("X-SH-Reauth", base64.RawURLEncoding.EncodeToString(raw))
 	}
 	resp, err := c.http.Do(hr)
 	if err != nil {
-		return nil, nil, c.transportError(ctx, err)
-	}
-	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswerBytes+1))
-	if err != nil {
-		return nil, nil, c.transportError(ctx, err)
-	}
-	if len(data) > maxAnswerBytes {
-		return nil, nil, modules.NewExitErrorf(modules.ExitExec, "the answer of the server is larger than %d bytes", maxAnswerBytes)
+		return nil, c.transportError(ctx, err)
 	}
 	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
-		return nil, nil, modules.NewExitErrorf(modules.ExitExec,
+		resp.Body.Close()
+		return nil, modules.NewExitErrorf(modules.ExitExec,
 			"the server answered with a redirect to %q: use the public URL of the site", resp.Header.Get("Location"))
 	}
-	return resp, data, nil
+	return resp, nil
 }
 
-// transportError converts a failed exchange into an ExitError: a deadline
-// or a network timeout is ExitTimeout, anything else ExitExec.
+// readAnswer reads the body of resp, at most maxAnswerBytes.
+func readAnswer(ctx context.Context, c *Client, resp *http.Response) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswerBytes+1))
+	if err != nil {
+		return nil, c.transportError(ctx, err)
+	}
+	if len(data) > maxAnswerBytes {
+		return nil, modules.NewExitErrorf(modules.ExitExec, "the answer of the server is larger than %d bytes", maxAnswerBytes)
+	}
+	return data, nil
+}
+
+// transportError converts a failed exchange into a *TransportError: a
+// deadline or a network timeout is ExitTimeout, anything else ExitExec. A
+// certificate that cannot be verified is an ExitError, since sending again
+// does not help.
 func (c *Client) transportError(ctx context.Context, err error) error {
 	var netErr net.Error
 	if errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil || (errors.As(err, &netErr) && netErr.Timeout()) {
-		return &modules.ExitError{Code: modules.ExitTimeout, Message: fmt.Sprintf("the server %s did not answer in time", c.server)}
+		return &TransportError{Exit: &modules.ExitError{Code: modules.ExitTimeout,
+			Message: fmt.Sprintf("the server %s did not answer in time", c.server)}}
 	}
 	var unknownCA x509.UnknownAuthorityError
 	if errors.As(err, &unknownCA) {
 		return modules.NewExitErrorf(modules.ExitExec,
 			"cannot verify the certificate of %s: %v; pass the certificate authority with --ca-file", c.server, err)
 	}
-	return modules.NewExitErrorf(modules.ExitExec, "cannot reach %s: %v", c.server, err)
+	return &TransportError{Exit: modules.NewExitErrorf(modules.ExitExec, "cannot reach %s: %v", c.server, err)}
 }
 
 // unsupported returns the error of an operation that the server lacks, with

@@ -52,3 +52,36 @@ func DeleteUserSavedFilters(ctx context.Context, q Querier, userID int64) error 
 	_, err := q.ExecContext(ctx, `DELETE FROM saved_filters WHERE user_id = ?`, userID)
 	return err
 }
+
+// GetSavedFilter returns the filter with id, or sql.ErrNoRows.
+func GetSavedFilter(ctx context.Context, q Querier, id int64) (SavedFilter, error) {
+	var f SavedFilter
+	err := q.QueryRowContext(ctx,
+		`SELECT id, user_id, name, query, vocab_version, row_version, created_at, updated_at
+		   FROM saved_filters WHERE id = ?`, id).
+		Scan(&f.ID, &f.UserID, &f.Name, &f.Query, &f.VocabVersion, &f.RowVersion, &f.CreatedAt, &f.UpdatedAt)
+	return f, err
+}
+
+// CountUserSavedFilters returns the number of filters of the user.
+func CountUserSavedFilters(ctx context.Context, q Querier, userID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM saved_filters WHERE user_id = ?`, userID).Scan(&n)
+	return n, err
+}
+
+// UpdateSavedFilter writes the name, the query and the vocabulary version
+// of f at updatedAt when the row is still at f.RowVersion, then advances
+// f.RowVersion. It reports whether the row was written.
+func UpdateSavedFilter(ctx context.Context, q Querier, f *SavedFilter, updatedAt int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE saved_filters SET name = ?, query = ?, vocab_version = ?, updated_at = ?,
+		     row_version = row_version + 1
+		  WHERE id = ? AND row_version = ?`, f.Name, f.Query, f.VocabVersion, updatedAt, f.ID, f.RowVersion)
+	if err != nil || n == 0 {
+		return false, err
+	}
+	f.RowVersion++
+	f.UpdatedAt = updatedAt
+	return true, nil
+}

@@ -4,6 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
+	"path"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -26,6 +29,46 @@ func hashFiles(files []licenseFile) []fileHash {
 		hashes = append(hashes, fileHash{Path: f.path, SHA256: hex.EncodeToString(sum[:])})
 	}
 	return hashes
+}
+
+// supplyTexts gives each release dependency of deps whose entry in a has a
+// supplied text that text, read from dir (tools/licensegen), as its license
+// file. It returns a problem, and supplies nothing, when the package has
+// license files of its own or when the source file of the entry is missing
+// or differs from the reviewed one.
+func supplyTexts(a *approved, deps []*dependency, dir string) []string {
+	entries := map[entryKey]*entry{}
+	for i := range a.Entries {
+		entries[entryKey{a.Entries[i].Ecosystem, a.Entries[i].Name}] = &a.Entries[i]
+	}
+	var problems []string
+	for _, d := range deps {
+		e := entries[d.key()]
+		if e == nil || e.Supplied == nil || d.scope != scopeDist {
+			continue
+		}
+		s := e.Supplied
+		if len(d.files) > 0 {
+			problems = append(problems, fmt.Sprintf("%s %s has license files of its own; remove supplied from its entry and record them", d.ecosystem, d.name))
+			continue
+		}
+		source, err := os.ReadFile(filepath.Join(d.dir, filepath.FromSlash(s.Source.Path)))
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s %s: %v", d.ecosystem, d.name, err))
+			continue
+		}
+		if sum := sha256.Sum256(source); hex.EncodeToString(sum[:]) != s.Source.SHA256 {
+			problems = append(problems, fmt.Sprintf("%s %s: %s changed; review its license and update approved.json", d.ecosystem, d.name, s.Source.Path))
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(s.Path)))
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s %s: supplied text: %v", d.ecosystem, d.name, err))
+			continue
+		}
+		d.files = []licenseFile{{path: path.Base(s.Path), data: text}}
+	}
+	return problems
 }
 
 // compareFiles describes how the license files found differ from the files

@@ -2191,6 +2191,16 @@
             }
           },
           {
+            "name": "owner_group_id",
+            "in": "query",
+            "description": "Files owned by this group.",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
             "name": "uploaded_by_user_id",
             "in": "query",
             "schema": {
@@ -4251,7 +4261,11 @@
         ],
         "x-sh-auth": "any",
         "x-sh-scope": "files:read",
-        "x-sh-cli": "upload show",
+        "x-sh-cli": [
+          "upload show",
+          "file upload",
+          "file replace"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/UploadId"
@@ -11165,6 +11179,14 @@
             "format": "int64",
             "minimum": 0,
             "description": "e2e_loss_not_accepted, last_key_holder: received files that could no longer be decrypted."
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "not_found of POST /files/archive: the files that do not exist or are not visible."
           }
         },
         "additionalProperties": false

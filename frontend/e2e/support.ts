@@ -10,6 +10,8 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import accounts from './accounts.json' with { type: 'json' };
 
@@ -31,10 +33,22 @@ export interface PageWatch {
     failedResponses: string[];
     /**
      * Expects no CSP violation, console error or 4xx and 5xx response. Console
-     * errors that match ignoredErrors do not count.
+     * errors that match ignoredErrors and responses ("<status> <URL>") that
+     * match ignoredResponses do not count.
      */
-    expectClean(ignoredErrors?: RegExp): Promise<void>;
+    expectClean(ignoredErrors?: RegExp, ignoredResponses?: RegExp): Promise<void>;
 }
+
+/**
+ * A share token that no file has (not even in the format of the tokens), and
+ * what its download page reports: the page and the public API answer 404,
+ * which the browsers may also log as console errors.
+ */
+export const UNKNOWN_SHARE = {
+    token: '0123456789abcdef',
+    errors: /status of 404/,
+    responses: /^404 \S*\/(s|api\/v1\/public\/shares)\/0123456789abcdef$/,
+};
 
 /**
  * Starts recording the CSP violations (securitypolicyviolation events), the
@@ -51,14 +65,17 @@ export async function watchPage(page: Page): Promise<PageWatch> {
     const watch: PageWatch = {
         consoleErrors: [],
         failedResponses: [],
-        async expectClean(ignoredErrors?: RegExp) {
+        async expectClean(ignoredErrors?: RegExp, ignoredResponses?: RegExp) {
             const violations = await page.evaluate(
                 () => (window as unknown as { __shViolations?: Violation[] }).__shViolations ?? []
             );
             expect(violations, 'CSP violations').toEqual([]);
             const errors = watch.consoleErrors.filter(e => ignoredErrors === undefined || !ignoredErrors.test(e));
             expect(errors, 'console errors').toEqual([]);
-            expect(watch.failedResponses, '4xx and 5xx responses').toEqual([]);
+            const responses = watch.failedResponses.filter(
+                r => ignoredResponses === undefined || !ignoredResponses.test(r)
+            );
+            expect(responses, '4xx and 5xx responses').toEqual([]);
         },
     };
     page.on('console', msg => {
@@ -73,6 +90,12 @@ export async function watchPage(page: Page): Promise<PageWatch> {
         }
     });
     return watch;
+}
+
+/** Returns the data directory of the server of the project (written by e2e/serve.mjs). */
+export function dataDir(info: TestInfo): string {
+    const port = new URL(String(info.project.use.baseURL)).port;
+    return readFileSync(join(tmpdir(), `secure-hands-e2e-${port}.datadir`), 'utf8');
 }
 
 /** Returns the login page that returns to path (without the base path) after login. */

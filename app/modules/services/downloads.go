@@ -1,0 +1,889 @@
+package services
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"net/netip"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"secure_hands/app/models"
+	"secure_hands/app/modules/encryption"
+	"secure_hands/app/modules/i18n"
+	"secure_hands/app/modules/security"
+	"secure_hands/app/modules/settings"
+	"secure_hands/app/modules/storage"
+)
+
+// Limits and lifetimes of the public downloads.
+const (
+	// UnlockTokenSeconds is the lifetime of an unlock token.
+	UnlockTokenSeconds = 15 * 60
+	// ResumeTokenSeconds is the lifetime of a resume permit.
+	ResumeTokenSeconds = 6 * 3600
+	// tokenSkew is the tolerance on the lifetime of a token.
+	tokenSkew = 60
+	// MaxAnonymousDownloads is the most simultaneous downloads of /dl and
+	// /i from one IP.
+	MaxAnonymousDownloads = 8
+	// downloadsKind is params.kind of concurrency_limited for them.
+	downloadsKind = "downloads"
+	// HotlinkMaxAge is the longest cache lifetime of an unlimited hotlink.
+	HotlinkMaxAge = 300
+	// Cookie name prefixes of the unlock tokens and the resume permits.
+	UnlockCookiePrefix = "sh_unlock_"
+	ResumeCookiePrefix = "sh_resume_"
+	// tokenKindUnlock and tokenKindResume are the kinds in the MAC input.
+	tokenKindUnlock = "unlock"
+	tokenKindResume = "resume"
+)
+
+// The rate limits of the public routes.
+var (
+	// tokenMissRule: more than 30 unknown tokens from one IP within a
+	// minute block the public routes for that IP for 5 minutes.
+	tokenMissRule = security.WindowRule{Max: 31, Window: time.Minute, Block: 5 * time.Minute}
+	// unlockTargetRule: 100 failed unlocks of one file within 24 hours
+	// suspend its unlocking for 15 minutes.
+	unlockTargetRule = security.WindowRule{Max: 100, Window: 24 * time.Hour, Block: 15 * time.Minute}
+	// unlockIPRule: 30 failed unlocks from one IP within an hour block it
+	// until the hour ends.
+	unlockIPRule = security.WindowRule{Max: 30, Window: time.Hour}
+)
+
+// Backoff of the failed unlocks of one IP on one file: after
+// unlockPairFailures failures it waits unlockPairBlock, doubled on each
+// further failure up to unlockPairMaxBlock; a success clears it.
+const (
+	unlockPairFailures = 5
+	unlockPairBlock    = 30 * time.Second
+	unlockPairMaxBlock = 15 * time.Minute
+)
+
+// Errors of the public routes.
+var (
+	ErrPasswordRequired  = NewError(CodePasswordRequired, "the file needs its password")
+	ErrPasswordIncorrect = NewError(CodePasswordIncorrect, "the password is not correct")
+	// ErrShareRedirect asks a browser to open the download page instead.
+	ErrShareRedirect = errors.New("open the download page")
+	errStorage       = NewError(CodeStorageUnavailable, "the storage is not available")
+	errNoRange       = NewError(CodeRangeNotSatisfiable, "the range is outside the file")
+)
+
+// downloadLimits are the counters of the public routes, in memory.
+type downloadLimits struct {
+	misses  *security.WindowLimiter
+	targets *security.WindowLimiter
+	ips     *security.WindowLimiter
+
+	mu     sync.Mutex
+	active map[string]int
+	pairs  map[string]*unlockPair
+}
+
+// unlockPair is the backoff of one IP on one file.
+type unlockPair struct {
+	failures     int
+	blockedUntil time.Time
+}
+
+func newDownloadLimits() *downloadLimits {
+	return &downloadLimits{
+		misses:  security.NewWindowLimiter(security.RateLimitRecords),
+		targets: security.NewWindowLimiter(security.RateLimitRecords),
+		ips:     security.NewWindowLimiter(security.RateLimitRecords),
+		active:  map[string]int{}, pairs: map[string]*unlockPair{},
+	}
+}
+
+// acquire takes one download slot of the IP key, or returns
+// concurrency_limited.
+func (l *downloadLimits) acquire(key string) (func(), error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.active[key] >= MaxAnonymousDownloads {
+		return nil, ConcurrencyLimited(MaxAnonymousDownloads, downloadsKind)
+	}
+	l.active[key]++
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			l.mu.Lock()
+			defer l.mu.Unlock()
+			if l.active[key]--; l.active[key] <= 0 {
+				delete(l.active, key)
+			}
+		})
+	}, nil
+}
+
+// pairWait returns how long the IP waits before it may try the file again.
+func (l *downloadLimits) pairWait(key string, now time.Time) time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if p := l.pairs[key]; p != nil && now.Before(p.blockedUntil) {
+		return p.blockedUntil.Sub(now)
+	}
+	return 0
+}
+
+// pairFailed counts a failure of the pair key at now.
+func (l *downloadLimits) pairFailed(key string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.pairs) >= security.RateLimitRecords {
+		for k, p := range l.pairs {
+			if !now.Before(p.blockedUntil.Add(unlockPairMaxBlock)) {
+				delete(l.pairs, k)
+			}
+		}
+	}
+	p := l.pairs[key]
+	if p == nil {
+		if len(l.pairs) >= security.RateLimitRecords {
+			return
+		}
+		p = &unlockPair{}
+		l.pairs[key] = p
+	}
+	p.failures++
+	if n := p.failures - unlockPairFailures; n >= 0 {
+		block := unlockPairBlock << min(n, 10)
+		p.blockedUntil = now.Add(min(block, unlockPairMaxBlock))
+	}
+}
+
+// pairSucceeded clears the pair key.
+func (l *downloadLimits) pairSucceeded(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.pairs, key)
+}
+
+// checkMisses returns rate_limited while the IP is blocked for unknown
+// tokens.
+func (s *Files) checkMisses(ip netip.Addr) error {
+	if wait := s.limits.misses.Blocked(security.IPKey(ip), s.now(), tokenMissRule); wait > 0 {
+		return RateLimited(security.RetryAfterSeconds(wait))
+	}
+	return nil
+}
+
+// missed counts an unknown token from the IP.
+func (s *Files) missed(ip netip.Addr) {
+	if s.limits.misses.Add(security.IPKey(ip), s.now(), tokenMissRule) && s.AuthLog != nil {
+		s.AuthLog.RateLimited(ip, AuthKindToken)
+	}
+}
+
+// cookieID returns the 16 hexadecimal characters that name the cookies of
+// the file with id, or "" without a keyring.
+func (s *Files) cookieID(id int64) string {
+	if s.keyring == nil {
+		return ""
+	}
+	key, err := s.keyring.Derive(encryption.PurposeUnlock)
+	if err != nil {
+		return ""
+	}
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte("cookie-name|" + strconv.FormatInt(id, 10)))
+	return hex.EncodeToString(m.Sum(nil)[:8])
+}
+
+// CookieName returns the name of the cookie of prefix for the file with
+// id.
+func (s *Files) CookieName(prefix string, id int64) string {
+	return prefix + s.cookieID(id)
+}
+
+// tokenMAC returns the MAC of a token of kind for the file f.
+func tokenMAC(key []byte, kind string, f *models.File, extra, iat, exp, nonce string) string {
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte("secure_hands/v1/" + kind + "|" + strconv.FormatInt(f.ID, 10) + "|" +
+		strconv.FormatInt(f.PasswordVersion, 10) + "|" + extra + "|" + iat + "|" + exp + "|" + nonce))
+	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
+}
+
+// signToken returns a token of kind for f, valid for life seconds from
+// now: v1.<iat>.<exp>.<nonce>.<mac>.
+func (s *Files) signToken(purpose, kind string, f *models.File, extra string, now, life int64) (string, int64, error) {
+	key, err := s.keyring.Derive(purpose)
+	if err != nil {
+		return "", 0, err
+	}
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", 0, err
+	}
+	nonce := base64.RawURLEncoding.EncodeToString(b[:])
+	iat, exp := strconv.FormatInt(now, 10), strconv.FormatInt(now+life, 10)
+	return "v1." + iat + "." + exp + "." + nonce + "." + tokenMAC(key, kind, f, extra, iat, exp, nonce), now + life, nil
+}
+
+// checkToken reports whether value is a valid token of kind for f at now
+// with the lifetime life.
+func (s *Files) checkToken(purpose, kind, value string, f *models.File, extra string, now, life int64) bool {
+	if s.keyring == nil || value == "" || len(value) > 128 {
+		return false
+	}
+	parts := strings.Split(value, ".")
+	if len(parts) != 5 || parts[0] != "v1" || len(parts[3]) != 22 || len(parts[4]) != 43 {
+		return false
+	}
+	iat, err1 := strconv.ParseInt(parts[1], 10, 64)
+	exp, err2 := strconv.ParseInt(parts[2], 10, 64)
+	if err1 != nil || err2 != nil || exp <= now || exp > iat+life+tokenSkew {
+		return false
+	}
+	key, err := s.keyring.Derive(purpose)
+	if err != nil {
+		return false
+	}
+	want := tokenMAC(key, kind, f, extra, parts[1], parts[2], parts[3])
+	return hmac.Equal([]byte(want), []byte(parts[4]))
+}
+
+// PublicRequest is a request of a public route: who sent it and the
+// tokens it carries (the header value, else the cookie).
+type PublicRequest struct {
+	Token     string
+	IP        netip.Addr
+	UserAgent string
+	Unlock    string
+	Resume    string
+	// Browser is set for a navigation of a browser (Accept with
+	// text/html).
+	Browser bool
+	// Head is set for HEAD.
+	Head bool
+	// Range and IfRange are the headers of the request.
+	Range, IfRange string
+	// Cookie returns the value of the cookie with a name, used when the
+	// headers carry no unlock token or resume permit.
+	Cookie func(name string) string
+	// Outcome, when set, receives the file and the event of the request
+	// for the access log.
+	Outcome *PublicOutcome
+}
+
+// PublicOutcome is what a public request did: the file it reached and its
+// event of the access log.
+type PublicOutcome struct {
+	FileID int64
+	Event  string
+}
+
+// note records the file and the event of req.
+func (req *PublicRequest) note(f *models.File, event string) {
+	if req.Outcome != nil {
+		req.Outcome.FileID, req.Outcome.Event = f.ID, event
+	}
+}
+
+// token returns the value of the header, else of the cookie of prefix of
+// the file with id.
+func (s *Files) token(req *PublicRequest, header, prefix string, id int64) string {
+	if header != "" || req.Cookie == nil {
+		return header
+	}
+	return req.Cookie(s.CookieName(prefix, id))
+}
+
+// shareRow returns the file of the share token in any state, rate_limited
+// while the IP is blocked, and not_found for a token that is malformed or
+// names no file, which counts against the IP.
+func (s *Files) shareRow(ctx context.Context, req *PublicRequest) (models.File, error) {
+	if err := s.checkMisses(req.IP); err != nil {
+		return models.File{}, err
+	}
+	token, ok := security.ParseLinkToken(req.Token)
+	var f models.File
+	var err error
+	if ok {
+		f, err = models.GetFileByShareToken(ctx, s.db, token)
+	}
+	if !ok || errors.Is(err, sql.ErrNoRows) {
+		s.missed(req.IP)
+		return f, ErrNotFound
+	}
+	return f, err
+}
+
+// shareFile returns the usable file of the share token (shareRow); a file
+// that is not usable is not_found without counting against the IP.
+func (s *Files) shareFile(ctx context.Context, req *PublicRequest) (models.File, error) {
+	f, err := s.shareRow(ctx, req)
+	if err == nil && !models.FileUsable(&f, s.now().Unix()) {
+		return f, ErrNotFound
+	}
+	return f, err
+}
+
+// unlocked reports whether req may read f: f has no password, or req
+// carries a valid unlock token.
+func (s *Files) unlocked(f *models.File, req *PublicRequest) bool {
+	return f.PasswordHash == nil || s.checkToken(encryption.PurposeUnlock, tokenKindUnlock,
+		s.token(req, req.Unlock, UnlockCookiePrefix, f.ID), f, "", s.now().Unix(), UnlockTokenSeconds)
+}
+
+// SharePage reports whether the download page of the token shows a usable
+// file; rate_limited while the IP is blocked.
+func (s *Files) SharePage(ctx context.Context, req PublicRequest) (bool, error) {
+	_, err := s.shareFile(ctx, &req)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// PublicShare is the answer of GET /public/shares/{token} for a file
+// without a password or unlocked; PasswordRequired is always false.
+type PublicShare struct {
+	PasswordRequired   bool          `json:"password_required"`
+	Name               string        `json:"name"`
+	Size               int64         `json:"size"`
+	ContentType        string        `json:"content_type"`
+	ExpiresAt          *i18n.UTCTime `json:"expires_at"`
+	DownloadsRemaining *int64        `json:"downloads_remaining"`
+	E2E                bool          `json:"e2e"`
+	E2EHeader          *string       `json:"e2e_header"`
+	E2EMeta            *string       `json:"e2e_meta"`
+	DownloadURL        string        `json:"download_url"`
+}
+
+// PublicShareLocked is the answer for a file whose password is needed.
+type PublicShareLocked struct {
+	PasswordRequired bool `json:"password_required"`
+}
+
+// GetPublicShare returns the public view of the share token: only
+// password_required while it is locked.
+func (s *Files) GetPublicShare(ctx context.Context, req PublicRequest) (any, error) {
+	f, err := s.shareFile(ctx, &req)
+	if err != nil {
+		return nil, err
+	}
+	if !s.unlocked(&f, &req) {
+		return PublicShareLocked{PasswordRequired: true}, nil
+	}
+	return PublicShare{
+		Name: f.Name, Size: f.SizeBytes, ContentType: f.ContentType,
+		ExpiresAt: optionalUTCTime(f.ExpiresAt), DownloadsRemaining: f.DownloadsRemaining, E2E: f.E2EMeta != nil,
+		E2EMeta: base64Of(f.E2EMeta), DownloadURL: s.publicURL(ctx) + "/dl/" + *f.ShareToken,
+	}, nil
+}
+
+// base64Of returns b in base64url without padding, or nil for nil.
+func base64Of(b []byte) *string {
+	if b == nil {
+		return nil
+	}
+	v := base64.RawURLEncoding.EncodeToString(b)
+	return &v
+}
+
+// ShareUnlocked is the answer of POST /public/shares/{token}/unlock.
+type ShareUnlocked struct {
+	UnlockToken string       `json:"unlock_token"`
+	ExpiresAt   i18n.UTCTime `json:"expires_at"`
+	// FileID names the cookie of the token.
+	FileID int64 `json:"-"`
+}
+
+// UnlockShare checks the download password of the share token and returns
+// an unlock token. Failures are limited per IP and file (backoff), per
+// file (suspension, audited) and per IP.
+func (s *Files) UnlockShare(ctx context.Context, req PublicRequest, password string) (ShareUnlocked, error) {
+	f, err := s.shareFile(ctx, &req)
+	if err != nil {
+		return ShareUnlocked{}, err
+	}
+	if f.PasswordHash == nil {
+		token, exp, err := s.signToken(encryption.PurposeUnlock, tokenKindUnlock, &f, "", s.now().Unix(), UnlockTokenSeconds)
+		return ShareUnlocked{UnlockToken: token, ExpiresAt: utcTime(exp), FileID: f.ID}, err
+	}
+	now := s.now()
+	ipKey := security.IPKey(req.IP)
+	pairKey := ipKey + " " + strconv.FormatInt(f.ID, 10)
+	target := strconv.FormatInt(f.ID, 10)
+	wait := max(s.limits.pairWait(pairKey, now), s.limits.targets.Blocked(target, now, unlockTargetRule),
+		s.limits.ips.Blocked(ipKey, now, unlockIPRule))
+	if wait > 0 {
+		return ShareUnlocked{}, RateLimited(security.RetryAfterSeconds(wait))
+	}
+	ok := false
+	if p, err := security.NormalizePassword(password); err == nil {
+		ok, _, err = s.passwords.Verify(ctx, p, *f.PasswordHash)
+		if err != nil {
+			return ShareUnlocked{}, passwordPoolError(err)
+		}
+	}
+	if !ok {
+		s.unlockFailed(ctx, &f, &req, pairKey, target, ipKey, now)
+		return ShareUnlocked{}, ErrPasswordIncorrect
+	}
+	s.limits.pairSucceeded(pairKey)
+	token, exp, err := s.signToken(encryption.PurposeUnlock, tokenKindUnlock, &f, "", now.Unix(), UnlockTokenSeconds)
+	return ShareUnlocked{UnlockToken: token, ExpiresAt: utcTime(exp), FileID: f.ID}, err
+}
+
+// unlockFailed records a wrong password for f from req.
+func (s *Files) unlockFailed(ctx context.Context, f *models.File, req *PublicRequest, pairKey, target, ipKey string, now time.Time) {
+	s.limits.pairFailed(pairKey, now)
+	if s.AuthLog != nil {
+		s.AuthLog.Failure(req.IP, AuthKindUnlock)
+	}
+	if s.limits.ips.Add(ipKey, now, unlockIPRule) && s.AuthLog != nil {
+		s.AuthLog.RateLimited(req.IP, AuthKindUnlock)
+	}
+	s.logAccess(ctx, models.EventFileUnlockFailed, f, req)
+	req.note(f, models.EventFileUnlockFailed)
+	if s.limits.targets.Add(target, now, unlockTargetRule) {
+		slog.Warn("unlocking of a file suspended after repeated failures", "file_id", f.ID)
+		err := s.audit.inTx(context.WithoutCancel(ctx), s.db, func(tx *sql.Tx, b *auditBatch) error {
+			return b.add(ctx, tx, nil, AuditEvent{Action: ActionFileUnlockSuspended, TargetType: TargetFile, TargetID: f.ID})
+		})
+		if err != nil {
+			slog.Warn("failed to audit a suspended unlock", "file_id", f.ID, "error", err)
+		}
+	}
+}
+
+// logAccess writes the access_logs row of event on f from req.
+func (s *Files) logAccess(ctx context.Context, event string, f *models.File, req *PublicRequest) {
+	mode := s.snapshot(ctx).String(settings.LogsIPMode)
+	row := models.AccessLog{
+		OccurredAt: s.now().Unix(), Event: event, FileID: &f.ID, IP: RecordedIP(req.IP, mode),
+		UserAgent: RecordedUserAgent(req.UserAgent, mode, auditUserAgentRunes),
+	}
+	if f.E2EMeta == nil {
+		row.FileName = &f.Name
+	}
+	if err := models.InsertAccessLog(context.WithoutCancel(ctx), s.db, &row); err != nil {
+		slog.Warn("failed to write an access log row", "event", event, "error", err)
+	}
+}
+
+// ByteRange is the part of a file a response sends.
+type ByteRange struct {
+	Start, End int64 // inclusive
+	Partial    bool
+}
+
+// rangeKind is the result of reading a Range header.
+type rangeKind int
+
+const (
+	rangeNone rangeKind = iota
+	rangeSingle
+	rangeMulti
+	rangeUnsatisfiable
+)
+
+// parseRange reads the Range header h of a file of size bytes. A header
+// that is not a byte range is ignored; several ranges are rangeMulti; a
+// range that starts at or after the end is rangeUnsatisfiable.
+func parseRange(h string, size int64) (ByteRange, rangeKind) {
+	full := ByteRange{Start: 0, End: size - 1}
+	spec, ok := strings.CutPrefix(strings.TrimSpace(h), "bytes=")
+	if h == "" || !ok {
+		return full, rangeNone
+	}
+	if strings.Contains(spec, ",") {
+		return full, rangeMulti
+	}
+	first, last, ok := strings.Cut(strings.TrimSpace(spec), "-")
+	if !ok {
+		return full, rangeNone
+	}
+	if first == "" {
+		n, err := strconv.ParseInt(last, 10, 64)
+		if err != nil || n < 0 {
+			return full, rangeNone
+		}
+		if n == 0 || size == 0 {
+			return full, rangeUnsatisfiable
+		}
+		return ByteRange{Start: max(0, size-n), End: size - 1, Partial: true}, rangeSingle
+	}
+	start, err := strconv.ParseInt(first, 10, 64)
+	if err != nil || start < 0 {
+		return full, rangeNone
+	}
+	end := size - 1
+	if last != "" {
+		if end, err = strconv.ParseInt(last, 10, 64); err != nil || end < start {
+			return full, rangeNone
+		}
+		end = min(end, size-1)
+	}
+	if start >= size {
+		return full, rangeUnsatisfiable
+	}
+	return ByteRange{Start: start, End: end, Partial: true}, rangeSingle
+}
+
+// countsDownload reports whether a GET of a share with the range r (and
+// the kind of its Range header) consumes a download: no range, several
+// ranges, a range from 0, or a later range without a valid resume permit.
+func countsDownload(r ByteRange, kind rangeKind, resumed bool) bool {
+	return kind != rangeSingle || r.Start == 0 || !resumed
+}
+
+// fileETag returns the ETag of the content of f: its id and its blob id.
+func fileETag(f *models.File) string {
+	return `"` + strconv.FormatInt(f.ID, 10) + "-" + strconv.FormatInt(f.BlobID, 10) + `"`
+}
+
+// Delivery is a file content ready to be sent: the opened object, the
+// part to send and the headers it needs. Close it once sent.
+type Delivery struct {
+	File        models.File
+	Object      storage.Object
+	ContentType string
+	Range       ByteRange
+	ETag        string
+	// Resume is a new resume permit (sent as a cookie and X-SH-Resume).
+	Resume string
+	// MaxAge is the cache lifetime of an unlimited hotlink; 0 is no-store.
+	MaxAge int64
+	// done records the transfer: the bytes sent and whether all of them
+	// were.
+	done    func(sent int64, complete bool)
+	release func()
+}
+
+// Finish records the end of the transfer of sent bytes.
+func (d *Delivery) Finish(sent int64, complete bool) {
+	if d.done != nil {
+		d.done(sent, complete)
+		d.done = nil
+	}
+}
+
+// Close closes the object and frees the download slot.
+func (d *Delivery) Close() {
+	if d.Object != nil {
+		_ = d.Object.Close()
+	}
+	if d.release != nil {
+		d.release()
+	}
+}
+
+// RangeError is the answer to a range that starts after the end: the size
+// for Content-Range.
+type RangeError struct {
+	Answer *Error
+	Size   int64
+}
+
+// Error returns the message of the answer.
+func (e *RangeError) Error() string {
+	return e.Answer.Message
+}
+
+// Unwrap returns the answer, range_not_satisfiable.
+func (e *RangeError) Unwrap() error {
+	return e.Answer
+}
+
+// openContent opens the object of f; the storage failing is
+// storage_unavailable.
+func (s *Files) openContent(ctx context.Context, f *models.File) (storage.Object, error) {
+	blob, err := models.GetBlob(ctx, s.db, f.BlobID)
+	if err != nil {
+		return nil, err
+	}
+	obj, err := s.store.Open(ctx, blob.ObjectKey)
+	if err != nil {
+		slog.Error("failed to open a stored object", "file_id", f.ID, "error", err)
+		return nil, errStorage
+	}
+	return obj, nil
+}
+
+// resolveRange applies the Range and If-Range of req to f: a range that
+// cannot be met is a *RangeError.
+func resolveRange(req *PublicRequest, f *models.File) (ByteRange, rangeKind, error) {
+	h := req.Range
+	if req.IfRange != "" && req.IfRange != fileETag(f) {
+		h = ""
+	}
+	r, kind := parseRange(h, f.SizeBytes)
+	if kind == rangeUnsatisfiable {
+		return r, kind, &RangeError{Answer: errNoRange, Size: f.SizeBytes}
+	}
+	if kind == rangeMulti {
+		r = ByteRange{End: f.SizeBytes - 1}
+	}
+	return r, kind, nil
+}
+
+// DownloadShare prepares GET or HEAD /dl/{token}. A browser is sent to the
+// download page (ErrShareRedirect, and ErrNotFound or ErrPasswordRequired
+// for the reason) for a file that is locked, unusable or end-to-end
+// encrypted. A GET that counts (countsDownload) consumes one download once
+// the object opened, and returns a new resume permit. A file that expired
+// or has no downloads left, but is neither deleted nor received, still
+// sends the rest of a download to a request that resumes it (resumes);
+// such a request counts nothing.
+func (s *Files) DownloadShare(ctx context.Context, req PublicRequest) (*Delivery, error) {
+	f, err := s.shareRow(ctx, &req)
+	if err != nil {
+		return nil, err
+	}
+	if !models.FileUsable(&f, s.now().Unix()) && (f.DeletedAt != nil || f.Received || !s.resumes(&req, &f)) {
+		return nil, ErrNotFound
+	}
+	if !s.unlocked(&f, &req) {
+		if req.Browser {
+			s.logAccess(ctx, models.EventFileDownloadRedirected, &f, &req)
+			req.note(&f, models.EventFileDownloadRedirected)
+		}
+		return nil, ErrPasswordRequired
+	}
+	if req.Browser && f.E2EMeta != nil {
+		s.logAccess(ctx, models.EventFileDownloadRedirected, &f, &req)
+		req.note(&f, models.EventFileDownloadRedirected)
+		return nil, ErrShareRedirect
+	}
+	release, err := s.limits.acquire(security.IPKey(req.IP))
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.deliverShare(ctx, &req, f, release)
+	if err != nil {
+		release()
+	}
+	return d, err
+}
+
+// resumePermitted reports whether req carries a valid resume permit of f
+// (the header, else the cookie): one issued for its blob and password
+// version within ResumeTokenSeconds.
+func (s *Files) resumePermitted(req *PublicRequest, f *models.File) bool {
+	return s.checkToken(encryption.PurposeResume, tokenKindResume, s.token(req, req.Resume, ResumeCookiePrefix, f.ID), f,
+		strconv.FormatInt(f.BlobID, 10), s.now().Unix(), ResumeTokenSeconds)
+}
+
+// resumes reports whether req asks for the rest of a download of f: one
+// range that starts after 0 (after If-Range) and a valid resume permit.
+func (s *Files) resumes(req *PublicRequest, f *models.File) bool {
+	r, kind, err := resolveRange(req, f)
+	return err == nil && kind == rangeSingle && r.Start > 0 && s.resumePermitted(req, f)
+}
+
+// deliverShare opens f for req and consumes a download when it counts.
+func (s *Files) deliverShare(ctx context.Context, req *PublicRequest, f models.File, release func()) (*Delivery, error) {
+	r, kind, err := resolveRange(req, &f)
+	if err != nil {
+		return nil, err
+	}
+	resumed := s.resumePermitted(req, &f)
+	obj, err := s.openContent(ctx, &f)
+	if err != nil {
+		return nil, err
+	}
+	d := &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: r, ETag: fileETag(&f), release: release}
+	if req.Head {
+		return d, nil
+	}
+	counted := countsDownload(r, kind, resumed)
+	if counted {
+		if err := s.consume(ctx, d); err != nil {
+			d.Close()
+			return nil, err
+		}
+		if s.keyring != nil {
+			d.Resume, _, err = s.signToken(encryption.PurposeResume, tokenKindResume, &f,
+				strconv.FormatInt(f.BlobID, 10), s.now().Unix(), ResumeTokenSeconds)
+			if err != nil {
+				d.Close()
+				return nil, err
+			}
+		}
+	}
+	req.note(&f, models.EventFileDownload)
+	d.done = func(sent int64, _ bool) {
+		s.logAccess(ctx, models.EventFileDownload, &f, req)
+		s.addStat(models.UsageStat{Downloads: boolCount(counted), BytesSent: sent})
+	}
+	return d, nil
+}
+
+// boolCount returns 1 for true and 0 for false.
+func boolCount(b bool) int64 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// consume counts one download of the file of d; a file that is no longer
+// usable is not_found.
+func (s *Files) consume(ctx context.Context, d *Delivery) error {
+	now := s.now().Unix()
+	ok, err := models.CountFileDownload(ctx, s.db, d.File.ID, d.File.BlobID, now)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotFound
+	}
+	if d.File.DownloadsRemaining != nil {
+		if *d.File.DownloadsRemaining <= 1 {
+			s.kick(now + models.FilePurgeDelay)
+		}
+		left := *d.File.DownloadsRemaining - 1
+		d.File.DownloadsRemaining = &left
+	}
+	s.audit.Notify(ctx, fileEvent(&d.File))
+	return nil
+}
+
+// servedType returns the Content-Type of the content of f.
+func servedType(f *models.File) string {
+	if f.E2EMeta != nil {
+		return security.OctetStream
+	}
+	return security.ServedContentType(f.ContentType)
+}
+
+// Hotlink prepares GET or HEAD /i/{token}: only the part of the token
+// before the first dot is matched. A file with a download limit (an image)
+// is sent whole on GET and consumes one download; an unlimited file
+// supports ranges and counts the GETs from the start. Every failure about
+// the file or the settings is ErrNotFound.
+func (s *Files) Hotlink(ctx context.Context, req PublicRequest) (*Delivery, error) {
+	if err := s.checkMisses(req.IP); err != nil {
+		return nil, err
+	}
+	snap := s.snapshot(ctx)
+	token, _, _ := strings.Cut(req.Token, ".")
+	token, ok := security.ParseLinkToken(token)
+	var f models.File
+	var err error
+	if ok {
+		f, err = models.GetFileByHotlinkToken(ctx, s.db, token)
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if !ok || err != nil {
+		s.missed(req.IP)
+		return nil, ErrNotFound
+	}
+	now := s.now().Unix()
+	_, video, _ := security.HotlinkFormat(f.ContentType, f.Name)
+	if !snap.Bool(settings.HotlinkEnabled) || !models.FileUsable(&f, now) || hotlinkProblem(&f) != "" ||
+		(video && !snap.Bool(settings.HotlinkAllowVideo)) {
+		return nil, ErrNotFound
+	}
+	release, err := s.limits.acquire(security.IPKey(req.IP))
+	if err != nil {
+		return nil, err
+	}
+	limited := f.DownloadsRemaining != nil
+	r, kind := ByteRange{End: f.SizeBytes - 1}, rangeNone
+	if !limited {
+		if r, kind, err = resolveRange(&req, &f); err != nil {
+			release()
+			return nil, err
+		}
+	}
+	obj, err := s.openContent(ctx, &f)
+	if err != nil {
+		release()
+		return nil, err
+	}
+	d := &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: r, ETag: fileETag(&f), release: release}
+	if !limited {
+		d.MaxAge = HotlinkMaxAge
+		if f.ExpiresAt != nil {
+			d.MaxAge = max(0, min(HotlinkMaxAge, *f.ExpiresAt-now))
+		}
+	}
+	if req.Head {
+		return d, nil
+	}
+	counted := limited || kind != rangeSingle || r.Start == 0
+	if counted {
+		if err := s.consume(ctx, d); err != nil {
+			d.Close()
+			return nil, err
+		}
+	}
+	d.done = func(sent int64, _ bool) {
+		s.addStat(models.UsageStat{Downloads: boolCount(counted), BytesSent: sent})
+	}
+	return d, nil
+}
+
+// FileContent prepares GET or HEAD /files/{id}/content for actor: the
+// download right of the file, ranges, no download consumed. A GET from the
+// start (no range, several ranges, or one range from 0) is audited
+// (file.content_downloaded); a GET of a later range is not.
+func (s *Files) FileContent(ctx context.Context, actor *Actor, id int64, req PublicRequest) (*Delivery, error) {
+	f, rights, err := loadFile(ctx, s.db, actor, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := rights.require(rights.download); err != nil {
+		return nil, err
+	}
+	r, kind, err := resolveRange(&req, &f)
+	if err != nil {
+		return nil, err
+	}
+	obj, err := s.openContent(ctx, &f)
+	if err != nil {
+		return nil, err
+	}
+	d := &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: r, ETag: fileETag(&f)}
+	if req.Head {
+		return d, nil
+	}
+	d.done = func(sent int64, _ bool) { s.addStat(models.UsageStat{BytesSent: sent}) }
+	if kind == rangeSingle && r.Start > 0 {
+		return d, nil
+	}
+	err = s.audit.inTx(ctx, s.db, func(tx *sql.Tx, b *auditBatch) error {
+		return b.add(ctx, tx, actor, AuditEvent{Action: ActionFileContentDownloaded, TargetType: TargetFile, TargetID: f.ID})
+	})
+	if err != nil {
+		d.Close()
+		return nil, err
+	}
+	return d, nil
+}
+
+// FilePreview prepares GET /files/{id}/preview for actor: an image of a
+// hotlink format that the actor may see, sent inline; other files are
+// forbidden.
+func (s *Files) FilePreview(ctx context.Context, actor *Actor, id int64) (*Delivery, error) {
+	f, rights, err := loadFile(ctx, s.db, actor, id)
+	if err != nil {
+		return nil, err
+	}
+	_, video, ok := security.HotlinkFormat(f.ContentType, f.Name)
+	if err := rights.require(rights.download && ok && !video && f.E2EMeta == nil); err != nil {
+		return nil, err
+	}
+	obj, err := s.openContent(ctx, &f)
+	if err != nil {
+		return nil, err
+	}
+	return &Delivery{File: f, Object: obj, ContentType: servedType(&f), Range: ByteRange{End: f.SizeBytes - 1},
+		ETag: fileETag(&f)}, nil
+}

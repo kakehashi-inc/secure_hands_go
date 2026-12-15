@@ -84,6 +84,11 @@ type Event struct {
 	Users []int64
 	// Sessions are the sessions whose streams session.revoked ends.
 	Sessions []int64
+	// Groups are the groups whose members file.changed reaches.
+	Groups []int64
+	// Shared makes file.changed reach the users with shared.view, and
+	// Owned those with others.view.
+	Shared, Owned bool
 }
 
 // Data returns the data of the message of e: {"id":<ID>}, or {} without an
@@ -95,9 +100,15 @@ func (e Event) Data() string {
 	return `{"id":` + strconv.FormatInt(e.ID, 10) + `}`
 }
 
-// merge adds the users and the sessions of o, an event of the same kind and
-// id, to e.
+// merge adds the users, the sessions, the groups and the reach of o, an
+// event of the same kind and id, to e.
 func (e *Event) merge(o Event) {
+	for _, g := range o.Groups {
+		if !slices.Contains(e.Groups, g) {
+			e.Groups = append(e.Groups, g)
+		}
+	}
+	e.Shared, e.Owned = e.Shared || o.Shared, e.Owned || o.Owned
 	for _, u := range o.Users {
 		if !slices.Contains(e.Users, u) {
 			e.Users = append(e.Users, u)
@@ -353,6 +364,11 @@ func (e *Events) deliver(ev Event, members []int64) {
 				slices.Contains(u.access.groups, ev.ID) || slices.Contains(ev.Users, s.userID)
 		case EventAPIKeyChanged:
 			to = u.access.admin || slices.Contains(ev.Users, s.userID)
+		case EventFileChanged:
+			to = u.access.admin || slices.Contains(ev.Users, s.userID) ||
+				slices.ContainsFunc(ev.Groups, func(g int64) bool { return slices.Contains(u.access.groups, g) }) ||
+				(ev.Shared && slices.Contains(u.access.permissions, models.PermissionSharedView)) ||
+				(ev.Owned && slices.Contains(u.access.permissions, models.PermissionOthersView))
 		case EventSettingsChanged, EventResync:
 			to = true
 		case EventSessionRevoked:

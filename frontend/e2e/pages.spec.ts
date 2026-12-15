@@ -1,22 +1,23 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectNoSideScroll, watchPage } from './support';
+import { UNKNOWN_SHARE, expectAccessible, expectNoSideScroll, watchPage } from './support';
 
-const PAGES = [
+// The download page of an unknown link answers 404, as its public API does.
+const PAGES: { path: string; heading: string; expected?: { errors: RegExp; responses: RegExp } }[] = [
     { path: 'login', heading: 'Log in' },
-    { path: 's/0123456789abcdef', heading: 'Download file' },
+    { path: `s/${UNKNOWN_SHARE.token}`, heading: 'Download file', expected: UNKNOWN_SHARE },
     { path: 'no/such/page', heading: 'Page not found' },
 ];
 
 test.use({ locale: 'en-US' });
 
-for (const { path, heading } of PAGES) {
+for (const { path, heading, expected } of PAGES) {
     test(`/${path} runs under the CSP without errors`, async ({ page }) => {
         const watch = await watchPage(page);
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
         await expect(page.locator('html')).toHaveAttribute('data-app', 'ready');
         await expect(page.locator('#unsupported')).toBeHidden();
-        await watch.expectClean();
+        await watch.expectClean(expected?.errors, expected?.responses);
     });
 
     for (const colorScheme of ['light', 'dark'] as const) {

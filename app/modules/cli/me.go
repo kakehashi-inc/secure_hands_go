@@ -21,6 +21,7 @@ type MeCmd struct {
 	Email    MeEmailCmd    `cmd:"" help:"Change your email address"`
 	Groups   MeGroupsCmd   `cmd:"" help:"List your groups"`
 	Sessions MeSessionsCmd `cmd:"" help:"List or remove your browser sessions"`
+	Filters  MeFiltersCmd  `cmd:"" help:"Manage your saved filters of the file list"`
 }
 
 // rawText renders a JSON value of an answer on one line, "-" for none.

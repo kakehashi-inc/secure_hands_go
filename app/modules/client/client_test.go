@@ -263,4 +263,9 @@ func TestExitErrorOfServiceErrors(t *testing.T) {
 	if !strings.Contains(msg, "(name: too_long 100)") {
 		t.Errorf("validation message = %q", msg)
 	}
+	conflict := services.StateConflict(services.ReasonHotlinkNotAllowed, "the file cannot have a hotlink", 0)
+	conflict.Params["cause"] = services.HotlinkCausePassword
+	if msg := ExitErrorOf(conflict).Error(); !strings.Contains(msg, "(reason: hotlink_not_allowed; cause: password)") {
+		t.Errorf("conflict message = %q", msg)
+	}
 }

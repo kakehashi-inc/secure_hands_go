@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"secure_hands/app/models"
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/services"
 )
@@ -27,7 +28,7 @@ type APIError struct {
 }
 
 // Error returns the message with the details of the params: the fields of
-// validation_failed and the reason.
+// validation_failed, the reason and its cause.
 func (e *APIError) Error() string {
 	msg := e.Message
 	if msg == "" {
@@ -48,6 +49,9 @@ func (e *APIError) Error() string {
 	}
 	if reason, ok := e.Params["reason"].(string); ok && reason != "" {
 		details = append(details, "reason: "+reason)
+	}
+	if cause, ok := e.Params["cause"].(string); ok && cause != "" {
+		details = append(details, "cause: "+cause)
 	}
 	if len(details) > 0 {
 		msg += " (" + strings.Join(details, "; ") + ")"
@@ -107,8 +111,8 @@ func ExitCode(status int, code string) int {
 
 // ExitErrorOf converts err into the ExitError of the command: an *APIError
 // and a *services.Error by ExitCode, with the error code for the JSON
-// output; totp_enrollment_required with TOTPEnrollmentMessage. Other errors
-// are returned as they are.
+// output; totp_enrollment_required with TOTPEnrollmentMessage; a busy
+// database as server_busy. Other errors are returned as they are.
 func ExitErrorOf(err error) error {
 	if err == nil {
 		return nil
@@ -120,6 +124,10 @@ func ExitErrorOf(err error) error {
 	var se *services.Error
 	if errors.As(err, &se) {
 		return exitError(se.Status(), se.Code, serviceMessage(se))
+	}
+	if models.IsBusy(err) {
+		se = services.ServerBusy(1)
+		return exitError(se.Status(), se.Code, se.Message)
 	}
 	return err
 }

@@ -230,3 +230,10 @@ func ListUsersByIDs(ctx context.Context, q Querier, ids []int64) ([]User, error)
 	return queryRows(ctx, q, scanUser,
 		`SELECT `+userColumns+` FROM users WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id`, int64sJSON(ids))
 }
+
+// SetUserUploadLastValues stores the values of the last upload of the user
+// (a JSON object) without changing row_version.
+func SetUserUploadLastValues(ctx context.Context, q Querier, id int64, values string) error {
+	_, err := q.ExecContext(ctx, `UPDATE users SET upload_last_values = ? WHERE id = ?`, values, id)
+	return err
+}

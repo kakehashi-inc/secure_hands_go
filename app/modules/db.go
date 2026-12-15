@@ -9,22 +9,28 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"secure_hands/app/models"
 	"secure_hands/app/modules/security"
 
 	"github.com/pressly/goose/v3"
-	_ "modernc.org/sqlite" // pure-Go SQLite driver, registered as "sqlite"
+	"modernc.org/sqlite" // pure-Go SQLite driver, also registered as "sqlite"
 )
 
 // migrationsDir is the directory of the goose migrations inside MigrationsFS.
 const migrationsDir = "app/migrations"
 
-// dsnParams are the connection parameters of every connection: a 5 second
-// busy timeout, WAL, foreign keys, NORMAL synchronous writes, zeroed deleted
-// content, and BEGIN IMMEDIATE for every transaction.
-const dsnParams = "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)" +
-	"&_pragma=synchronous(NORMAL)&_pragma=secure_delete(1)&_txlock=immediate"
+// busyTimeout is the longest wait of a write: for its turn among the
+// writes of the process (writeGate), and for the write lock that another
+// process holds (the busy timeout of SQLite).
+const busyTimeout = 5 * time.Second
+
+// dsnParams are the connection parameters of every connection: the busy
+// timeout, WAL, foreign keys, NORMAL synchronous writes, zeroed deleted
+// content, and BEGIN IMMEDIATE for every transaction that is not read-only.
+var dsnParams = fmt.Sprintf("?_pragma=busy_timeout(%d)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)"+
+	"&_pragma=synchronous(NORMAL)&_pragma=secure_delete(1)&_txlock=immediate", busyTimeout.Milliseconds())
 
 // newerDatabaseMessage is the error shown when the database schema is newer
 // than the migrations of this executable.
@@ -44,7 +50,8 @@ func ResolveDBPath() (string, error) {
 // an ExitError with ExitArgument. Other failures are ExitErrors: a schema
 // newer than this executable and a lock held by another process are
 // ExitConfig, a backup that cannot be made ExitFileIO, other failures
-// ExitConfig with "failed to open database".
+// ExitConfig with "failed to open database". The writes of the pool take
+// their turn through one writeGate.
 func OpenDB(dbPath string) (*sql.DB, error) {
 	if dbPath == "" {
 		var err error
@@ -60,10 +67,11 @@ func OpenDB(dbPath string) (*sql.DB, error) {
 		return nil, NewExitErrorf(ExitFileIO, "failed to create data directory %s: %v; use --data-dir", filepath.Dir(dbPath), err)
 	}
 
-	db, err := sql.Open("sqlite", dbPath+dsnParams)
+	connector, err := sqlite.NewConnector(dbPath + dsnParams)
 	if err != nil {
 		return nil, NewExitErrorf(ExitConfig, "failed to open database: %v", err)
 	}
+	db := sql.OpenDB(&gatedConnector{Connector: connector, gate: newWriteGate()})
 	if err := runMigrations(context.Background(), db, filepath.Dir(dbPath)); err != nil {
 		db.Close()
 		var exitErr *ExitError

@@ -71,10 +71,15 @@ type Expiry struct {
 }
 
 // NewExpiry returns a stopped expiry timer for the deadlines of the server:
-// the log retention of db and files under the settings returned by
-// snapshot, the browser sessions and the API keys.
-func NewExpiry(db *sql.DB, snapshot func(context.Context) *settings.Snapshot, files *modules.LogFiles) *Expiry {
-	return newExpiry(newLogRetention(db, snapshot, files), newSessionExpiry(db), newAPIKeyExpiry(db))
+// the log retention of db and logs under the settings returned by
+// snapshot, the browser sessions, the API keys, and the files and uploads
+// of files when it is not nil.
+func NewExpiry(db *sql.DB, snapshot func(context.Context) *settings.Snapshot, logs *modules.LogFiles, files *Files) *Expiry {
+	targets := []expiryTarget{newLogRetention(db, snapshot, logs), newSessionExpiry(db), newAPIKeyExpiry(db)}
+	if files != nil {
+		targets = append(targets, &filesExpiry{s: files})
+	}
+	return newExpiry(targets...)
 }
 
 // newExpiry returns a stopped expiry timer over targets.

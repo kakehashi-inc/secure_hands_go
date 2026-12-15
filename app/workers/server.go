@@ -28,6 +28,7 @@ import (
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
+	"secure_hands/app/modules/storage"
 )
 
 func init() {
@@ -101,6 +102,10 @@ type core struct {
 	apiKeys apiKeyAuth
 	keys    *services.APIKeys
 	events  *services.Events
+	// store keeps the files and files runs the file operations
+	// (initAuth).
+	store *storage.Local
+	files *services.Files
 	// stoppers run in order on stop, after the public server has stopped and
 	// before the database is closed.
 	stoppers []func()
@@ -244,10 +249,12 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 	if err := c.initAuth(keyring, snap, logFiles); err != nil {
 		return err
 	}
-	c.expiry = services.NewExpiry(db, c.settings.Snapshot, logFiles)
+	defer c.store.Close()
+	c.expiry = services.NewExpiry(db, c.settings.Snapshot, logFiles, c.files)
 	logFiles.SetOnChange(c.expiry.Recompute)
 	c.sessions.Kick, c.sessions.Recompute = c.expiry.Kick, c.expiry.Recompute
 	c.keys.Kick, c.keys.Recompute = c.expiry.Kick, c.expiry.Recompute
+	c.files.Kick, c.files.Recompute = c.expiry.Kick, c.expiry.Recompute
 	if err := c.initWeb(modules.FrontendFS, modules.LegalFS, modules.APIFS, snap.String(settings.ServerPublicURL)); err != nil {
 		return err
 	}
@@ -277,7 +284,7 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 		c.expiry.Recompute()
 		return nil
 	}}, reloader{name: "events", fn: c.reloadEvents})
-	c.stoppers = append(c.stoppers, c.expiry.Stop)
+	c.stoppers = append(c.stoppers, c.expiry.Stop, c.files.SaveUsage)
 	// net/http's internal errors (TLS handshake failures, accept failures,
 	// ...) are logged as Error lines.
 	errLog := slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)
@@ -300,6 +307,9 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 	// from releasing it bit by bit while the server is idle.
 	debug.FreeOSMemory()
 	slog.Info(listenMessage(host, port))
+	if err := c.files.Startup(ctx); err != nil {
+		slog.Warn("failed to prepare the storage of the files", "error", err)
+	}
 	c.expiry.Start()
 	return c.run(httpLn, controlLn)
 }

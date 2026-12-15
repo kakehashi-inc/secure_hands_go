@@ -333,6 +333,19 @@
       "note": "LICENSE-SQLITE: SQLite is in the public domain. LICENSE-SQLITE_VEC: sqlite-vec (MIT). LICENSE-3RD-PARTY.md lists the components of the module."
     },
     {
+      "ecosystem": "go",
+      "name": "rsc.io/qr",
+      "license": "BSD-3-Clause",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
+        }
+      ],
+      "reviewed": "2026-12-15"
+    },
+    {
       "ecosystem": "npm",
       "name": "@axe-core/playwright",
       "license": "MPL-2.0",
@@ -391,6 +404,27 @@
         }
       ],
       "reviewed": "2026-12-15"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "qrcode-generator",
+      "license": "MIT",
+      "scope": "dist",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+        }
+      ],
+      "supplied": {
+        "path": "texts/qrcode-generator/LICENSE",
+        "source": {
+          "path": "dist/qrcode.mjs",
+          "sha256": "ea91d7118a5395289170da848b7c6758b996163bfbccf312591ab65a4911b7c0"
+        }
+      },
+      "reviewed": "2026-12-15",
+      "note": "The npm package has no license file. The header of dist/qrcode.mjs states Copyright (c) 2009 Kazuhiko Arase under the MIT license; texts/qrcode-generator/LICENSE is the LICENSE file of the upstream repository (github.com/kazuhikoarase/qrcode-generator) with that copyright."
     },
     {
       "ecosystem": "npm",

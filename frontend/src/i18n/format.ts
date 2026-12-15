@@ -406,3 +406,39 @@ export function zonedTimeToUtc(wall: WallTime, timeZone: string): Date {
     // Skipped: the offset before the change moves the time forward.
     return new Date(local - before);
 }
+
+/** A calendar date of the date input; month is 1 to 12. */
+export interface DateParts {
+    year: number;
+    month: number;
+    day: number;
+}
+
+/**
+ * Returns the names of the days of the week in the language, from Sunday
+ * (index 0) to Saturday.
+ */
+export function weekdayNames(lang: Lang, width: 'long' | 'short' | 'narrow'): string[] {
+    const f = new Intl.DateTimeFormat(lang, { ...COMMON_OPTIONS, timeZone: UTC, weekday: width });
+    // 2023-01-01 was a Sunday.
+    return Array.from({ length: 7 }, (_, i) => f.format(utcMillis(2023, 1, 1 + i, 12, 0, 0)));
+}
+
+/** Formats the month of a calendar in the language (such as "December 2026"). */
+export function formatMonthYear(year: number, month: number, lang: Lang): string {
+    return new Intl.DateTimeFormat(lang, { ...COMMON_OPTIONS, timeZone: UTC, year: 'numeric', month: 'long' }).format(
+        utcMillis(year, month, 1, 12, 0, 0)
+    );
+}
+
+/** Formats a calendar date in the language's long form with the weekday. */
+export function formatCalendarDate(d: DateParts, lang: Lang): string {
+    return new Intl.DateTimeFormat(lang, {
+        ...COMMON_OPTIONS,
+        timeZone: UTC,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+    }).format(utcMillis(d.year, d.month, d.day, 12, 0, 0));
+}

@@ -22,12 +22,12 @@ export function useMe(): Me {
 }
 
 /** Reports whether me is an administrator. */
-export function isAdmin(me: Me): boolean {
+export function isAdmin(me: Pick<Me, 'role'>): boolean {
     return me.role === 'admin';
 }
 
 /** Reports whether me holds permission (administrators hold every one). */
-export function hasPermission(me: Me, permission: Permission): boolean {
+export function hasPermission(me: Pick<Me, 'role' | 'effective_permissions'>, permission: Permission): boolean {
     return isAdmin(me) || me.effective_permissions.includes(permission);
 }
 

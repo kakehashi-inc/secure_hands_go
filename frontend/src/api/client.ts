@@ -42,6 +42,14 @@ export interface RequestOptions {
     query?: Query;
     /** The JSON body. */
     body?: unknown;
+    /** A body sent as it is (with contentType) instead of JSON. */
+    rawBody?: BodyInit;
+    /** The Content-Type of rawBody. */
+    contentType?: string;
+    /** More request headers. */
+    headers?: Record<string, string>;
+    /** Lets the request outlive the page (fetch keepalive). */
+    keepalive?: boolean;
     /** The ETag for If-Match. */
     ifMatch?: string | null;
     /**
@@ -119,8 +127,10 @@ async function readError(res: Response): Promise<ApiError> {
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
     const method = opts.method ?? 'GET';
-    const headers: Record<string, string> = {};
-    if (opts.body !== undefined) {
+    const headers: Record<string, string> = { ...opts.headers };
+    if (opts.rawBody !== undefined) {
+        headers['Content-Type'] = opts.contentType ?? 'application/octet-stream';
+    } else if (opts.body !== undefined) {
         headers['Content-Type'] = 'application/json';
     }
     if (method !== 'GET' && csrfToken !== null) {
@@ -133,13 +143,14 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
         return await fetch(BASE + apiPath(path, opts.query), {
             method,
             headers,
-            body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+            body: opts.rawBody ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
             credentials: 'same-origin',
             cache: 'no-store',
+            keepalive: opts.keepalive,
             signal: opts.signal,
         });
     } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') {
+        if (e instanceof DOMException && (e.name === 'AbortError' || e.name === 'TimeoutError')) {
             throw e;
         }
         throw new ApiError(0, 'network');

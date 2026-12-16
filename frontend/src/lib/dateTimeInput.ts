@@ -15,12 +15,19 @@ export const EMPTY_DATE_TIME: DateTimeValue = { date: '', hour: '', minute: '' }
 /** Why a date and time cannot be read. */
 export type DateTimeProblem = 'empty' | 'date' | 'time';
 
-/** Reads the hour and the minute; both empty is the end of the day (23:59:59). */
-export function parseTimeOfDay(hour: string, minute: string): { hour: number; minute: number; second: number } | null {
+/** What a date without a time means: the end (23:59:59) or the start (00:00:00) of the day. */
+export type MissingTime = 'end' | 'start';
+
+/** Reads the hour and the minute; both empty is the end (or with missing "start", the start) of the day. */
+export function parseTimeOfDay(
+    hour: string,
+    minute: string,
+    missing: MissingTime = 'end'
+): { hour: number; minute: number; second: number } | null {
     const h = hour.trim();
     const m = minute.trim();
     if (h === '' && m === '') {
-        return { hour: 23, minute: 59, second: 59 };
+        return missing === 'start' ? { hour: 0, minute: 0, second: 0 } : { hour: 23, minute: 59, second: 59 };
     }
     if (!/^\d{1,2}$/.test(h) || !/^(\d{1,2})?$/.test(m)) {
         return null;
@@ -32,10 +39,11 @@ export function parseTimeOfDay(hour: string, minute: string): { hour: number; mi
 
 /**
  * Reads v as the wall time of timeZone and returns the instant, or why it
- * cannot. A time that daylight saving time skips moves forward; a time that
- * occurs twice is the earlier one.
+ * cannot; a date without a time is read as missing says. A time that
+ * daylight saving time skips moves forward; a time that occurs twice is the
+ * earlier one.
  */
-export function readDateTime(v: DateTimeValue, timeZone: string): Date | DateTimeProblem {
+export function readDateTime(v: DateTimeValue, timeZone: string, missing: MissingTime = 'end'): Date | DateTimeProblem {
     if (v.date.trim() === '') {
         return 'empty';
     }
@@ -43,7 +51,7 @@ export function readDateTime(v: DateTimeValue, timeZone: string): Date | DateTim
     if (d === null) {
         return 'date';
     }
-    const time = parseTimeOfDay(v.hour, v.minute);
+    const time = parseTimeOfDay(v.hour, v.minute, missing);
     if (time === null) {
         return 'time';
     }

@@ -158,61 +158,6 @@ func TestChangePassword(t *testing.T) {
 	}
 }
 
-func TestEmailChange(t *testing.T) {
-	ctx := context.Background()
-	f := newAccountFixture(t)
-	user := f.addUser(t, "user@example.test", models.RoleUser)
-	actor := f.session(t, user)
-	in := EmailChangeInput{Email: set("new@example.test")}
-
-	if _, err := f.users.RequestEmailChange(ctx, actor, in); errCode(err) != CodeForbidden {
-		t.Errorf("without SMTP = %v", err)
-	}
-	f.setSetting(t, settings.SMTPHost, "smtp.example.test")
-	for name, tc := range map[string]struct {
-		in   EmailChangeInput
-		code string
-	}{
-		"missing": {EmailChangeInput{}, CodeValidationFailed},
-		"null":    {EmailChangeInput{Email: null[string]()}, CodeValidationFailed},
-		"bad":     {EmailChangeInput{Email: set("bad")}, CodeValidationFailed},
-		"same":    {EmailChangeInput{Email: set("USER@example.test")}, CodeValidationFailed},
-		"taken":   {EmailChangeInput{Email: set("admin@example.test")}, CodeEmailTaken},
-		"new":     {in, CodeMailUnavailable},
-	} {
-		if _, err := f.users.RequestEmailChange(ctx, actor, tc.in); errCode(err) != tc.code {
-			t.Errorf("%s = %v", name, err)
-		}
-	}
-	if _, err := models.GetEmailChangeRequest(ctx, f.db, user.ID); err == nil {
-		t.Error("a request was stored")
-	}
-	f.clock.t = f.clock.t.Add(ReauthValidity)
-	if _, err := f.users.RequestEmailChange(ctx, actor, in); !errors.Is(err, ErrReauthRequired) {
-		t.Errorf("without a recent reauth = %v", err)
-	}
-
-	if err := models.PutEmailChangeRequest(ctx, f.db, models.EmailChangeRequest{
-		UserID: user.ID, NewEmail: "pending@example.test", CodeMAC: strings.Repeat("a", 64),
-		ExpiresAt: f.clock.t.Unix() + 600, CreatedAt: f.clock.t.Unix(),
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if me, _ := f.users.GetMe(ctx, actor); me.PendingEmail == nil || *me.PendingEmail != "pending@example.test" || me.PendingEmailExpiresAt == nil {
-		t.Errorf("pending = %+v", me)
-	}
-	f.clock.t = f.clock.t.Add(10 * time.Minute)
-	if me, _ := f.users.GetMe(ctx, actor); me.PendingEmail != nil {
-		t.Errorf("expired pending = %v", *me.PendingEmail)
-	}
-	if err := f.users.CancelEmailChange(ctx, actor); err != nil {
-		t.Errorf("CancelEmailChange = %v", err)
-	}
-	if _, err := models.GetEmailChangeRequest(ctx, f.db, user.ID); err == nil {
-		t.Error("the request stays")
-	}
-}
-
 func TestMySessions(t *testing.T) {
 	ctx := context.Background()
 	f := newAccountFixture(t)

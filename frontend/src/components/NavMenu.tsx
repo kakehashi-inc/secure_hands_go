@@ -5,7 +5,7 @@ import { useQuery } from '../api/query';
 import type { SystemInfo } from '../api/types';
 import { sitePath } from '../basePath';
 import { canSeeRequests, useApiKeysAccess } from '../session/access';
-import { isAdmin, useMe } from '../session/session';
+import { hasPermission, isAdmin, useMe } from '../session/session';
 import { Icon } from './Icon';
 import { LICENSES_PATH } from './PublicFooter';
 import { FOCUS_RING } from './styles';
@@ -31,7 +31,9 @@ function Item({ to, icon, label, onNavigate }: { to: string; icon: string; label
 const FOOT_LINK = `rounded hover:text-ink hover:underline underline-offset-2 ${FOCUS_RING}`;
 
 /**
- * The menu of the pages after login with the items that the user may open,
+ * The menu of the pages after login with the items that the user may open
+ * (the administration for administrators, and its logs also for holders of
+ * logs.view),
  * and at its bottom the version, the API description and the licenses.
  * onNavigate runs when an item is chosen.
  */
@@ -52,14 +54,41 @@ export function NavMenu({ onNavigate }: { onNavigate?: () => void }) {
                         <Item to='/api-keys' icon='vpn_key' label={t('nav.apiKeys')} onNavigate={onNavigate} />
                     )}
                 </ul>
-                {isAdmin(me) && (
+                {hasPermission(me, 'logs.view') && (
                     <>
                         <h2 className='mt-6 mb-2 px-3 text-xs font-semibold tracking-wide text-muted uppercase'>
                             {t('nav.admin')}
                         </h2>
                         <ul className='space-y-1'>
-                            <Item to='/admin/users' icon='person' label={t('nav.users')} onNavigate={onNavigate} />
-                            <Item to='/admin/groups' icon='groups' label={t('nav.groups')} onNavigate={onNavigate} />
+                            {isAdmin(me) && (
+                                <>
+                                    <Item
+                                        to='/admin/users'
+                                        icon='person'
+                                        label={t('nav.users')}
+                                        onNavigate={onNavigate}
+                                    />
+                                    <Item
+                                        to='/admin/groups'
+                                        icon='groups'
+                                        label={t('nav.groups')}
+                                        onNavigate={onNavigate}
+                                    />
+                                    <Item
+                                        to='/admin/settings'
+                                        icon='settings'
+                                        label={t('nav.settings')}
+                                        onNavigate={onNavigate}
+                                    />
+                                    <Item
+                                        to='/admin/status'
+                                        icon='monitor_heart'
+                                        label={t('nav.status')}
+                                        onNavigate={onNavigate}
+                                    />
+                                </>
+                            )}
+                            <Item to='/admin/logs' icon='receipt_long' label={t('nav.logs')} onNavigate={onNavigate} />
                         </ul>
                     </>
                 )}

@@ -225,6 +225,8 @@ class GobTest(unittest.TestCase):
             "undefined field": bytes.fromhex(GOB_TYPE_HEX + "03ff800900"),
             "not gob": b"\x01\x02\x03",
         }
+        for name, hex_value in support.GOB_INVALID_HEX.items():
+            cases[name] = bytes.fromhex(hex_value)
         for name, data in cases.items():
             with self.subTest(name), self.assertRaises(migrate.GobError):
                 migrate.decode_encryption_info(data)

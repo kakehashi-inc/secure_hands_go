@@ -21,6 +21,12 @@ const PAGES = [
     { path: 'account/security', heading: 'Personal settings', loaded: 'This browser' },
     { path: 'admin/users', heading: 'Users', loaded: ADMIN.email },
     { path: 'admin/groups', heading: 'Groups', loaded: 'Show deleted' },
+    { path: 'admin/settings/general', heading: 'Settings', loaded: 'Public URL' },
+    { path: 'admin/settings/mail', heading: 'Settings', loaded: 'Test mail' },
+    { path: 'admin/settings/storage', heading: 'Settings', loaded: 'Data directory' },
+    { path: 'admin/status', heading: 'Status', loaded: 'Go version' },
+    { path: 'admin/logs', heading: 'Logs', loaded: /^[\d,]+ records$/ },
+    { path: 'admin/logs/privacy', heading: 'Personal data requests', loaded: 'Conditions' },
     { path: 'no/such/page', heading: 'Page not found', loaded: 'Return to files' },
 ];
 
@@ -73,6 +79,9 @@ test('the menu shows the administration and its bottom links', async ({ page }) 
     await expect(menu.getByRole('link', { name: 'API keys' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Users' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Groups' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Status' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Logs' })).toBeVisible();
     await expect(page.getByText(/^Version /)).toBeVisible();
     await expect(page.getByRole('link', { name: 'API specification' })).toHaveAttribute(
         'href',

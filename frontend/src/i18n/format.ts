@@ -112,6 +112,15 @@ export function formatListDateTime(value: DateInput, timeZone: string): string {
 }
 
 /**
+ * Formats the day of a time for tables: "YYYY-MM-DD" in timeZone (UTC when
+ * the browser does not know timeZone).
+ */
+export function formatListDate(value: DateInput, timeZone: string): string {
+    const { fields: f } = numericFields(toDate(value), timeZone);
+    return `${f.year}-${f.month}-${f.day}`;
+}
+
+/**
  * Formats a time for log tables: "YYYY-MM-DD HH:mm:ss" in timeZone, with the
  * same replacement as formatListDateTime.
  */

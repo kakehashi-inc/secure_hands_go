@@ -42,6 +42,17 @@ GOB_HEX = {
     "end_to_end": GOB_TYPE_HEX + "07ff800101010100",
     "key_only": GOB_TYPE_HEX + "25ff800320" + "a5" * 32 + "00",
 }
+# The values of tests/gobfixture/main.go whose types the script rejects (a
+# field that the Encryption value does not have, with and without a value,
+# and DecryptionKey as a boolean), each with its own type definition.
+GOB_INVALID_HEX = {
+    "extra_field": "32ff810301010a65787472614669656c6401ff82000102010b4973456e63"
+    "72797074656401020001054578747261010c00000008ff82010101017800",
+    "extra_zero_field": "32ff810301010a65787472614669656c6401ff82000102010b4973"
+    "456e6372797074656401020001054578747261010c00000005ff82010100",
+    "bool_key": "37ff8303010107626f6f6c4b657901ff84000102010b4973456e6372797074"
+    "6564010200010d44656372797074696f6e4b6579010200000005ff84020100",
+}
 GOB_PLAIN = bytes.fromhex(GOB_HEX["plain"])
 GOB_SERVER_SIDE = bytes.fromhex(GOB_HEX["server_side"])
 GOB_END_TO_END = bytes.fromhex(GOB_HEX["end_to_end"])

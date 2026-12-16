@@ -54,8 +54,10 @@ test('the theme follows a change of the OS preference', async ({ page }) => {
 test('a page after login opens the login page with next without asking the API', async ({ page }) => {
     const watch = await watchPage(page);
     const apiCalls: string[] = [];
+    // The login page itself only asks whether the password reset is
+    // available, to show its link.
     page.on('request', req => {
-        if (req.url().includes('/api/')) {
+        if (req.url().includes('/api/') && !req.url().endsWith('/api/v1/auth/password-reset')) {
             apiCalls.push(req.url());
         }
     });

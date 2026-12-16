@@ -64,6 +64,11 @@ func TestRawBodyAndStream(t *testing.T) {
 				t.Errorf("chunk: %s %q %d %q %q", r.Method, r.Header.Get("Content-Type"), r.ContentLength, body, r.Header.Get("Content-Digest"))
 			}
 			w.WriteHeader(http.StatusNoContent)
+		case "/base/api/v1/settings/logo":
+			if ct := r.Header.Values("Content-Type"); len(ct) != 1 || ct[0] != "image/png" {
+				t.Errorf("Content-Type of a raw body with its own type = %q", ct)
+			}
+			w.WriteHeader(http.StatusNoContent)
 		case "/base/dl/tok":
 			if r.Header.Get("X-SH-Unlock") != "u" {
 				t.Errorf("X-SH-Unlock = %q", r.Header.Get("X-SH-Unlock"))
@@ -82,6 +87,11 @@ func TestRawBodyAndStream(t *testing.T) {
 	ctx := context.Background()
 	_, err := c.Do(ctx, Request{Method: http.MethodPut, Path: "/uploads/u1/chunks/0", Raw: strings.NewReader("hello"), RawLength: 5,
 		Header: http.Header{"Content-Digest": {digest}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Do(ctx, Request{Method: http.MethodPut, Path: "/settings/logo", Raw: strings.NewReader("png"), RawLength: 3,
+		Header: http.Header{"Content-Type": {"image/png"}}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

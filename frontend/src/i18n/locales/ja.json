@@ -17,7 +17,13 @@
         "forbidden": "このページを表示する権限がありません",
         "requests": "受け取り用リンク",
         "requestUpload": "ファイルの送信",
-        "e2e": "E2E 鍵"
+        "e2e": "E2E 鍵",
+        "settings": "設定",
+        "status": "状態",
+        "logs": "ログ",
+        "privacy": "本人からの請求",
+        "passwordForgot": "パスワードの再設定",
+        "passwordReset": "新しいパスワードの設定"
     },
     "notFound": {
         "description": "URL を確かめてください。",
@@ -70,7 +76,10 @@
         "groups": "グループ",
         "version": "バージョン {{version}}",
         "apiSpec": "API の仕様",
-        "requests": "受け取り用リンク"
+        "requests": "受け取り用リンク",
+        "settings": "設定",
+        "status": "状態",
+        "logs": "ログ"
     },
     "footer": {
         "label": "サイトのリンク",
@@ -86,7 +95,8 @@
         "password": "パスワード",
         "submit": "ログイン",
         "failed": "ログイン ID かパスワードが違います。",
-        "secondFactorUnavailable": "このアカウントのログインには 2 段階認証が必要ですが、この画面では入力できません。サイトの管理者に連絡してください。"
+        "secondFactorUnavailable": "このアカウントのログインには 2 段階認証が必要ですが、この画面では入力できません。サイトの管理者に連絡してください。",
+        "forgot": "パスワードを忘れた場合"
     },
     "reauth": {
         "title": "パスワードの確認",
@@ -175,7 +185,21 @@
         "revoked": "セッションをログアウトさせました",
         "revokeOthers": "ほかのセッションをすべてログアウト",
         "revokeOthersConfirm": "このブラウザ以外のすべてのセッションをログアウトさせます。API キーは失効しません。",
-        "revokedOthers": "ほかのセッションをすべてログアウトさせました"
+        "revokedOthers": "ほかのセッションをすべてログアウトさせました",
+        "changeEmail": "変更",
+        "newEmail": "新しいメールアドレス",
+        "newEmailHelp": "確認コードを新しいアドレスへ送ります。コードを入力するまで、今のアドレスのままです。",
+        "sendCode": "確認コードを送る",
+        "emailSame": "今のメールアドレスと同じです。",
+        "codeSent": "{{email}} へ確認コードを送りました。",
+        "codeExpires": "期限:",
+        "code": "確認コード",
+        "codeFormat": "6 桁の数字を入力してください。",
+        "verify": "確認して変更",
+        "resendCode": "コードを送り直す",
+        "codeResent": "確認コードを送り直しました",
+        "cancelChange": "変更をやめる",
+        "emailChanged": "メールアドレスを変更しました"
     },
     "sessions": {
         "caption": "ブラウザのセッション",
@@ -406,7 +430,12 @@
         "deleteHelp": "削除したユーザーは戻せません。",
         "deleteTitle": "{{name}} を削除しますか？",
         "deleteWarning": "このユーザーはログインできなくなり、セッションと API キーは失効します。元に戻せません。",
-        "deletedToast": "{{name}} を削除しました"
+        "deletedToast": "{{name}} を削除しました",
+        "anonymizeTitle": "匿名化",
+        "anonymizeHelp": "メールアドレスと表示名を消し、このユーザーが操作した記録から IP アドレスと User-Agent を消します。元に戻せません。",
+        "anonymize": "匿名化",
+        "anonymizeConfirm": "このユーザーを匿名化しますか？メールアドレス、表示名、2 段階認証の情報、セッション、API キーを消し、監査ログの操作者の名前を置き換えます。元に戻せません。",
+        "anonymizedToast": "ユーザーを匿名化しました"
     },
     "groups": {
         "description": "グループに権限を付け、所属者で共有して使えます。",
@@ -510,7 +539,12 @@
         "e2eKeyRequired": "この操作には E2E 鍵が必要です。個人設定の「E2E 鍵」で作成してください。",
         "e2eKeyChanged": "E2E の鍵がほかの画面で変わりました。画面を読み込み直してから、もう一度お試しください。",
         "e2eLoss": "この操作の後に復号できなくなる E2E のファイルがあります。",
-        "lastKeyHolder": "このリンクの鍵を持つ最後の宛先が外れるため、この操作はできません。先にほかの宛先へ鍵を配ってください。"
+        "lastKeyHolder": "このリンクの鍵を持つ最後の宛先が外れるため、この操作はできません。先にほかの宛先へ鍵を配ってください。",
+        "verificationFailed": "確認コードが違います。あと {{remaining}} 回まで入力できます。",
+        "verificationExpired": "確認コードの期限が切れました。もう一度申請してください。",
+        "totpFailed": "2 段階認証のコードか回復コードが違います。",
+        "unsupportedMediaType": "この形式のファイルは使えません。",
+        "userNotDeleted": "削除していないユーザーは匿名化できません。"
     },
     "dateInput": {
         "chooseDate": "日付を選択",
@@ -525,7 +559,8 @@
         "openCalendar": "カレンダーを開く",
         "timeInvalid": "時刻は 0〜23 時、0〜59 分で入力してください。",
         "timeZone": "タイムゾーン: {{zone}}",
-        "timeZoneOffset": "タイムゾーン: {{zone}}（{{offset}}）"
+        "timeZoneOffset": "タイムゾーン: {{zone}}（{{offset}}）",
+        "startOfDay": "時刻を省くと、その日の 0:00:00 になります。"
     },
     "owner": {
         "shared": "共用",
@@ -1421,5 +1456,548 @@
         "none": "名前が一致する E2E のファイルはありません。",
         "truncated": "条件に合う E2E のファイルが 5,000 件を超えたため、新しい 5,000 件だけを検索しました。条件を絞ってください。",
         "unopened": "{{n}} 件の E2E のファイルは、このタブで鍵を開けないため検索できませんでした。"
+    },
+    "adminSettings": {
+        "sectionsLabel": "設定の区分",
+        "sections": {
+            "general": "全般",
+            "branding": "ブランディング",
+            "uploads": "アップロード",
+            "hotlink": "ホットリンク",
+            "requests": "受け取り用リンク",
+            "encryption": "暗号化",
+            "security": "セキュリティ",
+            "logs": "ログ",
+            "mail": "メール（SMTP）",
+            "storage": "保存先"
+        },
+        "descriptions": {
+            "general": "公開 URL、待ち受け、新しいユーザーの既定値、互換機能です。",
+            "branding": "サイト名、ロゴ、ログイン画面のお知らせ、フッターのリンク、プライバシーポリシーです。",
+            "uploads": "ファイルのサイズ、期限、ダウンロードの回数、容量の上限です。",
+            "hotlink": "画像と動画をページに直接埋め込むリンクです。",
+            "requests": "受け取り用リンクの既定値と上限、受信ファイルの保持です。",
+            "encryption": "サーバー側暗号化と E2E 暗号化の方針です。",
+            "security": "パスワード、2 段階認証、セッション、ログインの制限、API キー、パスワードの再設定です。",
+            "logs": "IP アドレスの記録方式と、ログの保持日数です。",
+            "mail": "メールを送る SMTP サーバーです。メールアドレスの変更の確認コードと、パスワードの再設定のリンクを送ります。",
+            "storage": "ファイルの実体を保存する場所です。新しいアップロードはアップロード先に保存します。"
+        },
+        "required": "必須",
+        "optional": "任意",
+        "requiredWithAuth": "認証を使うとき必須",
+        "requiredWhen": "{{setting}} が {{value}} のとき必須",
+        "range": "範囲: {{min}}〜{{max}}",
+        "length": "{{min}}〜{{max}} 文字",
+        "default": "既定値: {{value}}",
+        "on": "オン",
+        "off": "オフ",
+        "restartRequired": "サーバーを再起動すると反映します。",
+        "amount": "数値",
+        "unit": "単位",
+        "bytes": "バイト",
+        "secretSet": "設定済み",
+        "secretChange": "変更",
+        "secretCleared": "保存すると削除します。",
+        "secretKeep": "今の値を使い続ける",
+        "discard": "変更を取り消す",
+        "conflict": "ほかの人がこの間に設定を保存しました。読み込み直してから変更してください。",
+        "reload": "読み込み直す",
+        "applyIpMode": "これまでの記録にも当てはめる",
+        "applyIpModeHelp": "データベースに残っている IP アドレスも、選んだ方式に合わせて消すか短くします。元に戻せません。",
+        "links": {
+            "none": "リンクはありません。",
+            "label": "リンク {{n}} の表示名",
+            "url": "リンク {{n}} の URL",
+            "up": "リンク {{n}} を上へ",
+            "down": "リンク {{n}} を下へ",
+            "remove": "リンク {{n}} を削除",
+            "add": "リンクを追加"
+        },
+        "logo": {
+            "title": "ロゴ",
+            "description": "ヘッダーと公開のページの見出しに表示します。PNG か WebP の 512 KiB までの画像です。代わりの文字にはサイト名を使います。",
+            "none": "ロゴはありません。サイト名を文字で表示します。",
+            "choose": "画像を選ぶ",
+            "replace": "画像を変える",
+            "remove": "ロゴを削除",
+            "removeTitle": "ロゴを削除しますか？",
+            "removeConfirm": "サイト名を文字で表示するようになります。",
+            "removed": "ロゴを削除しました",
+            "saved": "ロゴを保存しました",
+            "wrongType": "PNG か WebP の画像を選んでください。",
+            "tooLarge": "512 KiB までの画像を選んでください。",
+            "unreadable": "画像として読めませんでした。別のファイルを選んでください。"
+        },
+        "notes": {
+            "logFileIps": "サーバーのログファイルに書いた IP アドレスは、ここでの変更の対象になりません。ログファイルの保持日数が過ぎて消えるまで残ります。",
+            "smtpPlain": "暗号化しない接続です。パスワードとメールの中身が平文で流れます。同じホストの SMTP サーバーにだけ使ってください。",
+            "smtpNoVerify": "証明書を確かめません。なりすましたサーバーにパスワードとメールを送るおそれがあります。",
+            "passwordResetNeedsSmtp": "パスワードの再設定は、メールの区分で SMTP サーバーを設定するまで使えません。",
+            "e2eNeedsHttps": "公開 URL が https ではないため、E2E 暗号化は無効にすることだけができます。"
+        },
+        "errors": {
+            "integer": "整数を入力してください。",
+            "json": "JSON の形が正しくありません。",
+            "range": "{{min}}〜{{max}} の範囲で入力してください。",
+            "ipRetention": "IP アドレスの保持日数は、ログの保持日数以下にしてください。",
+            "sessionHours": "セッションの最長の時間は、操作が無いときの期限以上にしてください。",
+            "apiKeyDays": "API キーの最長の有効日数は、既定の有効日数以上にしてください。",
+            "uploadNoExpiry": "期限の上限があるときは、期限なしを許可できません。",
+            "uploadUnlimited": "ダウンロードの回数の上限があるときは、回数無制限を許可できません。",
+            "requestNoExpiry": "既定の期限を 0（期限なし）にするときは、期限なしを許可してください。",
+            "requestFileBytes": "受け取り用リンクの 1 ファイルの上限は、アップロードの 1 ファイルの上限以下にしてください。",
+            "tlsPair": "TLS の証明書と鍵は両方を指定するか、両方を空にしてください。",
+            "plainAuth": "暗号化しない接続で認証を使えるのは、SMTP サーバーが localhost、127.0.0.1、::1 のときだけです。"
+        },
+        "confirm": {
+            "title": "設定を保存しますか？",
+            "receivedFiles": "受信ファイル {{count}} 件を、保存してすぐに削除します。元に戻せません。",
+            "uploadsAborted": "進行中のアップロード {{count}} 件を中止します。",
+            "requestsStopped": "受け取り用リンク {{count}} 件の受け付けを止めます。",
+            "restart": "次の設定は、サーバーを再起動すると反映します: {{keys}}",
+            "publicUrl": "公開 URL を変えると、これまでに配った共有のリンクと受け取り用リンクの URL も変わります。再起動すると反映します。",
+            "ipTruncate": "データベースに残っているすべての IP アドレスを短くします。元に戻せません。",
+            "ipClear": "データベースに残っているすべての IP アドレスと User-Agent を消します。元に戻せません。"
+        },
+        "testMail": {
+            "title": "テスト送信",
+            "description": "保存した設定でテストのメールを送り、どの段階まで進んだかを表示します。",
+            "notConfigured": "SMTP サーバーが未設定です。設定を保存してから送ってください。",
+            "unsaved": "保存していない変更があります。テスト送信は保存した設定で送ります。",
+            "to": "宛先",
+            "send": "テストのメールを送る",
+            "sent": "送信できました。宛先のメールボックスを確かめてください。",
+            "failed": "送信できませんでした（段階: {{step}}）。",
+            "code": "SMTP の応答コード: {{code}}",
+            "steps": {
+                "connect": "接続",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "認証",
+                "mail_from": "送信者（MAIL FROM）",
+                "rcpt_to": "宛先（RCPT TO）",
+                "data": "本文（DATA）"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "公開 URL",
+            "listen_address": "待ち受けるアドレス",
+            "port": "待ち受けるポート",
+            "tls_cert_file": "TLS の証明書のファイル",
+            "tls_key_file": "TLS の鍵のファイル",
+            "trusted_proxies": "信頼するリバースプロキシ"
+        },
+        "site": {
+            "default_language": "新しいユーザーの言語",
+            "default_timezone": "新しいユーザーのタイムゾーン",
+            "name": "サイト名",
+            "login_notice": "ログイン画面のお知らせ",
+            "privacy_policy_url": "プライバシーポリシーの URL",
+            "footer_links": "フッターのリンク"
+        },
+        "users": {
+            "default_permissions": "新しいユーザーの権限"
+        },
+        "compat": {
+            "enabled": "旧 URL の転送（互換機能）"
+        },
+        "encryption": {
+            "server_policy": "サーバー側暗号化",
+            "e2e_policy": "E2E 暗号化"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "ブラウザのメモリで復号するファイルの上限"
+        },
+        "upload": {
+            "max_file_bytes": "1 ファイルの上限",
+            "chunk_bytes": "分割して送る大きさ",
+            "parallel": "同時に送る数",
+            "allow_no_expiry": "期限なしを許可",
+            "allow_unlimited_downloads": "回数無制限を許可",
+            "max_expiry_days": "期限の上限（日）",
+            "max_downloads": "ダウンロードの回数の上限",
+            "user_quota_bytes": "ユーザーごとの容量",
+            "min_free_bytes": "確保する空き容量"
+        },
+        "hotlink": {
+            "enabled": "ホットリンクを使う",
+            "allow_video": "動画のホットリンクを許可"
+        },
+        "requests": {
+            "enabled": "受け取り用リンクを使う",
+            "require_password": "アクセスパスワードを必須にする",
+            "allow_no_expiry": "期限なしを許可",
+            "default_expiry_days": "既定の期限（日）",
+            "max_files": "既定の件数の上限",
+            "max_file_bytes": "既定の 1 ファイルの上限",
+            "received_retention_days": "受信ファイルの保持（日）"
+        },
+        "security": {
+            "password_min_length": "パスワードの最短の文字数",
+            "totp_policy": "2 段階認証",
+            "session_idle_hours": "操作が無いときのセッションの期限（時間）",
+            "session_absolute_hours": "セッションの最長の時間（時間）",
+            "login_max_failures": "ログインの失敗の上限（回）",
+            "login_window_minutes": "失敗を数える時間（分）",
+            "api_key_default_days": "API キーの既定の有効日数",
+            "api_key_max_days": "API キーの最長の有効日数",
+            "password_reset_enabled": "パスワードの再設定を使う"
+        },
+        "logs": {
+            "ip_mode": "IP アドレスの記録方式",
+            "ip_retention_days": "IP アドレスの保持（日）",
+            "retention_days": "ログの保持（日）",
+            "app_file_days": "app のログファイルの保持（日）",
+            "error_file_days": "error のログファイルの保持（日）",
+            "auth_file_days": "auth のログファイルの保持（日）",
+            "access_file_days": "access のログファイルの保持（日）",
+            "audit_file_days": "audit のログファイルの保持（日）"
+        },
+        "smtp": {
+            "host": "SMTP サーバー",
+            "port": "ポート",
+            "security": "接続の暗号化",
+            "from_address": "送信者のアドレス",
+            "auth": "認証を使う",
+            "auth_method": "認証の方式",
+            "username": "ユーザー名",
+            "password": "パスワード",
+            "tls_verify": "証明書を確かめる",
+            "ca_file": "CA 証明書のファイル",
+            "from_name": "送信者の名前",
+            "reply_to": "返信先のアドレス",
+            "envelope_from": "エンベロープの送信者",
+            "helo_name": "EHLO の名前",
+            "timeout_seconds": "送信の制限時間（秒）"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "利用者がブラウザで開く URL です。共有のリンクとメールの URL に使います。",
+            "listen_address": "0.0.0.0 にするとすべてのネットワークから接続を受けます。",
+            "tls_cert_file": "サーバーが直接 https で待ち受けるときに指定します。鍵のファイルと組で使います。",
+            "trusted_proxies": "このアドレスからの接続だけ、X-Forwarded-For の IP アドレスを使います。カンマか改行で区切ります。"
+        },
+        "site": {
+            "login_notice": "ログイン画面に表示する文章です。改行を使えます。",
+            "privacy_policy_url": "https の URL です。公開のページのフッターに表示します。",
+            "footer_links": "公開のページのフッターに表示します。5 件まで、URL は https です。"
+        },
+        "users": {
+            "default_permissions": "作成したときに付ける権限です。ユーザーごとに変えられます。"
+        },
+        "compat": {
+            "enabled": "移行した旧形式のリンクを、新しいリンクへ転送します。"
+        },
+        "encryption": {
+            "server_policy": "保存するファイルをサーバーの鍵で暗号化するかどうかです。",
+            "e2e_policy": "ブラウザで暗号化し、サーバーが中身を読めない形で保存するかどうかです。https が必要です。"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "ストリームで保存できないブラウザが、メモリの上で復号して保存できる大きさです。"
+        },
+        "upload": {
+            "max_expiry_days": "0 は上限なしです。",
+            "max_downloads": "0 は上限なしです。",
+            "user_quota_bytes": "0 は無制限です。ユーザーごとに変えられます。",
+            "min_free_bytes": "データディレクトリの空きがこれを下回るアップロードは受け付けません。"
+        },
+        "hotlink": {
+            "enabled": "画像をページに直接埋め込むリンクです。"
+        },
+        "requests": {
+            "default_expiry_days": "0 は期限なしです。",
+            "received_retention_days": "受信してからこの日数が過ぎた受信ファイルを削除します。0 は削除しません。"
+        },
+        "security": {
+            "password_reset_enabled": "ログイン画面から、メールのリンクでパスワードを設定し直せるようにします。SMTP サーバーの設定が必要です。"
+        },
+        "logs": {
+            "ip_mode": "ログに記録する IP アドレスの形です。",
+            "ip_retention_days": "この日数が過ぎた記録から IP アドレスと User-Agent を消します。",
+            "retention_days": "この日数が過ぎた監査ログとアクセスログを削除します。"
+        },
+        "smtp": {
+            "host": "空にするとメールを送りません。",
+            "port": "0 か空にすると、接続の暗号化に合わせて 25、587、465 を使います。",
+            "from_address": "メールの From に使うアドレスです。",
+            "ca_file": "自己署名などの証明書を確かめるための PEM のファイルです。",
+            "envelope_from": "空なら送信者のアドレスを使います。",
+            "helo_name": "空なら公開 URL のホストを使います。"
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "使わない",
+                "optional_off": "選べる（初期値はオフ）",
+                "optional_on": "選べる（初期値はオン）",
+                "required": "必須"
+            },
+            "e2e_policy": {
+                "disabled": "使わない",
+                "optional_off": "選べる（初期値はオフ）",
+                "optional_on": "選べる（初期値はオン）",
+                "required": "必須"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "任意",
+                "admins": "管理者に必須",
+                "all": "全員に必須"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "そのまま記録",
+                "truncated": "短くして記録（IPv4 は /24、IPv6 は /48）",
+                "none": "記録しない"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "なし",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "自動",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "S3 の保存先を追加",
+        "addTitle": "S3 の保存先を追加",
+        "addHelp": "接続を確かめてから追加し、新しいアップロードの保存先をこの保存先に切り替えます。今までのファイルは元の保存先に残ります。",
+        "addSubmit": "追加",
+        "added": "保存先を追加し、アップロード先にしました",
+        "check": "接続を確かめる",
+        "checkOk": "接続を確かめました。",
+        "checkFailed": "接続を確かめられませんでした。",
+        "editTitle": "{{name}} の変更",
+        "editHelp": "変えた項目だけを保存します。保存する前に接続を確かめます。",
+        "clearSecret": "シークレットを消す",
+        "name": "名前",
+        "nameHelp": "一覧で区別するための名前です。",
+        "endpoint": "エンドポイント",
+        "endpointHelp": "空なら AWS の既定のエンドポイントを使います。",
+        "allowHttp": "http のエンドポイントを許可",
+        "allowHttpHelp": "暗号化しない接続です。同じホストか閉じたネットワークの中だけで使ってください。",
+        "bucket": "バケット",
+        "prefix": "接頭辞",
+        "prefixHelp": "バケットの中のこの接頭辞の下に保存します。",
+        "region": "リージョン",
+        "pathStyle": "パス形式のアクセス",
+        "pathStyleAuto": "自動",
+        "pathStyleOn": "使う",
+        "pathStyleOff": "使わない",
+        "accessKeyId": "アクセスキー ID",
+        "credentialsHelp": "空なら、サーバーの環境変数などの既定の認証情報を使います。",
+        "secret": "シークレットアクセスキー",
+        "secretKeep": "設定済みです。変えるときだけ入力してください。",
+        "caFile": "CA 証明書のファイル",
+        "caFileHelp": "サーバーのホストにある PEM のファイルの絶対パスです。",
+        "delivery": "ダウンロードの配信",
+        "deliveryHelp": "リダイレクトでは、ブラウザが S3 から直接受け取ります。サーバー側暗号化と E2E 暗号化のファイルは、いつもサーバーを通します。",
+        "deliveryProxy": "サーバーを通す",
+        "deliveryRedirect": "S3 へリダイレクト",
+        "checksum": "チェックサム",
+        "checksumHelp": "互換のサービスがチェックサムに対応していなければ when_required にします。",
+        "localPlace": "データディレクトリ",
+        "awsDefault": "AWS の既定",
+        "target": "アップロード先",
+        "kind": "種類",
+        "local": "ローカル",
+        "place": "場所",
+        "blobs": "実体の数",
+        "stored": "保存した容量",
+        "makeTarget": "アップロード先にする",
+        "makeTargetTitle": "{{name}} をアップロード先にしますか？",
+        "makeTargetConfirm": "新しいアップロードをこの保存先に保存します。今あるファイルは今の場所のままです。",
+        "switched": "{{name}} をアップロード先にしました",
+        "hostOnly": "保存先の削除と、保存先の間での実体の移動は、サーバーのホストで CLI（storage delete、storage move）を使います。"
+    },
+    "status": {
+        "reload": "再読み込み",
+        "collectedAt": "集めた時刻:",
+        "server": "サーバー",
+        "version": "バージョン",
+        "goVersion": "Go のバージョン",
+        "sqliteVersion": "SQLite のバージョン",
+        "platform": "プラットフォーム",
+        "startedAt": "起動した時刻",
+        "uptime": "稼働時間",
+        "underMinute": "1 分未満",
+        "https": "公開 URL が https",
+        "yes": "はい",
+        "no": "いいえ",
+        "resources": "メモリとディスク",
+        "memoryTotal": "確保したメモリ",
+        "memoryHeap": "使用中のヒープ",
+        "diskFree": "データディレクトリの空き",
+        "ofTotal": "{{value}}（全体 {{total}}）",
+        "minFree": "確保する空き容量",
+        "dbSize": "データベースの大きさ",
+        "storage": "保存先",
+        "storageS3Note": "保存先ごとの実体の数と保存した容量です。S3 の空き容量は確かめません。",
+        "counts": "件数",
+        "users": "ユーザー",
+        "groups": "グループ",
+        "userFiles": "ユーザーのファイル",
+        "groupFiles": "グループのファイル",
+        "sharedFiles": "共用のファイル",
+        "receivedFiles": "受信ファイル",
+        "totalFileBytes": "ファイルの合計の大きさ",
+        "requestsAccepting": "受け付け中のリンク",
+        "requestsStopped": "停止中のリンク",
+        "plainBlobs": "サーバー側暗号化していない実体",
+        "garbage": "削除を待つ実体",
+        "garbageValue": "{{count}}（3 回以上失敗: {{failing}}）",
+        "mail": "メール",
+        "mailConfigured": "SMTP サーバーの設定",
+        "mailSent": "起動してから送った数",
+        "mailFailed": "起動してから失敗した数",
+        "mailLastFailure": "最後の失敗",
+        "logFiles": "ログファイル",
+        "logFilesHelp": "書けずに捨てた行の数です。起動してから数えます。",
+        "logKind": "種類",
+        "logDropped": "捨てた行",
+        "logLastFailure": "最後の失敗",
+        "transfer": "転送",
+        "transferHelp": "全期間の合計と、今日を含む直近 30 日の日ごとの数です。日はあなたのタイムゾーンで区切ります。",
+        "downloads": "ダウンロード",
+        "bytesSent": "送った量",
+        "uploads": "アップロード",
+        "bytesReceived": "受け取った量",
+        "requestUploads": "受け取り用リンクへの送信",
+        "last30Days": "直近 30 日",
+        "day": "日付",
+        "warnings": {
+            "low_disk": "データディレクトリの空き（{{free}}）が少なくなっています。確保する空き容量は {{min}} です。",
+            "plain_blobs": "サーバー側暗号化していない実体が {{count}} 件あります。サーバーのホストで storage encrypt-existing を実行すると暗号化できます。",
+            "restart_pending": "サーバーを再起動すると反映する設定があります: {{keys}}",
+            "garbage_failing": "3 回以上削除に失敗した実体が {{count}} 件あります。保存先の状態を確かめてください。",
+            "requests_stopped_by_policy": "パスワードか暗号化の方針で受け付けを止めている受け取り用リンクが {{count}} 件あります。",
+            "no_active_admin": "有効な管理者がいません。サーバーのホストで {{command}} を実行してください。",
+            "public_url_not_https": "このサイトは https で公開していません。パスワードとファイルが暗号化されずに流れ、E2E 暗号化とストリームでのダウンロードは使えません。",
+            "log_write_failed": "書けずに行を捨てたログファイルがあります: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "監査ログとアクセスログです。開いたときと「最新にする」を押したときだけ読み込みます。",
+        "kindsLabel": "ログの種類",
+        "kinds": {
+            "audit": "監査ログ",
+            "access": "アクセスログ"
+        },
+        "refresh": "再読み込み",
+        "total": "{{count}} 件",
+        "empty": "記録はありません。",
+        "noMatch": "条件に合う記録はありません。",
+        "exportCsv": "CSV で出力",
+        "exportJson": "JSON で出力",
+        "exportTooMany": "出力できるのは 100,000 件までです。期間を短くしてください。",
+        "time": "時刻",
+        "actor": "操作者",
+        "deletedActor": "（削除済み）",
+        "event": "イベント",
+        "details": "詳細",
+        "result": "結果",
+        "results": {
+            "success": "成功",
+            "failure": "失敗"
+        },
+        "target": "対象",
+        "ip": "IP アドレス",
+        "userAgent": "User-Agent",
+        "file": "ファイル",
+        "request": "受け取り用リンク",
+        "filter": {
+            "label": "ログの絞り込み",
+            "from": "開始",
+            "to": "終了",
+            "ip": "IP アドレス",
+            "ipHelp": "アドレスか、192.0.2.0/24 のようなネットワークです。",
+            "fileId": "ファイルの ID",
+            "requestId": "受け取り用リンクの ID",
+            "any": "すべて",
+            "actor": "操作者",
+            "actorHelp": "ユーザーの ID かメールアドレスです。",
+            "targetType": "対象の種類",
+            "targetId": "対象の ID",
+            "events": "イベント（{{count}} 件を選択）",
+            "apply": "絞り込む",
+            "clear": "条件を消す",
+            "timeInvalid": "日付と時刻を確かめてください。",
+            "toBeforeFrom": "終了は開始より後にしてください。"
+        },
+        "purge": {
+            "open": "古い記録を削除",
+            "title": "古い記録の削除",
+            "help": "選んだ時刻より前の記録を削除します。削除できるのは 30 日より前の記録だけです。",
+            "kind": "ログの種類",
+            "olderThan": "削除する記録",
+            "days": "{{days}} 日より前",
+            "custom": "日時を指定",
+            "before": "この時刻より前",
+            "tooRecent": "30 日より前の時刻を指定してください。",
+            "next": "次へ",
+            "back": "戻る",
+            "submit": "削除",
+            "confirm": "{{kind}}のうち、{{time}} より前の記録を削除します。元に戻せません。",
+            "done": "{{count}} 件の記録を削除しました"
+        }
+    },
+    "privacy": {
+        "description": "IP アドレスなどで本人の記録を探し、出力、匿名化、削除をします。",
+        "backToLogs": "ログへ戻る",
+        "logFilesNote": "対象はデータベースの記録だけです。サーバーのログファイルに書いた IP アドレスは、ログファイルの保持日数が過ぎて消えるまで残ります。",
+        "conditions": "条件",
+        "target": "探す記録",
+        "targetHelp": "1 つ以上を入力してください。",
+        "targetRequired": "IP アドレス、ファイルの ID、受け取り用リンクの ID のどれかを入力してください。",
+        "events": "イベント（選ばなければすべて）",
+        "search": "探す",
+        "morePages": "最初の 100 件を表示しています。",
+        "openInLogs": "ログの画面で続きを見る",
+        "change": "匿名化と削除",
+        "changeHelp": "条件に合うアクセスログと、IP アドレスを指定したときは同じ IP アドレスと期間の監査ログとアップロードの記録を変えます。元に戻せません。",
+        "ipMode": "IP アドレスの扱い",
+        "ipModeNone": "消す",
+        "ipModeTruncated": "短くする（IPv4 は /24、IPv6 は /48）",
+        "anonymize": "匿名化",
+        "delete": "アクセスログを削除",
+        "anonymizeTitle": "記録を匿名化しますか？",
+        "deleteTitle": "アクセスログを削除しますか？",
+        "anonymizeConfirm": "次の記録の IP アドレスと User-Agent を変えます。元に戻せません。",
+        "deleteConfirm": "条件に合うアクセスログを削除し、ほかの記録の IP アドレスを変えます。元に戻せません。",
+        "matchedAccess": "アクセスログ: {{count}} 件",
+        "matchedAudit": "監査ログ: {{count}} 件",
+        "matchedUploads": "アップロードの記録: {{count}} 件",
+        "done": "記録を変えました（アクセスログ {{access}} 件、監査ログ {{audit}} 件、アップロード {{uploads}} 件）"
+    },
+    "passwordReset": {
+        "forgotDescription": "ログイン ID を入力してください。登録があれば、新しいパスワードを設定するためのリンクを送ります。",
+        "send": "リンクを送る",
+        "sent": "受け付けました。登録があれば、リンクを送ります。リンクの期限は 30 分です。届かないときは、ログイン ID を確かめてもう一度お試しください。",
+        "loginIdFormat": "ログイン ID の形が正しくありません。",
+        "unavailable": "この機能は使えません。パスワードを忘れたときは、サイトの管理者に連絡してください。",
+        "backToLogin": "ログイン画面へ戻る",
+        "invalidLink": "このリンクは使えません。期限が切れたか、使い終わったか、形が正しくありません。",
+        "requestAgain": "新しいリンクを申請",
+        "rule": "サイトが決めた文字数以上にしてください。同じ文字の繰り返しだけのものと、ログイン ID の @ より前の部分を含むものは使えません。",
+        "passwordNotAllowed": "このパスワードは使えません。同じ文字の繰り返しだけのものと、ログイン ID の @ より前の部分を含むものは使えません。",
+        "recoveryCode": "回復コード",
+        "useRecoveryCode": "回復コードを使う",
+        "useCode": "2 段階認証のコードを使う",
+        "submit": "パスワードを設定",
+        "done": "パスワードを設定しました。新しいパスワードでログインしてください。"
     }
 }

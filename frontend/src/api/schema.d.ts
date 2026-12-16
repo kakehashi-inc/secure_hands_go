@@ -39,7 +39,7 @@ export interface paths {
         put?: never;
         /**
          * Request a password reset email
-         * @description Answers 204 whether or not the login ID is registered. 403 forbidden (reason feature_disabled) when password reset is unavailable.
+         * @description Answers 204 at once whether or not the login ID is registered; the mail is sent afterwards. 429 rate_limited after 10 requests from the IP or 3 for the address within an hour. 403 forbidden (reason feature_disabled) when password reset is unavailable.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
@@ -57,7 +57,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a password reset token without using it */
+        /**
+         * Check a password reset token without using it
+         * @description Does not use the token. Malformed, unknown and expired tokens are all 404 not_found and count against the limit of unknown tokens of the IP. 403 forbidden (reason feature_disabled) when password reset is unavailable.
+         */
         post: operations["checkPasswordReset"];
         delete?: never;
         options?: never;
@@ -76,7 +79,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with a reset token
-         * @description Invalid, expired and used tokens are all 404 not_found. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked.
+         * @description Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.
          */
         post: operations["completePasswordReset"];
         delete?: never;
@@ -174,7 +177,7 @@ export interface paths {
         put?: never;
         /**
          * Send a confirmation code to a new email address
-         * @description 403 forbidden (reason feature_disabled) without SMTP. 409 email_taken. 503 mail_unavailable when the code cannot be sent.
+         * @description 403 forbidden (reason feature_disabled) without SMTP. 429 rate_limited after one code mail within 60 seconds or five within an hour for the user; a request answered with 409 email_taken also counts as a code mail. 409 email_taken. 503 mail_unavailable when the code cannot be sent.
          */
         post: operations["requestEmailChange"];
         /** Cancel the pending email change */
@@ -1338,7 +1341,7 @@ export interface paths {
         put?: never;
         /**
          * Anonymize a deleted user
-         * @description Admins only. Cannot be undone.
+         * @description Admins only. Only for a deleted user (409 state_conflict user_not_deleted otherwise). Cannot be undone; a user already anonymized is returned unchanged.
          */
         post: operations["anonymizeUser"];
         delete?: never;
@@ -1378,7 +1381,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password for a user
-         * @description Admins only. Revokes the user's sessions. Own account: 403 forbidden (reason self_service_required).
+         * @description Admins only. Revokes the user's sessions and removes the pending password reset of the user. Own account: 403 forbidden (reason self_service_required).
          */
         post: operations["reissuePassword"];
         delete?: never;
@@ -1633,7 +1636,7 @@ export interface paths {
         head?: never;
         /**
          * Change settings
-         * @description Admins only. dry_run=true saves nothing, needs no reauth and returns SettingsImpacts. apply_ip_mode_to_existing=true is accepted only with logs.ip_mode.
+         * @description Admins only. Values may also be given as strings in the form of `settings set`. dry_run=true saves nothing, needs no reauth and returns SettingsImpacts. apply_ip_mode_to_existing=true is accepted only with logs.ip_mode. Changing encryption.e2e_policy to anything but disabled while the public URL is not HTTPS is 409 state_conflict e2e_requires_https.
          */
         patch: operations["updateSettings"];
         trace?: never;
@@ -1668,7 +1671,7 @@ export interface paths {
         get?: never;
         /**
          * Set the logo
-         * @description Admins only. PNG or WebP up to 512 KiB.
+         * @description Admins only. PNG or WebP up to 512 KiB and 1 to 4096 pixels on each side, matching its Content-Type (400 validation_failed field logo rule invalid_format otherwise). The logo is served at <base path>/branding/logo-<first 16 hex characters of its SHA-256>.<png|webp>.
          */
         put: operations["putLogo"];
         post?: never;
@@ -1693,7 +1696,7 @@ export interface paths {
         put?: never;
         /**
          * Send a test email with the saved SMTP settings
-         * @description Admins only. to defaults to the caller.
+         * @description Admins only. Sends with the saved SMTP settings; to defaults to the caller. A failed delivery is 200 with ok false, the failed step, the SMTP reply code and the reply text. 403 forbidden (reason feature_disabled) without SMTP. 429 rate_limited after 10 test mails of the user within an hour.
          */
         post: operations["sendTestMail"];
         delete?: never;
@@ -2312,10 +2315,10 @@ export interface components {
          */
         ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "digest_mismatch" | "policy_violation" | "too_many_chunks" | "verification_failed" | "unauthenticated" | "login_failed" | "totp_failed" | "password_required" | "password_incorrect" | "forbidden" | "insufficient_scope" | "csrf_failed" | "cross_origin_rejected" | "reauth_required" | "reauth_failed" | "password_change_required" | "totp_enrollment_required" | "session_required" | "upload_revoked" | "not_found" | "upload_not_found" | "method_not_allowed" | "state_conflict" | "last_admin" | "email_taken" | "group_name_taken" | "upload_incomplete" | "request_full" | "upload_expired" | "precondition_failed" | "payload_too_large" | "quota_exceeded" | "unsupported_media_type" | "range_not_satisfiable" | "rate_limited" | "concurrency_limited" | "internal_error" | "server_busy" | "storage_unavailable" | "mail_unavailable" | "insufficient_storage";
         /**
-         * @description params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through hotlink_not_allowed. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).
+         * @description params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through user_not_deleted. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).
          * @enum {string}
          */
-        ErrorReason: "e2e_key_unavailable" | "feature_disabled" | "cannot_delete_self" | "not_group_member" | "self_service_required" | "chunk_in_progress" | "chunk_conflict" | "upload_finalizing" | "upload_target_changed" | "e2e_key_required" | "e2e_key_changed" | "e2e_key_version_mismatch" | "last_key_holder" | "request_key_changed" | "group_key_changed" | "owner_cannot_be_member" | "e2e_requires_https" | "e2e_loss_not_accepted" | "parent_deleted" | "owner_deleted" | "verification_expired" | "hotlink_not_allowed" | "invalid" | "revoked" | "expired" | "no_route";
+        ErrorReason: "e2e_key_unavailable" | "feature_disabled" | "cannot_delete_self" | "not_group_member" | "self_service_required" | "chunk_in_progress" | "chunk_conflict" | "upload_finalizing" | "upload_target_changed" | "e2e_key_required" | "e2e_key_changed" | "e2e_key_version_mismatch" | "last_key_holder" | "request_key_changed" | "group_key_changed" | "owner_cannot_be_member" | "e2e_requires_https" | "e2e_loss_not_accepted" | "parent_deleted" | "owner_deleted" | "verification_expired" | "hotlink_not_allowed" | "user_not_deleted" | "invalid" | "revoked" | "expired" | "no_route";
         /** @enum {string} */
         ValidationRule: "required" | "too_short" | "too_long" | "out_of_range" | "invalid_format" | "not_nullable" | "not_allowed";
         ValidationError: {
@@ -3549,13 +3552,31 @@ export interface components {
             key: string;
             /** @enum {string} */
             category: "general" | "branding" | "uploads" | "hotlink" | "requests" | "encryption" | "logs" | "security" | "mail" | "storage";
-            /** @enum {string} */
-            type: "boolean" | "integer" | "string" | "enum" | "string_list" | "permission_list" | "secret";
+            /**
+             * @description Kind of the value. bool: boolean. int and bytes: integer (bytes is a size in bytes; a change may also be given as a string with a KiB, MiB, GiB or TiB suffix). cidr_list: array of CIDR prefixes. json: JSON value. secret: never returned, read as {set: boolean}. The other kinds are strings.
+             * @enum {string}
+             */
+            type: "bool" | "int" | "bytes" | "enum" | "string" | "url" | "ip" | "host" | "email" | "path" | "cidr_list" | "json" | "secret";
             default: components["schemas"]["SettingValue"];
             /** Format: int64 */
             minimum?: number;
             /** Format: int64 */
             maximum?: number;
+            /**
+             * Format: int64
+             * @description A bytes value must be a multiple of step.
+             */
+            step?: number;
+            /**
+             * Format: int64
+             * @description Shortest string in characters, or secret in bytes.
+             */
+            min_length?: number;
+            /**
+             * Format: int64
+             * @description Longest string in characters, or secret in bytes.
+             */
+            max_length?: number;
             enum?: string[];
             required: boolean;
             /** @description Condition under which the setting is required, e.g. smtp.auth=true. */
@@ -3652,7 +3673,7 @@ export interface components {
         /** @description Site values for the screens. The screens read it again on settings.changed. */
         SystemConfig: {
             site_name: string;
-            /** @description Null while the site has no logo. */
+            /** @description URL path of the logo (<base path>/branding/logo-<version>.<png|webp>); null while the site has no logo. */
             logo_url: string | null;
             privacy_policy_url: string | null;
             footer_links: {
@@ -3942,6 +3963,38 @@ export interface components {
             next_cursor: string | null;
             /** Format: int64 */
             total?: number;
+        };
+        /** @description A row of the audit log export: the CSV columns as members. actor is the recorded actor_name, or for rows without a user the actor_type (cli_local (<os_user>) for the CLI in local mode). api_key is the key prefix. */
+        AuditLogExportRow: {
+            /** @description RFC 3339 to the second in the time zone of the caller, with a numeric offset. */
+            time: string;
+            /** @enum {string} */
+            actor_type: "user" | "api_key" | "cli_local" | "system" | "anonymous";
+            actor: string;
+            actor_deleted: boolean;
+            api_key: string | null;
+            action: string;
+            /** @enum {string} */
+            result: "success" | "failure";
+            target_type: string | null;
+            /** Format: int64 */
+            target_id: number | null;
+            ip: string | null;
+            user_agent: string | null;
+        };
+        /** @description A row of the access log export: the CSV columns as members. */
+        AccessLogExportRow: {
+            /** @description RFC 3339 to the second in the time zone of the caller, with a numeric offset. */
+            time: string;
+            event: string;
+            /** Format: int64 */
+            file_id: number | null;
+            file_name: string | null;
+            /** Format: int64 */
+            file_request_id: number | null;
+            request_title: string | null;
+            ip: string | null;
+            user_agent: string | null;
         };
         LogPurgeResult: {
             /** Format: int64 */
@@ -4478,6 +4531,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
@@ -4508,6 +4562,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
@@ -4687,6 +4742,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Error"];
         };
@@ -8126,6 +8182,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             412: components["responses"]["PreconditionFailed"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
@@ -8560,6 +8617,8 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Error"];
         };
@@ -8621,19 +8680,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The entries. */
+            /** @description The rows, at most 100000 (more is 400 validation_failed, field from, rule out_of_range, limit 100000). CSV is UTF-8 with a BOM, CRLF line ends, the column names first and every value quoted; a value starting with =, +, -, @, a tab or a CR gets a leading quote character. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/csv": string;
-                    "application/json": components["schemas"]["AuditLogEntry"][];
+                    "application/json": components["schemas"]["AuditLogExportRow"][];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Error"];
@@ -8732,14 +8792,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The entries. */
+            /** @description The rows, at most 100000 (more is 400 validation_failed, field from, rule out_of_range, limit 100000). CSV is UTF-8 with a BOM, CRLF line ends, the column names first and every value quoted; a value starting with =, +, -, @, a tab or a CR gets a leading quote character. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/csv": string;
-                    "application/json": components["schemas"]["AccessLogEntry"][];
+                    "application/json": components["schemas"]["AccessLogExportRow"][];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -23,6 +23,20 @@ const fileStampUTCLayout = "20060102T150405Z"
 // archives.
 const fileStampLayout = "20060102-150405"
 
+// mailTimeLayout is the date-time form in the text of mails, to the minute
+// with the offset from UTC.
+const mailTimeLayout = "2006-01-02 15:04 (UTC-07:00)"
+
+// mailDateLayout is the RFC 5322 form of the Date header of mails.
+const mailDateLayout = "Mon, 02 Jan 2006 15:04:05 -0700"
+
+// tableHourLayout is the form of an hour in CLI tables, the date with the
+// hour.
+const tableHourLayout = "2006-01-02 15:00"
+
+// utcOffsetLayout is the offset from UTC written after "UTC".
+const utcOffsetLayout = "UTC-07:00"
+
 // FileStamp renders t in loc as "YYYYMMDD-HHmmss", to the second.
 func FileStamp(t time.Time, loc *time.Location) string {
 	return t.In(loc).Format(fileStampLayout)
@@ -33,10 +47,38 @@ func FormatTableTime(t time.Time, loc *time.Location) string {
 	return t.In(loc).Format(tableTimeLayout)
 }
 
+// FormatTableDate renders the date of t in loc as "YYYY-MM-DD".
+func FormatTableDate(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(time.DateOnly)
+}
+
+// FormatTableHour renders the hour of t in loc as "YYYY-MM-DD HH:00".
+func FormatTableHour(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(tableHourLayout)
+}
+
+// FormatUTCOffset renders the offset from UTC of loc at t as "UTC+hh:mm",
+// such as "UTC+09:00" or "UTC+00:00".
+func FormatUTCOffset(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(utcOffsetLayout)
+}
+
 // FormatRFC3339 renders t in loc as RFC 3339 to the second with a numeric
 // offset, such as "2026-12-15T10:02:03+09:00" or "2026-12-15T01:02:03+00:00".
 func FormatRFC3339(t time.Time, loc *time.Location) string {
 	return t.Truncate(time.Second).In(loc).Format(offsetRFC3339Layout)
+}
+
+// MailTime renders t in loc as "YYYY-MM-DD HH:mm (UTC+hh:mm)", such as
+// "2026-12-14 15:30 (UTC+09:00)" or "2026-12-14 06:30 (UTC+00:00)".
+func MailTime(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format(mailTimeLayout)
+}
+
+// MailDateHeader renders t in UTC as the value of the Date header of a mail
+// (RFC 5322), such as "Mon, 14 Dec 2026 06:30:00 +0000".
+func MailDateHeader(t time.Time) string {
+	return t.UTC().Format(mailDateLayout)
 }
 
 // FileStampUTC renders t in UTC as "YYYYMMDDTHHMMSSZ", to the second.

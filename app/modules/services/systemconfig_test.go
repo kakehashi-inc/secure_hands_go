@@ -8,7 +8,7 @@ import (
 
 func TestNewSystemConfig(t *testing.T) {
 	snap := settings.Defaults()
-	cfg := NewSystemConfig(snap, true)
+	cfg := NewSystemConfig(snap, true, nil)
 	if cfg.SiteName != "SecureHands" || cfg.LogoURL != nil || cfg.PrivacyPolicyURL != nil || cfg.FooterLinks == nil ||
 		len(cfg.FooterLinks) != 0 || cfg.LoginNotice != "" {
 		t.Errorf("site values = %+v", cfg)
@@ -25,7 +25,7 @@ func TestNewSystemConfig(t *testing.T) {
 		!cfg.Features.ServiceWorkerDownloads || cfg.MailAvailable || cfg.PasswordResetAvailable {
 		t.Errorf("https = %+v %+v", cfg.Encryption, cfg.Features)
 	}
-	cfg = NewSystemConfig(snap, false)
+	cfg = NewSystemConfig(snap, false, nil)
 	if cfg.Encryption.E2E != encryptionUnavailable || cfg.Features.E2EAvailable || cfg.Features.ServiceWorkerDownloads {
 		t.Errorf("http = %+v %+v", cfg.Encryption, cfg.Features)
 	}

@@ -190,12 +190,13 @@ type Request struct {
 	// the services bodies (services.Optional) are left out.
 	Body any
 	// Raw, when not nil, is sent as the body instead of Body, as
-	// application/octet-stream of RawLength bytes. A request with a Raw
-	// body ends when no byte moved for RequestTimeout, however long the
-	// whole transfer takes.
+	// application/octet-stream (unless Header names another Content-Type)
+	// of RawLength bytes. A request with a Raw body ends when no byte moved
+	// for RequestTimeout, however long the whole transfer takes.
 	Raw       io.Reader
 	RawLength int64
-	// Header holds more request headers; nil for none.
+	// Header holds more request headers, which replace the headers of the
+	// same name that the client sets; nil for none.
 	Header http.Header
 	// IfMatch is the If-Match header; "" for none.
 	IfMatch string
@@ -315,6 +316,7 @@ func (c *Client) open(ctx context.Context, req Request) (*http.Response, error) 
 		hr.Header.Set("Content-Type", "application/json")
 	}
 	for name, values := range req.Header {
+		hr.Header.Del(name)
 		for _, v := range values {
 			hr.Header.Add(name, v)
 		}

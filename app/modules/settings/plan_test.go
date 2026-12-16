@@ -183,6 +183,9 @@ func TestPrepareRejects(t *testing.T) {
 		{"smtp plain auth", base, []Change{{Key: SMTPHost, Value: "mail.example.org"}, {Key: SMTPFromAddress, Value: "a@example.org"},
 			{Key: SMTPAuth, Value: "true"}, {Key: SMTPUsername, Value: "u"}, {Key: SMTPPassword, Value: "p"},
 			{Key: SMTPSecurity, Value: "none"}}, []string{"smtp.auth:not_allowed"}},
+		{"smtp plain auth to another loopback address", base, []Change{{Key: SMTPHost, Value: "127.0.0.2"}, {Key: SMTPFromAddress, Value: "a@example.org"},
+			{Key: SMTPAuth, Value: "true"}, {Key: SMTPUsername, Value: "u"}, {Key: SMTPPassword, Value: "p"},
+			{Key: SMTPSecurity, Value: "none"}}, []string{"smtp.auth:not_allowed"}},
 	} {
 		if got := prepareErr(t, c.base, c.changes...); !slices.Equal(got, c.want) {
 			t.Errorf("%s: errors %v, want %v", c.name, got, c.want)
@@ -191,11 +194,12 @@ func TestPrepareRejects(t *testing.T) {
 
 	// The rules that pass when the related settings change together.
 	for name, changes := range map[string][]Change{
-		"max expiry":  {{Key: UploadMaxExpiryDays, Value: "30"}, {Key: UploadAllowNoExpiry, Value: "false"}},
-		"no expiry":   {{Key: RequestsDefaultExpiryDays, Value: "0"}, {Key: RequestsAllowNoExpiry, Value: "true"}},
-		"smtp local":  {{Key: SMTPHost, Value: "localhost"}, {Key: SMTPFromAddress, Value: "a@example.org"}, {Key: SMTPAuth, Value: "true"}, {Key: SMTPUsername, Value: "u"}, {Key: SMTPPassword, Value: "p"}, {Key: SMTPSecurity, Value: "none"}},
-		"smtp off":    {{Key: SMTPAuth, Value: "true"}, {Key: SMTPSecurity, Value: "none"}},
-		"request max": {{Key: UploadMaxFileBytes, Value: "1GiB"}, {Key: RequestsMaxFileBytes, Value: "1GiB"}},
+		"max expiry":      {{Key: UploadMaxExpiryDays, Value: "30"}, {Key: UploadAllowNoExpiry, Value: "false"}},
+		"no expiry":       {{Key: RequestsDefaultExpiryDays, Value: "0"}, {Key: RequestsAllowNoExpiry, Value: "true"}},
+		"smtp local":      {{Key: SMTPHost, Value: "localhost"}, {Key: SMTPFromAddress, Value: "a@example.org"}, {Key: SMTPAuth, Value: "true"}, {Key: SMTPUsername, Value: "u"}, {Key: SMTPPassword, Value: "p"}, {Key: SMTPSecurity, Value: "none"}},
+		"smtp ipv6 local": {{Key: SMTPHost, Value: "::1"}, {Key: SMTPFromAddress, Value: "a@example.org"}, {Key: SMTPAuth, Value: "true"}, {Key: SMTPUsername, Value: "u"}, {Key: SMTPPassword, Value: "p"}, {Key: SMTPSecurity, Value: "none"}},
+		"smtp off":        {{Key: SMTPAuth, Value: "true"}, {Key: SMTPSecurity, Value: "none"}},
+		"request max":     {{Key: UploadMaxFileBytes, Value: "1GiB"}, {Key: RequestsMaxFileBytes, Value: "1GiB"}},
 	} {
 		if _, err := Prepare(base, changes, fakeSealer{}); err != nil {
 			t.Errorf("%s: %v", name, err)

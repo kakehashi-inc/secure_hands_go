@@ -92,11 +92,12 @@ type idleStatus struct {
 }
 
 // TestIdle checks that the server does no periodic work while idle: after
-// setup with an administrator, a start, one /healthz request and the
-// preparation of idlePrepare, it leaves the server and a minimal reference
-// server alone for idleWindow and compares their CPU time, writes and
-// context switches, the files of the data directory, the goroutine count
-// and the next timer deadline.
+// setup with an administrator and SMTP pointed at tools/smtpsink, a start,
+// one /healthz request and the preparation of idlePrepare, it leaves the
+// server and a minimal reference server alone for idleWindow and compares
+// their CPU time, writes and context switches, the files of the data
+// directory, the goroutine count, the next timer deadline and the SMTP
+// connections, of which there must be none.
 func TestIdle(t *testing.T) {
 	if os.Getenv(idleTestEnv) != "1" {
 		t.Skip("set " + idleTestEnv + "=1 to run the idle test (make idle-test)")
@@ -104,12 +105,19 @@ func TestIdle(t *testing.T) {
 	work := t.TempDir()
 	bin := filepath.Join(work, "secure_hands")
 	ref := filepath.Join(work, "idleref")
+	sink := filepath.Join(work, "smtpsink")
 	idleBuild(t, "../..", bin, ".")
 	idleBuild(t, "../..", ref, "./app/workers/testdata/idleref")
+	idleBuild(t, "../..", sink, "./tools/smtpsink")
 
-	dataDir := filepath.Join(work, "data")
-	port, refPort := idleFreePort(t), idleFreePort(t)
-	idleSetup(t, bin, dataDir, port)
+	dataDir, mailDir := filepath.Join(work, "data"), filepath.Join(work, "mail")
+	port, refPort, sinkPort := idleFreePort(t), idleFreePort(t), idleFreePort(t)
+	sinkOut := &lockedBuffer{}
+	idleStart(t, sinkOut, sink, "-dir", mailDir, "-addr", net.JoinHostPort("127.0.0.1", strconv.Itoa(sinkPort)))
+	if err := idleWait(func() error { _, err := idleSMTPConnections(mailDir); return err }); err != nil {
+		t.Fatalf("smtpsink did not start: %v\n%s", err, sinkOut.String())
+	}
+	idleSetup(t, bin, dataDir, port, sinkPort)
 
 	started := time.Now().Unix()
 	srvOut, refOut := &lockedBuffer{}, &lockedBuffer{}
@@ -124,6 +132,9 @@ func TestIdle(t *testing.T) {
 	expiresAt, err := idlePrepare(base)
 	if err != nil {
 		t.Fatalf("preparation: %v\n%s", err, srvOut.String())
+	}
+	if names, _ := filepath.Glob(filepath.Join(mailDir, "*.eml")); len(names) != 1 {
+		t.Fatalf("the test mail reached smtpsink %d times\n%s", len(names), sinkOut.String())
 	}
 	refProc := idleStart(t, refOut, ref, "-addr", net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)))
 	if err := idleWait(func() error { return idleGet("http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(refPort)) + "/") }); err != nil {
@@ -140,6 +151,10 @@ func TestIdle(t *testing.T) {
 	ref1 := idleReadProc(t, refProc.Process.Pid)
 	files1 := idleListFiles(t, dataDir)
 	printed1 := len(srvOut.String())
+	smtp1, err := idleSMTPConnections(mailDir)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	time.Sleep(idleWindow)
 
@@ -147,6 +162,10 @@ func TestIdle(t *testing.T) {
 	ref2 := idleReadProc(t, refProc.Process.Pid)
 	files2 := idleListFiles(t, dataDir)
 	printed2 := len(srvOut.String())
+	smtp2, err := idleSMTPConnections(mailDir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	status2, err := idleReadStatus(bin, dataDir)
 	if err != nil {
 		t.Fatalf("status: %v", err)
@@ -173,6 +192,9 @@ func TestIdle(t *testing.T) {
 	if switches > refSwitches+idleMaxExtraSwitches {
 		t.Errorf("context switches grew by %d; at most %d (reference %d + %d)",
 			switches, refSwitches+idleMaxExtraSwitches, refSwitches, idleMaxExtraSwitches)
+	}
+	if smtp2 != smtp1 {
+		t.Errorf("the server opened %d SMTP connections", smtp2-smtp1)
 	}
 	if status1.Goroutines != status2.Goroutines {
 		t.Errorf("goroutines changed from %d to %d", status1.Goroutines, status2.Goroutines)
@@ -232,8 +254,9 @@ const (
 )
 
 // idleSetup sets up dataDir with bin: local storage, the administrator
-// idleAdminEmail, the public URL on 127.0.0.1:port behind a proxy.
-func idleSetup(t *testing.T, bin, dataDir string, port int) {
+// idleAdminEmail, the public URL on 127.0.0.1:port behind a proxy and SMTP
+// without TLS or authentication to 127.0.0.1:smtpPort.
+func idleSetup(t *testing.T, bin, dataDir string, port, smtpPort int) {
 	t.Helper()
 	passwordFile := filepath.Join(t.TempDir(), "password")
 	if err := os.WriteFile(passwordFile, []byte(idleAdminPassword+"\n"), 0o600); err != nil {
@@ -242,7 +265,9 @@ func idleSetup(t *testing.T, bin, dataDir string, port int) {
 	url := "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	cmd := exec.Command(bin, "--data-dir", dataDir, "-q", "setup",
 		"--public-url", url, "--exposure", "proxy", "--port", strconv.Itoa(port),
-		"--admin-email", idleAdminEmail, "--admin-password-file", passwordFile, "-y")
+		"--admin-email", idleAdminEmail, "--admin-password-file", passwordFile,
+		"--set", settings.SMTPHost+"=127.0.0.1", "--set", settings.SMTPPort+"="+strconv.Itoa(smtpPort),
+		"--set", settings.SMTPSecurity+"="+settings.SMTPSecurityNone, "--set", settings.SMTPFromAddress+"=noreply@example.org", "-y")
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("setup: %v\n%s", err, b)
 	}
@@ -258,9 +283,9 @@ const (
 
 // idlePrepare signs the administrator in at base, uploads a file
 // (POST /api/v1/files), opens its download page (/s) and downloads it
-// (/dl), opens the event stream and closes it after its first line, and
-// signs out, each request on its own connection. It returns the expiry of
-// the file in UNIX seconds.
+// (/dl), opens the event stream and closes it after its first line, sends
+// the test mail (POST /api/v1/system/mail/test) and signs out, each request
+// on its own connection. It returns the expiry of the file in UNIX seconds.
 func idlePrepare(base string) (int64, error) {
 	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 10 * time.Second}
 	body, err := json.Marshal(map[string]string{"email": idleAdminEmail, "password": idleAdminPassword})
@@ -345,6 +370,17 @@ func idlePrepare(base string) (int64, error) {
 		return 0, fmt.Errorf("event stream: status %d, %v", resp.StatusCode, err)
 	}
 
+	resp, err = send(http.MethodPost, base+"/api/v1/system/mail/test", strings.NewReader("{}"), map[string]string{"Content-Type": "application/json"})
+	if err != nil {
+		return 0, err
+	}
+	var mailResult struct {
+		OK bool `json:"ok"`
+	}
+	if err := idleDecode(resp, http.StatusOK, &mailResult); err != nil || !mailResult.OK {
+		return 0, fmt.Errorf("test mail: %+v, %v", mailResult, err)
+	}
+
 	resp, err = send(http.MethodPost, base+"/api/v1/auth/logout", nil, nil)
 	if err != nil {
 		return 0, err
@@ -353,6 +389,16 @@ func idlePrepare(base string) (int64, error) {
 		return 0, fmt.Errorf("logout: %v", err)
 	}
 	return expires.Unix(), nil
+}
+
+// idleSMTPConnections returns the number of connections that smtpsink
+// writing to mailDir accepted.
+func idleSMTPConnections(mailDir string) (int, error) {
+	b, err := os.ReadFile(filepath.Join(mailDir, "connections"))
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(b)))
 }
 
 // idleDecode closes resp after checking its status and decoding its JSON

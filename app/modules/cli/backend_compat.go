@@ -2,10 +2,11 @@ package cli
 
 import (
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
-	"net/http"
+	"strconv"
 
-	"secure_hands/app/modules/client"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
@@ -38,44 +39,32 @@ func (b *LocalBackend) CompatLinks(ctx context.Context, kind string) (services.C
 	return services.NewCompat(b.users).Links(ctx, b.actor, kind)
 }
 
-// remoteSettings is the answer of GET and PATCH /settings: the revision and
-// the value of every setting.
-type remoteSettings struct {
-	Revision int64          `json:"revision"`
-	Values   map[string]any `json:"values"`
-}
-
-// compatStatus returns the status that the settings s give.
-func (s *remoteSettings) compatStatus() (services.CompatStatus, error) {
-	enabled, ok := s.Values[settings.CompatEnabled].(bool)
-	if !ok {
+// compatStatus returns the status that the settings s of the remote mode
+// give, whose values are JSON texts.
+func compatStatus(s services.SettingsValues) (services.CompatStatus, error) {
+	var enabled bool
+	raw, ok := s.Values[settings.CompatEnabled].(jsontext.Value)
+	if !ok || json.Unmarshal(raw, &enabled) != nil {
 		return services.CompatStatus{}, errors.New("the server did not return the setting " + settings.CompatEnabled)
 	}
 	return services.CompatStatus{Enabled: enabled}, nil
 }
 
-// compatPatch is the body of PATCH /settings that saves compat.enabled; the
-// pointer keeps false in a body that leaves out the zero fields.
-type compatPatch struct {
-	Enabled *bool            `json:"compat.enabled"`
-	Reauth  *services.Reauth `json:"reauth,omitempty"`
-}
-
 func (b *RemoteBackend) CompatStatus(ctx context.Context) (services.CompatStatus, error) {
-	var out remoteSettings
-	if err := b.get(ctx, "/settings", nil, &out); err != nil {
-		return services.CompatStatus{}, err
-	}
-	return out.compatStatus()
-}
-
-func (b *RemoteBackend) SetCompatEnabled(ctx context.Context, enabled bool) (services.CompatStatus, error) {
-	in := compatPatch{Enabled: &enabled}
-	var out remoteSettings
-	_, err := b.critical(ctx, client.Request{Method: http.MethodPatch, Path: "/settings", Body: &in},
-		func(r *services.Reauth) { in.Reauth = r }, &out)
+	s, err := b.GetSettings(ctx)
 	if err != nil {
 		return services.CompatStatus{}, err
 	}
-	return out.compatStatus()
+	return compatStatus(s)
+}
+
+func (b *RemoteBackend) SetCompatEnabled(ctx context.Context, enabled bool) (services.CompatStatus, error) {
+	in := services.SettingsPatch{Values: []services.SettingInput{
+		{Key: settings.CompatEnabled, Value: jsontext.Value(strconv.FormatBool(enabled))},
+	}}
+	s, err := b.UpdateSettings(ctx, in, false, "")
+	if err != nil {
+		return services.CompatStatus{}, err
+	}
+	return compatStatus(s)
 }

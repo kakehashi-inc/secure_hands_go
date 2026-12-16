@@ -493,3 +493,11 @@ func SetFileRequestRekeySuggestion(ctx context.Context, q Querier, id int64, at 
 	_, err := q.ExecContext(ctx, `UPDATE file_requests SET e2e_rekey_suggested_at = ? WHERE id = ?`, at, id)
 	return err
 }
+
+// ListLiveFileRequests returns the links that are not deleted and have not
+// expired at now, ordered by id.
+func ListLiveFileRequests(ctx context.Context, q Querier, now int64) ([]FileRequest, error) {
+	return queryRows(ctx, q, scanFileRequest,
+		`SELECT `+fileRequestColumns+` FROM file_requests
+		  WHERE deleted_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id`, now)
+}

@@ -25,6 +25,30 @@ func TestFormatTimes(t *testing.T) {
 	if got, want := FileStampUTC(ts.In(tokyo)), "20261215T010203Z"; got != want {
 		t.Errorf("FileStampUTC = %q, want %q", got, want)
 	}
+	if got, want := MailTime(ts, tokyo), "2026-12-15 10:02 (UTC+09:00)"; got != want {
+		t.Errorf("MailTime = %q, want %q", got, want)
+	}
+	if got, want := MailTime(ts, time.UTC), "2026-12-15 01:02 (UTC+00:00)"; got != want {
+		t.Errorf("MailTime UTC = %q, want %q", got, want)
+	}
+	if got, want := MailTime(ts, time.FixedZone("", -(3*3600+1800))), "2026-12-14 21:32 (UTC-03:30)"; got != want {
+		t.Errorf("MailTime negative offset = %q, want %q", got, want)
+	}
+	if got, want := MailDateHeader(ts.In(tokyo)), "Tue, 15 Dec 2026 01:02:03 +0000"; got != want {
+		t.Errorf("MailDateHeader = %q, want %q", got, want)
+	}
+	if got, want := FormatTableDate(ts.Add(15*time.Hour), tokyo), "2026-12-16"; got != want {
+		t.Errorf("FormatTableDate = %q, want %q", got, want)
+	}
+	if got, want := FormatTableHour(ts, tokyo), "2026-12-15 10:00"; got != want {
+		t.Errorf("FormatTableHour = %q, want %q", got, want)
+	}
+	if got, want := FormatUTCOffset(ts, tokyo), "UTC+09:00"; got != want {
+		t.Errorf("FormatUTCOffset = %q, want %q", got, want)
+	}
+	if got, want := FormatUTCOffset(ts, time.UTC), "UTC+00:00"; got != want {
+		t.Errorf("FormatUTCOffset UTC = %q, want %q", got, want)
+	}
 }
 
 // utcDoc holds the three shapes a UTCTime takes in a JSON document.

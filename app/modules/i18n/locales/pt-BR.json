@@ -10,5 +10,29 @@
       "request": "Recebendo arquivos"
     },
     "unsupportedBrowser": "Não é possível exibir esta página no seu navegador. Abra-a na versão mais recente do Chrome, Edge, Firefox ou Safari."
+  },
+  "mail": {
+    "footer": "Esta mensagem foi enviada automaticamente por {{site}} ({{url}}).",
+    "machineTranslated": "Este e-mail foi traduzido por máquina.",
+    "passwordReset": {
+      "subject": "Redefinir sua senha",
+      "body": "Foi solicitada a redefinição da senha da conta do {{site}} que usa este endereço de e-mail como ID de login.\n\nAbra o link abaixo para definir uma nova senha. O link pode ser usado uma única vez e expira em {{expires_at}}.\n\n{{link}}\n\nSe você não fez esta solicitação, ignore este e-mail. Sua senha não será alterada."
+    },
+    "emailCode": {
+      "subject": "Seu código de verificação",
+      "body": "Use este código para alterar o ID de login (endereço de e-mail) da sua conta do {{site}} para este endereço.\n\nCódigo de verificação: {{code}}\n\nDigite o código na tela de alteração para concluir a alteração. O código expira em {{expires_at}}.\n\nSe você não fez esta solicitação, ignore este e-mail. Nada será alterado."
+    },
+    "emailChanged": {
+      "subject": "Seu endereço de e-mail foi alterado",
+      "body": "O ID de login (endereço de e-mail) da sua conta do {{site}} foi alterado em {{changed_at}}.\n\nNovo endereço: {{masked}}\n\nOs e-mails desta conta não serão mais enviados para este endereço. Se você não fez esta alteração, entre em contato imediatamente com o administrador do site."
+    },
+    "passwordChanged": {
+      "subject": "Sua senha foi alterada",
+      "body": "A senha da sua conta do {{site}} foi alterada em {{changed_at}}. Se você não fez esta alteração, entre em contato imediatamente com o administrador do site."
+    },
+    "test": {
+      "subject": "E-mail de teste",
+      "body": "Este é um e-mail de teste para verificar as configurações de envio de e-mail do {{site}}. Se você o recebeu, o envio de e-mail está funcionando."
+    }
   }
 }

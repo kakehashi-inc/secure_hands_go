@@ -121,7 +121,6 @@ func printWaiting(env *Env, waiting []int64, others bool) {
 
 // RequestRecipientsCmd lists the recipients of the key of a link.
 type RequestRecipientsCmd struct {
-	remoteCommand
 	ID string `arg:"" placeholder:"ID" help:"ID of the link"`
 }
 
@@ -135,7 +134,7 @@ func (c *RequestRecipientsCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	b, err := env.remoteBackend(nil)
+	b, err := env.Backend(nil)
 	if err != nil {
 		return err
 	}

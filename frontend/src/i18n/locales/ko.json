@@ -17,7 +17,13 @@
         "forbidden": "이 페이지를 볼 권한이 없습니다",
         "requests": "파일 요청",
         "requestUpload": "파일 보내기",
-        "e2e": "E2E 키"
+        "e2e": "E2E 키",
+        "settings": "설정",
+        "status": "상태",
+        "logs": "로그",
+        "privacy": "개인 정보 요청",
+        "passwordForgot": "비밀번호 재설정",
+        "passwordReset": "새 비밀번호 설정"
     },
     "notFound": {
         "description": "URL을 확인하세요.",
@@ -70,7 +76,10 @@
         "groups": "그룹",
         "version": "버전 {{version}}",
         "apiSpec": "API 사양",
-        "requests": "파일 요청"
+        "requests": "파일 요청",
+        "settings": "설정",
+        "status": "상태",
+        "logs": "로그"
     },
     "footer": {
         "label": "사이트 링크",
@@ -86,7 +95,8 @@
         "password": "비밀번호",
         "submit": "로그인",
         "failed": "로그인 ID 또는 비밀번호가 올바르지 않습니다.",
-        "secondFactorUnavailable": "이 계정은 로그인에 2단계 인증이 필요하지만 이 화면에서는 받을 수 없습니다. 사이트 관리자에게 문의하세요."
+        "secondFactorUnavailable": "이 계정은 로그인에 2단계 인증이 필요하지만 이 화면에서는 받을 수 없습니다. 사이트 관리자에게 문의하세요.",
+        "forgot": "비밀번호를 잊으셨나요?"
     },
     "reauth": {
         "title": "비밀번호 확인",
@@ -169,7 +179,21 @@
         "revoked": "세션을 로그아웃했습니다",
         "revokeOthers": "다른 모든 세션 로그아웃",
         "revokeOthersConfirm": "이 브라우저를 제외한 모든 세션이 로그아웃됩니다. API 키는 폐기되지 않습니다.",
-        "revokedOthers": "다른 모든 세션을 로그아웃했습니다"
+        "revokedOthers": "다른 모든 세션을 로그아웃했습니다",
+        "changeEmail": "변경",
+        "newEmail": "새 이메일 주소",
+        "newEmailHelp": "새 주소로 확인 코드를 보냅니다. 코드를 입력할 때까지 주소는 그대로입니다.",
+        "sendCode": "확인 코드 보내기",
+        "emailSame": "현재 이메일 주소와 같습니다.",
+        "codeSent": "{{email}}(으)로 확인 코드를 보냈습니다.",
+        "codeExpires": "기한:",
+        "code": "확인 코드",
+        "codeFormat": "6자리 숫자를 입력하세요.",
+        "verify": "확인하고 변경",
+        "resendCode": "코드 다시 보내기",
+        "codeResent": "확인 코드를 다시 보냈습니다",
+        "cancelChange": "변경 취소",
+        "emailChanged": "이메일 주소를 변경했습니다"
     },
     "sessions": {
         "caption": "브라우저 세션",
@@ -400,7 +424,12 @@
         "deleteHelp": "삭제한 사용자는 복원할 수 없습니다.",
         "deleteTitle": "{{name}}을(를) 삭제할까요?",
         "deleteWarning": "사용자는 더 이상 로그인할 수 없으며 세션과 API 키가 폐기됩니다. 이 작업은 되돌릴 수 없습니다.",
-        "deletedToast": "{{name}}을(를) 삭제했습니다"
+        "deletedToast": "{{name}}을(를) 삭제했습니다",
+        "anonymizeTitle": "익명화",
+        "anonymizeHelp": "이메일 주소와 표시 이름을 지우고, 이 사용자의 조작 기록에서 IP 주소와 User-Agent를 지웁니다. 되돌릴 수 없습니다.",
+        "anonymize": "익명화",
+        "anonymizeConfirm": "이 사용자를 익명화할까요? 이메일 주소, 표시 이름, 2단계 인증 정보, 세션, API 키를 지우고 감사 로그의 조작자 이름을 바꿉니다. 되돌릴 수 없습니다.",
+        "anonymizedToast": "사용자를 익명화했습니다"
     },
     "groups": {
         "description": "그룹에 권한을 부여하여 그룹 구성원이 함께 사용하게 합니다.",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "이 작업에는 E2E 키가 필요합니다. 개인 설정의 “E2E 키”에서 만드세요.",
         "e2eKeyChanged": "다른 곳에서 E2E 키가 변경되었습니다. 페이지를 새로 고친 후 다시 시도하세요.",
         "e2eLoss": "이 작업 후에는 일부 E2E 파일을 더 이상 복호화할 수 없게 됩니다.",
-        "lastKeyHolder": "이 링크의 키를 가진 마지막 수신자가 빠지게 되므로 실행할 수 없습니다. 먼저 다른 수신자에게 키를 전달하세요."
+        "lastKeyHolder": "이 링크의 키를 가진 마지막 수신자가 빠지게 되므로 실행할 수 없습니다. 먼저 다른 수신자에게 키를 전달하세요.",
+        "verificationFailed": "확인 코드가 올바르지 않습니다. {{remaining}}번 더 입력할 수 있습니다.",
+        "verificationExpired": "확인 코드가 만료되었습니다. 다시 신청하세요.",
+        "totpFailed": "2단계 인증 코드 또는 복구 코드가 올바르지 않습니다.",
+        "unsupportedMediaType": "이 형식의 파일은 사용할 수 없습니다.",
+        "userNotDeleted": "삭제된 사용자만 익명화할 수 있습니다."
     },
     "upload": {
         "adjusted": {
@@ -944,5 +978,551 @@
         "none": "일치하는 E2E 파일 이름이 없습니다.",
         "truncated": "조건에 맞는 E2E 파일이 5,000개를 넘어 최신 5,000개만 검색했습니다. 조건을 좁히세요.",
         "unopened": "이 탭에서 키를 열 수 없어 E2E 파일 {{n}}개를 검색하지 못했습니다."
+    },
+    "dateInput": {
+        "startOfDay": "시간을 생략하면 그날 0:00:00이 됩니다."
+    },
+    "adminSettings": {
+        "sectionsLabel": "설정 구분",
+        "sections": {
+            "general": "일반",
+            "branding": "브랜딩",
+            "uploads": "업로드",
+            "hotlink": "핫링크",
+            "requests": "수신용 링크",
+            "encryption": "암호화",
+            "security": "보안",
+            "logs": "로그",
+            "mail": "메일 (SMTP)",
+            "storage": "저장소"
+        },
+        "descriptions": {
+            "general": "공개 URL, 수신 대기 주소, 새 사용자의 기본값, 호환 기능입니다.",
+            "branding": "사이트 이름, 로고, 로그인 화면의 공지, 바닥글 링크, 개인정보 처리방침입니다.",
+            "uploads": "파일 크기, 기한, 다운로드 횟수, 용량의 상한입니다.",
+            "hotlink": "이미지와 동영상을 페이지에 직접 넣는 링크입니다.",
+            "requests": "수신용 링크의 기본값과 상한, 받은 파일의 보존입니다.",
+            "encryption": "서버 측 암호화와 종단 간 암호화의 정책입니다.",
+            "security": "비밀번호, 2단계 인증, 세션, 로그인 제한, API 키, 비밀번호 재설정입니다.",
+            "logs": "IP 주소의 기록 방식과 로그의 보존 일수입니다.",
+            "mail": "메일을 보내는 SMTP 서버입니다. 이메일 주소 변경의 확인 코드와 비밀번호 재설정 링크를 보냅니다.",
+            "storage": "파일의 내용을 저장하는 곳입니다. 새 업로드는 업로드 대상에 저장합니다."
+        },
+        "required": "필수",
+        "optional": "선택",
+        "requiredWithAuth": "인증을 사용할 때 필수",
+        "requiredWhen": "{{setting}}이(가) {{value}}일 때 필수",
+        "range": "범위: {{min}}~{{max}}",
+        "length": "{{min}}~{{max}}자",
+        "default": "기본값: {{value}}",
+        "on": "켜짐",
+        "off": "꺼짐",
+        "restartRequired": "서버를 다시 시작하면 반영됩니다.",
+        "amount": "수치",
+        "unit": "단위",
+        "bytes": "바이트",
+        "secretSet": "설정됨",
+        "secretChange": "변경",
+        "secretCleared": "저장하면 삭제합니다.",
+        "secretKeep": "현재 값을 계속 사용",
+        "discard": "변경 취소",
+        "conflict": "그 사이에 다른 사람이 설정을 저장했습니다. 다시 불러온 뒤 변경하세요.",
+        "reload": "다시 불러오기",
+        "applyIpMode": "기존 기록에도 적용",
+        "applyIpModeHelp": "데이터베이스에 남아 있는 IP 주소도 선택한 방식에 맞춰 지우거나 줄입니다. 되돌릴 수 없습니다.",
+        "links": {
+            "none": "링크가 없습니다.",
+            "label": "링크 {{n}}의 표시 이름",
+            "url": "링크 {{n}}의 URL",
+            "up": "링크 {{n}}을(를) 위로",
+            "down": "링크 {{n}}을(를) 아래로",
+            "remove": "링크 {{n}} 삭제",
+            "add": "링크 추가"
+        },
+        "logo": {
+            "title": "로고",
+            "description": "헤더와 공개 페이지의 제목에 표시합니다. 512 KiB 이하의 PNG 또는 WebP 이미지입니다. 사이트 이름을 대체 텍스트로 사용합니다.",
+            "none": "로고가 없습니다. 사이트 이름을 글자로 표시합니다.",
+            "choose": "이미지 선택",
+            "replace": "이미지 바꾸기",
+            "remove": "로고 삭제",
+            "removeTitle": "로고를 삭제할까요?",
+            "removeConfirm": "사이트 이름을 글자로 표시하게 됩니다.",
+            "removed": "로고를 삭제했습니다",
+            "saved": "로고를 저장했습니다",
+            "wrongType": "PNG 또는 WebP 이미지를 선택하세요.",
+            "tooLarge": "512 KiB 이하의 이미지를 선택하세요.",
+            "unreadable": "이미지로 읽을 수 없었습니다. 다른 파일을 선택하세요."
+        },
+        "notes": {
+            "logFileIps": "서버의 로그 파일에 쓴 IP 주소는 여기서의 변경 대상이 아닙니다. 로그 파일의 보존 일수가 지나 삭제될 때까지 남습니다.",
+            "smtpPlain": "암호화하지 않는 연결입니다. 비밀번호와 메일 내용이 평문으로 전달됩니다. 같은 호스트의 SMTP 서버에만 사용하세요.",
+            "smtpNoVerify": "인증서를 확인하지 않습니다. 사칭한 서버에 비밀번호와 메일을 보낼 우려가 있습니다.",
+            "passwordResetNeedsSmtp": "메일 구분에서 SMTP 서버를 설정할 때까지 비밀번호 재설정을 사용할 수 없습니다.",
+            "e2eNeedsHttps": "공개 URL이 https가 아니므로 종단 간 암호화는 사용 안 함으로만 바꿀 수 있습니다."
+        },
+        "errors": {
+            "integer": "정수를 입력하세요.",
+            "json": "JSON 형식이 올바르지 않습니다.",
+            "range": "{{min}}~{{max}} 범위로 입력하세요.",
+            "ipRetention": "IP 주소의 보존 일수는 로그의 보존 일수 이하로 하세요.",
+            "sessionHours": "세션의 최대 시간은 유휴 기한 이상이어야 합니다.",
+            "apiKeyDays": "API 키의 최대 유효 일수는 기본 유효 일수 이상이어야 합니다.",
+            "uploadNoExpiry": "기한의 상한이 있으면 기한 없음을 허용할 수 없습니다.",
+            "uploadUnlimited": "다운로드 횟수의 상한이 있으면 무제한을 허용할 수 없습니다.",
+            "requestNoExpiry": "기본 기한을 0(기한 없음)으로 하려면 기한 없음을 허용하세요.",
+            "requestFileBytes": "수신용 링크의 파일 1개 상한은 업로드의 파일 1개 상한 이하로 하세요.",
+            "tlsPair": "TLS 인증서와 키를 모두 지정하거나 모두 비워 두세요.",
+            "plainAuth": "암호화하지 않는 연결에서 인증을 사용할 수 있는 것은 SMTP 서버가 localhost, 127.0.0.1, ::1일 때뿐입니다."
+        },
+        "confirm": {
+            "title": "설정을 저장할까요?",
+            "receivedFiles": "저장하면 받은 파일 {{count}}개를 바로 삭제합니다. 되돌릴 수 없습니다.",
+            "uploadsAborted": "진행 중인 업로드 {{count}}개를 중지합니다.",
+            "requestsStopped": "수신용 링크 {{count}}개의 접수를 멈춥니다.",
+            "restart": "다음 설정은 서버를 다시 시작하면 반영됩니다: {{keys}}",
+            "publicUrl": "공개 URL을 바꾸면 이미 배포한 공유 링크와 수신용 링크의 URL도 바뀝니다. 다시 시작하면 반영됩니다.",
+            "ipTruncate": "데이터베이스에 남아 있는 모든 IP 주소를 줄입니다. 되돌릴 수 없습니다.",
+            "ipClear": "데이터베이스에 남아 있는 모든 IP 주소와 User-Agent를 지웁니다. 되돌릴 수 없습니다."
+        },
+        "testMail": {
+            "title": "테스트 발송",
+            "description": "저장한 설정으로 테스트 메일을 보내고 어느 단계까지 진행했는지 표시합니다.",
+            "notConfigured": "SMTP 서버가 설정되지 않았습니다. 설정을 저장한 뒤 보내세요.",
+            "unsaved": "저장하지 않은 변경이 있습니다. 테스트 발송은 저장한 설정으로 보냅니다.",
+            "to": "받는 사람",
+            "send": "테스트 메일 보내기",
+            "sent": "보냈습니다. 받는 사람의 메일함을 확인하세요.",
+            "failed": "보내지 못했습니다(단계: {{step}}).",
+            "code": "SMTP 응답 코드: {{code}}",
+            "steps": {
+                "connect": "연결",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "인증",
+                "mail_from": "보내는 사람(MAIL FROM)",
+                "rcpt_to": "받는 사람(RCPT TO)",
+                "data": "본문(DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "공개 URL",
+            "listen_address": "수신 대기 주소",
+            "port": "수신 대기 포트",
+            "tls_cert_file": "TLS 인증서 파일",
+            "tls_key_file": "TLS 키 파일",
+            "trusted_proxies": "신뢰하는 리버스 프록시"
+        },
+        "site": {
+            "default_language": "새 사용자의 언어",
+            "default_timezone": "새 사용자의 시간대",
+            "name": "사이트 이름",
+            "login_notice": "로그인 화면의 공지",
+            "privacy_policy_url": "개인정보 처리방침 URL",
+            "footer_links": "바닥글 링크"
+        },
+        "users": {
+            "default_permissions": "새 사용자의 권한"
+        },
+        "compat": {
+            "enabled": "이전 URL 전달(호환 기능)"
+        },
+        "encryption": {
+            "server_policy": "서버 측 암호화",
+            "e2e_policy": "종단 간 암호화"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "브라우저 메모리에서 복호화하는 파일의 상한"
+        },
+        "upload": {
+            "max_file_bytes": "파일 1개의 상한",
+            "chunk_bytes": "나누어 보내는 크기",
+            "parallel": "동시에 보내는 수",
+            "allow_no_expiry": "기한 없음 허용",
+            "allow_unlimited_downloads": "무제한 다운로드 허용",
+            "max_expiry_days": "기한의 상한(일)",
+            "max_downloads": "다운로드 횟수의 상한",
+            "user_quota_bytes": "사용자별 용량",
+            "min_free_bytes": "확보할 여유 공간"
+        },
+        "hotlink": {
+            "enabled": "핫링크 사용",
+            "allow_video": "동영상 핫링크 허용"
+        },
+        "requests": {
+            "enabled": "수신용 링크 사용",
+            "require_password": "접근 비밀번호 필수",
+            "allow_no_expiry": "기한 없음 허용",
+            "default_expiry_days": "기본 기한(일)",
+            "max_files": "기본 파일 수 상한",
+            "max_file_bytes": "기본 파일 1개의 상한",
+            "received_retention_days": "받은 파일 보존(일)"
+        },
+        "security": {
+            "password_min_length": "비밀번호 최소 글자 수",
+            "totp_policy": "2단계 인증",
+            "session_idle_hours": "유휴 세션 기한(시간)",
+            "session_absolute_hours": "세션 최대 시간(시간)",
+            "login_max_failures": "로그인 실패 상한(회)",
+            "login_window_minutes": "실패를 세는 시간(분)",
+            "api_key_default_days": "API 키 기본 유효 일수",
+            "api_key_max_days": "API 키 최대 유효 일수",
+            "password_reset_enabled": "비밀번호 재설정 사용"
+        },
+        "logs": {
+            "ip_mode": "IP 주소 기록 방식",
+            "ip_retention_days": "IP 주소 보존(일)",
+            "retention_days": "로그 보존(일)",
+            "app_file_days": "app 로그 파일 보존(일)",
+            "error_file_days": "error 로그 파일 보존(일)",
+            "auth_file_days": "auth 로그 파일 보존(일)",
+            "access_file_days": "access 로그 파일 보존(일)",
+            "audit_file_days": "audit 로그 파일 보존(일)"
+        },
+        "smtp": {
+            "host": "SMTP 서버",
+            "port": "포트",
+            "security": "연결 암호화",
+            "from_address": "보내는 사람 주소",
+            "auth": "인증 사용",
+            "auth_method": "인증 방식",
+            "username": "사용자 이름",
+            "password": "비밀번호",
+            "tls_verify": "인증서 확인",
+            "ca_file": "CA 인증서 파일",
+            "from_name": "보내는 사람 이름",
+            "reply_to": "회신 주소",
+            "envelope_from": "봉투 발신자",
+            "helo_name": "EHLO 이름",
+            "timeout_seconds": "발송 제한 시간(초)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "사용자가 브라우저에서 여는 URL입니다. 공유 링크와 메일의 URL에 사용합니다.",
+            "listen_address": "0.0.0.0으로 하면 모든 네트워크에서 연결을 받습니다.",
+            "tls_cert_file": "서버가 직접 https로 수신 대기할 때 지정합니다. 키 파일과 함께 사용합니다.",
+            "trusted_proxies": "이 주소에서 온 연결에만 X-Forwarded-For의 IP 주소를 사용합니다. 쉼표나 줄바꿈으로 구분합니다."
+        },
+        "site": {
+            "login_notice": "로그인 화면에 표시하는 문장입니다. 줄바꿈을 사용할 수 있습니다.",
+            "privacy_policy_url": "https URL입니다. 공개 페이지의 바닥글에 표시합니다.",
+            "footer_links": "공개 페이지의 바닥글에 표시합니다. 5개까지, URL은 https입니다."
+        },
+        "users": {
+            "default_permissions": "계정을 만들 때 부여하는 권한입니다. 사용자별로 바꿀 수 있습니다."
+        },
+        "compat": {
+            "enabled": "이전한 옛 형식의 링크를 새 링크로 전달합니다."
+        },
+        "encryption": {
+            "server_policy": "저장하는 파일을 서버의 키로 암호화할지 여부입니다.",
+            "e2e_policy": "브라우저에서 암호화하여 서버가 내용을 읽을 수 없는 형태로 저장할지 여부입니다. https가 필요합니다."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "스트림으로 저장할 수 없는 브라우저가 메모리에서 복호화하여 저장할 수 있는 크기입니다."
+        },
+        "upload": {
+            "max_expiry_days": "0은 상한 없음입니다.",
+            "max_downloads": "0은 상한 없음입니다.",
+            "user_quota_bytes": "0은 무제한입니다. 사용자별로 바꿀 수 있습니다.",
+            "min_free_bytes": "데이터 디렉터리의 여유 공간이 이 값보다 적어지는 업로드는 받지 않습니다."
+        },
+        "hotlink": {
+            "enabled": "이미지를 페이지에 직접 넣는 링크입니다."
+        },
+        "requests": {
+            "default_expiry_days": "0은 기한 없음입니다.",
+            "received_retention_days": "받은 뒤 이 일수가 지난 받은 파일을 삭제합니다. 0은 삭제하지 않습니다."
+        },
+        "security": {
+            "password_reset_enabled": "로그인 화면에서 메일의 링크로 비밀번호를 다시 설정할 수 있게 합니다. SMTP 서버 설정이 필요합니다."
+        },
+        "logs": {
+            "ip_mode": "로그에 기록하는 IP 주소의 형태입니다.",
+            "ip_retention_days": "이 일수가 지난 기록에서 IP 주소와 User-Agent를 지웁니다.",
+            "retention_days": "이 일수가 지난 감사 로그와 접근 로그를 삭제합니다."
+        },
+        "smtp": {
+            "host": "비워 두면 메일을 보내지 않습니다.",
+            "port": "0 또는 빈 값이면 연결 암호화에 맞춰 25, 587, 465를 사용합니다.",
+            "from_address": "메일의 From에 사용하는 주소입니다.",
+            "ca_file": "자체 서명 등의 인증서를 확인하기 위한 PEM 파일입니다.",
+            "envelope_from": "비워 두면 보내는 사람 주소를 사용합니다.",
+            "helo_name": "비워 두면 공개 URL의 호스트를 사용합니다."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "사용 안 함",
+                "optional_off": "선택 가능(초기값 꺼짐)",
+                "optional_on": "선택 가능(초기값 켜짐)",
+                "required": "필수"
+            },
+            "e2e_policy": {
+                "disabled": "사용 안 함",
+                "optional_off": "선택 가능(초기값 꺼짐)",
+                "optional_on": "선택 가능(초기값 켜짐)",
+                "required": "필수"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "선택",
+                "admins": "관리자에게 필수",
+                "all": "모두에게 필수"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "그대로 기록",
+                "truncated": "줄여서 기록(IPv4 /24, IPv6 /48)",
+                "none": "기록하지 않음"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "없음",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "자동",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "S3 저장소 추가",
+        "addTitle": "S3 저장소 추가",
+        "addHelp": "추가하기 전에 연결을 확인합니다. 새 저장소가 업로드 대상이 되며, 기존 파일은 원래 위치에 남습니다.",
+        "addSubmit": "추가",
+        "added": "저장소를 추가하고 업로드 대상으로 지정했습니다",
+        "check": "연결 확인",
+        "checkOk": "연결을 확인했습니다.",
+        "checkFailed": "연결을 확인하지 못했습니다.",
+        "editTitle": "{{name}} 변경",
+        "editHelp": "바꾼 항목만 저장합니다. 저장하기 전에 연결을 확인합니다.",
+        "clearSecret": "시크릿 지우기",
+        "name": "이름",
+        "nameHelp": "목록에서 구별하기 위한 이름입니다.",
+        "endpoint": "엔드포인트",
+        "endpointHelp": "비워 두면 AWS의 기본 엔드포인트를 사용합니다.",
+        "allowHttp": "http 엔드포인트 허용",
+        "allowHttpHelp": "암호화하지 않는 연결입니다. 같은 호스트나 닫힌 네트워크 안에서만 사용하세요.",
+        "bucket": "버킷",
+        "prefix": "접두사",
+        "prefixHelp": "버킷 안의 이 접두사 아래에 저장합니다.",
+        "region": "리전",
+        "pathStyle": "경로 방식 접근",
+        "pathStyleAuto": "자동",
+        "pathStyleOn": "사용",
+        "pathStyleOff": "사용 안 함",
+        "accessKeyId": "액세스 키 ID",
+        "credentialsHelp": "비워 두면 서버의 환경 변수 등 기본 자격 증명을 사용합니다.",
+        "secret": "시크릿 액세스 키",
+        "secretKeep": "설정되어 있습니다. 바꿀 때만 입력하세요.",
+        "caFile": "CA 인증서 파일",
+        "caFileHelp": "서버 호스트에 있는 PEM 파일의 절대 경로입니다.",
+        "delivery": "다운로드 전달",
+        "deliveryHelp": "리디렉션에서는 브라우저가 S3에서 직접 받습니다. 서버 측 암호화와 종단 간 암호화 파일은 항상 서버를 거칩니다.",
+        "deliveryProxy": "서버를 거침",
+        "deliveryRedirect": "S3로 리디렉션",
+        "checksum": "체크섬",
+        "checksumHelp": "호환 서비스가 체크섬을 지원하지 않으면 when_required를 선택하세요.",
+        "localPlace": "데이터 디렉터리",
+        "awsDefault": "AWS 기본",
+        "target": "업로드 대상",
+        "kind": "종류",
+        "local": "로컬",
+        "place": "위치",
+        "blobs": "객체 수",
+        "stored": "저장한 용량",
+        "makeTarget": "업로드 대상으로 지정",
+        "makeTargetTitle": "{{name}}을(를) 업로드 대상으로 지정할까요?",
+        "makeTargetConfirm": "새 업로드를 이 저장소에 저장합니다. 기존 파일은 지금 위치 그대로입니다.",
+        "switched": "{{name}}을(를) 업로드 대상으로 지정했습니다",
+        "hostOnly": "저장소 삭제와 저장소 간 객체 이동은 서버 호스트에서 CLI(storage delete, storage move)를 사용합니다."
+    },
+    "status": {
+        "reload": "다시 불러오기",
+        "collectedAt": "수집 시각:",
+        "server": "서버",
+        "version": "버전",
+        "goVersion": "Go 버전",
+        "sqliteVersion": "SQLite 버전",
+        "platform": "플랫폼",
+        "startedAt": "시작 시각",
+        "uptime": "가동 시간",
+        "underMinute": "1분 미만",
+        "https": "공개 URL이 https",
+        "yes": "예",
+        "no": "아니요",
+        "resources": "메모리와 디스크",
+        "memoryTotal": "확보한 메모리",
+        "memoryHeap": "사용 중인 힙",
+        "diskFree": "데이터 디렉터리의 여유 공간",
+        "ofTotal": "{{value}}(전체 {{total}})",
+        "minFree": "확보할 여유 공간",
+        "dbSize": "데이터베이스 크기",
+        "storage": "저장소",
+        "storageS3Note": "저장소별 객체 수와 저장한 용량입니다. S3의 여유 공간은 확인하지 않습니다.",
+        "counts": "건수",
+        "users": "사용자",
+        "groups": "그룹",
+        "userFiles": "사용자의 파일",
+        "groupFiles": "그룹의 파일",
+        "sharedFiles": "공용 파일",
+        "receivedFiles": "받은 파일",
+        "totalFileBytes": "파일 합계 크기",
+        "requestsAccepting": "접수 중인 링크",
+        "requestsStopped": "중지된 링크",
+        "plainBlobs": "서버 측 암호화하지 않은 객체",
+        "garbage": "삭제 대기 중인 객체",
+        "garbageValue": "{{count}}(3회 이상 실패: {{failing}})",
+        "mail": "메일",
+        "mailConfigured": "SMTP 서버 설정",
+        "mailSent": "시작 후 보낸 수",
+        "mailFailed": "시작 후 실패한 수",
+        "mailLastFailure": "마지막 실패",
+        "logFiles": "로그 파일",
+        "logFilesHelp": "쓰지 못해 버린 줄의 수입니다. 시작한 뒤부터 셉니다.",
+        "logKind": "종류",
+        "logDropped": "버린 줄",
+        "logLastFailure": "마지막 실패",
+        "transfer": "전송",
+        "transferHelp": "전체 기간의 합계와 오늘을 포함한 최근 30일의 날짜별 수입니다. 날짜는 사용자의 시간대로 나눕니다.",
+        "downloads": "다운로드",
+        "bytesSent": "보낸 양",
+        "uploads": "업로드",
+        "bytesReceived": "받은 양",
+        "requestUploads": "수신용 링크로 보낸 파일",
+        "last30Days": "최근 30일",
+        "day": "날짜",
+        "warnings": {
+            "low_disk": "데이터 디렉터리의 여유 공간({{free}})이 부족합니다. 확보할 여유 공간은 {{min}}입니다.",
+            "plain_blobs": "서버 측 암호화하지 않은 객체가 {{count}}개 있습니다. 서버 호스트에서 storage encrypt-existing을 실행하면 암호화할 수 있습니다.",
+            "restart_pending": "서버를 다시 시작하면 반영되는 설정이 있습니다: {{keys}}",
+            "garbage_failing": "삭제에 3회 이상 실패한 객체가 {{count}}개 있습니다. 저장소 상태를 확인하세요.",
+            "requests_stopped_by_policy": "비밀번호 또는 암호화 정책으로 접수를 멈춘 수신용 링크가 {{count}}개 있습니다.",
+            "no_active_admin": "유효한 관리자가 없습니다. 서버 호스트에서 {{command}}을(를) 실행하세요.",
+            "public_url_not_https": "이 사이트는 https로 공개되어 있지 않습니다. 비밀번호와 파일이 암호화되지 않은 채 전달되며, 종단 간 암호화와 스트림 다운로드를 사용할 수 없습니다.",
+            "log_write_failed": "쓰지 못해 줄을 버린 로그 파일이 있습니다: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "감사 로그와 접근 로그입니다. 페이지를 열 때와 '새로 고침'을 누를 때만 불러옵니다.",
+        "kindsLabel": "로그 종류",
+        "kinds": {
+            "audit": "감사 로그",
+            "access": "접근 로그"
+        },
+        "refresh": "새로 고침",
+        "total": "{{count}}건",
+        "empty": "기록이 없습니다.",
+        "noMatch": "조건에 맞는 기록이 없습니다.",
+        "exportCsv": "CSV로 내보내기",
+        "exportJson": "JSON으로 내보내기",
+        "exportTooMany": "최대 100,000건까지 내보낼 수 있습니다. 기간을 줄이세요.",
+        "time": "시각",
+        "actor": "조작자",
+        "deletedActor": "(삭제됨)",
+        "event": "이벤트",
+        "details": "상세",
+        "result": "결과",
+        "results": {
+            "success": "성공",
+            "failure": "실패"
+        },
+        "target": "대상",
+        "ip": "IP 주소",
+        "userAgent": "User-Agent",
+        "file": "파일",
+        "request": "수신용 링크",
+        "filter": {
+            "label": "로그 필터",
+            "from": "시작",
+            "to": "끝",
+            "ip": "IP 주소",
+            "ipHelp": "주소 또는 192.0.2.0/24 같은 네트워크입니다.",
+            "fileId": "파일 ID",
+            "requestId": "수신용 링크 ID",
+            "any": "전체",
+            "actor": "조작자",
+            "actorHelp": "사용자 ID 또는 이메일 주소입니다.",
+            "targetType": "대상 종류",
+            "targetId": "대상 ID",
+            "events": "이벤트({{count}}개 선택)",
+            "apply": "필터 적용",
+            "clear": "조건 지우기",
+            "timeInvalid": "날짜와 시간을 확인하세요.",
+            "toBeforeFrom": "끝은 시작보다 뒤여야 합니다."
+        },
+        "purge": {
+            "open": "오래된 기록 삭제",
+            "title": "오래된 기록 삭제",
+            "help": "선택한 시각 이전의 기록을 삭제합니다. 30일보다 오래된 기록만 삭제할 수 있습니다.",
+            "kind": "로그 종류",
+            "olderThan": "삭제할 기록",
+            "days": "{{days}}일보다 이전",
+            "custom": "날짜와 시간 지정",
+            "before": "이 시각 이전",
+            "tooRecent": "30일보다 이전의 시각을 지정하세요.",
+            "next": "다음",
+            "back": "뒤로",
+            "submit": "삭제",
+            "confirm": "{{kind}}: {{time}} 이전의 기록을 삭제합니다. 되돌릴 수 없습니다.",
+            "done": "기록 {{count}}건을 삭제했습니다"
+        }
+    },
+    "privacy": {
+        "description": "IP 주소 등으로 본인의 기록을 찾아 내보내기, 익명화, 삭제를 합니다.",
+        "backToLogs": "로그로 돌아가기",
+        "logFilesNote": "대상은 데이터베이스의 기록뿐입니다. 서버의 로그 파일에 쓴 IP 주소는 로그 파일의 보존 일수가 지나 삭제될 때까지 남습니다.",
+        "conditions": "조건",
+        "target": "찾을 기록",
+        "targetHelp": "하나 이상 입력하세요.",
+        "targetRequired": "IP 주소, 파일 ID, 수신용 링크 ID 중 하나를 입력하세요.",
+        "events": "이벤트(선택하지 않으면 전체)",
+        "search": "찾기",
+        "morePages": "처음 100건을 표시하고 있습니다.",
+        "openInLogs": "로그 화면에서 나머지 보기",
+        "change": "익명화와 삭제",
+        "changeHelp": "조건에 맞는 접근 로그와, IP 주소를 지정한 경우 같은 IP 주소와 기간의 감사 로그와 업로드 기록을 바꿉니다. 되돌릴 수 없습니다.",
+        "ipMode": "IP 주소 처리",
+        "ipModeNone": "지우기",
+        "ipModeTruncated": "줄이기(IPv4 /24, IPv6 /48)",
+        "anonymize": "익명화",
+        "delete": "접근 로그 삭제",
+        "anonymizeTitle": "기록을 익명화할까요?",
+        "deleteTitle": "접근 로그를 삭제할까요?",
+        "anonymizeConfirm": "다음 기록의 IP 주소와 User-Agent를 바꿉니다. 되돌릴 수 없습니다.",
+        "deleteConfirm": "조건에 맞는 접근 로그를 삭제하고 다른 기록의 IP 주소를 바꿉니다. 되돌릴 수 없습니다.",
+        "matchedAccess": "접근 로그: {{count}}건",
+        "matchedAudit": "감사 로그: {{count}}건",
+        "matchedUploads": "업로드 기록: {{count}}건",
+        "done": "기록을 바꿨습니다(접근 로그 {{access}}건, 감사 로그 {{audit}}건, 업로드 {{uploads}}건)"
+    },
+    "passwordReset": {
+        "forgotDescription": "로그인 ID를 입력하세요. 등록되어 있으면 새 비밀번호를 설정하는 링크를 보냅니다.",
+        "send": "링크 보내기",
+        "sent": "접수했습니다. 등록되어 있으면 링크를 보냅니다. 링크의 기한은 30분입니다. 도착하지 않으면 로그인 ID를 확인하고 다시 시도하세요.",
+        "loginIdFormat": "로그인 ID의 형식이 올바르지 않습니다.",
+        "unavailable": "이 기능은 사용할 수 없습니다. 비밀번호를 잊었을 때는 사이트 관리자에게 연락하세요.",
+        "backToLogin": "로그인 화면으로 돌아가기",
+        "invalidLink": "이 링크는 사용할 수 없습니다. 기한이 지났거나, 이미 사용했거나, 형식이 올바르지 않습니다.",
+        "requestAgain": "다시 신청",
+        "rule": "사이트가 정한 글자 수 이상으로 하세요. 같은 글자의 반복만으로 된 것과 로그인 ID의 @ 앞부분을 포함한 것은 사용할 수 없습니다.",
+        "passwordNotAllowed": "이 비밀번호는 사용할 수 없습니다. 같은 글자의 반복만으로 된 것과 로그인 ID의 @ 앞부분을 포함한 것은 사용할 수 없습니다.",
+        "recoveryCode": "복구 코드",
+        "useRecoveryCode": "복구 코드 사용",
+        "useCode": "2단계 인증 코드 사용",
+        "submit": "비밀번호 설정",
+        "done": "비밀번호를 설정했습니다. 새 비밀번호로 로그인하세요."
     }
 }

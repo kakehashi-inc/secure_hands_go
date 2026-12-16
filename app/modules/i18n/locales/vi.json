@@ -10,5 +10,29 @@
       "request": "Đang nhận tệp"
     },
     "unsupportedBrowser": "Trình duyệt của bạn không thể hiển thị trang này. Vui lòng mở trang bằng phiên bản mới nhất của Chrome, Edge, Firefox hoặc Safari."
+  },
+  "mail": {
+    "footer": "Email này được gửi tự động bởi {{site}} ({{url}}).",
+    "machineTranslated": "Email này được dịch bằng máy.",
+    "passwordReset": {
+      "subject": "Đặt lại mật khẩu",
+      "body": "Đã có yêu cầu đặt lại mật khẩu cho tài khoản {{site}} sử dụng địa chỉ email này làm ID đăng nhập.\n\nHãy mở liên kết bên dưới để đặt mật khẩu mới. Liên kết chỉ dùng được một lần và hết hạn vào {{expires_at}}.\n\n{{link}}\n\nNếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này. Mật khẩu của bạn sẽ không thay đổi."
+    },
+    "emailCode": {
+      "subject": "Mã xác minh của bạn",
+      "body": "Dùng mã này để đổi ID đăng nhập (địa chỉ email) của tài khoản {{site}} của bạn sang địa chỉ này.\n\nMã xác minh: {{code}}\n\nNhập mã vào màn hình thay đổi để hoàn tất việc thay đổi. Mã hết hạn vào {{expires_at}}.\n\nNếu bạn không yêu cầu việc này, bạn có thể bỏ qua email này. Sẽ không có gì thay đổi."
+    },
+    "emailChanged": {
+      "subject": "Địa chỉ email của bạn đã được thay đổi",
+      "body": "ID đăng nhập (địa chỉ email) của tài khoản {{site}} của bạn đã được thay đổi vào {{changed_at}}.\n\nĐịa chỉ mới: {{masked}}\n\nEmail của tài khoản này sẽ không còn được gửi đến địa chỉ này nữa. Nếu bạn không thực hiện thay đổi này, hãy liên hệ ngay với quản trị viên của trang."
+    },
+    "passwordChanged": {
+      "subject": "Mật khẩu của bạn đã được thay đổi",
+      "body": "Mật khẩu của tài khoản {{site}} của bạn đã được thay đổi vào {{changed_at}}. Nếu bạn không thực hiện thay đổi này, hãy liên hệ ngay với quản trị viên của trang."
+    },
+    "test": {
+      "subject": "Email thử nghiệm",
+      "body": "Đây là email thử nghiệm để kiểm tra cài đặt gửi email của {{site}}. Nếu bạn nhận được email này, việc gửi email đang hoạt động."
+    }
   }
 }

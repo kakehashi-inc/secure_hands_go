@@ -27,6 +27,7 @@ type UserCmd struct {
 	RevokeSessions  UserRevokeSessionsCmd  `cmd:"" name:"revoke-sessions" help:"Remove the browser sessions of a user, or of every user (--all, local mode only)"`
 	Unlock          UserUnlockCmd          `cmd:"" help:"Clear the failed logins of an email address in the running server (local mode only)"`
 	Delete          UserDeleteCmd          `cmd:"" help:"Delete a user"`
+	Anonymize       UserAnonymizeCmd       `cmd:"" help:"Make a deleted user anonymous: remove the address, the display name and the addresses in the audit log of the user"`
 }
 
 // userListHeader is the header of the user table.
@@ -678,4 +679,53 @@ func (c *UserDeleteCmd) Run(env *Env) error {
 	env.Text("Deleted user %d.", id)
 	env.Quiet(idText(id))
 	return env.JSON(map[string]int64{"deleted": id})
+}
+
+// UserAnonymizeCmd makes a deleted user anonymous.
+type UserAnonymizeCmd struct {
+	ID     int64       `arg:"" placeholder:"ID" help:"ID of the deleted user (user list --deleted)"`
+	Yes    bool        `short:"y" help:"Do not ask for confirmation"`
+	Reauth ReauthFlags `embed:""`
+}
+
+func (c *UserAnonymizeCmd) stdinArgs() []*string {
+	return []*string{c.Reauth.ReauthPasswordFile}
+}
+
+// Help explains what the anonymization changes.
+func (c *UserAnonymizeCmd) Help() string {
+	return "Only a deleted user can be anonymized, and it cannot be undone. The address becomes " +
+		"deleted-<ID>@anonymized.invalid, the display name is removed, the audit rows of the user show deleted-<ID> " +
+		"without the IP address and the user agent, and the sessions and API keys of the user are deleted. " +
+		"The user is given by ID only, because the address of a deleted user can belong to another user."
+}
+
+// Run asks for confirmation and anonymizes the user; -q prints the ID and
+// --json the user.
+func (c *UserAnonymizeCmd) Run(env *Env) error {
+	ctx := context.Background()
+	if c.ID < 1 {
+		return argumentErrorf("invalid ID %d: give the ID of a deleted user", c.ID)
+	}
+	b, err := env.Backend(&c.Reauth)
+	if err != nil {
+		return err
+	}
+	if err := env.confirm(c.Yes, "Anonymize the deleted user "+idText(c.ID)+"? This cannot be undone."); err != nil {
+		return err
+	}
+	u, err := b.AnonymizeUser(ctx, c.ID)
+	if err != nil {
+		return err
+	}
+	if env.Mode == modules.OutputQuiet {
+		env.Quiet(idText(u.ID))
+		return nil
+	}
+	loc, err := env.Location(ctx)
+	if err != nil {
+		return err
+	}
+	env.Text("Anonymized user %d.", u.ID)
+	return env.JSONAt(u, loc)
 }

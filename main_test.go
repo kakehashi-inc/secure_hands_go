@@ -29,6 +29,10 @@ func TestRunVersion(t *testing.T) {
 	if code != 0 || out != version+"\n" || errOut != "" {
 		t.Errorf("version = %d %q %q", code, out, errOut)
 	}
+	// The version is that of the executable, also with --remote.
+	if code, out, errOut := runArgs("--remote", "-q", "version"); code != 0 || out != version+"\n" || errOut != "" {
+		t.Errorf("--remote -q version = %d %q %q", code, out, errOut)
+	}
 	code, out, _ = runArgs("--json", "version")
 	var v map[string]string
 	if code != 0 || json.Unmarshal([]byte(out), &v) != nil || v["version"] != version {

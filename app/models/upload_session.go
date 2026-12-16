@@ -1,6 +1,9 @@
 package models
 
-import "context"
+import (
+	"context"
+	"net/netip"
+)
 
 // Kinds of upload_sessions.kind.
 const (
@@ -468,4 +471,61 @@ func ListOpenUploadIDs(ctx context.Context, q Querier, ids []int64, now int64) (
 		`SELECT id FROM upload_sessions
 		  WHERE id IN (SELECT value FROM json_each(?)) AND status = 'open' AND expires_at > ?`,
 		int64sJSON(ids), now)
+}
+
+// uploaderIPWhere returns the conditions on the sessions whose uploader_ip
+// overlaps p and that were created from from to to (both included), and,
+// with onlyFull, whose uploader_ip is a full address.
+func uploaderIPWhere(p netip.Prefix, from, to int64, onlyFull bool) sqlWhere {
+	var w sqlWhere
+	w.add("created_at >= ? AND created_at <= ?", from, to)
+	w.addIPCondition("uploader_ip", p)
+	addIPPresence(&w, "uploader_ip", onlyFull)
+	return w
+}
+
+// CountUploaderIPs returns the number of sessions whose uploader_ip
+// overlaps p, created from from to to (both included), and, with onlyFull,
+// whose uploader_ip is a full address.
+func CountUploaderIPs(ctx context.Context, q Querier, p netip.Prefix, from, to int64, onlyFull bool) (int64, error) {
+	w := uploaderIPWhere(p, from, to, onlyFull)
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM upload_sessions WHERE `+w.String(), w.args...).Scan(&n)
+	return n, err
+}
+
+// AnonymizeUploaderIPs removes (truncate false) or truncates (truncate
+// true) the uploader_ip of the sessions that CountUploaderIPs counts, and
+// returns how many it changed.
+func AnonymizeUploaderIPs(ctx context.Context, q Querier, p netip.Prefix, from, to int64, truncate bool) (int64, error) {
+	w := uploaderIPWhere(p, from, to, truncate)
+	set := "uploader_ip = NULL"
+	if truncate {
+		set = "uploader_ip = sh_ip_truncate(uploader_ip)"
+	}
+	return execAffected(ctx, q, `UPDATE upload_sessions SET `+set+` WHERE `+w.String(), w.args...)
+}
+
+// AnonymizeAllUploaderIPs removes (truncate false) or truncates (truncate
+// true) the uploader_ip of every session that has one (only full addresses
+// when truncating), and returns how many it changed.
+func AnonymizeAllUploaderIPs(ctx context.Context, q Querier, truncate bool) (int64, error) {
+	if truncate {
+		return execAffected(ctx, q, `UPDATE upload_sessions SET uploader_ip = sh_ip_truncate(uploader_ip)
+		  WHERE uploader_ip IS NOT NULL AND instr(uploader_ip, '/') = 0`)
+	}
+	return execAffected(ctx, q, `UPDATE upload_sessions SET uploader_ip = NULL WHERE uploader_ip IS NOT NULL`)
+}
+
+// CountOpenRequestUploads returns the number of open sessions of the links
+// ids.
+func CountOpenRequestUploads(ctx context.Context, q Querier, ids []int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM upload_sessions
+		  WHERE status = 'open' AND file_request_id IN (SELECT value FROM json_each(?))`, int64sJSON(ids)).Scan(&n)
+	return n, err
 }

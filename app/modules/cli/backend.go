@@ -234,6 +234,7 @@ type Backend interface {
 	storageBackend
 	requestBackend
 	compatBackend
+	adminBackend
 }
 
 // Backend returns the Backend of the run, opening it on the first call: the
@@ -313,6 +314,9 @@ type LocalBackend struct {
 	// notify tells a running server about the changes on Close; nil tells
 	// nobody.
 	notify func()
+	// status returns the status of the running server, nil when none runs;
+	// nil finds no running server.
+	status func(context.Context) (*control.Status, error)
 	// changed records that an operation wrote to the database.
 	changed bool
 }
@@ -365,7 +369,7 @@ func OpenLocalBackend(ctx context.Context) (*LocalBackend, error) {
 		db.Close()
 		return nil, err
 	}
-	b.notify = notifyServer
+	b.notify, b.status = notifyServer, runningServerStatus
 	return b, nil
 }
 
@@ -592,10 +596,19 @@ func (b *LocalBackend) SystemInfo(context.Context) (services.SystemInfo, error) 
 }
 
 // SystemConfig returns the site values of the saved settings, for a site
-// reached over HTTPS when the saved public URL is https.
-func (b *LocalBackend) SystemConfig(context.Context) (services.SystemConfig, error) {
-	https := strings.HasPrefix(b.snap.String(settings.ServerPublicURL), "https://")
-	return services.NewSystemConfig(b.snap, https), nil
+// reached over HTTPS when the saved public URL is https, with the URL path
+// of the logo under the path of the public URL.
+func (b *LocalBackend) SystemConfig(ctx context.Context) (services.SystemConfig, error) {
+	publicURL := b.snap.String(settings.ServerPublicURL)
+	var basePath string
+	if u, err := url.Parse(publicURL); err == nil {
+		basePath = u.Path
+	}
+	logo, err := services.LogoURL(ctx, b.db, basePath)
+	if err != nil {
+		return services.SystemConfig{}, err
+	}
+	return services.NewSystemConfig(b.snap, strings.HasPrefix(publicURL, "https://"), logo), nil
 }
 
 // ListTimezones returns the time zones of the embedded IANA data.

@@ -24,6 +24,9 @@ const (
 	// AuthKindUploaderFiles is the rate limit of the uploader's operations
 	// on the files sent through a file request link.
 	AuthKindUploaderFiles = "uploader_files"
+	// AuthKindPasswordReset is the rate limit of the password reset
+	// requests.
+	AuthKindPasswordReset = "password_reset"
 )
 
 // Messages of the lines of the auth log file.

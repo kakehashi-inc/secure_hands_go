@@ -19,37 +19,6 @@ type RequestReissueLinksCmd struct {
 	Yes    bool    `short:"y" help:"Do not ask for confirmation"`
 }
 
-// selects returns the test of the links that the arguments choose, with
-// USER and GROUP resolved by b.
-func (c *RequestReissueLinksCmd) selects(ctx context.Context, b Backend) (func(services.FileRequest) bool, error) {
-	n := 0
-	for _, given := range []bool{c.All, c.Shared, c.User != nil, c.Group != nil} {
-		if given {
-			n++
-		}
-	}
-	if n != 1 {
-		return nil, argumentErrorf("give exactly one of --all, --shared, --user and --group")
-	}
-	switch {
-	case c.All:
-		return func(services.FileRequest) bool { return true }, nil
-	case c.Shared:
-		return func(r services.FileRequest) bool { return r.OwnerKind == services.OwnerKindShared }, nil
-	case c.User != nil:
-		id, err := b.UserID(ctx, *c.User)
-		if err != nil {
-			return nil, err
-		}
-		return func(r services.FileRequest) bool { return r.OwnerUser != nil && r.OwnerUser.ID == id }, nil
-	}
-	id, err := b.GroupID(ctx, *c.Group)
-	if err != nil {
-		return nil, err
-	}
-	return func(r services.FileRequest) bool { return r.OwnerGroup != nil && r.OwnerGroup.ID == id }, nil
-}
-
 // Run gives each chosen link that is not deleted a new URL after the
 // confirmation (one request.link_regenerate each, which also cancels the
 // uploads in progress through the old URL) and prints how many.
@@ -59,7 +28,7 @@ func (c *RequestReissueLinksCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	chosen, err := c.selects(ctx, b)
+	chosen, err := chooseOwners(ctx, b, c.All, c.Shared, c.User, c.Group)
 	if err != nil {
 		return err
 	}
@@ -71,7 +40,7 @@ func (c *RequestReissueLinksCmd) Run(env *Env) error {
 			return err
 		}
 		for _, r := range p.Items {
-			if chosen(r) {
+			if chosen(r.OwnerKind, r.OwnerUser, r.OwnerGroup) {
 				ids = append(ids, r.ID)
 			}
 		}

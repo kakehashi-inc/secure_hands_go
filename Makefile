@@ -171,7 +171,8 @@ test-s3:
 	go test -tags s3integration -count=1 ./app/modules/storage/ ./app/modules/services/ -run Integration -args -versitygw-dir=$(abspath $(TOOLS_DIR))
 
 # Leaves a freshly set up server idle for 10 minutes and checks that it does
-# no periodic work (Linux only; reads /proc).
+# no periodic work and opens no SMTP connection to the tools/smtpsink it
+# sends its test mail to (Linux only; reads /proc).
 idle-test: frontend
 	SECURE_HANDS_IDLE_TEST=1 go test ./app/workers -run TestIdle -count=1 -timeout 30m
 
@@ -182,13 +183,16 @@ db-load-test:
 
 # Browser tests (Playwright: Chromium, Firefox and WebKit) against the built
 # binary, served at the root and under the base path /share on
-# 127.0.0.1:18080 and 127.0.0.1:18081. Install the browsers once with
+# 127.0.0.1:18080 and 127.0.0.1:18081; the one at the root sends its mail to
+# tools/smtpsink and the other has no SMTP. Install the browsers once with
 #   cd frontend && yarn playwright install --with-deps
 E2E_BIN=$(BIN_DIR)/e2e/$(EXECUTABLE)
+E2E_SMTPSINK=$(BIN_DIR)/e2e/smtpsink
 
 e2e: frontend
 	go build -o $(E2E_BIN) .
-	cd $(FRONTEND_DIR) && SECURE_HANDS_E2E_BIN=$(abspath $(E2E_BIN)) yarn e2e
+	go build -o $(E2E_SMTPSINK) ./tools/smtpsink
+	cd $(FRONTEND_DIR) && SECURE_HANDS_E2E_BIN=$(abspath $(E2E_BIN)) SECURE_HANDS_E2E_SMTPSINK_BIN=$(abspath $(E2E_SMTPSINK)) yarn e2e
 
 prepare:
 	$(MKDIR)

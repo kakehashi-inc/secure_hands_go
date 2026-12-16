@@ -25,6 +25,9 @@ type requestBackend interface {
 	MoveFileRequestToShared(ctx context.Context, id int64, in services.MoveToShared) (services.FileRequest, error)
 	TransferFileRequest(ctx context.Context, id int64, in services.FileRequestTransfer) (services.FileRequest, error)
 	ListFileRequestMembers(ctx context.Context, id int64) (services.FileRequestMembers, error)
+	// ListFileRequestKeyRecipients returns the recipients of the key of the
+	// link with id with their end-to-end state.
+	ListFileRequestKeyRecipients(ctx context.Context, id int64) (services.KeyRecipientList, error)
 	AddFileRequestMember(ctx context.Context, id int64, in services.FileRequestMemberAdd) (services.MemberUser, error)
 	RemoveFileRequestMember(ctx context.Context, id, userID int64) error
 	PutFileRequestMemberGroup(ctx context.Context, id, groupID int64) error
@@ -89,6 +92,12 @@ func (b *LocalBackend) TransferFileRequest(ctx context.Context, id int64, in ser
 func (b *LocalBackend) ListFileRequestMembers(ctx context.Context, id int64) (services.FileRequestMembers, error) {
 	return withFiles(b, func(f *services.Files) (services.FileRequestMembers, error) {
 		return f.ListFileRequestMembers(ctx, b.actor, id)
+	})
+}
+
+func (b *LocalBackend) ListFileRequestKeyRecipients(ctx context.Context, id int64) (services.KeyRecipientList, error) {
+	return withFiles(b, func(f *services.Files) (services.KeyRecipientList, error) {
+		return f.ListFileRequestKeyRecipients(ctx, b.actor, id)
 	})
 }
 

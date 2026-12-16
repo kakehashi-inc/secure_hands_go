@@ -17,7 +17,13 @@
         "forbidden": "Wala kang pahintulot na tingnan ang pahinang ito",
         "requests": "Mga kahilingan ng file",
         "requestUpload": "Magpadala ng mga file",
-        "e2e": "E2E key"
+        "e2e": "E2E key",
+        "settings": "Mga Setting",
+        "status": "Status",
+        "logs": "Mga Log",
+        "privacy": "Mga kahilingan sa personal na data",
+        "passwordForgot": "I-reset ang password",
+        "passwordReset": "Magtakda ng bagong password"
     },
     "notFound": {
         "description": "Pakisuri ang URL.",
@@ -70,7 +76,10 @@
         "groups": "Mga grupo",
         "version": "Bersyon {{version}}",
         "apiSpec": "Detalye ng API",
-        "requests": "Mga kahilingan ng file"
+        "requests": "Mga kahilingan ng file",
+        "settings": "Mga Setting",
+        "status": "Status",
+        "logs": "Mga Log"
     },
     "footer": {
         "label": "Mga link ng site",
@@ -86,7 +95,8 @@
         "password": "Password",
         "submit": "Mag-log in",
         "failed": "Mali ang login ID o ang password.",
-        "secondFactorUnavailable": "Kailangan ng account na ito ang two-factor authentication para makapag-log in, na hindi tinatanggap ng screen na ito. Makipag-ugnayan sa administrator ng site."
+        "secondFactorUnavailable": "Kailangan ng account na ito ang two-factor authentication para makapag-log in, na hindi tinatanggap ng screen na ito. Makipag-ugnayan sa administrator ng site.",
+        "forgot": "Nakalimutan ang password?"
     },
     "reauth": {
         "title": "Kumpirmahin ang iyong password",
@@ -169,7 +179,21 @@
         "revoked": "Na-log out na ang session",
         "revokeOthers": "I-log out ang lahat ng ibang session",
         "revokeOthersConfirm": "Ila-log out ang lahat ng session maliban sa browser na ito. Hindi binabawi ang mga API key.",
-        "revokedOthers": "Na-log out na ang lahat ng ibang session"
+        "revokedOthers": "Na-log out na ang lahat ng ibang session",
+        "changeEmail": "Baguhin",
+        "newEmail": "Bagong email address",
+        "newEmailHelp": "Ipapadala ang confirmation code sa bagong address. Mananatili ang iyong address hanggang ilagay mo ang code.",
+        "sendCode": "Ipadala ang confirmation code",
+        "emailSame": "Ito ang kasalukuyan mong email address.",
+        "codeSent": "Naipadala ang confirmation code sa {{email}}.",
+        "codeExpires": "Mag-e-expire:",
+        "code": "Confirmation code",
+        "codeFormat": "Ilagay ang 6 na digit.",
+        "verify": "Kumpirmahin at baguhin",
+        "resendCode": "Ipadala muli ang code",
+        "codeResent": "Naipadala muli ang confirmation code",
+        "cancelChange": "Kanselahin ang pagbabago",
+        "emailChanged": "Nabago na ang iyong email address"
     },
     "sessions": {
         "caption": "Mga session ng browser",
@@ -400,7 +424,12 @@
         "deleteHelp": "Hindi na maibabalik ang binurang user.",
         "deleteTitle": "Burahin si {{name}}?",
         "deleteWarning": "Hindi na makakapag-log in ang user, at babawiin ang mga session at API key. Hindi na ito maibabalik.",
-        "deletedToast": "Nabura na si {{name}}"
+        "deletedToast": "Nabura na si {{name}}",
+        "anonymizeTitle": "Gawing anonymous",
+        "anonymizeHelp": "Inaalis ang email address at display name, pati ang mga IP address at User-Agent sa mga tala ng mga ginawa ng user na ito. Hindi ito maibabalik.",
+        "anonymize": "Gawing anonymous",
+        "anonymizeConfirm": "Gawing anonymous ang user na ito? Aalisin ang email address, display name, data ng two-factor authentication, mga session at mga API key, at papalitan ang pangalan ng gumawa sa audit log. Hindi ito maibabalik.",
+        "anonymizedToast": "Ginawang anonymous ang user"
     },
     "groups": {
         "description": "Magbigay ng mga pahintulot sa isang grupo at hayaang gamitin ito nang sama-sama ng mga miyembro ng grupo.",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "Kailangan ng operasyong ito ng E2E key. Gumawa ng isa sa “E2E key” sa iyong personal na settings.",
         "e2eKeyChanged": "May E2E key na binago sa ibang lugar. I-reload ang pahina at subukang muli.",
         "e2eLoss": "May mga E2E file na hindi na ma-decrypt pagkatapos ng operasyong ito.",
-        "lastKeyHolder": "Hindi ito magagawa dahil maaalis ang huling recipient na may hawak ng key ng link na ito. Ibigay muna ang key sa ibang recipient."
+        "lastKeyHolder": "Hindi ito magagawa dahil maaalis ang huling recipient na may hawak ng key ng link na ito. Ibigay muna ang key sa ibang recipient.",
+        "verificationFailed": "Mali ang confirmation code. {{remaining}} pang pagsubok ang natitira.",
+        "verificationExpired": "Nag-expire na ang confirmation code. Humingi ng bago.",
+        "totpFailed": "Mali ang code ng two-factor authentication o ang recovery code.",
+        "unsupportedMediaType": "Hindi magagamit ang ganitong uri ng file.",
+        "userNotDeleted": "Ang mga na-delete na user lang ang maaaring gawing anonymous."
     },
     "upload": {
         "adjusted": {
@@ -953,5 +987,551 @@
         "none": "Walang tugmang pangalan ng E2E file.",
         "truncated": "Mahigit 5,000 E2E file ang tumutugma sa mga kondisyon, kaya ang pinakabagong 5,000 lang ang hinanap. Paliitin ang mga kondisyon.",
         "unopened": "Hindi mahanap ang {{n}} na E2E file dahil hindi mabuksan ng tab na ito ang mga key nila."
+    },
+    "dateInput": {
+        "startOfDay": "Kapag walang oras, ang simula ng araw (00:00:00) ang gagamitin."
+    },
+    "adminSettings": {
+        "sectionsLabel": "Mga seksiyon ng setting",
+        "sections": {
+            "general": "Pangkalahatan",
+            "branding": "Branding",
+            "uploads": "Mga upload",
+            "hotlink": "Mga hotlink",
+            "requests": "Mga link na tumatanggap ng file",
+            "encryption": "Encryption",
+            "security": "Seguridad",
+            "logs": "Mga log",
+            "mail": "Mail (SMTP)",
+            "storage": "Storage"
+        },
+        "descriptions": {
+            "general": "Ang public URL, listening address, mga default ng bagong user at ang compatibility feature.",
+            "branding": "Ang pangalan ng site, logo, paalala sa login, mga link sa footer at privacy policy.",
+            "uploads": "Mga limitasyon sa laki ng file, pag-expire, bilang ng download at storage quota.",
+            "hotlink": "Mga link na direktang nagpapakita ng larawan at video sa mga page.",
+            "requests": "Mga default at limitasyon ng mga link na tumatanggap ng file, at kung gaano katagal itinatago ang mga natanggap na file.",
+            "encryption": "Ang mga patakaran ng server-side encryption at end-to-end encryption.",
+            "security": "Mga password, two-factor authentication, session, limitasyon sa login, API key at pag-reset ng password.",
+            "logs": "Kung paano itinatala ang mga IP address at gaano katagal itinatago ang mga log.",
+            "mail": "Ang SMTP server na nagpapadala ng mail: mga confirmation code sa pagpapalit ng email address at mga link sa pag-reset ng password.",
+            "storage": "Kung saan iniimbak ang laman ng mga file. Ang mga bagong upload ay napupunta sa upload target."
+        },
+        "required": "Kailangan",
+        "optional": "Opsiyonal",
+        "requiredWithAuth": "Kailangan kapag may authentication",
+        "requiredWhen": "Kailangan kapag ang {{setting}} ay {{value}}",
+        "range": "Saklaw: {{min}} hanggang {{max}}",
+        "length": "{{min}} hanggang {{max}} na character",
+        "default": "Default: {{value}}",
+        "on": "Naka-on",
+        "off": "Naka-off",
+        "restartRequired": "Magkakabisa pagkatapos i-restart ang server.",
+        "amount": "Halaga",
+        "unit": "Unit",
+        "bytes": "bytes",
+        "secretSet": "Naitakda",
+        "secretChange": "Baguhin",
+        "secretCleared": "Aalisin kapag nag-save.",
+        "secretKeep": "Panatilihin ang kasalukuyang value",
+        "discard": "Itapon ang mga pagbabago",
+        "conflict": "May ibang nag-save ng mga setting habang ginagawa mo ito. I-reload muna, saka baguhin.",
+        "reload": "I-reload",
+        "applyIpMode": "Ilapat din sa mga dating tala",
+        "applyIpModeHelp": "Aalisin o paiikliin din ang mga IP address na nasa database ayon sa napiling paraan. Hindi ito maibabalik.",
+        "links": {
+            "none": "Walang link.",
+            "label": "Label ng link {{n}}",
+            "url": "URL ng link {{n}}",
+            "up": "Itaas ang link {{n}}",
+            "down": "Ibaba ang link {{n}}",
+            "remove": "Alisin ang link {{n}}",
+            "add": "Magdagdag ng link"
+        },
+        "logo": {
+            "title": "Logo",
+            "description": "Ipinapakita sa header at sa mga heading ng mga public page. PNG o WebP na larawan na hanggang 512 KiB. Ang pangalan ng site ang alternatibong teksto.",
+            "none": "Walang logo. Ipinapakita ang pangalan ng site bilang teksto.",
+            "choose": "Pumili ng larawan",
+            "replace": "Palitan ang larawan",
+            "remove": "Alisin ang logo",
+            "removeTitle": "Alisin ang logo?",
+            "removeConfirm": "Ipapakita ang pangalan ng site bilang teksto.",
+            "removed": "Naalis ang logo",
+            "saved": "Na-save ang logo",
+            "wrongType": "Pumili ng PNG o WebP na larawan.",
+            "tooLarge": "Pumili ng larawang hanggang 512 KiB.",
+            "unreadable": "Hindi mabasa ang file bilang larawan. Pumili ng ibang file."
+        },
+        "notes": {
+            "logFileIps": "Hindi apektado ng mga pagbabago rito ang mga IP address na naisulat sa mga log file ng server. Mananatili ang mga ito hanggang maalis ang mga log file pagkatapos ng kanilang retention period.",
+            "smtpPlain": "Hindi encrypted ang koneksiyong ito: plain text ang password at laman ng mail. Gamitin lang para sa SMTP server sa parehong host.",
+            "smtpNoVerify": "Hindi bine-verify ang certificate. Maaaring maipadala ang password at mail sa nagpapanggap na server.",
+            "passwordResetNeedsSmtp": "Hindi magagamit ang pag-reset ng password hangga't walang SMTP server sa seksiyong Mail.",
+            "e2eNeedsHttps": "Hindi https ang public URL, kaya ang end-to-end encryption ay maaari lang i-disable."
+        },
+        "errors": {
+            "integer": "Maglagay ng buong numero.",
+            "json": "Hindi wasto ang JSON.",
+            "range": "Maglagay ng value mula {{min}} hanggang {{max}}.",
+            "ipRetention": "Huwag itago ang mga IP address nang mas matagal kaysa sa mga log.",
+            "sessionHours": "Ang pinakamahabang session ay dapat hindi bababa sa idle timeout.",
+            "apiKeyDays": "Ang pinakamahabang bisa ng API key ay dapat hindi bababa sa default na bisa nito.",
+            "uploadNoExpiry": "Hindi maaaring payagan ang walang expiry habang may maximum na expiry.",
+            "uploadUnlimited": "Hindi maaaring payagan ang walang limitasyong download habang may maximum na bilang ng download.",
+            "requestNoExpiry": "Para gawing 0 (walang expiry) ang default na expiry, payagan ang walang expiry.",
+            "requestFileBytes": "Ang limitasyon bawat file ng mga link na tumatanggap ng file ay hindi dapat lumampas sa limitasyon bawat file ng upload.",
+            "tlsPair": "Ilagay ang TLS certificate at ang key, o iwanang blangko ang dalawa.",
+            "plainAuth": "Pinapayagan lang ang authentication sa hindi encrypted na koneksiyon kapag ang SMTP server ay localhost, 127.0.0.1 o ::1."
+        },
+        "confirm": {
+            "title": "I-save ang mga setting?",
+            "receivedFiles": "Ide-delete agad ang {{count}} na natanggap na file pagkatapos mag-save. Hindi ito maibabalik.",
+            "uploadsAborted": "Ihihinto ang {{count}} na upload na kasalukuyang tumatakbo.",
+            "requestsStopped": "Titigil sa pagtanggap ng file ang {{count}} na link.",
+            "restart": "Magkakabisa ang mga setting na ito pagkatapos i-restart ang server: {{keys}}",
+            "publicUrl": "Kapag pinalitan ang public URL, magbabago rin ang mga URL ng mga share link at link na tumatanggap ng file na naipamigay na. Magkakabisa pagkatapos ng restart.",
+            "ipTruncate": "Paiikliin ang lahat ng IP address sa database. Hindi ito maibabalik.",
+            "ipClear": "Aalisin ang lahat ng IP address at User-Agent sa database. Hindi ito maibabalik."
+        },
+        "testMail": {
+            "title": "Test mail",
+            "description": "Nagpapadala ng test mail gamit ang na-save na setting at ipinapakita kung hanggang saang hakbang ito umabot.",
+            "notConfigured": "Walang nakatakdang SMTP server. I-save ang mga setting, saka magpadala.",
+            "unsaved": "May mga hindi pa na-save na pagbabago. Ang na-save na setting ang ginagamit ng test mail.",
+            "to": "Para kay",
+            "send": "Magpadala ng test mail",
+            "sent": "Naipadala ang mail. Tingnan ang mailbox ng tatanggap.",
+            "failed": "Hindi maipadala ang mail (hakbang: {{step}}).",
+            "code": "SMTP reply code: {{code}}",
+            "steps": {
+                "connect": "Pagkonekta",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "Authentication",
+                "mail_from": "Nagpadala (MAIL FROM)",
+                "rcpt_to": "Tatanggap (RCPT TO)",
+                "data": "Mensahe (DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "Public URL",
+            "listen_address": "Listening address",
+            "port": "Listening port",
+            "tls_cert_file": "File ng TLS certificate",
+            "tls_key_file": "File ng TLS key",
+            "trusted_proxies": "Mga pinagkakatiwalaang reverse proxy"
+        },
+        "site": {
+            "default_language": "Wika ng mga bagong user",
+            "default_timezone": "Time zone ng mga bagong user",
+            "name": "Pangalan ng site",
+            "login_notice": "Paalala sa login",
+            "privacy_policy_url": "URL ng privacy policy",
+            "footer_links": "Mga link sa footer"
+        },
+        "users": {
+            "default_permissions": "Mga pahintulot ng mga bagong user"
+        },
+        "compat": {
+            "enabled": "Pagpasa ng mga lumang URL (compatibility)"
+        },
+        "encryption": {
+            "server_policy": "Server-side encryption",
+            "e2e_policy": "End-to-end encryption"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Pinakamalaking file na dine-decrypt sa memory ng browser"
+        },
+        "upload": {
+            "max_file_bytes": "Maximum na laki ng file",
+            "chunk_bytes": "Laki ng bawat bahagi ng upload",
+            "parallel": "Sabay-sabay na bahagi",
+            "allow_no_expiry": "Payagan ang walang expiry",
+            "allow_unlimited_downloads": "Payagan ang walang limitasyong download",
+            "max_expiry_days": "Maximum na expiry (araw)",
+            "max_downloads": "Maximum na bilang ng download",
+            "user_quota_bytes": "Storage quota bawat user",
+            "min_free_bytes": "Libreng espasyong itatabi"
+        },
+        "hotlink": {
+            "enabled": "Gamitin ang mga hotlink",
+            "allow_video": "Payagan ang video hotlink"
+        },
+        "requests": {
+            "enabled": "Gamitin ang mga link na tumatanggap ng file",
+            "require_password": "Kailanganin ang access password",
+            "allow_no_expiry": "Payagan ang walang expiry",
+            "default_expiry_days": "Default na expiry (araw)",
+            "max_files": "Default na maximum na bilang ng file",
+            "max_file_bytes": "Default na maximum na laki ng file",
+            "received_retention_days": "Itago ang mga natanggap na file (araw)"
+        },
+        "security": {
+            "password_min_length": "Pinakamaikling haba ng password",
+            "totp_policy": "Two-factor authentication",
+            "session_idle_hours": "Idle timeout ng session (oras)",
+            "session_absolute_hours": "Pinakamahabang session (oras)",
+            "login_max_failures": "Maximum na bigong login",
+            "login_window_minutes": "Panahon ng pagbilang ng bigong login (minuto)",
+            "api_key_default_days": "Default na bisa ng API key (araw)",
+            "api_key_max_days": "Pinakamahabang bisa ng API key (araw)",
+            "password_reset_enabled": "Gamitin ang pag-reset ng password"
+        },
+        "logs": {
+            "ip_mode": "Pagtatala ng IP address",
+            "ip_retention_days": "Itago ang mga IP address (araw)",
+            "retention_days": "Itago ang mga log (araw)",
+            "app_file_days": "Itago ang mga app log file (araw)",
+            "error_file_days": "Itago ang mga error log file (araw)",
+            "auth_file_days": "Itago ang mga auth log file (araw)",
+            "access_file_days": "Itago ang mga access log file (araw)",
+            "audit_file_days": "Itago ang mga audit log file (araw)"
+        },
+        "smtp": {
+            "host": "SMTP server",
+            "port": "Port",
+            "security": "Encryption ng koneksiyon",
+            "from_address": "Address ng nagpadala",
+            "auth": "Gumamit ng authentication",
+            "auth_method": "Paraan ng authentication",
+            "username": "User name",
+            "password": "Password",
+            "tls_verify": "I-verify ang certificate",
+            "ca_file": "File ng CA certificate",
+            "from_name": "Pangalan ng nagpadala",
+            "reply_to": "Address para sa reply",
+            "envelope_from": "Envelope sender",
+            "helo_name": "EHLO name",
+            "timeout_seconds": "Limitasyon ng oras sa pagpapadala (segundo)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "Ang URL na binubuksan ng mga tao sa browser. Ginagamit ito ng mga share link at mail.",
+            "listen_address": "Ang 0.0.0.0 ay tumatanggap ng koneksiyon mula sa lahat ng network.",
+            "tls_cert_file": "Itakda ito kapag ang server mismo ang nagsisilbi ng https. Gamitin kasama ng key file.",
+            "trusted_proxies": "Ginagamit lang ang IP address sa X-Forwarded-For para sa mga koneksiyon mula sa mga address na ito. Paghiwalayin gamit ang kuwit o bagong linya."
+        },
+        "site": {
+            "login_notice": "Tekstong ipinapakita sa login page. Maaaring gumamit ng bagong linya.",
+            "privacy_policy_url": "Isang https URL, ipinapakita sa footer ng mga public page.",
+            "footer_links": "Ipinapakita sa footer ng mga public page. Hanggang 5, na may https URL."
+        },
+        "users": {
+            "default_permissions": "Ibinibigay sa user kapag ginawa ang account. Maaaring baguhin bawat user."
+        },
+        "compat": {
+            "enabled": "Ipinapasa ang mga nailipat na link na lumang format sa mga bagong link."
+        },
+        "encryption": {
+            "server_policy": "Kung ie-encrypt ang mga iniimbak na file gamit ang key ng server.",
+            "e2e_policy": "Kung ie-encrypt ang mga file sa browser at iimbak nang hindi mabasa ng server. Kailangan ng https."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Gaano kalaki ang file na maaaring i-decrypt sa memory ng mga browser na hindi makapag-save bilang stream."
+        },
+        "upload": {
+            "max_expiry_days": "Ang 0 ay walang limitasyon.",
+            "max_downloads": "Ang 0 ay walang limitasyon.",
+            "user_quota_bytes": "Ang 0 ay walang limitasyon. Maaaring baguhin bawat user.",
+            "min_free_bytes": "Tinatanggihan ang mga upload na mag-iiwan ng mas kaunting libreng espasyo sa data directory."
+        },
+        "hotlink": {
+            "enabled": "Mga link na direktang nagpapakita ng larawan sa mga page."
+        },
+        "requests": {
+            "default_expiry_days": "Ang 0 ay walang expiry.",
+            "received_retention_days": "Ide-delete ang mga natanggap na file na mas luma rito. Ang 0 ay itinatago ang mga ito."
+        },
+        "security": {
+            "password_reset_enabled": "Hinahayaan ang mga tao na magtakda ng bagong password mula sa login page gamit ang link na ipinadala sa mail. Kailangan ng SMTP server."
+        },
+        "logs": {
+            "ip_mode": "Ang anyo ng mga IP address na itinatala sa mga log.",
+            "ip_retention_days": "Inaalis ang mga IP address at User-Agent sa mga talang mas luma rito.",
+            "retention_days": "Ide-delete ang mga tala ng audit log at access log na mas luma rito."
+        },
+        "smtp": {
+            "host": "Iwanang blangko para walang maipadalang mail.",
+            "port": "Ang 0 o blangko ay gagamit ng 25, 587 o 465 ayon sa encryption ng koneksiyon.",
+            "from_address": "Ang address na ginagamit sa From ng mail.",
+            "ca_file": "PEM file para i-verify ang mga certificate gaya ng self-signed.",
+            "envelope_from": "Kapag blangko, ang address ng nagpadala ang gagamitin.",
+            "helo_name": "Kapag blangko, ang host ng public URL ang gagamitin."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "Naka-disable",
+                "optional_off": "Opsiyonal (naka-off bilang default)",
+                "optional_on": "Opsiyonal (naka-on bilang default)",
+                "required": "Kailangan"
+            },
+            "e2e_policy": {
+                "disabled": "Naka-disable",
+                "optional_off": "Opsiyonal (naka-off bilang default)",
+                "optional_on": "Opsiyonal (naka-on bilang default)",
+                "required": "Kailangan"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "Opsiyonal",
+                "admins": "Kailangan ng mga administrator",
+                "all": "Kailangan ng lahat"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "Itala nang buo",
+                "truncated": "Itala nang pinaikli (IPv4 /24, IPv6 /48)",
+                "none": "Huwag itala"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "Wala",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "Awtomatiko",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "Magdagdag ng S3 storage",
+        "addTitle": "Magdagdag ng S3 storage",
+        "addHelp": "Sinusuri ang koneksyon bago idagdag. Ang bagong storage ang magiging upload target; mananatili sa dati nilang lugar ang mga kasalukuyang file.",
+        "addSubmit": "Idagdag",
+        "added": "Naidagdag ang storage at ito na ang upload target",
+        "check": "Suriin ang koneksiyon",
+        "checkOk": "Gumagana ang koneksiyon.",
+        "checkFailed": "Hindi masuri ang koneksiyon.",
+        "editTitle": "Baguhin ang {{name}}",
+        "editHelp": "Ang mga binagong field lang ang sine-save. Sinusuri ang koneksiyon bago mag-save.",
+        "clearSecret": "Alisin ang secret",
+        "name": "Pangalan",
+        "nameHelp": "Pangalan para makilala ang mga storage sa listahan.",
+        "endpoint": "Endpoint",
+        "endpointHelp": "Kapag blangko, ang default na endpoint ng AWS ang gagamitin.",
+        "allowHttp": "Payagan ang http endpoint",
+        "allowHttpHelp": "Hindi encrypted ang koneksiyon. Gamitin lang sa parehong host o sa saradong network.",
+        "bucket": "Bucket",
+        "prefix": "Prefix",
+        "prefixHelp": "Iniimbak ang mga object sa ilalim ng prefix na ito sa bucket.",
+        "region": "Region",
+        "pathStyle": "Path-style na access",
+        "pathStyleAuto": "Awtomatiko",
+        "pathStyleOn": "Gamitin",
+        "pathStyleOff": "Huwag gamitin",
+        "accessKeyId": "Access key ID",
+        "credentialsHelp": "Kapag blangko, ang default na credentials gaya ng environment variable ng server ang gagamitin.",
+        "secret": "Secret access key",
+        "secretKeep": "Naitakda. Maglagay lang kung papalitan.",
+        "caFile": "File ng CA certificate",
+        "caFileHelp": "Ang absolute path ng isang PEM file sa server host.",
+        "delivery": "Paghahatid ng download",
+        "deliveryHelp": "Sa redirect, direktang nagda-download ang browser mula sa S3. Ang mga file na may server-side o end-to-end encryption ay laging dumadaan sa server.",
+        "deliveryProxy": "Sa pamamagitan ng server",
+        "deliveryRedirect": "I-redirect sa S3",
+        "checksum": "Checksum",
+        "checksumHelp": "Piliin ang when_required kung hindi sinusuportahan ng compatible na serbisyo ang checksum.",
+        "localPlace": "Data directory",
+        "awsDefault": "Default ng AWS",
+        "target": "Upload target",
+        "kind": "Uri",
+        "local": "Lokal",
+        "place": "Lokasyon",
+        "blobs": "Mga object",
+        "stored": "Laki ng naimbak",
+        "makeTarget": "Gawing upload target",
+        "makeTargetTitle": "Gawing upload target ang {{name}}?",
+        "makeTargetConfirm": "Iimbak ang mga bagong upload sa storage na ito. Mananatili sa kinalalagyan ang mga kasalukuyang file.",
+        "switched": "Ang {{name}} na ang upload target",
+        "hostOnly": "Para mag-delete ng storage o maglipat ng mga object sa pagitan ng mga storage, gamitin ang CLI sa server host (storage delete, storage move)."
+    },
+    "status": {
+        "reload": "I-reload",
+        "collectedAt": "Kinolekta noong:",
+        "server": "Server",
+        "version": "Bersyon",
+        "goVersion": "Bersyon ng Go",
+        "sqliteVersion": "Bersyon ng SQLite",
+        "platform": "Platform",
+        "startedAt": "Nagsimula noong",
+        "uptime": "Uptime",
+        "underMinute": "Wala pang isang minuto",
+        "https": "Https ang public URL",
+        "yes": "Oo",
+        "no": "Hindi",
+        "resources": "Memory at disk",
+        "memoryTotal": "Na-allocate na memory",
+        "memoryHeap": "Heap na ginagamit",
+        "diskFree": "Libreng espasyo sa data directory",
+        "ofTotal": "{{value}} (sa {{total}})",
+        "minFree": "Libreng espasyong itatabi",
+        "dbSize": "Laki ng database",
+        "storage": "Storage",
+        "storageS3Note": "Ang bilang ng object at laki ng naimbak sa bawat storage. Hindi sinusuri ang libreng espasyo ng S3.",
+        "counts": "Mga bilang",
+        "users": "Mga user",
+        "groups": "Mga grupo",
+        "userFiles": "Mga file ng user",
+        "groupFiles": "Mga file ng grupo",
+        "sharedFiles": "Mga shared file",
+        "receivedFiles": "Mga natanggap na file",
+        "totalFileBytes": "Kabuuang laki ng mga file",
+        "requestsAccepting": "Mga link na tumatanggap",
+        "requestsStopped": "Mga nakahintong link",
+        "plainBlobs": "Mga object na walang server-side encryption",
+        "garbage": "Mga object na naghihintay ma-delete",
+        "garbageValue": "{{count}} (nabigo nang 3 beses o higit pa: {{failing}})",
+        "mail": "Mail",
+        "mailConfigured": "Nakatakda ang SMTP server",
+        "mailSent": "Naipadala mula nang magsimula",
+        "mailFailed": "Nabigo mula nang magsimula",
+        "mailLastFailure": "Huling pagkabigo",
+        "logFiles": "Mga log file",
+        "logFilesHelp": "Mga linyang itinapon dahil hindi maisulat, binibilang mula nang magsimula ang server.",
+        "logKind": "Uri",
+        "logDropped": "Mga itinapong linya",
+        "logLastFailure": "Huling pagkabigo",
+        "transfer": "Mga paglipat",
+        "transferHelp": "Ang kabuuan sa lahat ng panahon, at ang bilang sa bawat isa sa huling 30 araw kasama ngayon. Sumusunod ang mga araw sa iyong time zone.",
+        "downloads": "Mga download",
+        "bytesSent": "Naipadala",
+        "uploads": "Mga upload",
+        "bytesReceived": "Natanggap",
+        "requestUploads": "Mga upload sa mga link na tumatanggap ng file",
+        "last30Days": "Huling 30 araw",
+        "day": "Petsa",
+        "warnings": {
+            "low_disk": "Mababa ang libreng espasyo sa data directory ({{free}}). Ang libreng espasyong itatabi ay {{min}}.",
+            "plain_blobs": "{{count}} na object ang hindi encrypted sa server. Patakbuhin ang storage encrypt-existing sa server host para i-encrypt ang mga ito.",
+            "restart_pending": "May mga setting na magkakabisa pagkatapos i-restart ang server: {{keys}}",
+            "garbage_failing": "{{count}} na object ang nabigong ma-delete nang 3 beses o higit pa. Suriin ang kalagayan ng storage.",
+            "requests_stopped_by_policy": "{{count}} na link ang tumigil sa pagtanggap ng file dahil sa patakaran sa password o encryption.",
+            "no_active_admin": "Walang aktibong administrator. Patakbuhin ang {{command}} sa server host.",
+            "public_url_not_https": "Hindi naka-https ang site na ito. Hindi encrypted ang password at mga file habang ipinapadala, at hindi magagamit ang end-to-end encryption at streamed download.",
+            "log_write_failed": "May mga log file na nagtapon ng mga linyang hindi maisulat: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "Ang audit log at ang access log. Binabasa lang ang mga ito kapag binuksan ang page at kapag pinindot ang I-refresh.",
+        "kindsLabel": "Mga uri ng log",
+        "kinds": {
+            "audit": "Audit log",
+            "access": "Access log"
+        },
+        "refresh": "I-refresh",
+        "total": "{{count}} na tala",
+        "empty": "Walang tala.",
+        "noMatch": "Walang talang tugma sa mga kondisyon.",
+        "exportCsv": "I-export bilang CSV",
+        "exportJson": "I-export bilang JSON",
+        "exportTooMany": "Hanggang 100,000 na tala lang ang maaaring i-export. Paikliin ang panahon.",
+        "time": "Oras",
+        "actor": "Gumawa",
+        "deletedActor": "(na-delete)",
+        "event": "Event",
+        "details": "Mga detalye",
+        "result": "Resulta",
+        "results": {
+            "success": "Matagumpay",
+            "failure": "Nabigo"
+        },
+        "target": "Target",
+        "ip": "IP address",
+        "userAgent": "User-Agent",
+        "file": "File",
+        "request": "Link na tumatanggap ng file",
+        "filter": {
+            "label": "Filter ng log",
+            "from": "Mula",
+            "to": "Hanggang",
+            "ip": "IP address",
+            "ipHelp": "Isang address, o network gaya ng 192.0.2.0/24.",
+            "fileId": "File ID",
+            "requestId": "ID ng link na tumatanggap ng file",
+            "any": "Lahat",
+            "actor": "Gumawa",
+            "actorHelp": "User ID o email address.",
+            "targetType": "Uri ng target",
+            "targetId": "Target ID",
+            "events": "Mga event ({{count}} ang napili)",
+            "apply": "I-filter",
+            "clear": "I-clear ang mga kondisyon",
+            "timeInvalid": "Suriin ang petsa at oras.",
+            "toBeforeFrom": "Dapat mas huli ang katapusan kaysa simula."
+        },
+        "purge": {
+            "open": "I-delete ang mga lumang tala",
+            "title": "I-delete ang mga lumang tala",
+            "help": "Ide-delete ang mga tala bago ang napiling oras. Ang mga talang mas luma sa 30 araw lang ang maaaring i-delete.",
+            "kind": "Uri ng log",
+            "olderThan": "Mga talang ide-delete",
+            "days": "Mas luma sa {{days}} araw",
+            "custom": "Pumili ng petsa at oras",
+            "before": "Bago ang oras na ito",
+            "tooRecent": "Pumili ng oras na mahigit 30 araw na ang nakalipas.",
+            "next": "Susunod",
+            "back": "Bumalik",
+            "submit": "I-delete",
+            "confirm": "{{kind}}: ide-delete ang mga tala bago ang {{time}}. Hindi ito maibabalik.",
+            "done": "Na-delete ang {{count}} na tala"
+        }
+    },
+    "privacy": {
+        "description": "Hanapin ang mga tala ng isang tao gamit ang IP address at iba pang kondisyon, saka i-export, gawing anonymous o i-delete.",
+        "backToLogs": "Bumalik sa mga log",
+        "logFilesNote": "Ang mga tala lang sa database ang saklaw. Mananatili ang mga IP address na naisulat sa mga log file ng server hanggang maalis ang mga log file pagkatapos ng kanilang retention period.",
+        "conditions": "Mga kondisyon",
+        "target": "Mga talang hahanapin",
+        "targetHelp": "Maglagay ng kahit isa.",
+        "targetRequired": "Maglagay ng IP address, file ID o ID ng link na tumatanggap ng file.",
+        "events": "Mga event (lahat kapag walang napili)",
+        "search": "Hanapin",
+        "morePages": "Ipinapakita ang unang 100 na tala.",
+        "openInLogs": "Tingnan ang iba sa page ng mga log",
+        "change": "Gawing anonymous at i-delete",
+        "changeHelp": "Binabago ang mga tugmang tala ng access log at, kapag may IP address, ang mga tala ng audit log at upload na may parehong IP address at panahon. Hindi ito maibabalik.",
+        "ipMode": "Mga IP address",
+        "ipModeNone": "Alisin",
+        "ipModeTruncated": "Paikliin (IPv4 /24, IPv6 /48)",
+        "anonymize": "Gawing anonymous",
+        "delete": "I-delete ang mga tala ng access log",
+        "anonymizeTitle": "Gawing anonymous ang mga tala?",
+        "deleteTitle": "I-delete ang mga tala ng access log?",
+        "anonymizeConfirm": "Babaguhin ang mga IP address at User-Agent ng mga talang ito. Hindi ito maibabalik.",
+        "deleteConfirm": "Ide-delete ang mga tugmang tala ng access log, at babaguhin ang mga IP address ng iba pang tala. Hindi ito maibabalik.",
+        "matchedAccess": "Access log: {{count}} na tala",
+        "matchedAudit": "Audit log: {{count}} na tala",
+        "matchedUploads": "Mga tala ng upload: {{count}}",
+        "done": "Nabago ang mga tala (access log {{access}}, audit log {{audit}}, upload {{uploads}})"
+    },
+    "passwordReset": {
+        "forgotDescription": "Ilagay ang iyong login ID. Kung nakarehistro ito, ipapadala ang link para magtakda ng bagong password.",
+        "send": "Ipadala ang link",
+        "sent": "Natanggap ang iyong kahilingan. Kung nakarehistro ang login ID, ipapadala ang link. Mag-e-expire ang link sa loob ng 30 minuto. Kung walang dumating, suriin ang login ID at subukang muli.",
+        "loginIdFormat": "Hindi tama ang anyo ng login ID.",
+        "unavailable": "Hindi magagamit ang feature na ito. Kung nakalimutan mo ang password, makipag-ugnayan sa administrator ng site.",
+        "backToLogin": "Bumalik sa login page",
+        "invalidLink": "Hindi magagamit ang link na ito. Nag-expire na, nagamit na, o mali ang anyo nito.",
+        "requestAgain": "Humingi ng bagong link",
+        "rule": "Gumamit ng hindi bababa sa bilang ng character na hinihingi ng site. Hindi tinatanggap ang pag-uulit ng iisang character at ang password na naglalaman ng bahagi ng login ID bago ang @.",
+        "passwordNotAllowed": "Hindi magagamit ang password na ito. Hindi tinatanggap ang pag-uulit ng iisang character at ang password na naglalaman ng bahagi ng login ID bago ang @.",
+        "recoveryCode": "Recovery code",
+        "useRecoveryCode": "Gumamit ng recovery code",
+        "useCode": "Gumamit ng code ng two-factor authentication",
+        "submit": "Itakda ang password",
+        "done": "Naitakda na ang iyong password. Mag-log in gamit ang bagong password."
     }
 }

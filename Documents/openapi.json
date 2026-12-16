@@ -172,7 +172,7 @@
       "post": {
         "operationId": "requestPasswordReset",
         "summary": "Request a password reset email",
-        "description": "Answers 204 whether or not the login ID is registered. 403 forbidden (reason feature_disabled) when password reset is unavailable.",
+        "description": "Answers 204 at once whether or not the login ID is registered; the mail is sent afterwards. 429 rate_limited after 10 requests from the IP or 3 for the address within an hour. 403 forbidden (reason feature_disabled) when password reset is unavailable.",
         "tags": [
           "auth"
         ],
@@ -221,6 +221,7 @@
       "post": {
         "operationId": "checkPasswordReset",
         "summary": "Check a password reset token without using it",
+        "description": "Does not use the token. Malformed, unknown and expired tokens are all 404 not_found and count against the limit of unknown tokens of the IP. 403 forbidden (reason feature_disabled) when password reset is unavailable.",
         "tags": [
           "auth"
         ],
@@ -251,6 +252,9 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -276,7 +280,7 @@
       "post": {
         "operationId": "completePasswordReset",
         "summary": "Set a new password with a reset token",
-        "description": "Invalid, expired and used tokens are all 404 not_found. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked.",
+        "description": "Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.",
         "tags": [
           "auth"
         ],
@@ -302,6 +306,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -608,7 +615,7 @@
       "post": {
         "operationId": "requestEmailChange",
         "summary": "Send a confirmation code to a new email address",
-        "description": "403 forbidden (reason feature_disabled) without SMTP. 409 email_taken. 503 mail_unavailable when the code cannot be sent.",
+        "description": "403 forbidden (reason feature_disabled) without SMTP. 429 rate_limited after one code mail within 60 seconds or five within an hour for the user; a request answered with 409 email_taken also counts as a code mail. 409 email_taken. 503 mail_unavailable when the code cannot be sent.",
         "tags": [
           "me"
         ],
@@ -664,6 +671,9 @@
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
@@ -6652,7 +6662,7 @@
       "post": {
         "operationId": "anonymizeUser",
         "summary": "Anonymize a deleted user",
-        "description": "Admins only. Cannot be undone.",
+        "description": "Admins only. Only for a deleted user (409 state_conflict user_not_deleted otherwise). Cannot be undone; a user already anonymized is returned unchanged.",
         "tags": [
           "users"
         ],
@@ -6792,7 +6802,7 @@
       "post": {
         "operationId": "reissuePassword",
         "summary": "Set a new password for a user",
-        "description": "Admins only. Revokes the user's sessions. Own account: 403 forbidden (reason self_service_required).",
+        "description": "Admins only. Revokes the user's sessions and removes the pending password reset of the user. Own account: 403 forbidden (reason self_service_required).",
         "tags": [
           "users"
         ],
@@ -8261,7 +8271,7 @@
       "patch": {
         "operationId": "updateSettings",
         "summary": "Change settings",
-        "description": "Admins only. dry_run=true saves nothing, needs no reauth and returns SettingsImpacts. apply_ip_mode_to_existing=true is accepted only with logs.ip_mode.",
+        "description": "Admins only. Values may also be given as strings in the form of `settings set`. dry_run=true saves nothing, needs no reauth and returns SettingsImpacts. apply_ip_mode_to_existing=true is accepted only with logs.ip_mode. Changing encryption.e2e_policy to anything but disabled while the public URL is not HTTPS is 409 state_conflict e2e_requires_https.",
         "tags": [
           "settings"
         ],
@@ -8347,6 +8357,9 @@
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "412": {
             "$ref": "#/components/responses/PreconditionFailed"
           },
@@ -8416,7 +8429,7 @@
       "put": {
         "operationId": "putLogo",
         "summary": "Set the logo",
-        "description": "Admins only. PNG or WebP up to 512 KiB.",
+        "description": "Admins only. PNG or WebP up to 512 KiB and 1 to 4096 pixels on each side, matching its Content-Type (400 validation_failed field logo rule invalid_format otherwise). The logo is served at <base path>/branding/logo-<first 16 hex characters of its SHA-256>.<png|webp>.",
         "tags": [
           "settings"
         ],
@@ -8537,7 +8550,7 @@
       "post": {
         "operationId": "sendTestMail",
         "summary": "Send a test email with the saved SMTP settings",
-        "description": "Admins only. to defaults to the caller.",
+        "description": "Admins only. Sends with the saved SMTP settings; to defaults to the caller. A failed delivery is 200 with ok false, the failed step, the SMTP reply code and the reply text. 403 forbidden (reason feature_disabled) without SMTP. 429 rate_limited after 10 test mails of the user within an hour.",
         "tags": [
           "settings"
         ],
@@ -9308,6 +9321,12 @@
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
           },
@@ -9510,7 +9529,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The entries.",
+            "description": "The rows, at most 100000 (more is 400 validation_failed, field from, rule out_of_range, limit 100000). CSV is UTF-8 with a BOM, CRLF line ends, the column names first and every value quoted; a value starting with =, +, -, @, a tab or a CR gets a leading quote character.",
             "content": {
               "text/csv": {
                 "schema": {
@@ -9521,7 +9540,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AuditLogEntry"
+                    "$ref": "#/components/schemas/AuditLogExportRow"
                   }
                 }
               }
@@ -9535,6 +9554,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -9815,7 +9837,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The entries.",
+            "description": "The rows, at most 100000 (more is 400 validation_failed, field from, rule out_of_range, limit 100000). CSV is UTF-8 with a BOM, CRLF line ends, the column names first and every value quoted; a value starting with =, +, -, @, a tab or a CR gets a leading quote character.",
             "content": {
               "text/csv": {
                 "schema": {
@@ -9826,7 +9848,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AccessLogEntry"
+                    "$ref": "#/components/schemas/AccessLogExportRow"
                   }
                 }
               }
@@ -11069,7 +11091,7 @@
       },
       "ErrorReason": {
         "type": "string",
-        "description": "params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through hotlink_not_allowed. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).",
+        "description": "params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through user_not_deleted. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).",
         "enum": [
           "e2e_key_unavailable",
           "feature_disabled",
@@ -11093,6 +11115,7 @@
           "owner_deleted",
           "verification_expired",
           "hotlink_not_allowed",
+          "user_not_deleted",
           "invalid",
           "revoked",
           "expired",
@@ -15615,14 +15638,21 @@
           "type": {
             "type": "string",
             "enum": [
-              "boolean",
-              "integer",
-              "string",
+              "bool",
+              "int",
+              "bytes",
               "enum",
-              "string_list",
-              "permission_list",
+              "string",
+              "url",
+              "ip",
+              "host",
+              "email",
+              "path",
+              "cidr_list",
+              "json",
               "secret"
-            ]
+            ],
+            "description": "Kind of the value. bool: boolean. int and bytes: integer (bytes is a size in bytes; a change may also be given as a string with a KiB, MiB, GiB or TiB suffix). cidr_list: array of CIDR prefixes. json: JSON value. secret: never returned, read as {set: boolean}. The other kinds are strings."
           },
           "default": {
             "$ref": "#/components/schemas/SettingValue"
@@ -15634,6 +15664,24 @@
           "maximum": {
             "type": "integer",
             "format": "int64"
+          },
+          "step": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "A bytes value must be a multiple of step."
+          },
+          "min_length": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Shortest string in characters, or secret in bytes."
+          },
+          "max_length": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Longest string in characters, or secret in bytes."
           },
           "enum": {
             "type": "array",
@@ -15964,7 +16012,7 @@
               "string",
               "null"
             ],
-            "description": "Null while the site has no logo."
+            "description": "URL path of the logo (<base path>/branding/logo-<version>.<png|webp>); null while the site has no logo."
           },
           "privacy_policy_url": {
             "type": [
@@ -16876,6 +16924,152 @@
         "required": [
           "items",
           "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "AuditLogExportRow": {
+        "type": "object",
+        "description": "A row of the audit log export: the CSV columns as members. actor is the recorded actor_name, or for rows without a user the actor_type (cli_local (<os_user>) for the CLI in local mode). api_key is the key prefix.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "description": "RFC 3339 to the second in the time zone of the caller, with a numeric offset."
+          },
+          "actor_type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "api_key",
+              "cli_local",
+              "system",
+              "anonymous"
+            ]
+          },
+          "actor": {
+            "type": "string"
+          },
+          "actor_deleted": {
+            "type": "boolean"
+          },
+          "api_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failure"
+            ]
+          },
+          "target_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "time",
+          "actor_type",
+          "actor",
+          "actor_deleted",
+          "api_key",
+          "action",
+          "result",
+          "target_type",
+          "target_id",
+          "ip",
+          "user_agent"
+        ],
+        "additionalProperties": false
+      },
+      "AccessLogExportRow": {
+        "type": "object",
+        "description": "A row of the access log export: the CSV columns as members.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "description": "RFC 3339 to the second in the time zone of the caller, with a numeric offset."
+          },
+          "event": {
+            "type": "string"
+          },
+          "file_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "file_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_request_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1
+          },
+          "request_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "time",
+          "event",
+          "file_id",
+          "file_name",
+          "file_request_id",
+          "request_title",
+          "ip",
+          "user_agent"
         ],
         "additionalProperties": false
       },

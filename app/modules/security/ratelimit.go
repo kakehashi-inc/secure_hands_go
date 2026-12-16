@@ -33,6 +33,24 @@ const (
 	LookupLimit  = 30
 	LookupWindow = time.Minute
 
+	// PasswordResetIPLimit password reset requests from one IP and
+	// PasswordResetRecipientLimit for one address (registered or not) are
+	// accepted within PasswordResetWindow.
+	PasswordResetIPLimit        = 10
+	PasswordResetRecipientLimit = 3
+	PasswordResetWindow         = time.Hour
+
+	// EmailCodeInterval is the shortest interval between two mails of the
+	// confirmation code of an email address change of one user, and
+	// EmailCodeHourLimit the most of them within EmailCodeHourWindow.
+	EmailCodeInterval   = time.Minute
+	EmailCodeHourLimit  = 5
+	EmailCodeHourWindow = time.Hour
+
+	// TestMailLimit test mails per user are accepted within TestMailWindow.
+	TestMailLimit  = 10
+	TestMailWindow = time.Hour
+
 	// RateLimitLogInterval is the shortest interval between two "rate
 	// limited" lines for the same IP and kind.
 	RateLimitLogInterval = 10 * time.Minute

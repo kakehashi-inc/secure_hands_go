@@ -15,10 +15,11 @@ const (
 // --- Administrators ---
 
 const (
+	// CreateAdminCommand is the command that creates an administrator.
+	CreateAdminCommand = AppName + " user create <email> --role admin --generate-password"
 	// NoAdminWarning is the warning about a server without an active
 	// administrator, with the command that creates one.
-	NoAdminWarning = "no active administrator; create one with: " + AppName +
-		" user create <email> --role admin --generate-password"
+	NoAdminWarning = "no active administrator; create one with: " + CreateAdminCommand
 )
 
 // --- Data directory ---

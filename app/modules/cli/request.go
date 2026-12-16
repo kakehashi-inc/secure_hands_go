@@ -27,7 +27,7 @@ type RequestCmd struct {
 	Received       RequestReceivedCmd       `cmd:"" help:"List the received files across the links, including those whose link was deleted"`
 	Zip            RequestZipCmd            `cmd:"" help:"Download received files of a link as one ZIP archive"`
 	Members        RequestMembersCmd        `cmd:"" help:"Add and remove the members (users and groups) of a link, or list them"`
-	Recipients     RequestRecipientsCmd     `cmd:"" help:"List who receives the end-to-end key of a link and whether they hold it (remote mode only)"`
+	Recipients     RequestRecipientsCmd     `cmd:"" help:"List who receives the end-to-end key of a link and whether they hold it"`
 	ShareKeys      RequestShareKeysCmd      `cmd:"" name:"share-keys" help:"Hand the end-to-end key of a link to the recipients waiting for it (remote mode only)"`
 	Rekey          RequestRekeyCmd          `cmd:"" help:"Make a new end-to-end key for links; files received so far keep their key (remote mode only)"`
 	MoveToShared   RequestMoveToSharedCmd   `cmd:"" name:"move-to-shared" help:"Move a link to the shared area"`

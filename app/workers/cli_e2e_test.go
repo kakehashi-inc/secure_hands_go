@@ -399,7 +399,8 @@ func cliE2EScenario(t *testing.T, f *apiFixture, rt *recordingTransport, r *cliR
 
 	// A link without end-to-end encryption turns it on with a new key; its
 	// member waits for the key until request share-keys hands it over, and
-	// waits again after request rekey.
+	// waits again after request rekey. request recipients shows the same
+	// states in both modes.
 	var plainLink struct {
 		ID  int64 `json:"id"`
 		E2E bool  `json:"e2e"`
@@ -409,26 +410,35 @@ func cliE2EScenario(t *testing.T, f *apiFixture, rt *recordingTransport, r *cliR
 	if !plainLink.E2E {
 		t.Errorf("request edit --e2e = %+v", plainLink)
 	}
+	local := localRunner(t, f)
 	memberStatus := func(when string, want string) {
 		t.Helper()
-		var recipients struct {
-			Items []struct {
+		for _, runner := range []*cliRunner{r, local} {
+			var recipients struct {
+				Items []struct {
+					User *struct {
+						ID int64 `json:"id"`
+					} `json:"user"`
+					E2EStatus string `json:"e2e_status"`
+				} `json:"items"`
+			}
+			runner.mustJSON(&recipients, "request", "recipients", idOf(plainLink.ID))
+			i := slices.IndexFunc(recipients.Items, func(item struct {
 				User *struct {
 					ID int64 `json:"id"`
 				} `json:"user"`
 				E2EStatus string `json:"e2e_status"`
-			} `json:"items"`
-		}
-		r.mustJSON(&recipients, "request", "recipients", idOf(plainLink.ID))
-		for _, item := range recipients.Items {
-			if item.User != nil && item.User.ID == f.user.ID {
-				if item.E2EStatus != want {
-					t.Errorf("request recipients %s: the member is %s, want %s", when, item.E2EStatus, want)
-				}
-				return
+			}) bool {
+				return item.User != nil && item.User.ID == f.user.ID
+			})
+			switch {
+			case i < 0:
+				t.Errorf("request recipients %s (remote %t) = %+v", when, runner.remote, recipients)
+			case recipients.Items[i].E2EStatus != want:
+				t.Errorf("request recipients %s (remote %t): the member is %s, want %s", when, runner.remote,
+					recipients.Items[i].E2EStatus, want)
 			}
 		}
-		t.Errorf("request recipients %s = %+v", when, recipients)
 	}
 	memberStatus("after request edit --e2e", "awaiting_share")
 	if got := strings.TrimSpace(r.must(modules.OutputQuiet, "request", "share-keys", idOf(plainLink.ID), "--passphrase-file", passA)); got != "1" {

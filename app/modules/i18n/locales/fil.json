@@ -10,5 +10,29 @@
       "request": "Tumatanggap ng mga file"
     },
     "unsupportedBrowser": "Hindi maipakita ang pahinang ito sa iyong browser. Buksan ito sa pinakabagong bersyon ng Chrome, Edge, Firefox o Safari."
+  },
+  "mail": {
+    "footer": "Awtomatikong ipinadala ang mensaheng ito ng {{site}} ({{url}}).",
+    "machineTranslated": "Ang email na ito ay isinalin ng makina.",
+    "passwordReset": {
+      "subject": "I-reset ang iyong password",
+      "body": "May humiling na i-reset ang password ng account sa {{site}} na gumagamit ng email address na ito bilang login ID.\n\nBuksan ang link sa ibaba para magtakda ng bagong password. Isang beses lang magagamit ang link at mag-e-expire ito sa {{expires_at}}.\n\n{{link}}\n\nKung hindi ikaw ang humiling nito, maaari mong balewalain ang email na ito. Hindi magbabago ang iyong password."
+    },
+    "emailCode": {
+      "subject": "Ang iyong verification code",
+      "body": "Gamitin ang code na ito para palitan ng address na ito ang login ID (email address) ng iyong account sa {{site}}.\n\nVerification code: {{code}}\n\nIlagay ang code sa screen ng pagpapalit para makumpleto ang pagpapalit. Mag-e-expire ang code sa {{expires_at}}.\n\nKung hindi ikaw ang humiling nito, maaari mong balewalain ang email na ito. Walang magbabago."
+    },
+    "emailChanged": {
+      "subject": "Napalitan ang iyong email address",
+      "body": "Napalitan ang login ID (email address) ng iyong account sa {{site}} noong {{changed_at}}.\n\nBagong address: {{masked}}\n\nHindi na ipapadala sa address na ito ang mga email para sa account na ito. Kung hindi ikaw ang gumawa ng pagbabagong ito, makipag-ugnayan kaagad sa administrator ng site."
+    },
+    "passwordChanged": {
+      "subject": "Napalitan ang iyong password",
+      "body": "Napalitan ang password ng iyong account sa {{site}} noong {{changed_at}}. Kung hindi ikaw ang gumawa ng pagbabagong ito, makipag-ugnayan kaagad sa administrator ng site."
+    },
+    "test": {
+      "subject": "Test email",
+      "body": "Ito ay isang test email para suriin ang mga setting ng pagpapadala ng email ng {{site}}. Kung natanggap mo ito, gumagana ang pagpapadala ng email."
+    }
   }
 }

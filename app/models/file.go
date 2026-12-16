@@ -1242,3 +1242,31 @@ func CountReceived(ctx context.Context, q Querier, ids []int64) (received, sent 
 		  WHERE id IN (SELECT value FROM json_each(?))`, int64sJSON(ids)).Scan(&received, &sent)
 	return received, sent, err
 }
+
+// FileCounts are the numbers of the files that are not deleted, by the
+// kind of owner (received files apart, whoever owns them), and the total
+// of their sizes.
+type FileCounts struct {
+	User, Group, Shared, Received int64
+	Bytes                         int64
+}
+
+// CountFilesByKind returns the FileCounts of the files.
+func CountFilesByKind(ctx context.Context, q Querier) (FileCounts, error) {
+	var c FileCounts
+	err := q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(received = 0 AND owner_user_id IS NOT NULL), 0),
+		        coalesce(sum(received = 0 AND owner_group_id IS NOT NULL), 0),
+		        coalesce(sum(received = 0 AND owner_user_id IS NULL AND owner_group_id IS NULL), 0),
+		        coalesce(sum(received = 1), 0), coalesce(sum(size_bytes), 0)
+		   FROM files WHERE deleted_at IS NULL`).Scan(&c.User, &c.Group, &c.Shared, &c.Received, &c.Bytes)
+	return c, err
+}
+
+// CountReceivedFilesBefore returns the number of the received files in any
+// state created before cutoff.
+func CountReceivedFilesBefore(ctx context.Context, q Querier, cutoff int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM files WHERE received = 1 AND created_at < ?`, cutoff).Scan(&n)
+	return n, err
+}

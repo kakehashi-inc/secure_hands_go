@@ -392,15 +392,10 @@ func displayValue(v string) string {
 	return v
 }
 
-// confirmPublicURL warns about the effects of a change of the public URL
-// among diffs and asks for confirmation unless -y is given. Without a
-// terminal the change needs -y.
-func (s *setupRun) confirmPublicURL(diffs []settings.Diff) error {
-	i := slices.IndexFunc(diffs, func(d settings.Diff) bool { return d.Key == settings.ServerPublicURL })
-	if i < 0 || diffs[i].Before == "" {
-		return nil
-	}
-	before, after := diffs[i].Before, diffs[i].After
+// warnPublicURLChange warns about the effects of a change of the public
+// URL from before to after: on the links, on the sessions when the scheme
+// or the host changes, and on HSTS from HTTPS to HTTP.
+func warnPublicURLChange(before, after string) {
 	slog.Warn(urlChangeWarning, "from", before, "to", after)
 	oldURL, err1 := url.Parse(before)
 	newURL, err2 := url.Parse(after)
@@ -412,6 +407,17 @@ func (s *setupRun) confirmPublicURL(diffs []settings.Diff) error {
 			slog.Warn(urlHSTSWarning)
 		}
 	}
+}
+
+// confirmPublicURL warns about the effects of a change of the public URL
+// among diffs and asks for confirmation unless -y is given. Without a
+// terminal the change needs -y.
+func (s *setupRun) confirmPublicURL(diffs []settings.Diff) error {
+	i := slices.IndexFunc(diffs, func(d settings.Diff) bool { return d.Key == settings.ServerPublicURL })
+	if i < 0 || diffs[i].Before == "" {
+		return nil
+	}
+	warnPublicURLChange(diffs[i].Before, diffs[i].After)
 	if s.cmd.Yes {
 		return nil
 	}

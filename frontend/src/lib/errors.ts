@@ -137,6 +137,12 @@ export function errorMessage(t: TFunction, err: unknown): string {
             return t('errors.listChanged');
         case 'mail_unavailable':
             return t('errors.mailUnavailable');
+        case 'verification_failed':
+            return t('errors.verificationFailed', { remaining: err.params.remaining_attempts ?? 0 });
+        case 'totp_failed':
+            return t('errors.totpFailed');
+        case 'unsupported_media_type':
+            return t('errors.unsupportedMediaType');
         case 'state_conflict':
             switch (err.params.reason) {
                 case 'owner_deleted':
@@ -162,6 +168,10 @@ export function errorMessage(t: TFunction, err: unknown): string {
                     return t('errors.e2eLoss');
                 case 'last_key_holder':
                     return t('errors.lastKeyHolder');
+                case 'verification_expired':
+                    return t('errors.verificationExpired');
+                case 'user_not_deleted':
+                    return t('errors.userNotDeleted');
             }
             return t('errors.stateConflict');
         case 'request_full':

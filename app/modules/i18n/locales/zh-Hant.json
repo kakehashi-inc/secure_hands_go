@@ -10,5 +10,29 @@
       "request": "正在接收檔案"
     },
     "unsupportedBrowser": "您的瀏覽器無法顯示此頁面。請使用最新版本的 Chrome、Edge、Firefox 或 Safari 開啟。"
+  },
+  "mail": {
+    "footer": "此郵件由 {{site}}（{{url}}）自動傳送。",
+    "machineTranslated": "此郵件為機器翻譯。",
+    "passwordReset": {
+      "subject": "重設密碼",
+      "body": "有人為 {{site}} 上以此電子郵件地址作為登入 ID 的帳戶申請了密碼重設。\n\n請開啟下方的連結設定新密碼。此連結只能使用一次，有效期限至 {{expires_at}}。\n\n{{link}}\n\n如果您沒有提出此申請，請忽略此郵件。您的密碼不會變更。"
+    },
+    "emailCode": {
+      "subject": "您的驗證碼",
+      "body": "這是將您在 {{site}} 的帳戶的登入 ID（電子郵件地址）變更為此地址的驗證碼。\n\n驗證碼：{{code}}\n\n在變更畫面輸入此驗證碼即可完成變更。驗證碼有效期限至 {{expires_at}}。\n\n如果您沒有提出此申請，請忽略此郵件。不會進行任何變更。"
+    },
+    "emailChanged": {
+      "subject": "您的電子郵件地址已變更",
+      "body": "您在 {{site}} 的帳戶的登入 ID（電子郵件地址）已於 {{changed_at}} 變更。\n\n新地址：{{masked}}\n\n此帳戶的郵件今後將不再寄送到此地址。如果這不是您本人的操作，請立即聯絡網站管理員。"
+    },
+    "passwordChanged": {
+      "subject": "您的密碼已變更",
+      "body": "您在 {{site}} 的帳戶的密碼已於 {{changed_at}} 變更。如果這不是您本人的操作，請立即聯絡網站管理員。"
+    },
+    "test": {
+      "subject": "測試郵件",
+      "body": "這是一封用於檢查 {{site}} 郵件傳送設定的測試郵件。如果您收到此郵件，表示郵件傳送設定運作正常。"
+    }
   }
 }

@@ -74,11 +74,12 @@ type SystemConfig struct {
 // unavailable unless the public URL is still a secure connection for
 // browsers (an http URL of the local host, settings.IsSecurePublicURL).
 // Mail is available when smtp.host is set, and password reset when mail is
-// available and security.password_reset_enabled is on. The site has no
-// logo, so logo_url is null.
-func NewSystemConfig(snap *settings.Snapshot, https bool) SystemConfig {
+// available and security.password_reset_enabled is on. logoURL is the URL
+// path of the logo (LogoURL), nil while none is set.
+func NewSystemConfig(snap *settings.Snapshot, https bool, logoURL *string) SystemConfig {
 	cfg := SystemConfig{
 		SiteName:    snap.String(settings.SiteName),
+		LogoURL:     logoURL,
 		FooterLinks: snap.FooterLinks(),
 		LoginNotice: snap.String(settings.SiteLoginNotice),
 		Limits: SystemLimits{

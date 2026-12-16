@@ -94,9 +94,8 @@ func TestCLICompatLocal(t *testing.T) {
 
 // TestCLICompatRemote checks compat status, enable and disable in the
 // remote mode, which read and save compat.enabled through GET and PATCH
-// /settings, that they stop as an operation the server does not support
-// against a server without these routes, and that compat links is of the
-// local mode only.
+// /settings, against a recorded answer and against the server, and that
+// compat links is of the local mode only.
 func TestCLICompatRemote(t *testing.T) {
 	f := newAPIFixture(t)
 	rt := newRecordingTransport(f)
@@ -161,12 +160,20 @@ func TestCLICompatRemote(t *testing.T) {
 	if _, err := r.run(modules.OutputText, "compat", "status"); err == nil || !strings.Contains(err.Error(), "compat.enabled") {
 		t.Errorf("compat status without the setting = %v", err)
 	}
+	// Against the server: the setting is saved and audited as compat.enable.
 	rt.intercept = nil
-	for _, args := range [][]string{{"compat", "status"}, {"compat", "enable", "--reauth-password-file", pw}} {
-		if _, err := r.run(modules.OutputText, args...); modules.ExitCodeOf(err) != modules.ExitExec ||
-			!strings.Contains(err.Error(), "does not support this operation") {
-			t.Errorf("%q against the server = %v", args, err)
-		}
+	if got := r.must(modules.OutputQuiet, "compat", "status"); got != "disabled\n" {
+		t.Errorf("compat status -q against the server = %q", got)
+	}
+	if got := r.must(modules.OutputQuiet, "compat", "enable", "--reauth-password-file", pw); got != "enabled\n" {
+		t.Errorf("compat enable -q against the server = %q", got)
+	}
+	rows, err := models.ListAuditLogs(context.Background(), f.c.db, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) == 0 || rows[0].Action != services.ActionCompatEnable || rows[0].ActorType != models.ActorAPIKey {
+		t.Errorf("audit rows after compat enable %+v", rows)
 	}
 	if _, err := r.run(modules.OutputText, "compat", "links"); modules.ExitCodeOf(err) != modules.ExitArgument {
 		t.Errorf("compat links in the remote mode = %v", err)

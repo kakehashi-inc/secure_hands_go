@@ -5,13 +5,8 @@ import (
 	"strings"
 	"unicode"
 
+	"secure_hands/app/models"
 	"secure_hands/app/modules/settings"
-)
-
-// Prefix lengths of the truncated recording of IP addresses.
-const (
-	truncatedIPv4Bits = 24
-	truncatedIPv6Bits = 48
 )
 
 // RecordedIP returns the form of ip that the database keeps under the
@@ -25,15 +20,7 @@ func RecordedIP(ip netip.Addr, mode string) *string {
 	}
 	s := ip.String()
 	if mode == settings.IPModeTruncated {
-		bits := truncatedIPv6Bits
-		if ip.Is4() {
-			bits = truncatedIPv4Bits
-		}
-		p, err := ip.Prefix(bits)
-		if err != nil {
-			return nil
-		}
-		s = p.String()
+		s = models.TruncatedPrefix(ip).String()
 	}
 	return &s
 }

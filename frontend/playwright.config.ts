@@ -1,7 +1,8 @@
 import { defineConfig, devices, type PlaywrightTestOptions, type PlaywrightWorkerOptions } from '@playwright/test';
 
-// Two servers of the same build: one at the root of the origin and one under
-// the base path /share.
+// Two servers of the same build: one at the root of the origin that sends its
+// mail to tools/smtpsink and offers password resets, and one under the base
+// path /share without SMTP.
 const ROOT_URL = 'http://127.0.0.1:18080';
 const SUBPATH_URL = 'http://127.0.0.1:18081/share';
 
@@ -21,9 +22,9 @@ if (chrome) {
     });
 }
 
-function server(publicURL: string) {
+function server(publicURL: string, smtp: boolean) {
     return {
-        command: `node e2e/serve.mjs ${publicURL}`,
+        command: `node e2e/serve.mjs ${publicURL}${smtp ? ' --smtp' : ''}`,
         url: `${publicURL}/healthz`,
         reuseExistingServer: false,
         timeout: 30_000,
@@ -49,5 +50,5 @@ export default defineConfig({
             { name: p.name, dependencies: [`${p.name}-setup`], use: { ...device, baseURL: p.baseURL } },
         ])
     ),
-    webServer: [server(ROOT_URL), server(SUBPATH_URL)],
+    webServer: [server(ROOT_URL, true), server(SUBPATH_URL, false)],
 });

@@ -31,8 +31,9 @@ type FileCmd struct {
 	SetOwner        FileSetOwnerCmd        `cmd:"" name:"set-owner" help:"Give files to a user or a group"`
 	Hotlink         FileHotlinkCmd         `cmd:"" help:"Create or delete the hotlink of a file"`
 	RegenerateLinks FileRegenerateLinksCmd `cmd:"" name:"regenerate-links" help:"Issue new links for a file; the old ones stop working"`
+	ReissueLinks    FileReissueLinksCmd    `cmd:"" name:"reissue-links" help:"Give new links to the files of a user, a group, the shared area or all of them (local mode only)"`
 	URL             FileURLCmd             `cmd:"" name:"url" help:"Print the links of files, or write the QR code of one"`
-	Zip             FileZipCmd             `cmd:"" help:"Download files as one ZIP archive (remote mode only)"`
+	Zip             FileZipCmd             `cmd:"" help:"Download files as one ZIP archive"`
 }
 
 // fileID reads the ID argument of a file.

@@ -108,3 +108,11 @@ func ListRetriedStorageGarbage(ctx context.Context, q Querier, attempts int64) (
 		        attempts, first_failed_at, last_error
 		   FROM storage_garbage WHERE attempts >= ? ORDER BY id`, attempts)
 }
+
+// CountStorageGarbage returns the number of the queued deletions and of
+// those that failed at least failing times.
+func CountStorageGarbage(ctx context.Context, q Querier, failing int64) (total, failed int64, err error) {
+	err = q.QueryRowContext(ctx,
+		`SELECT count(*), coalesce(sum(attempts >= ?), 0) FROM storage_garbage`, failing).Scan(&total, &failed)
+	return total, failed, err
+}

@@ -206,7 +206,8 @@ func (c *MePasswordCmd) Run(env *Env) error {
 
 // MeEmailCmd groups the commands on the change of the email address.
 type MeEmailCmd struct {
-	Change MeEmailChangeCmd `cmd:"" help:"Ask to change your email address; a confirmation code is sent to the new address"`
+	Change MeEmailChangeCmd `cmd:"" help:"Ask to change your email address; a verification code is sent to the new address"`
+	Verify MeEmailVerifyCmd `cmd:"" help:"Confirm the change of your email address with the code sent to the new address"`
 	Cancel MeEmailCancelCmd `cmd:"" help:"Cancel the pending change of your email address"`
 }
 
@@ -221,7 +222,7 @@ func (c *MeEmailChangeCmd) stdinArgs() []*string {
 	return []*string{c.Reauth.ReauthPasswordFile}
 }
 
-// Run asks for the change; the server sends a confirmation code to the new
+// Run asks for the change; the server sends a verification code to the new
 // address.
 func (c *MeEmailChangeCmd) Run(env *Env) error {
 	ctx := context.Background()
@@ -241,9 +242,53 @@ func (c *MeEmailChangeCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	env.Text("A confirmation code was sent to %s. Enter it on the account security screen of the web until %s.",
+	env.Text("A verification code was sent to %s. Confirm it with \"me email verify\" or on the account security screen of the web until %s.",
 		p.PendingEmail, tableTime(&p.ExpiresAt, loc))
 	return env.JSONAt(p, loc)
+}
+
+// MeEmailVerifyCmd confirms the change of the email address.
+type MeEmailVerifyCmd struct {
+	remoteCommand
+	Code *string `placeholder:"CODE" help:"Verification code from the mail sent to the new address (default: ask on the terminal)"`
+}
+
+// Run confirms the change with the code of --code or asked on the
+// terminal, and prints the new address; -q prints the address and --json
+// the account.
+func (c *MeEmailVerifyCmd) Run(env *Env) error {
+	ctx := context.Background()
+	b, err := env.remoteBackend(nil)
+	if err != nil {
+		return err
+	}
+	var code string
+	if c.Code != nil {
+		code = *c.Code
+	} else {
+		line, err := env.askSecret("Verification code: ")
+		if err != nil {
+			return cancelled(err)
+		}
+		code = line
+	}
+	if code = strings.TrimSpace(code); code == "" {
+		return argumentErrorf("the verification code is empty")
+	}
+	me, err := b.VerifyEmailChange(ctx, code)
+	if err != nil {
+		return err
+	}
+	if env.Mode == modules.OutputQuiet {
+		env.Quiet(me.Email)
+		return nil
+	}
+	loc, err := env.Location(ctx)
+	if err != nil {
+		return err
+	}
+	env.Text("Changed your email address to %s; it is also your login ID.", me.Email)
+	return env.JSONAt(me, loc)
 }
 
 // MeEmailCancelCmd cancels the pending change of the email address.

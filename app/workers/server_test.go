@@ -497,9 +497,9 @@ func TestStartServer(t *testing.T) {
 		cmd  interface{ Run(*cli.Env) error }
 		want string
 	}{
-		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 1 records of failed logins from 127.0.0.1.\n"},
-		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 0 records of failed logins from 127.0.0.1.\n"},
-		{&cli.UserUnlockCmd{Email: "Nobody@Example.org"}, "Cleared 1 records of failed logins of nobody@example.org.\n"},
+		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 1 records of failed logins and password reset requests from 127.0.0.1.\n"},
+		{&cli.ServiceUnblockIPCmd{Address: "127.0.0.1"}, "Cleared 0 records of failed logins and password reset requests from 127.0.0.1.\n"},
+		{&cli.UserUnlockCmd{Email: "Nobody@Example.org"}, "Cleared 1 records of failed logins and password reset requests of nobody@example.org.\n"},
 	} {
 		var out, errb bytes.Buffer
 		if err := tc.cmd.Run(cli.NewEnv(modules.OutputText, &out, &errb)); err != nil || out.String() != tc.want {

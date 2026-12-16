@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { displayRecoveryKey } from '../crypto/userKey';
+import { saveBlob } from '../lib/download';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Checkbox, TextField } from './Field';
@@ -27,17 +28,7 @@ export function RecoveryKeyDialog({ recoveryKey, onDone }: { recoveryKey: string
         setCopied('idle');
         onDone();
     };
-    const save = () => {
-        const url = URL.createObjectURL(new Blob([`${shown}\n`], { type: 'text/plain' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = FILE_NAME;
-        a.hidden = true;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    };
+    const save = () => saveBlob(new Blob([`${shown}\n`], { type: 'text/plain' }), FILE_NAME);
     return (
         <Dialog
             open={recoveryKey !== null}

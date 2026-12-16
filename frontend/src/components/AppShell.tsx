@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { SITE_NAME } from '../site';
+import { useSystemConfig } from '../api/system';
+import { PAGE_BRANDING } from '../site';
 import { setQueuePanelOpen, useUploadQueue } from '../uploads/uploadQueue';
 import { buttonClass } from './Button';
 import { Icon } from './Icon';
 import { MachineTranslationNotice } from './MachineTranslationNotice';
 import { NavMenu } from './NavMenu';
+import { SiteLogo } from './SiteLogo';
 import { FOCUS_RING } from './styles';
 import { UploadQueuePanel } from './UploadQueuePanel';
 import { UserMenu } from './UserMenu';
@@ -51,14 +53,23 @@ function UploadButton() {
     );
 }
 
+/**
+ * The link to the files with the logo or the name of the site, as the site
+ * values say (the values of the page until they are read).
+ */
 function SiteLink({ onNavigate }: { onNavigate?: () => void }) {
+    const { data: config } = useSystemConfig();
     return (
         <Link
             to='/files'
             onClick={onNavigate}
-            className={`truncate rounded text-base font-semibold text-ink ${FOCUS_RING}`}
+            className={`block truncate rounded text-base font-semibold text-ink ${FOCUS_RING}`}
         >
-            {SITE_NAME}
+            <SiteLogo
+                name={config?.site_name ?? PAGE_BRANDING.siteName}
+                logoUrl={config === undefined ? PAGE_BRANDING.logoUrl : config.logo_url}
+                size='bar'
+            />
         </Link>
     );
 }

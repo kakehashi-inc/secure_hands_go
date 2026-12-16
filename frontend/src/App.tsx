@@ -10,6 +10,10 @@ import { E2EKeyPage } from './pages/account/E2EKeyPage';
 import { GroupCreateDialog } from './pages/admin/groups/GroupCreateDialog';
 import { GroupDetailPage } from './pages/admin/groups/GroupDetailPage';
 import { GroupsPage } from './pages/admin/groups/GroupsPage';
+import { LogsPage } from './pages/admin/logs/LogsPage';
+import { PrivacyRequestPage } from './pages/admin/logs/PrivacyRequestPage';
+import { SettingsPage } from './pages/admin/settings/SettingsPage';
+import { StatusPage } from './pages/admin/status/StatusPage';
 import { UserCreateDialog } from './pages/admin/users/UserCreateDialog';
 import { UserDetailPage } from './pages/admin/users/UserDetailPage';
 import { UsersPage } from './pages/admin/users/UsersPage';
@@ -19,12 +23,14 @@ import { FilesPage } from './pages/files/FilesPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/notfound/NotFoundPage';
 import { PasswordChangePage } from './pages/password/PasswordChangePage';
+import { PasswordForgotPage } from './pages/password/PasswordForgotPage';
+import { PasswordResetPage } from './pages/password/PasswordResetPage';
 import { RequestDetailPage } from './pages/requests/RequestDetailPage';
 import { EditRequestDialog, NewRequestDialog } from './pages/requests/RequestFormDialog';
 import { RequestsPage } from './pages/requests/RequestsPage';
 import { SharePage } from './pages/share/SharePage';
 import { RequestUploadPage } from './pages/upload/RequestUploadPage';
-import { RequireAdmin } from './session/RequireAdmin';
+import { RequireAdmin, RequireLogsAccess } from './session/RequireAdmin';
 import { SessionGate } from './session/SessionGate';
 import { SIGNED_IN } from './site';
 
@@ -40,6 +46,8 @@ export default function App() {
                 <Routes>
                     <Route element={<PublicShell />}>
                         <Route path='login' element={<LoginPage />} />
+                        <Route path='password/forgot' element={<PasswordForgotPage />} />
+                        <Route path='password/reset' element={<PasswordResetPage />} />
                         <Route path='s/:token' element={<SharePage />} />
                         <Route path='r/:token' element={<RequestUploadPage />} />
                     </Route>
@@ -73,6 +81,13 @@ export default function App() {
                                     <Route path='new' element={<GroupCreateDialog />} />
                                 </Route>
                                 <Route path='groups/:groupId' element={<GroupDetailPage />} />
+                                <Route path='settings' element={<Navigate to='/admin/settings/general' replace />} />
+                                <Route path='settings/:section' element={<SettingsPage />} />
+                                <Route path='status' element={<StatusPage />} />
+                            </Route>
+                            <Route element={<RequireLogsAccess />}>
+                                <Route path='admin/logs' element={<LogsPage />} />
+                                <Route path='admin/logs/privacy' element={<PrivacyRequestPage />} />
                             </Route>
                             {SIGNED_IN !== false && <Route path='*' element={<NotFoundPage />} />}
                         </Route>

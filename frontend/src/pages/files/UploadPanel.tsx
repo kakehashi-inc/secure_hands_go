@@ -407,10 +407,10 @@ function UploadForm({
                 aria-describedby={hintId}
                 className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 text-center transition-colors ${
                     large ? 'py-16' : 'py-8'
-                } ${dragging && ready ? 'border-accent bg-accent-soft' : 'border-line-strong'} ${ready ? '' : 'opacity-70'}`}
+                } ${dragging && ready ? 'border-accent bg-accent-soft' : 'border-line-strong'}`}
             >
                 <Icon name='cloud_upload' className={`${large ? 'text-5xl' : 'text-4xl'} text-muted`} />
-                <p className='text-sm'>{t('upload.dropHere')}</p>
+                <p className={`text-sm ${ready ? '' : 'opacity-70'}`}>{t('upload.dropHere')}</p>
                 <Button variant='primary' icon='upload_file' disabled={!ready} onClick={() => input.current?.click()}>
                     {t('upload.choose')}
                 </Button>

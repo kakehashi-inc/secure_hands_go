@@ -51,3 +51,41 @@ func (c *core) handleReauth(w http.ResponseWriter, r *http.Request) {
 	}
 	writeNoContent(w, r, c.reauth.Verify(r.Context(), actorOf(r), &in))
 }
+
+// handlePasswordResetAvailability serves GET /api/v1/auth/password-reset.
+func (c *core) handlePasswordResetAvailability(w http.ResponseWriter, r *http.Request) {
+	writeAPI(w, r, http.StatusOK, c.resets.Availability(r.Context()))
+}
+
+// handleRequestPasswordReset serves POST /api/v1/auth/password-reset: 204
+// whether or not the login ID is registered.
+func (c *core) handleRequestPasswordReset(w http.ResponseWriter, r *http.Request) {
+	var in services.PasswordResetRequest
+	if err := decodeBody(r, &in); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	writeNoContent(w, r, c.resets.Request(r.Context(), in, recordOf(r).ip, r.UserAgent()))
+}
+
+// handleCheckPasswordReset serves POST /api/v1/auth/password-reset/check.
+func (c *core) handleCheckPasswordReset(w http.ResponseWriter, r *http.Request) {
+	var in services.PasswordResetToken
+	if err := decodeBody(r, &in); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	out, err := c.resets.Check(r.Context(), in, recordOf(r).ip)
+	writeResult(w, r, http.StatusOK, out, err)
+}
+
+// handleCompletePasswordReset serves POST
+// /api/v1/auth/password-reset/complete.
+func (c *core) handleCompletePasswordReset(w http.ResponseWriter, r *http.Request) {
+	var in services.PasswordResetComplete
+	if err := decodeBody(r, &in); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	writeNoContent(w, r, c.resets.Complete(r.Context(), in, recordOf(r).ip, r.UserAgent()))
+}

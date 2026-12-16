@@ -17,6 +17,15 @@ describe('readDateTime', () => {
         );
     });
 
+    it('uses 00:00:00 without a time for the start of a period', () => {
+        expect(readDateTime({ date: '2026-12-28', hour: '', minute: '' }, 'Asia/Tokyo', 'start')).toEqual(
+            new Date('2026-12-27T15:00:00Z')
+        );
+        expect(readDateTime({ date: '2026-12-28', hour: '9', minute: '' }, 'UTC', 'start')).toEqual(
+            new Date('2026-12-28T09:00:00Z')
+        );
+    });
+
     it('moves a skipped time forward and takes the earlier of a repeated one', () => {
         expect(readDateTime({ date: '2027-03-14', hour: '02', minute: '30' }, 'America/New_York')).toEqual(
             new Date('2027-03-14T07:30:00Z')

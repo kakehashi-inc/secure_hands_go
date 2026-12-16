@@ -9,8 +9,6 @@ import (
 	"slices"
 
 	"secure_hands/app/models"
-	"secure_hands/app/modules/i18n"
-	"secure_hands/app/modules/mail"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/settings"
 )
@@ -30,13 +28,6 @@ var ListChips = []string{
 // errNoAccount is the answer to operations on the own account by the CLI
 // in local mode, which has none.
 var errNoAccount = BadRequest("the CLI in local mode has no account")
-
-// EmailChangePending is the answer of POST /me/email-change: the address
-// waiting for its confirmation code and when the code expires.
-type EmailChangePending struct {
-	PendingEmail string       `json:"pending_email"`
-	ExpiresAt    i18n.UTCTime `json:"expires_at"`
-}
 
 // GetMe returns the account of the user of actor; the CSRF token for a
 // session.
@@ -187,9 +178,10 @@ func listPreferences(p ListPreferences) (string, error) {
 // user like a re-authentication (a wrong one is reauth_failed and counts
 // against the login limit, kind reauth); an API key also sends reauth. The
 // new password follows the password rules. must_change_password is
-// cleared, and every other session of the user is removed; a session gets a
-// new token, returned for its cookie, and the state that the user is in
-// now. The API keys stay.
+// cleared, the pending password reset of the user is removed, and every
+// other session of the user is removed; a session gets a new token,
+// returned for its cookie, and the state that the user is in now. The API
+// keys stay. With SMTP, the user gets a notice in the background.
 func (u *Users) ChangePassword(ctx context.Context, actor *Actor, in PasswordChange) (string, error) {
 	if actor.Local {
 		return "", errNoAccount
@@ -229,6 +221,7 @@ func (u *Users) ChangePassword(ctx context.Context, actor *Actor, in PasswordCha
 		return "", err
 	}
 	token := ""
+	resetRemoved := false
 	err = u.audit.inTx(ctx, u.db, func(tx *sql.Tx, audit *auditBatch) error {
 		user, err := getActiveUser(ctx, tx, actor.User.ID)
 		if err != nil {
@@ -237,6 +230,9 @@ func (u *Users) ChangePassword(ctx context.Context, actor *Actor, in PasswordCha
 		now := u.now().Unix()
 		user.PasswordHash, user.MustChangePassword, user.PasswordChangedAt = hash, false, &now
 		if err := u.saveUser(ctx, tx, &user); err != nil {
+			return err
+		}
+		if resetRemoved, err = models.DeletePasswordResetToken(ctx, tx, user.ID); err != nil {
 			return err
 		}
 		if err := audit.add(ctx, tx, actor, AuditEvent{Action: ActionPasswordChange, TargetType: TargetUser, TargetID: user.ID}); err != nil {
@@ -259,6 +255,12 @@ func (u *Users) ChangePassword(ctx context.Context, actor *Actor, in PasswordCha
 		return "", err
 	}
 	u.sessions.recompute()
+	if resetRemoved {
+		u.verificationsChanged()
+	}
+	if MailAvailable(snap) && u.Mailer != nil {
+		u.Mailer.Queue(passwordChangedMail(snap, &actor.User, u.now()))
+	}
 	return token, nil
 }
 
@@ -301,57 +303,6 @@ func (u *Users) verifyAndHash(ctx context.Context, actor *Actor, current, passwo
 	}
 	u.limits.LoginSucceeded(user.Email)
 	return hash, nil
-}
-
-// RequestEmailChange starts the change of the own email address (a
-// critical operation). Without SMTP (smtp.host empty) it is forbidden
-// (feature_disabled) and the user asks an administrator instead. The new
-// address must be another valid address (not_allowed for the current one)
-// that no other active user has (email_taken). Sending the confirmation
-// code by mail is not available, so a request that passes every check is
-// mail_unavailable and nothing is stored.
-func (u *Users) RequestEmailChange(ctx context.Context, actor *Actor, in EmailChangeInput) (EmailChangePending, error) {
-	if actor.Local {
-		return EmailChangePending{}, errNoAccount
-	}
-	if u.snapshot(ctx).String(settings.SMTPHost) == "" {
-		return EmailChangePending{}, Forbidden(ReasonFeatureDisabled)
-	}
-	if in.Email.Null {
-		return EmailChangePending{}, Invalid(Field("email", RuleNotNullable))
-	}
-	if !in.Email.Set {
-		return EmailChangePending{}, Invalid(Field("email", RuleRequired))
-	}
-	email, err := mail.NormalizeAddress(in.Email.Value)
-	switch {
-	case err != nil:
-		return EmailChangePending{}, Invalid(Field("email", RuleInvalidFormat))
-	case email == actor.User.Email:
-		return EmailChangePending{}, Invalid(Field("email", RuleNotAllowed))
-	}
-	if err := u.requireReauth(ctx, actor, in.Reauth); err != nil {
-		return EmailChangePending{}, err
-	}
-	if _, err := models.GetActiveUserByEmail(ctx, u.db, email); err == nil {
-		return EmailChangePending{}, ErrEmailTaken
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return EmailChangePending{}, err
-	}
-	return EmailChangePending{}, ErrMailUnavailable
-}
-
-// CancelEmailChange removes the pending change of the own email address, if
-// any, and notifies me.changed.
-func (u *Users) CancelEmailChange(ctx context.Context, actor *Actor) error {
-	if actor.Local {
-		return errNoAccount
-	}
-	if err := models.DeleteEmailChangeRequest(ctx, u.db, actor.User.ID); err != nil {
-		return err
-	}
-	u.audit.Notify(ctx, Event{Kind: EventMeChanged, ID: actor.User.ID})
-	return nil
 }
 
 // ListMySessions returns the own sessions in use; current marks the session

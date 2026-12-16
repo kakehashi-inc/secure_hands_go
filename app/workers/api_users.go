@@ -105,6 +105,17 @@ func (c *core) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	writeNoContent(w, r, c.users.DeleteUser(r.Context(), actorOf(r), id, in, ifMatch(r)))
 }
 
+// handleAnonymizeUser serves POST /api/v1/users/{id}/anonymize.
+func (c *core) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	user, err := c.users.AnonymizeUser(r.Context(), actorOf(r), id)
+	writeUser(w, r, user, err)
+}
+
 // handleSetUserPermissions serves PUT /api/v1/users/{id}/permissions.
 func (c *core) handleSetUserPermissions(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
@@ -170,7 +181,9 @@ func (c *core) handleListTimezones(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleSystemConfig serves GET /api/v1/system/config with the values of
-// the current settings for the scheme of the public URL read at start.
+// the current settings for the scheme of the public URL read at start, and
+// the URL of the logo.
 func (c *core) handleSystemConfig(w http.ResponseWriter, r *http.Request) {
-	writeAPI(w, r, http.StatusOK, services.NewSystemConfig(c.settings.Snapshot(r.Context()), c.site.https))
+	writeAPI(w, r, http.StatusOK,
+		services.NewSystemConfig(c.settings.Snapshot(r.Context()), c.site.https, c.logoURL(r.Context())))
 }

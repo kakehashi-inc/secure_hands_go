@@ -41,3 +41,18 @@ func DeleteSiteLogo(ctx context.Context, q Querier) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM site_logo WHERE id = 1`)
 	return err
 }
+
+// SiteLogoVersion is the content type and the SHA-256 of the logo, the
+// columns that name its URL.
+type SiteLogoVersion struct {
+	ContentType string
+	SHA256      string
+}
+
+// GetSiteLogoVersion returns the content type and the SHA-256 of the logo,
+// or sql.ErrNoRows when none is set.
+func GetSiteLogoVersion(ctx context.Context, q Querier) (SiteLogoVersion, error) {
+	var v SiteLogoVersion
+	err := q.QueryRowContext(ctx, `SELECT content_type, sha256 FROM site_logo WHERE id = 1`).Scan(&v.ContentType, &v.SHA256)
+	return v, err
+}

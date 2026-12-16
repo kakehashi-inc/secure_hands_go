@@ -244,3 +244,11 @@ func MoveBlob(ctx context.Context, q Querier, id, from int64, oldKey string, to 
 		 WHERE id = ? AND storage_backend_id = ? AND object_key = ?`, to, newKey, id, from, oldKey)
 	return n == 1, err
 }
+
+// CountAllPlainBlobs returns the number of blobs of every storage backend
+// that have no server-side encryption.
+func CountAllPlainBlobs(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM blobs WHERE server_header IS NULL`).Scan(&n)
+	return n, err
+}

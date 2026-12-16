@@ -7,6 +7,7 @@ import { invalidate, useQuery } from '../../../api/query';
 import type { AdminUserDetail } from '../../../api/types';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { PageHeader, Section } from '../../../components/PageHeader';
@@ -85,6 +86,7 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
     const loss = useE2ELossConfirm();
     const navigate = useNavigate();
     const [deleting, setDeleting] = useState(false);
+    const [anonymizing, setAnonymizing] = useState(false);
     // True from the start of the deletion: the sessions of a deleted user
     // cannot be read, so their section stops reading them.
     const [removing, setRemoving] = useState(false);
@@ -120,7 +122,19 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
                     <UserFacts user={user} />
                 </Section>
                 {deleted ? (
-                    <p className='text-sm text-muted'>{t('users.deletedReadOnly')}</p>
+                    <>
+                        <p className='text-sm text-muted'>{t('users.deletedReadOnly')}</p>
+                        {!user.anonymized && (
+                            <Section title={t('users.anonymizeTitle')} danger>
+                                <div className='flex flex-wrap items-center justify-between gap-3'>
+                                    <p className='text-sm text-muted'>{t('users.anonymizeHelp')}</p>
+                                    <Button variant='danger' icon='person_off' onClick={() => setAnonymizing(true)}>
+                                        {t('users.anonymize')}
+                                    </Button>
+                                </div>
+                            </Section>
+                        )}
+                    </>
                 ) : (
                     <>
                         <UserProfileSection key={`p${formKey}`} user={user} etag={etag} self={self} />
@@ -172,6 +186,20 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
             >
                 {t('users.deleteWarning')}
             </DeleteOwnerDialog>
+            <ConfirmDialog
+                open={anonymizing}
+                title={t('users.anonymizeTitle')}
+                confirmLabel={t('users.anonymize')}
+                danger
+                onClose={() => setAnonymizing(false)}
+                onConfirm={async () => {
+                    await api(`/users/${user.id}/anonymize`, { method: 'POST' });
+                    invalidate('users');
+                    toast.success(t('users.anonymizedToast'));
+                }}
+            >
+                {t('users.anonymizeConfirm')}
+            </ConfirmDialog>
             {loss.dialog}
         </>
     );

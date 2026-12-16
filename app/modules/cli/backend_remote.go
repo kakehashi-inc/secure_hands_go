@@ -693,6 +693,15 @@ func (b *RemoteBackend) RequestEmailChange(ctx context.Context, email string) (s
 	return p, err
 }
 
+// VerifyEmailChange confirms the pending change of the email address with
+// the code sent to the new address and returns the account.
+func (b *RemoteBackend) VerifyEmailChange(ctx context.Context, code string) (services.Me, error) {
+	var me services.Me
+	in := services.EmailChangeVerify{Code: services.Value(code)}
+	_, err := b.do(ctx, client.Request{Method: http.MethodPost, Path: "/me/email-change/verify", Body: in}, &me)
+	return me, err
+}
+
 // CancelEmailChange cancels the pending change of the email address.
 func (b *RemoteBackend) CancelEmailChange(ctx context.Context) error {
 	_, err := b.do(ctx, client.Request{Method: http.MethodDelete, Path: "/me/email-change"}, nil)

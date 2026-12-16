@@ -58,6 +58,18 @@ func (c *core) handleRequestEmailChange(w http.ResponseWriter, r *http.Request) 
 	writeResult(w, r, http.StatusOK, pending, err)
 }
 
+// handleVerifyEmailChange serves POST /api/v1/me/email-change/verify with
+// the account and its new ETag.
+func (c *core) handleVerifyEmailChange(w http.ResponseWriter, r *http.Request) {
+	var in services.EmailChangeVerify
+	if err := decodeBody(r, &in); err != nil {
+		writeServiceError(w, r, err)
+		return
+	}
+	me, err := c.users.VerifyEmailChange(r.Context(), actorOf(r), in)
+	c.writeMe(w, r, me, err)
+}
+
 // handleCancelEmailChange serves DELETE /api/v1/me/email-change.
 func (c *core) handleCancelEmailChange(w http.ResponseWriter, r *http.Request) {
 	writeNoContent(w, r, c.users.CancelEmailChange(r.Context(), actorOf(r)))

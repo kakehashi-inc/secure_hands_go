@@ -17,8 +17,10 @@ SecureHands is under development. What works today:
 - End-to-end encryption (E2E): files and their names can be encrypted in the browser, or by the CLI with `--remote`, before they are sent, so that the server cannot read them. The key travels in the link after `#k=` and is never sent to the server; anyone with the link decrypts the file in the download page. Each user can create an E2E key, protected by a passphrase and a recovery key that never leave the device, to show the links of their files again on another device. Group keys let every member of a group open the E2E files of the group, and the files received through an E2E file request link (names and comments included) can be opened by its owner, members, administrators and groups. E2E needs a public URL served over HTTPS (or on the local host); what it cannot protect is described in `Documents/システム仕様.md`.
 - The `storage` commands list the storages, check one and choose where new uploads go, change the access key or options of an S3 storage, move stored files from one storage to another and encrypt files stored without server-side encryption while the server runs, and delete storages that hold nothing. `key rotate` switches `secret.key` to a new key while the server is stopped. `maintenance verify` checks the database, `secret.key` and the stored files against each other, and `maintenance backup` copies the database while the server runs.
 - Files of another file sharing system can be imported with a migration script in `scripts/` (not part of the release archives; the migration guide is in `Documents/`), and the old links of the imported files then redirect to their new pages.
+- Administrators change every setting of the site (limits, security, log retention, the mail server, the site name, the sign-in notice, the footer links and a logo, among others) in the settings pages of the web interface, through the API or with the `settings` command; no setting can be changed by the command line only. The status page (`stats show`) shows the state of the server, and the logs page (`log`) lists, filters and exports the audit and access logs, deletes records older than 30 days, and finds, exports, anonymizes or deletes the records of a person who asks for them.
+- With an SMTP server set in the settings, the server sends password reset links, the verification codes of email address changes, notices of changed passwords and addresses, and test emails. It connects only to send and keeps no connection, queue or background worker.
 - The server writes its own log files per kind and per day, and does no background work while idle.
-- In the web interface, users sign in, change their password, display name, language, time zone and theme, end their other browser sessions and manage their API keys, and administrators manage users and groups. Open pages update by themselves when something changes.
+- In the web interface, users sign in, change their password, display name, language, time zone and theme, change their email address with a code sent to the new address (when a mail server is set), reset a forgotten password by email (when the administrators allow it), end their other browser sessions and manage their API keys, and administrators manage users and groups. Open pages update by themselves when something changes.
 - The web interface follows the light or dark appearance of the operating system (or the theme chosen in the personal settings) and is available in 15 languages (languages other than Japanese and English are machine translated and say so).
 
 ### Supported environment
@@ -55,13 +57,13 @@ secure_hands service start
 - The data directory and `secret.key` must be accessible only to the user that runs SecureHands. On Linux and macOS the directory must have mode 0700 and the key file 0600; on Windows their ACL must grant access only to that user, SYSTEM and Administrators. When the permissions are looser, the server and the commands refuse to start and print the command that fixes them; nothing is changed automatically.
 - `secret.key` holds the keys of the installation. Back it up separately from the database: a database cannot be used without its key file, encrypted files and API keys cannot be recovered without it, and a new key is never created for an existing installation.
 - Serve the site over HTTPS, either with a certificate in SecureHands or behind a reverse proxy. Over plain HTTP, passwords and cookies are sent unencrypted and HSTS is off; the server prints a warning at start.
-- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me`, `system`, `file`, `request`, `upload` and `storage` commands. Sending files to a file request link (`file upload --to-request`) and handling the files you sent (`request my-files`) need neither `--remote` nor an API key.
+- To manage the site from another machine, create an API key in the web interface, save it with `secure_hands remote login <public URL> --api-key-file <file>`, and add `--remote` to the `user`, `group`, `apikey`, `me`, `system`, `file`, `request`, `upload`, `storage`, `settings`, `stats`, `log` and `compat` commands. Sending files to a file request link (`file upload --to-request`), handling the files you sent (`request my-files`) and resetting a forgotten password (`password-reset`) need neither `--remote` nor an API key.
 - Uploads are sent in chunks of 8 MiB by default (`upload.chunk_bytes`, up to 64 MiB). A reverse proxy in front of the server must accept request bodies of at least one chunk; `Documents/運用手順.md` shows the settings for nginx and Apache.
-- Operating procedures (direct exposure, reverse proxies, start and stop, the command line from another machine, sign-in lockouts and fail2ban, backups, key rotation, S3 storages and moving files between storages, server-side encryption, file request links, end-to-end encryption, the redirects of imported links, updates) are in `Documents/運用手順.md`.
+- Operating procedures (direct exposure, reverse proxies, start and stop, the command line from another machine, sign-in lockouts and fail2ban, backups, log retention, key rotation, S3 storages and moving files between storages, server-side encryption, file request links, end-to-end encryption, the redirects of imported links, sending email (SMTP) with SPF, DKIM and DMARC, requests from people about their records, updates) are in `Documents/運用手順.md`.
 
 ### Privacy and legal
 
-SecureHands records IP addresses: by default the full address, cleared after 90 days, while log records are kept for 365 days. The mode (full, truncated or none) and the periods are settings. The authentication log (`logs/auth/auth.log`, used by tools such as fail2ban) always records the full client IP address regardless of the recording mode, and is kept for `logs.auth_file_days` (default 90 days). Whoever runs a SecureHands site must check that the recording of IP addresses and e-mail addresses, the retention periods, and the handling of requests from the people concerned comply with the laws that apply to that site.
+SecureHands records IP addresses: by default the full address, cleared after 90 days, while log records are kept for 365 days. The mode (full, truncated or none) and the periods are settings, and log files have retention periods of their own. The authentication log (`logs/auth/auth.log`, used by tools such as fail2ban) always records the full client IP address regardless of the recording mode, and is kept for `logs.auth_file_days` (default 90 days). Administrators can find, export, anonymize or delete the records of a person by IP address, file or link, and anonymize deleted users; these change the database only, not the log files or backups. Whoever runs a SecureHands site must check that the recording of IP addresses and e-mail addresses, the retention periods, and the handling of requests from the people concerned comply with the laws that apply to that site.
 
 ### Security
 
@@ -239,7 +241,7 @@ make licenses                                    # rewrites THIRD_PARTY_LICENSES
 
 Commit `approved.json`, `NOTICE` and `THIRD_PARTY_LICENSES.txt` together.
 
-The browser tests (Playwright) build the server, start it in two temporary installations, at the root and under the sub-path `/share`, and run in Chromium, Firefox and WebKit. Install the browsers first:
+The browser tests (Playwright) build the server and `tools/smtpsink`, start the server in two temporary installations, at the root (sending its mail to smtpsink, with password reset) and under the sub-path `/share` (without a mail server), and run in Chromium, Firefox and WebKit. Install the browsers first:
 
 ```bash
 cd frontend && yarn playwright install --with-deps
@@ -250,7 +252,7 @@ To include Google Chrome, set `SECURE_HANDS_E2E_CHROME` to its executable (for e
 
 Only one browser test run can use a working tree at a time: a second `make e2e` stops with a message while the first one runs. The servers use the ports 18080 and 18081, so do not run the browser tests of two working trees on one machine at the same time.
 
-The idle test (Linux only, about 13 minutes) sets up a server with an administrator, starts it, signs the administrator in, uploads a file, opens its download page and downloads it, opens and closes the event stream and signs out, then leaves it idle for 10 minutes and checks its CPU time, disk writes, wake-ups, goroutines and next deadline. Run it after adding or changing server work, and before a release.
+The idle test (Linux only, about 13 minutes) sets up a server with an administrator and its mail sent to `tools/smtpsink`, starts it, signs the administrator in, uploads a file, opens its download page and downloads it, opens and closes the event stream, sends a test email and signs out, then leaves it idle for 10 minutes and checks its CPU time, disk writes, wake-ups, goroutines, next deadline and that it opens no SMTP connection. Run it after adding or changing server work, and before a release.
 
 ```bash
 make idle-test
@@ -284,6 +286,7 @@ The `tools/` directory holds permanent developer tools written with the standard
 - `tools/licensegen`: writes `THIRD_PARTY_LICENSES.txt` and checks the licenses of the dependencies (`make licenses`, `make lint`).
 - `tools/checksums`: writes `release/SHA256SUMS` (`make pack`).
 - `tools/tzlistgen`: generates the list of time zones from an IANA tzdata archive.
+- `tools/smtpsink`: a local SMTP server that saves the messages it receives to a directory, for the browser tests and the idle test.
 
 ### Building and releasing
 

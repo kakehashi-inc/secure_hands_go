@@ -33,9 +33,12 @@ type apiKeyAuth func(ctx context.Context, key string) (models.APIKey, models.Use
 // auth log and the audit log in files, the rate limits, the sessions and
 // their CSRF tokens from keyring, the re-authentication (recorded in the
 // audit log), the login, the account operations, the group operations, the
-// API keys (authenticated with keyring) and the change notifications of the
-// audited changes and of each new settings revision. The control command
-// unblock clears the login failures it holds.
+// API keys (authenticated with keyring), the settings (secrets encrypted
+// with keyring), the mails (to the public URL of the start, with the SMTP
+// password decrypted with keyring) and the password resets, the logs, the
+// status page and the change notifications of the audited changes and of
+// each new settings revision. The control command unblock clears the login
+// failures and the password reset requests it holds.
 func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, files *modules.LogFiles) error {
 	sessions, err := services.NewSessions(c.db, keyring, c.settings.Snapshot)
 	if err != nil {
@@ -65,6 +68,16 @@ func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, fi
 	c.storages = services.NewStorage(c.files)
 	c.users.UploadsAborted = c.files.RequestSweep
 	c.users.ItemsChanged = c.files.Reschedule
+	c.admin = services.NewSettings(c.users, keyring)
+	c.admin.Saved = c.settingsSaved
+	c.mailer = services.NewMailer(c.settings.Snapshot, keyring, c.startSettings[settings.ServerPublicURL])
+	c.users.Mailer, c.users.Keyring = c.mailer, keyring
+	c.resets = services.NewPasswordResets(c.users, c.mailer, c.files)
+	c.logs = services.NewLogs(c.users)
+	c.statusPage = services.NewStatusPage(c.users, c.storages, c.dataDir, c.startSettings[settings.ServerPublicURL], c.startTime)
+	c.statusPage.LogFiles = files
+	c.statusPage.RestartPending = c.restartPending
+	c.statusPage.Mail = c.mailer.Counters
 	c.settings.OnChange(func() {
 		c.events.Publish(context.Background(), services.Event{Kind: services.EventSettingsChanged})
 	})

@@ -10,5 +10,29 @@
       "request": "Dateien werden entgegengenommen"
     },
     "unsupportedBrowser": "Diese Seite kann in Ihrem Browser nicht angezeigt werden. Öffnen Sie sie in der neuesten Version von Chrome, Edge, Firefox oder Safari."
+  },
+  "mail": {
+    "footer": "Diese Nachricht wurde automatisch von {{site}} ({{url}}) gesendet.",
+    "machineTranslated": "Diese E-Mail wurde maschinell übersetzt.",
+    "passwordReset": {
+      "subject": "Passwort zurücksetzen",
+      "body": "Für das Konto bei {{site}}, das diese E-Mail-Adresse als Anmelde-ID verwendet, wurde das Zurücksetzen des Passworts angefordert.\n\nÖffnen Sie den folgenden Link, um ein neues Passwort festzulegen. Der Link kann einmal verwendet werden und läuft am {{expires_at}} ab.\n\n{{link}}\n\nWenn Sie dies nicht angefordert haben, können Sie diese E-Mail ignorieren. Ihr Passwort ändert sich nicht."
+    },
+    "emailCode": {
+      "subject": "Ihr Bestätigungscode",
+      "body": "Mit diesem Code ändern Sie die Anmelde-ID (E-Mail-Adresse) Ihres Kontos bei {{site}} in diese Adresse.\n\nBestätigungscode: {{code}}\n\nGeben Sie den Code auf der Seite für die Änderung ein, um die Änderung abzuschließen. Der Code läuft am {{expires_at}} ab.\n\nWenn Sie dies nicht angefordert haben, können Sie diese E-Mail ignorieren. Es wird nichts geändert."
+    },
+    "emailChanged": {
+      "subject": "Ihre E-Mail-Adresse wurde geändert",
+      "body": "Die Anmelde-ID (E-Mail-Adresse) Ihres Kontos bei {{site}} wurde am {{changed_at}} geändert.\n\nNeue Adresse: {{masked}}\n\nE-Mails für dieses Konto werden nicht mehr an diese Adresse gesendet. Wenn Sie diese Änderung nicht vorgenommen haben, wenden Sie sich sofort an den Administrator der Website."
+    },
+    "passwordChanged": {
+      "subject": "Ihr Passwort wurde geändert",
+      "body": "Das Passwort Ihres Kontos bei {{site}} wurde am {{changed_at}} geändert. Wenn Sie diese Änderung nicht vorgenommen haben, wenden Sie sich sofort an den Administrator der Website."
+    },
+    "test": {
+      "subject": "Test-E-Mail",
+      "body": "Dies ist eine Test-E-Mail zur Prüfung der E-Mail-Einstellungen von {{site}}. Wenn Sie sie erhalten haben, funktioniert der E-Mail-Versand."
+    }
   }
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNow } from '../hooks/useNow';
 import { formatUtcOffset, utcToZonedTime } from '../i18n/format';
 import { parseIsoDate, formatIsoDate, type CalendarDate } from '../lib/calendar';
-import { padTimePart, parseTimeOfDay, type DateTimeValue } from '../lib/dateTimeInput';
+import { padTimePart, parseTimeOfDay, type DateTimeValue, type MissingTime } from '../lib/dateTimeInput';
 import { CalendarDialog } from './Calendar';
 import { Icon } from './Icon';
 import { FOCUS_RING, INPUT } from './styles';
@@ -19,6 +19,8 @@ export interface DateTimeFieldProps {
     /** The earliest and latest dates that the calendar offers. */
     min?: CalendarDate;
     max?: CalendarDate;
+    /** What a date without a time means; the end of the day unless given. */
+    missingTime?: MissingTime;
 }
 
 const NUMERIC = { inputMode: 'numeric', autoComplete: 'off', spellCheck: false } as const;
@@ -27,10 +29,20 @@ const NUMERIC = { inputMode: 'numeric', autoComplete: 'off', spellCheck: false }
  * The date and time input of the screens: a "YYYY-MM-DD" field with a
  * calendar, and the hour and minute of the 24-hour clock in every language,
  * with the time zone that the value is read in. A missing time is the end
- * of the day. The browser's own date and time inputs are not used, so the
- * input looks the same in every browser and language.
+ * of the day, or its start with missingTime "start". The browser's own date
+ * and time inputs are not used, so the input looks the same in every
+ * browser and language.
  */
-export function DateTimeField({ legend, value, onChange, timeZone, error, min, max }: DateTimeFieldProps) {
+export function DateTimeField({
+    legend,
+    value,
+    onChange,
+    timeZone,
+    error,
+    min,
+    max,
+    missingTime = 'end',
+}: DateTimeFieldProps) {
     const { t, i18n } = useTranslation();
     const id = useId();
     const [calendar, setCalendar] = useState(false);
@@ -50,7 +62,7 @@ export function DateTimeField({ legend, value, onChange, timeZone, error, min, m
     const described = [zoneId, errors.length > 0 ? errorId : ''].filter(Boolean).join(' ');
 
     const checkDate = (date: string) => setDateError(date.trim() !== '' && parseIsoDate(date.trim()) === null);
-    const checkTime = (v: DateTimeValue) => setTimeError(parseTimeOfDay(v.hour, v.minute) === null);
+    const checkTime = (v: DateTimeValue) => setTimeError(parseTimeOfDay(v.hour, v.minute, missingTime) === null);
 
     return (
         <fieldset>
@@ -135,7 +147,7 @@ export function DateTimeField({ legend, value, onChange, timeZone, error, min, m
                 {offset === null
                     ? t('dateInput.timeZone', { zone: timeZone })
                     : t('dateInput.timeZoneOffset', { zone: timeZone, offset })}{' '}
-                {t('dateInput.endOfDay')}
+                {missingTime === 'start' ? t('dateInput.startOfDay') : t('dateInput.endOfDay')}
             </p>
             {errors.length > 0 && (
                 <p id={errorId} className='mt-1 text-xs font-medium text-danger'>

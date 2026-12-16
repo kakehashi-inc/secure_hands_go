@@ -17,7 +17,13 @@
         "forbidden": "Você não tem permissão para ver esta página",
         "requests": "Solicitações de arquivos",
         "requestUpload": "Enviar arquivos",
-        "e2e": "Chave E2E"
+        "e2e": "Chave E2E",
+        "settings": "Configurações",
+        "status": "Status",
+        "logs": "Logs",
+        "privacy": "Solicitações de dados pessoais",
+        "passwordForgot": "Redefinir a senha",
+        "passwordReset": "Definir uma nova senha"
     },
     "notFound": {
         "description": "Verifique o URL.",
@@ -70,7 +76,10 @@
         "groups": "Grupos",
         "version": "Versão {{version}}",
         "apiSpec": "Especificação da API",
-        "requests": "Solicitações de arquivos"
+        "requests": "Solicitações de arquivos",
+        "settings": "Configurações",
+        "status": "Status",
+        "logs": "Logs"
     },
     "footer": {
         "label": "Links do site",
@@ -86,7 +95,8 @@
         "password": "Senha",
         "submit": "Entrar",
         "failed": "O ID de login ou a senha está incorreto.",
-        "secondFactorUnavailable": "Esta conta precisa de autenticação de dois fatores para entrar, o que esta tela não aceita. Entre em contato com o administrador do site."
+        "secondFactorUnavailable": "Esta conta precisa de autenticação de dois fatores para entrar, o que esta tela não aceita. Entre em contato com o administrador do site.",
+        "forgot": "Esqueceu a senha?"
     },
     "reauth": {
         "title": "Confirme sua senha",
@@ -169,7 +179,21 @@
         "revoked": "A sessão foi encerrada",
         "revokeOthers": "Encerrar todas as outras sessões",
         "revokeOthersConfirm": "Todas as sessões, exceto a deste navegador, são encerradas. As chaves de API não são revogadas.",
-        "revokedOthers": "Todas as outras sessões foram encerradas"
+        "revokedOthers": "Todas as outras sessões foram encerradas",
+        "changeEmail": "Alterar",
+        "newEmail": "Novo endereço de e-mail",
+        "newEmailHelp": "Um código de confirmação é enviado ao novo endereço. Seu endereço continua o mesmo até você digitar o código.",
+        "sendCode": "Enviar código de confirmação",
+        "emailSame": "Este é o seu endereço de e-mail atual.",
+        "codeSent": "Um código de confirmação foi enviado para {{email}}.",
+        "codeExpires": "Expira:",
+        "code": "Código de confirmação",
+        "codeFormat": "Digite os 6 dígitos.",
+        "verify": "Confirmar e alterar",
+        "resendCode": "Enviar o código novamente",
+        "codeResent": "O código de confirmação foi enviado novamente",
+        "cancelChange": "Cancelar a alteração",
+        "emailChanged": "Seu endereço de e-mail foi alterado"
     },
     "sessions": {
         "caption": "Sessões do navegador",
@@ -400,7 +424,12 @@
         "deleteHelp": "Um usuário excluído não pode ser restaurado.",
         "deleteTitle": "Excluir {{name}}?",
         "deleteWarning": "O usuário não poderá mais fazer login, e as sessões e chaves de API são revogadas. Isso não pode ser desfeito.",
-        "deletedToast": "{{name}} foi excluído"
+        "deletedToast": "{{name}} foi excluído",
+        "anonymizeTitle": "Anonimizar",
+        "anonymizeHelp": "Remove o endereço de e-mail e o nome de exibição, e os endereços IP e User-Agents dos registros das ações deste usuário. Não pode ser desfeito.",
+        "anonymize": "Anonimizar",
+        "anonymizeConfirm": "Anonimizar este usuário? O endereço de e-mail, o nome de exibição, os dados da autenticação em duas etapas, as sessões e as chaves de API são removidos, e o nome do autor no log de auditoria é substituído. Não pode ser desfeito.",
+        "anonymizedToast": "O usuário foi anonimizado"
     },
     "groups": {
         "description": "Conceda permissões a um grupo e deixe que os membros do grupo trabalhem juntos com elas.",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "Esta operação precisa de uma chave E2E. Crie uma em “Chave E2E” nas suas configurações pessoais.",
         "e2eKeyChanged": "Uma chave E2E foi alterada em outro lugar. Recarregue a página e tente novamente.",
         "e2eLoss": "Alguns arquivos E2E não poderiam mais ser descriptografados depois desta operação.",
-        "lastKeyHolder": "Não é possível, pois isso removeria o último destinatário que tem a chave deste link. Entregue a chave a outros destinatários primeiro."
+        "lastKeyHolder": "Não é possível, pois isso removeria o último destinatário que tem a chave deste link. Entregue a chave a outros destinatários primeiro.",
+        "verificationFailed": "O código de confirmação está incorreto. Restam {{remaining}} tentativas.",
+        "verificationExpired": "O código de confirmação expirou. Solicite um novo.",
+        "totpFailed": "O código de autenticação em duas etapas ou o código de recuperação está incorreto.",
+        "unsupportedMediaType": "Arquivos deste tipo não podem ser usados.",
+        "userNotDeleted": "Somente um usuário excluído pode ser anonimizado."
     },
     "upload": {
         "adjusted": {
@@ -962,5 +996,551 @@
         "none": "Nenhum nome de arquivo E2E corresponde.",
         "truncated": "Mais de 5.000 arquivos E2E atendem às condições, então só os 5.000 mais recentes foram pesquisados. Restrinja as condições.",
         "unopened": "Não foi possível pesquisar {{n}} arquivos E2E porque esta aba não consegue abrir as chaves deles."
+    },
+    "dateInput": {
+        "startOfDay": "Sem horário, é usado o início do dia (00:00:00)."
+    },
+    "adminSettings": {
+        "sectionsLabel": "Seções de configuração",
+        "sections": {
+            "general": "Geral",
+            "branding": "Identidade visual",
+            "uploads": "Envios",
+            "hotlink": "Hotlinks",
+            "requests": "Links de recebimento",
+            "encryption": "Criptografia",
+            "security": "Segurança",
+            "logs": "Logs",
+            "mail": "E-mail (SMTP)",
+            "storage": "Armazenamento"
+        },
+        "descriptions": {
+            "general": "O URL público, o endereço de escuta, os padrões de novos usuários e o recurso de compatibilidade.",
+            "branding": "O nome do site, o logotipo, o aviso de login, os links do rodapé e a política de privacidade.",
+            "uploads": "Limites de tamanho de arquivo, validade, número de downloads e cota de armazenamento.",
+            "hotlink": "Links que incorporam imagens e vídeos diretamente em páginas.",
+            "requests": "Padrões e limites dos links de recebimento e por quanto tempo os arquivos recebidos são mantidos.",
+            "encryption": "As políticas de criptografia no servidor e de criptografia de ponta a ponta.",
+            "security": "Senhas, autenticação em duas etapas, sessões, limites de login, chaves de API e redefinição de senha.",
+            "logs": "Como os endereços IP são registrados e por quanto tempo os logs são mantidos.",
+            "mail": "O servidor SMTP que envia e-mails: códigos de confirmação de alteração de endereço de e-mail e links de redefinição de senha.",
+            "storage": "Onde o conteúdo dos arquivos é armazenado. Novos envios vão para o destino de envio."
+        },
+        "required": "Obrigatório",
+        "optional": "Opcional",
+        "requiredWithAuth": "Obrigatório com autenticação",
+        "requiredWhen": "Obrigatório quando {{setting}} é {{value}}",
+        "range": "Intervalo: {{min}} a {{max}}",
+        "length": "{{min}} a {{max}} caracteres",
+        "default": "Padrão: {{value}}",
+        "on": "Ativado",
+        "off": "Desativado",
+        "restartRequired": "Entra em vigor depois que o servidor reiniciar.",
+        "amount": "Quantidade",
+        "unit": "Unidade",
+        "bytes": "bytes",
+        "secretSet": "Definido",
+        "secretChange": "Alterar",
+        "secretCleared": "Removido ao salvar.",
+        "secretKeep": "Manter o valor atual",
+        "discard": "Descartar alterações",
+        "conflict": "Outra pessoa salvou as configurações nesse meio tempo. Recarregue-as e faça suas alterações.",
+        "reload": "Recarregar",
+        "applyIpMode": "Aplicar também aos registros existentes",
+        "applyIpModeHelp": "Os endereços IP que já estão no banco de dados também são removidos ou encurtados conforme o modo escolhido. Não pode ser desfeito.",
+        "links": {
+            "none": "Nenhum link.",
+            "label": "Rótulo do link {{n}}",
+            "url": "URL do link {{n}}",
+            "up": "Mover o link {{n}} para cima",
+            "down": "Mover o link {{n}} para baixo",
+            "remove": "Remover o link {{n}}",
+            "add": "Adicionar um link"
+        },
+        "logo": {
+            "title": "Logotipo",
+            "description": "Exibido no cabeçalho e nos títulos das páginas públicas. Imagem PNG ou WebP de até 512 KiB. O nome do site é o texto alternativo.",
+            "none": "Sem logotipo. O nome do site é exibido como texto.",
+            "choose": "Escolher uma imagem",
+            "replace": "Trocar a imagem",
+            "remove": "Remover o logotipo",
+            "removeTitle": "Remover o logotipo?",
+            "removeConfirm": "O nome do site será exibido como texto.",
+            "removed": "O logotipo foi removido",
+            "saved": "O logotipo foi salvo",
+            "wrongType": "Escolha uma imagem PNG ou WebP.",
+            "tooLarge": "Escolha uma imagem de até 512 KiB.",
+            "unreadable": "Não foi possível ler o arquivo como imagem. Escolha outro arquivo."
+        },
+        "notes": {
+            "logFileIps": "Os endereços IP gravados nos arquivos de log do servidor não são afetados pelas alterações aqui. Eles permanecem até os arquivos de log serem removidos após o período de retenção.",
+            "smtpPlain": "Esta conexão não é criptografada: senhas e conteúdo dos e-mails trafegam em texto simples. Use apenas para um servidor SMTP no mesmo host.",
+            "smtpNoVerify": "O certificado não é verificado. Senhas e e-mails podem ser enviados a um servidor impostor.",
+            "passwordResetNeedsSmtp": "A redefinição de senha fica indisponível até um servidor SMTP ser definido na seção E-mail.",
+            "e2eNeedsHttps": "O URL público não é https, então a criptografia de ponta a ponta só pode ser desativada."
+        },
+        "errors": {
+            "integer": "Digite um número inteiro.",
+            "json": "O JSON não é válido.",
+            "range": "Digite um valor de {{min}} a {{max}}.",
+            "ipRetention": "Não mantenha os endereços IP por mais tempo que os logs.",
+            "sessionHours": "A duração máxima da sessão deve ser pelo menos o tempo limite de inatividade.",
+            "apiKeyDays": "A validade máxima das chaves de API deve ser pelo menos a validade padrão.",
+            "uploadNoExpiry": "Sem validade não pode ser permitido enquanto houver uma validade máxima.",
+            "uploadUnlimited": "Downloads ilimitados não podem ser permitidos enquanto houver um número máximo de downloads.",
+            "requestNoExpiry": "Para tornar a validade padrão 0 (sem validade), permita sem validade.",
+            "requestFileBytes": "O limite por arquivo dos links de recebimento não pode exceder o limite por arquivo dos envios.",
+            "tlsPair": "Informe o certificado e a chave TLS, ou deixe ambos vazios.",
+            "plainAuth": "A autenticação em uma conexão sem criptografia só é permitida quando o servidor SMTP é localhost, 127.0.0.1 ou ::1."
+        },
+        "confirm": {
+            "title": "Salvar as configurações?",
+            "receivedFiles": "{{count}} arquivos recebidos serão excluídos logo após salvar. Não pode ser desfeito.",
+            "uploadsAborted": "{{count}} envios em andamento serão interrompidos.",
+            "requestsStopped": "{{count}} links de recebimento deixarão de aceitar arquivos.",
+            "restart": "Estas configurações entram em vigor depois que o servidor reiniciar: {{keys}}",
+            "publicUrl": "Alterar o URL público também altera os URLs dos links de compartilhamento e de recebimento já distribuídos. Entra em vigor após reiniciar.",
+            "ipTruncate": "Todos os endereços IP do banco de dados serão encurtados. Não pode ser desfeito.",
+            "ipClear": "Todos os endereços IP e User-Agents do banco de dados serão removidos. Não pode ser desfeito."
+        },
+        "testMail": {
+            "title": "E-mail de teste",
+            "description": "Envia um e-mail de teste com as configurações salvas e mostra até qual etapa chegou.",
+            "notConfigured": "Nenhum servidor SMTP definido. Salve as configurações e envie.",
+            "unsaved": "Há alterações não salvas. O e-mail de teste usa as configurações salvas.",
+            "to": "Para",
+            "send": "Enviar um e-mail de teste",
+            "sent": "O e-mail foi enviado. Verifique a caixa de entrada do destinatário.",
+            "failed": "Não foi possível enviar o e-mail (etapa: {{step}}).",
+            "code": "Código de resposta SMTP: {{code}}",
+            "steps": {
+                "connect": "Conexão",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "Autenticação",
+                "mail_from": "Remetente (MAIL FROM)",
+                "rcpt_to": "Destinatário (RCPT TO)",
+                "data": "Mensagem (DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "URL público",
+            "listen_address": "Endereço de escuta",
+            "port": "Porta de escuta",
+            "tls_cert_file": "Arquivo do certificado TLS",
+            "tls_key_file": "Arquivo da chave TLS",
+            "trusted_proxies": "Proxies reversos confiáveis"
+        },
+        "site": {
+            "default_language": "Idioma de novos usuários",
+            "default_timezone": "Fuso horário de novos usuários",
+            "name": "Nome do site",
+            "login_notice": "Aviso de login",
+            "privacy_policy_url": "URL da política de privacidade",
+            "footer_links": "Links do rodapé"
+        },
+        "users": {
+            "default_permissions": "Permissões de novos usuários"
+        },
+        "compat": {
+            "enabled": "Encaminhamento de URLs antigos (compatibilidade)"
+        },
+        "encryption": {
+            "server_policy": "Criptografia no servidor",
+            "e2e_policy": "Criptografia de ponta a ponta"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Maior arquivo descriptografado na memória do navegador"
+        },
+        "upload": {
+            "max_file_bytes": "Tamanho máximo de arquivo",
+            "chunk_bytes": "Tamanho das partes do envio",
+            "parallel": "Partes em paralelo",
+            "allow_no_expiry": "Permitir sem validade",
+            "allow_unlimited_downloads": "Permitir downloads ilimitados",
+            "max_expiry_days": "Validade máxima (dias)",
+            "max_downloads": "Número máximo de downloads",
+            "user_quota_bytes": "Cota de armazenamento por usuário",
+            "min_free_bytes": "Espaço livre a manter"
+        },
+        "hotlink": {
+            "enabled": "Usar hotlinks",
+            "allow_video": "Permitir hotlinks de vídeo"
+        },
+        "requests": {
+            "enabled": "Usar links de recebimento",
+            "require_password": "Exigir senha de acesso",
+            "allow_no_expiry": "Permitir sem validade",
+            "default_expiry_days": "Validade padrão (dias)",
+            "max_files": "Número máximo padrão de arquivos",
+            "max_file_bytes": "Tamanho máximo padrão de arquivo",
+            "received_retention_days": "Manter arquivos recebidos (dias)"
+        },
+        "security": {
+            "password_min_length": "Tamanho mínimo da senha",
+            "totp_policy": "Autenticação em duas etapas",
+            "session_idle_hours": "Tempo limite de inatividade da sessão (horas)",
+            "session_absolute_hours": "Duração máxima da sessão (horas)",
+            "login_max_failures": "Máximo de logins com falha",
+            "login_window_minutes": "Janela de contagem de falhas (minutos)",
+            "api_key_default_days": "Validade padrão da chave de API (dias)",
+            "api_key_max_days": "Validade máxima da chave de API (dias)",
+            "password_reset_enabled": "Usar redefinição de senha"
+        },
+        "logs": {
+            "ip_mode": "Registro de endereços IP",
+            "ip_retention_days": "Manter endereços IP (dias)",
+            "retention_days": "Manter logs (dias)",
+            "app_file_days": "Manter arquivos de log app (dias)",
+            "error_file_days": "Manter arquivos de log error (dias)",
+            "auth_file_days": "Manter arquivos de log auth (dias)",
+            "access_file_days": "Manter arquivos de log access (dias)",
+            "audit_file_days": "Manter arquivos de log audit (dias)"
+        },
+        "smtp": {
+            "host": "Servidor SMTP",
+            "port": "Porta",
+            "security": "Criptografia da conexão",
+            "from_address": "Endereço do remetente",
+            "auth": "Usar autenticação",
+            "auth_method": "Método de autenticação",
+            "username": "Nome de usuário",
+            "password": "Senha",
+            "tls_verify": "Verificar o certificado",
+            "ca_file": "Arquivo do certificado da CA",
+            "from_name": "Nome do remetente",
+            "reply_to": "Endereço de resposta",
+            "envelope_from": "Remetente do envelope",
+            "helo_name": "Nome EHLO",
+            "timeout_seconds": "Tempo limite de envio (segundos)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "O URL que as pessoas abrem no navegador. Links de compartilhamento e e-mails o usam.",
+            "listen_address": "0.0.0.0 aceita conexões de todas as redes.",
+            "tls_cert_file": "Defina quando o próprio servidor atende em https. Use com o arquivo da chave.",
+            "trusted_proxies": "O endereço IP em X-Forwarded-For é usado apenas para conexões destes endereços. Separe com vírgulas ou quebras de linha."
+        },
+        "site": {
+            "login_notice": "Texto exibido na página de login. Quebras de linha podem ser usadas.",
+            "privacy_policy_url": "Um URL https, exibido no rodapé das páginas públicas.",
+            "footer_links": "Exibidos no rodapé das páginas públicas. Até 5, com URLs https."
+        },
+        "users": {
+            "default_permissions": "Concedidas quando a conta é criada. Podem ser alteradas por usuário."
+        },
+        "compat": {
+            "enabled": "Encaminha os links migrados do formato antigo para os novos links."
+        },
+        "encryption": {
+            "server_policy": "Se os arquivos armazenados são criptografados com a chave do servidor.",
+            "e2e_policy": "Se os arquivos são criptografados no navegador e armazenados de forma que o servidor não possa lê-los. Requer https."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "O tamanho de arquivo que navegadores que não salvam como fluxo podem descriptografar na memória."
+        },
+        "upload": {
+            "max_expiry_days": "0 significa sem limite.",
+            "max_downloads": "0 significa sem limite.",
+            "user_quota_bytes": "0 significa ilimitado. Pode ser alterado por usuário.",
+            "min_free_bytes": "Envios que deixariam menos espaço livre no diretório de dados são recusados."
+        },
+        "hotlink": {
+            "enabled": "Links que incorporam imagens diretamente em páginas."
+        },
+        "requests": {
+            "default_expiry_days": "0 significa sem validade.",
+            "received_retention_days": "Arquivos recebidos mais antigos que isso são excluídos. 0 os mantém."
+        },
+        "security": {
+            "password_reset_enabled": "Permite definir uma nova senha a partir da página de login com um link enviado por e-mail. Requer um servidor SMTP."
+        },
+        "logs": {
+            "ip_mode": "A forma dos endereços IP registrados nos logs.",
+            "ip_retention_days": "Endereços IP e User-Agents são removidos dos registros mais antigos que isso.",
+            "retention_days": "Registros dos logs de auditoria e de acesso mais antigos que isso são excluídos."
+        },
+        "smtp": {
+            "host": "Deixe vazio para não enviar e-mails.",
+            "port": "0 ou vazio usa 25, 587 ou 465 conforme a criptografia da conexão.",
+            "from_address": "O endereço usado no From dos e-mails.",
+            "ca_file": "Um arquivo PEM para verificar certificados, como os autoassinados.",
+            "envelope_from": "Vazio usa o endereço do remetente.",
+            "helo_name": "Vazio usa o host do URL público."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "Desativada",
+                "optional_off": "Opcional (desativada por padrão)",
+                "optional_on": "Opcional (ativada por padrão)",
+                "required": "Obrigatória"
+            },
+            "e2e_policy": {
+                "disabled": "Desativada",
+                "optional_off": "Opcional (desativada por padrão)",
+                "optional_on": "Opcional (ativada por padrão)",
+                "required": "Obrigatória"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "Opcional",
+                "admins": "Obrigatória para administradores",
+                "all": "Obrigatória para todos"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "Registrar como está",
+                "truncated": "Registrar encurtado (IPv4 /24, IPv6 /48)",
+                "none": "Não registrar"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "Nenhuma",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "Automático",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "Adicionar armazenamento S3",
+        "addTitle": "Adicionar armazenamento S3",
+        "addHelp": "A conexão é verificada antes de adicionar o armazenamento. O novo armazenamento passa a ser o destino de envio; os arquivos existentes ficam onde estão.",
+        "addSubmit": "Adicionar",
+        "added": "O armazenamento foi adicionado e agora é o destino de envio",
+        "check": "Verificar a conexão",
+        "checkOk": "A conexão funciona.",
+        "checkFailed": "Não foi possível verificar a conexão.",
+        "editTitle": "Alterar {{name}}",
+        "editHelp": "Somente os campos alterados são salvos. A conexão é verificada antes de salvar.",
+        "clearSecret": "Remover o segredo",
+        "name": "Nome",
+        "nameHelp": "Um nome para distinguir os armazenamentos na lista.",
+        "endpoint": "Endpoint",
+        "endpointHelp": "Vazio usa o endpoint padrão da AWS.",
+        "allowHttp": "Permitir um endpoint http",
+        "allowHttpHelp": "A conexão não é criptografada. Use apenas no mesmo host ou em uma rede fechada.",
+        "bucket": "Bucket",
+        "prefix": "Prefixo",
+        "prefixHelp": "Os objetos são armazenados sob este prefixo no bucket.",
+        "region": "Região",
+        "pathStyle": "Acesso em estilo de caminho",
+        "pathStyleAuto": "Automático",
+        "pathStyleOn": "Usar",
+        "pathStyleOff": "Não usar",
+        "accessKeyId": "ID da chave de acesso",
+        "credentialsHelp": "Vazio usa as credenciais padrão, como as variáveis de ambiente do servidor.",
+        "secret": "Chave de acesso secreta",
+        "secretKeep": "Definida. Digite um valor só para alterá-la.",
+        "caFile": "Arquivo do certificado da CA",
+        "caFileHelp": "O caminho absoluto de um arquivo PEM no host do servidor.",
+        "delivery": "Entrega de downloads",
+        "deliveryHelp": "Com redirecionamento, os navegadores baixam diretamente do S3. Arquivos com criptografia no servidor ou de ponta a ponta sempre passam pelo servidor.",
+        "deliveryProxy": "Pelo servidor",
+        "deliveryRedirect": "Redirecionar para o S3",
+        "checksum": "Checksum",
+        "checksumHelp": "Escolha when_required se um serviço compatível não suportar checksums.",
+        "localPlace": "Diretório de dados",
+        "awsDefault": "Padrão da AWS",
+        "target": "Destino de envio",
+        "kind": "Tipo",
+        "local": "Local",
+        "place": "Localização",
+        "blobs": "Objetos",
+        "stored": "Tamanho armazenado",
+        "makeTarget": "Tornar destino de envio",
+        "makeTargetTitle": "Tornar {{name}} o destino de envio?",
+        "makeTargetConfirm": "Novos envios são armazenados neste armazenamento. Os arquivos existentes ficam onde estão.",
+        "switched": "{{name}} agora é o destino de envio",
+        "hostOnly": "Para excluir um armazenamento ou mover objetos entre armazenamentos, use a CLI no host do servidor (storage delete, storage move)."
+    },
+    "status": {
+        "reload": "Recarregar",
+        "collectedAt": "Coletado em:",
+        "server": "Servidor",
+        "version": "Versão",
+        "goVersion": "Versão do Go",
+        "sqliteVersion": "Versão do SQLite",
+        "platform": "Plataforma",
+        "startedAt": "Iniciado em",
+        "uptime": "Tempo de atividade",
+        "underMinute": "Menos de um minuto",
+        "https": "O URL público é https",
+        "yes": "Sim",
+        "no": "Não",
+        "resources": "Memória e disco",
+        "memoryTotal": "Memória alocada",
+        "memoryHeap": "Heap em uso",
+        "diskFree": "Espaço livre no diretório de dados",
+        "ofTotal": "{{value}} (de {{total}})",
+        "minFree": "Espaço livre a manter",
+        "dbSize": "Tamanho do banco de dados",
+        "storage": "Armazenamento",
+        "storageS3Note": "O número de objetos e o tamanho armazenado de cada armazenamento. O espaço livre do S3 não é verificado.",
+        "counts": "Contagens",
+        "users": "Usuários",
+        "groups": "Grupos",
+        "userFiles": "Arquivos de usuários",
+        "groupFiles": "Arquivos de grupos",
+        "sharedFiles": "Arquivos compartilhados",
+        "receivedFiles": "Arquivos recebidos",
+        "totalFileBytes": "Tamanho total dos arquivos",
+        "requestsAccepting": "Links aceitando arquivos",
+        "requestsStopped": "Links parados",
+        "plainBlobs": "Objetos sem criptografia no servidor",
+        "garbage": "Objetos aguardando exclusão",
+        "garbageValue": "{{count}} (falharam 3 vezes ou mais: {{failing}})",
+        "mail": "E-mail",
+        "mailConfigured": "Servidor SMTP definido",
+        "mailSent": "Enviados desde o início",
+        "mailFailed": "Falhas desde o início",
+        "mailLastFailure": "Última falha",
+        "logFiles": "Arquivos de log",
+        "logFilesHelp": "Linhas descartadas por não poderem ser gravadas, contadas desde que o servidor iniciou.",
+        "logKind": "Tipo",
+        "logDropped": "Linhas descartadas",
+        "logLastFailure": "Última falha",
+        "transfer": "Transferências",
+        "transferHelp": "Os totais de todo o período e as contagens de cada um dos últimos 30 dias, incluindo hoje. Os dias seguem o seu fuso horário.",
+        "downloads": "Downloads",
+        "bytesSent": "Enviado",
+        "uploads": "Envios",
+        "bytesReceived": "Recebido",
+        "requestUploads": "Envios para links de recebimento",
+        "last30Days": "Últimos 30 dias",
+        "day": "Data",
+        "warnings": {
+            "low_disk": "O espaço livre no diretório de dados ({{free}}) está baixo. O espaço livre a manter é {{min}}.",
+            "plain_blobs": "{{count}} objetos não estão criptografados no servidor. Execute storage encrypt-existing no host do servidor para criptografá-los.",
+            "restart_pending": "Algumas configurações entram em vigor depois que o servidor reiniciar: {{keys}}",
+            "garbage_failing": "{{count}} objetos falharam na exclusão 3 vezes ou mais. Verifique o estado do armazenamento.",
+            "requests_stopped_by_policy": "{{count}} links de recebimento deixaram de aceitar arquivos por causa da política de senha ou de criptografia.",
+            "no_active_admin": "Não há administrador ativo. Execute {{command}} no host do servidor.",
+            "public_url_not_https": "Este site não é servido por https. Senhas e arquivos trafegam sem criptografia, e a criptografia de ponta a ponta e os downloads em fluxo ficam indisponíveis.",
+            "log_write_failed": "Alguns arquivos de log descartaram linhas que não puderam ser gravadas: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "O log de auditoria e o log de acesso. São lidos apenas quando a página abre e quando você clica em Atualizar.",
+        "kindsLabel": "Tipos de log",
+        "kinds": {
+            "audit": "Log de auditoria",
+            "access": "Log de acesso"
+        },
+        "refresh": "Atualizar",
+        "total": "{{count}} registros",
+        "empty": "Nenhum registro.",
+        "noMatch": "Nenhum registro corresponde às condições.",
+        "exportCsv": "Exportar CSV",
+        "exportJson": "Exportar JSON",
+        "exportTooMany": "É possível exportar até 100.000 registros. Encurte o período.",
+        "time": "Horário",
+        "actor": "Autor",
+        "deletedActor": "(excluído)",
+        "event": "Evento",
+        "details": "Detalhes",
+        "result": "Resultado",
+        "results": {
+            "success": "Sucesso",
+            "failure": "Falha"
+        },
+        "target": "Alvo",
+        "ip": "Endereço IP",
+        "userAgent": "User-Agent",
+        "file": "Arquivo",
+        "request": "Link de recebimento",
+        "filter": {
+            "label": "Filtro de log",
+            "from": "De",
+            "to": "Até",
+            "ip": "Endereço IP",
+            "ipHelp": "Um endereço ou uma rede como 192.0.2.0/24.",
+            "fileId": "ID do arquivo",
+            "requestId": "ID do link de recebimento",
+            "any": "Todos",
+            "actor": "Autor",
+            "actorHelp": "Um ID de usuário ou um endereço de e-mail.",
+            "targetType": "Tipo de alvo",
+            "targetId": "ID do alvo",
+            "events": "Eventos ({{count}} selecionados)",
+            "apply": "Filtrar",
+            "clear": "Limpar condições",
+            "timeInvalid": "Verifique a data e o horário.",
+            "toBeforeFrom": "O fim deve ser depois do início."
+        },
+        "purge": {
+            "open": "Excluir registros antigos",
+            "title": "Excluir registros antigos",
+            "help": "Exclui os registros anteriores ao horário escolhido. Somente registros com mais de 30 dias podem ser excluídos.",
+            "kind": "Tipo de log",
+            "olderThan": "Registros a excluir",
+            "days": "Mais antigos que {{days}} dias",
+            "custom": "Escolher data e horário",
+            "before": "Antes deste horário",
+            "tooRecent": "Escolha um horário de mais de 30 dias atrás.",
+            "next": "Avançar",
+            "back": "Voltar",
+            "submit": "Excluir",
+            "confirm": "{{kind}}: os registros anteriores a {{time}} serão excluídos. Não pode ser desfeito.",
+            "done": "{{count}} registros foram excluídos"
+        }
+    },
+    "privacy": {
+        "description": "Encontre os registros de uma pessoa por endereço IP e outras condições, depois exporte, anonimize ou exclua-os.",
+        "backToLogs": "Voltar aos logs",
+        "logFilesNote": "Somente os registros do banco de dados são abrangidos. Os endereços IP gravados nos arquivos de log do servidor permanecem até os arquivos de log serem removidos após o período de retenção.",
+        "conditions": "Condições",
+        "target": "Registros a encontrar",
+        "targetHelp": "Informe pelo menos um.",
+        "targetRequired": "Informe um endereço IP, um ID de arquivo ou um ID de link de recebimento.",
+        "events": "Eventos (todos se nenhum for escolhido)",
+        "search": "Pesquisar",
+        "morePages": "Os primeiros 100 registros são exibidos.",
+        "openInLogs": "Ver o restante na página de logs",
+        "change": "Anonimizar e excluir",
+        "changeHelp": "Altera os registros correspondentes do log de acesso e, com um endereço IP, os registros do log de auditoria e de envio do mesmo endereço IP e período. Não pode ser desfeito.",
+        "ipMode": "Endereços IP",
+        "ipModeNone": "Remover",
+        "ipModeTruncated": "Encurtar (IPv4 /24, IPv6 /48)",
+        "anonymize": "Anonimizar",
+        "delete": "Excluir registros do log de acesso",
+        "anonymizeTitle": "Anonimizar os registros?",
+        "deleteTitle": "Excluir os registros do log de acesso?",
+        "anonymizeConfirm": "Os endereços IP e User-Agents destes registros serão alterados. Não pode ser desfeito.",
+        "deleteConfirm": "Os registros correspondentes do log de acesso serão excluídos, e os endereços IP dos outros registros alterados. Não pode ser desfeito.",
+        "matchedAccess": "Log de acesso: {{count}} registros",
+        "matchedAudit": "Log de auditoria: {{count}} registros",
+        "matchedUploads": "Registros de envio: {{count}}",
+        "done": "Os registros foram alterados (log de acesso {{access}}, log de auditoria {{audit}}, envios {{uploads}})"
+    },
+    "passwordReset": {
+        "forgotDescription": "Digite seu ID de login. Se estiver cadastrado, será enviado um link para definir uma nova senha.",
+        "send": "Enviar o link",
+        "sent": "Sua solicitação foi recebida. Se o ID de login estiver cadastrado, um link será enviado. O link expira em 30 minutos. Se nada chegar, verifique o ID de login e tente novamente.",
+        "loginIdFormat": "O ID de login não está no formato correto.",
+        "unavailable": "Este recurso está indisponível. Se você esqueceu a senha, entre em contato com o administrador do site.",
+        "backToLogin": "Voltar à página de login",
+        "invalidLink": "Este link não pode ser usado. Ele expirou, já foi usado ou está malformado.",
+        "requestAgain": "Solicitar um novo link",
+        "rule": "Use pelo menos o número de caracteres exigido pelo site. A repetição de um único caractere e uma senha que contenha a parte do ID de login antes de @ não são aceitas.",
+        "passwordNotAllowed": "Esta senha não pode ser usada. A repetição de um único caractere e uma senha que contenha a parte do ID de login antes de @ não são aceitas.",
+        "recoveryCode": "Código de recuperação",
+        "useRecoveryCode": "Usar um código de recuperação",
+        "useCode": "Usar um código de autenticação em duas etapas",
+        "submit": "Definir senha",
+        "done": "Sua senha foi definida. Entre com a nova senha."
     }
 }

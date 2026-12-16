@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -177,6 +178,71 @@ func TestAPIKeyLimits(t *testing.T) {
 	}
 	if got := retryAfter(t, l.TakeLookup(3, 1)); got != 60 {
 		t.Errorf("lookups blocked for %d s", got)
+	}
+}
+
+func TestMailLimits(t *testing.T) {
+	clock := &testClock{t: time.Unix(1_000_000, 0)}
+	l, authLog := newTestLimits(t, clock)
+	ip := netip.MustParseAddr("192.0.2.6")
+
+	// Password reset requests per address, then per IP; a blocked request
+	// counts nothing.
+	for i := range security.PasswordResetRecipientLimit {
+		if err := l.TakePasswordReset(netip.AddrFrom4([4]byte{198, 51, 100, byte(i)}), "a@example.test"); err != nil {
+			t.Fatalf("request %d = %v", i+1, err)
+		}
+	}
+	if got := retryAfter(t, l.TakePasswordReset(ip, "a@example.test")); got != 3600 {
+		t.Errorf("address blocked for %d s", got)
+	}
+	for i := range security.PasswordResetIPLimit {
+		if err := l.TakePasswordReset(ip, "user"+strconv.Itoa(i)+"@example.test"); err != nil {
+			t.Fatalf("IP request %d = %v", i+1, err)
+		}
+	}
+	if got := retryAfter(t, l.TakePasswordReset(ip, "b@example.test")); got != 3600 {
+		t.Errorf("IP blocked for %d s", got)
+	}
+	if !strings.Contains(readFile(t, authLog), " WARN rate limited ip=192.0.2.6 kind=password_reset\n") ||
+		strings.Contains(readFile(t, authLog), "example.test") {
+		t.Errorf("auth.log:\n%s", readFile(t, authLog))
+	}
+	if n := l.Unblock(control.UnblockEmail, "A@example.test"); n != 1 {
+		t.Errorf("Unblock(email) = %d", n)
+	}
+	if n := l.Unblock(control.UnblockIP, ip.String()); n != 1 {
+		t.Errorf("Unblock(ip) = %d", n)
+	}
+	if err := l.TakePasswordReset(ip, "a@example.test"); err != nil {
+		t.Errorf("after unblocking = %v", err)
+	}
+
+	// Code mails: one a minute and EmailCodeHourLimit an hour.
+	for i := range security.EmailCodeHourLimit {
+		if err := l.TakeEmailCode(9); err != nil {
+			t.Fatalf("code %d = %v", i+1, err)
+		}
+		if got := retryAfter(t, l.TakeEmailCode(9)); i < security.EmailCodeHourLimit-1 && got != 60 {
+			t.Errorf("code %d: next in %d s", i+1, got)
+		}
+		clock.t = clock.t.Add(security.EmailCodeInterval)
+	}
+	if got := retryAfter(t, l.TakeEmailCode(9)); got != 3600-5*60 {
+		t.Errorf("codes blocked for %d s", got)
+	}
+	if err := l.TakeEmailCode(10); err != nil {
+		t.Errorf("another user = %v", err)
+	}
+
+	// Test mails per user.
+	for i := range security.TestMailLimit {
+		if err := l.TakeTestMail(9); err != nil {
+			t.Fatalf("test mail %d = %v", i+1, err)
+		}
+	}
+	if retryAfter(t, l.TakeTestMail(9)) == 0 {
+		t.Error("test mails not blocked")
 	}
 }
 

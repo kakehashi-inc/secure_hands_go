@@ -10,5 +10,29 @@
       "request": "Accepting file uploads"
     },
     "unsupportedBrowser": "This page cannot be displayed in your browser. Open it in the latest version of Chrome, Edge, Firefox or Safari."
+  },
+  "mail": {
+    "footer": "This message was sent automatically by {{site}} ({{url}}).",
+    "machineTranslated": "This email was machine translated.",
+    "passwordReset": {
+      "subject": "Reset your password",
+      "body": "A password reset was requested for the {{site}} account that uses this email address as its login ID.\n\nOpen the link below to set a new password. The link can be used once and expires at {{expires_at}}.\n\n{{link}}\n\nIf you did not request this, you can ignore this email. Your password will not change."
+    },
+    "emailCode": {
+      "subject": "Your verification code",
+      "body": "Use this code to change the login ID (email address) of your {{site}} account to this address.\n\nVerification code: {{code}}\n\nEnter the code on the change screen to complete the change. The code expires at {{expires_at}}.\n\nIf you did not request this, you can ignore this email. Nothing will change."
+    },
+    "emailChanged": {
+      "subject": "Your email address was changed",
+      "body": "The login ID (email address) of your {{site}} account was changed at {{changed_at}}.\n\nNew address: {{masked}}\n\nEmails for this account will no longer be sent to this address. If you did not make this change, contact the site administrator immediately."
+    },
+    "passwordChanged": {
+      "subject": "Your password was changed",
+      "body": "The password of your {{site}} account was changed at {{changed_at}}. If you did not make this change, contact the site administrator immediately."
+    },
+    "test": {
+      "subject": "Test email",
+      "body": "This is a test email to check the email settings of {{site}}. If you received it, sending email works."
+    }
   }
 }

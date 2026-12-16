@@ -14,6 +14,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"secure_hands/app/models"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/i18n"
 	"secure_hands/app/modules/mail"
 	"secure_hands/app/modules/security"
@@ -53,6 +54,16 @@ type Users struct {
 	// ItemsChanged, when set, is told that files or links were deleted or
 	// moved, so that the expiry timer computes its next deadline again.
 	ItemsChanged func()
+	// Mailer, when set, sends the mails of the account operations; without
+	// it the change of the own email address is unavailable.
+	Mailer *Mailer
+	// Keyring, when set, keys the confirmation codes of the email address
+	// changes (encryption.PurposeEmailCode).
+	Keyring *encryption.Keyring
+	// VerificationsChanged, when set, is told that a pending password reset
+	// or email address change was stored or removed, so that the expiry
+	// timer computes its next deadline again.
+	VerificationsChanged func()
 }
 
 // uploadsAborted reports n aborted upload sessions to UploadsAborted.
@@ -568,8 +579,9 @@ func viewsOf(perms []string) []string {
 // UpdateUser changes the user with id for an administrator. Only present
 // members change; quota_bytes null returns to the setting. Changing the
 // email address or the role is a critical operation; the address changes
-// without confirmation, and an administrator cannot change the own address
-// here (self_service_required). Promoting to admin removes the permission
+// without confirmation and removes the pending email address change and
+// password reset of the user, and an administrator cannot change the own
+// address here (self_service_required). Promoting to admin removes the permission
 // rows; demoting to user grants users.default_permissions. accept_e2e_loss
 // is accepted only with a demotion.
 func (u *Users) UpdateUser(ctx context.Context, actor *Actor, id int64, in UserUpdate, ifMatch string) (AdminUserDetail, error) {
@@ -623,6 +635,7 @@ func (u *Users) UpdateUser(ctx context.Context, actor *Actor, id int64, in UserU
 		return AdminUserDetail{}, ErrBadReauth
 	}
 	var out AdminUserDetail
+	verifications := false
 	err = u.audit.inTx(ctx, u.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
@@ -685,6 +698,10 @@ func (u *Users) UpdateUser(ctx context.Context, actor *Actor, id int64, in UserU
 			if err := models.DeleteEmailChangeRequest(ctx, tx, id); err != nil {
 				return err
 			}
+			if _, err := models.DeletePasswordResetToken(ctx, tx, id); err != nil {
+				return err
+			}
+			verifications = true
 			if err := audit.add(ctx, tx, actor, AuditEvent{Action: ActionEmailChange, TargetType: TargetUser, TargetID: id}); err != nil {
 				return err
 			}
@@ -702,6 +719,9 @@ func (u *Users) UpdateUser(ctx context.Context, actor *Actor, id int64, in UserU
 		out, err = u.detail(ctx, tx, user)
 		return err
 	})
+	if err == nil && verifications {
+		u.verificationsChanged()
+	}
 	return out, err
 }
 
@@ -905,9 +925,9 @@ func boolOrder(a, b bool) int {
 // ReissuePassword sets a new password of the user with id for an
 // administrator (a critical operation): the given one or, with
 // generate_password, a generated one that is returned once. The user must
-// change it at the next login, and every session of the user is removed;
-// the API keys stay. An administrator cannot reissue the own password
-// (self_service_required).
+// change it at the next login, the pending password reset of the user is
+// removed, and every session of the user is removed; the API keys stay. An
+// administrator cannot reissue the own password (self_service_required).
 func (u *Users) ReissuePassword(ctx context.Context, actor *Actor, id int64, in PasswordReissue) (GeneratedPassword, error) {
 	if err := RequireAdmin(actor); err != nil {
 		return GeneratedPassword{}, err
@@ -930,6 +950,7 @@ func (u *Users) ReissuePassword(ctx context.Context, actor *Actor, id int64, in 
 	if err != nil {
 		return GeneratedPassword{}, err
 	}
+	resetRemoved := false
 	err = u.audit.inTx(ctx, u.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
@@ -943,6 +964,9 @@ func (u *Users) ReissuePassword(ctx context.Context, actor *Actor, id int64, in 
 		if err := u.saveUser(ctx, tx, &user); err != nil {
 			return err
 		}
+		if resetRemoved, err = models.DeletePasswordResetToken(ctx, tx, id); err != nil {
+			return err
+		}
 		if err := audit.add(ctx, tx, actor, AuditEvent{Action: ActionUserPasswordReissue, TargetType: TargetUser, TargetID: id}); err != nil {
 			return err
 		}
@@ -953,6 +977,9 @@ func (u *Users) ReissuePassword(ctx context.Context, actor *Actor, id int64, in 
 		return GeneratedPassword{}, err
 	}
 	u.sessions.recompute()
+	if resetRemoved {
+		u.verificationsChanged()
+	}
 	if generated {
 		return GeneratedPassword{Password: password}, nil
 	}

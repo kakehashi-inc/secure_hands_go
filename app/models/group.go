@@ -187,3 +187,10 @@ func SetGroupRekeySuggestion(ctx context.Context, q Querier, groupID int64, at *
 	_, err := q.ExecContext(ctx, `UPDATE groups SET e2e_rekey_suggested_at = ? WHERE id = ?`, at, groupID)
 	return err
 }
+
+// CountActiveGroups returns the number of groups that are not deleted.
+func CountActiveGroups(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM groups WHERE deleted_at IS NULL`).Scan(&n)
+	return n, err
+}

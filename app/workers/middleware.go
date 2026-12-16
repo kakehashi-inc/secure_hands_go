@@ -73,6 +73,9 @@ const (
 	// bodyOctet: Content-Type must be application/octet-stream, otherwise
 	// 415 unsupported_media_type; the handler limits the length.
 	bodyOctet
+	// bodyImage: Content-Type must be image/png or image/webp, otherwise
+	// 415 unsupported_media_type; the handler limits the length.
+	bodyImage
 )
 
 // requestRecord is the state of one request that the outer handler puts in
@@ -440,6 +443,12 @@ func (c *core) checkBody(w http.ResponseWriter, r *http.Request, rule bodyRule, 
 	case bodyOctet:
 		if !isMediaType(r.Header.Get("Content-Type"), "application/octet-stream", false) {
 			writeFailure(w, api, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/octet-stream")
+			return false
+		}
+	case bodyImage:
+		ct := r.Header.Get("Content-Type")
+		if !isMediaType(ct, modules.LogoPNG, false) && !isMediaType(ct, modules.LogoWebP, false) {
+			writeFailure(w, api, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be image/png or image/webp")
 			return false
 		}
 	}

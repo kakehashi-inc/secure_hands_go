@@ -10,5 +10,29 @@
       "request": "Menerima file"
     },
     "unsupportedBrowser": "Halaman ini tidak dapat ditampilkan di browser Anda. Buka di versi terbaru Chrome, Edge, Firefox, atau Safari."
+  },
+  "mail": {
+    "footer": "Pesan ini dikirim secara otomatis oleh {{site}} ({{url}}).",
+    "machineTranslated": "Email ini diterjemahkan oleh mesin.",
+    "passwordReset": {
+      "subject": "Atur ulang kata sandi Anda",
+      "body": "Pengaturan ulang kata sandi diminta untuk akun {{site}} yang menggunakan alamat email ini sebagai ID login.\n\nBuka tautan di bawah untuk mengatur kata sandi baru. Tautan hanya dapat digunakan satu kali dan berlaku hingga {{expires_at}}.\n\n{{link}}\n\nJika Anda tidak memintanya, abaikan email ini. Kata sandi Anda tidak akan berubah."
+    },
+    "emailCode": {
+      "subject": "Kode verifikasi Anda",
+      "body": "Gunakan kode ini untuk mengubah ID login (alamat email) akun {{site}} Anda ke alamat ini.\n\nKode verifikasi: {{code}}\n\nMasukkan kode di layar perubahan untuk menyelesaikan perubahan. Kode berlaku hingga {{expires_at}}.\n\nJika Anda tidak memintanya, abaikan email ini. Tidak ada yang akan berubah."
+    },
+    "emailChanged": {
+      "subject": "Alamat email Anda telah diubah",
+      "body": "ID login (alamat email) akun {{site}} Anda telah diubah pada {{changed_at}}.\n\nAlamat baru: {{masked}}\n\nEmail untuk akun ini tidak akan lagi dikirim ke alamat ini. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
+    },
+    "passwordChanged": {
+      "subject": "Kata sandi Anda telah diubah",
+      "body": "Kata sandi akun {{site}} Anda telah diubah pada {{changed_at}}. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
+    },
+    "test": {
+      "subject": "Email uji",
+      "body": "Ini adalah email uji untuk memeriksa pengaturan pengiriman email {{site}}. Jika Anda menerimanya, pengiriman email berfungsi."
+    }
   }
 }

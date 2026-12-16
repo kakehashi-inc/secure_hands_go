@@ -17,7 +17,13 @@
         "forbidden": "Anda tidak memiliki izin untuk melihat halaman ini",
         "requests": "Permintaan file",
         "requestUpload": "Kirim file",
-        "e2e": "Kunci E2E"
+        "e2e": "Kunci E2E",
+        "settings": "Pengaturan",
+        "status": "Status",
+        "logs": "Log",
+        "privacy": "Permintaan data pribadi",
+        "passwordForgot": "Atur ulang kata sandi",
+        "passwordReset": "Tetapkan kata sandi baru"
     },
     "notFound": {
         "description": "Periksa URL-nya.",
@@ -70,7 +76,10 @@
         "groups": "Grup",
         "version": "Versi {{version}}",
         "apiSpec": "Spesifikasi API",
-        "requests": "Permintaan file"
+        "requests": "Permintaan file",
+        "settings": "Pengaturan",
+        "status": "Status",
+        "logs": "Log"
     },
     "footer": {
         "label": "Tautan situs",
@@ -86,7 +95,8 @@
         "password": "Kata sandi",
         "submit": "Masuk",
         "failed": "ID masuk atau kata sandi salah.",
-        "secondFactorUnavailable": "Akun ini memerlukan autentikasi dua faktor untuk masuk, yang tidak dapat diterima oleh layar ini. Hubungi administrator situs."
+        "secondFactorUnavailable": "Akun ini memerlukan autentikasi dua faktor untuk masuk, yang tidak dapat diterima oleh layar ini. Hubungi administrator situs.",
+        "forgot": "Lupa kata sandi?"
     },
     "reauth": {
         "title": "Konfirmasi kata sandi Anda",
@@ -169,7 +179,21 @@
         "revoked": "Sesi telah dikeluarkan",
         "revokeOthers": "Keluarkan semua sesi lain",
         "revokeOthersConfirm": "Semua sesi kecuali browser ini dikeluarkan. Kunci API tidak dicabut.",
-        "revokedOthers": "Semua sesi lain telah dikeluarkan"
+        "revokedOthers": "Semua sesi lain telah dikeluarkan",
+        "changeEmail": "Ubah",
+        "newEmail": "Alamat email baru",
+        "newEmailHelp": "Kode konfirmasi dikirim ke alamat baru. Alamat Anda tetap sama sampai Anda memasukkan kode.",
+        "sendCode": "Kirim kode konfirmasi",
+        "emailSame": "Ini adalah alamat email Anda saat ini.",
+        "codeSent": "Kode konfirmasi telah dikirim ke {{email}}.",
+        "codeExpires": "Kedaluwarsa:",
+        "code": "Kode konfirmasi",
+        "codeFormat": "Masukkan 6 digit.",
+        "verify": "Konfirmasi dan ubah",
+        "resendCode": "Kirim ulang kode",
+        "codeResent": "Kode konfirmasi telah dikirim ulang",
+        "cancelChange": "Batalkan perubahan",
+        "emailChanged": "Alamat email Anda telah diubah"
     },
     "sessions": {
         "caption": "Sesi browser",
@@ -400,7 +424,12 @@
         "deleteHelp": "Pengguna yang dihapus tidak dapat dipulihkan.",
         "deleteTitle": "Hapus {{name}}?",
         "deleteWarning": "Pengguna tidak dapat masuk lagi, serta sesi dan kunci API dicabut. Tindakan ini tidak dapat dibatalkan.",
-        "deletedToast": "{{name}} telah dihapus"
+        "deletedToast": "{{name}} telah dihapus",
+        "anonymizeTitle": "Anonimkan",
+        "anonymizeHelp": "Menghapus alamat email dan nama tampilan, serta alamat IP dan User-Agent dari catatan tindakan pengguna ini. Tidak dapat dibatalkan.",
+        "anonymize": "Anonimkan",
+        "anonymizeConfirm": "Anonimkan pengguna ini? Alamat email, nama tampilan, data autentikasi dua langkah, sesi, dan kunci API akan dihapus, dan nama pelaku di log audit akan diganti. Tidak dapat dibatalkan.",
+        "anonymizedToast": "Pengguna telah dianonimkan"
     },
     "groups": {
         "description": "Berikan izin kepada grup dan biarkan anggota grup bekerja bersama dengannya.",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "Operasi ini memerlukan kunci E2E. Buat di “Kunci E2E” pada pengaturan pribadi Anda.",
         "e2eKeyChanged": "Kunci E2E diubah di tempat lain. Muat ulang halaman dan coba lagi.",
         "e2eLoss": "Beberapa file E2E tidak akan dapat didekripsi lagi setelah operasi ini.",
-        "lastKeyHolder": "Tidak dapat dilakukan karena akan menghapus penerima terakhir yang memegang kunci tautan ini. Berikan kunci kepada penerima lain terlebih dahulu."
+        "lastKeyHolder": "Tidak dapat dilakukan karena akan menghapus penerima terakhir yang memegang kunci tautan ini. Berikan kunci kepada penerima lain terlebih dahulu.",
+        "verificationFailed": "Kode konfirmasi salah. Tersisa {{remaining}} percobaan.",
+        "verificationExpired": "Kode konfirmasi sudah kedaluwarsa. Minta kode baru.",
+        "totpFailed": "Kode autentikasi dua langkah atau kode pemulihan salah.",
+        "unsupportedMediaType": "File jenis ini tidak dapat digunakan.",
+        "userNotDeleted": "Hanya pengguna yang sudah dihapus yang dapat dianonimkan."
     },
     "upload": {
         "adjusted": {
@@ -944,5 +978,551 @@
         "none": "Tidak ada nama file E2E yang cocok.",
         "truncated": "Lebih dari 5.000 file E2E memenuhi kondisi, sehingga hanya 5.000 yang terbaru yang dicari. Persempit kondisinya.",
         "unopened": "{{n}} file E2E tidak dapat dicari karena tab ini tidak dapat membuka kuncinya."
+    },
+    "dateInput": {
+        "startOfDay": "Tanpa jam, awal hari (00:00:00) yang digunakan."
+    },
+    "adminSettings": {
+        "sectionsLabel": "Bagian pengaturan",
+        "sections": {
+            "general": "Umum",
+            "branding": "Merek",
+            "uploads": "Unggahan",
+            "hotlink": "Hotlink",
+            "requests": "Tautan penerimaan file",
+            "encryption": "Enkripsi",
+            "security": "Keamanan",
+            "logs": "Log",
+            "mail": "Surel (SMTP)",
+            "storage": "Penyimpanan"
+        },
+        "descriptions": {
+            "general": "URL publik, alamat yang didengarkan, nilai bawaan pengguna baru, dan fitur kompatibilitas.",
+            "branding": "Nama situs, logo, pemberitahuan login, tautan footer, dan kebijakan privasi.",
+            "uploads": "Batas ukuran file, masa berlaku, jumlah unduhan, dan kuota penyimpanan.",
+            "hotlink": "Tautan yang menyematkan gambar dan video langsung di halaman.",
+            "requests": "Nilai bawaan dan batas tautan penerimaan file, serta berapa lama file yang diterima disimpan.",
+            "encryption": "Kebijakan enkripsi sisi server dan enkripsi ujung ke ujung.",
+            "security": "Kata sandi, autentikasi dua langkah, sesi, batas login, kunci API, dan pengaturan ulang kata sandi.",
+            "logs": "Cara alamat IP dicatat dan berapa lama log disimpan.",
+            "mail": "Server SMTP pengirim surel: kode konfirmasi perubahan alamat email dan tautan pengaturan ulang kata sandi.",
+            "storage": "Tempat isi file disimpan. Unggahan baru masuk ke tujuan unggahan."
+        },
+        "required": "Wajib",
+        "optional": "Opsional",
+        "requiredWithAuth": "Wajib jika memakai autentikasi",
+        "requiredWhen": "Wajib jika {{setting}} bernilai {{value}}",
+        "range": "Rentang: {{min}} sampai {{max}}",
+        "length": "{{min}} sampai {{max}} karakter",
+        "default": "Bawaan: {{value}}",
+        "on": "Aktif",
+        "off": "Nonaktif",
+        "restartRequired": "Berlaku setelah server dimulai ulang.",
+        "amount": "Jumlah",
+        "unit": "Satuan",
+        "bytes": "byte",
+        "secretSet": "Sudah diatur",
+        "secretChange": "Ubah",
+        "secretCleared": "Dihapus saat disimpan.",
+        "secretKeep": "Pertahankan nilai saat ini",
+        "discard": "Buang perubahan",
+        "conflict": "Orang lain menyimpan pengaturan sementara ini. Muat ulang, lalu lakukan perubahan.",
+        "reload": "Muat ulang",
+        "applyIpMode": "Terapkan juga pada catatan yang ada",
+        "applyIpModeHelp": "Alamat IP yang sudah ada di basis data juga dihapus atau dipersingkat sesuai cara yang dipilih. Tidak dapat dibatalkan.",
+        "links": {
+            "none": "Tidak ada tautan.",
+            "label": "Label tautan {{n}}",
+            "url": "URL tautan {{n}}",
+            "up": "Pindahkan tautan {{n}} ke atas",
+            "down": "Pindahkan tautan {{n}} ke bawah",
+            "remove": "Hapus tautan {{n}}",
+            "add": "Tambah tautan"
+        },
+        "logo": {
+            "title": "Logo",
+            "description": "Ditampilkan di header dan judul halaman publik. Gambar PNG atau WebP hingga 512 KiB. Nama situs menjadi teks alternatifnya.",
+            "none": "Tidak ada logo. Nama situs ditampilkan sebagai teks.",
+            "choose": "Pilih gambar",
+            "replace": "Ganti gambar",
+            "remove": "Hapus logo",
+            "removeTitle": "Hapus logo?",
+            "removeConfirm": "Nama situs akan ditampilkan sebagai teks.",
+            "removed": "Logo telah dihapus",
+            "saved": "Logo telah disimpan",
+            "wrongType": "Pilih gambar PNG atau WebP.",
+            "tooLarge": "Pilih gambar hingga 512 KiB.",
+            "unreadable": "File tidak dapat dibaca sebagai gambar. Pilih file lain."
+        },
+        "notes": {
+            "logFileIps": "Alamat IP yang ditulis ke file log server tidak terpengaruh oleh perubahan di sini. Alamat tersebut tetap ada sampai file log dihapus setelah masa simpannya.",
+            "smtpPlain": "Koneksi ini tidak dienkripsi: kata sandi dan isi surel dikirim sebagai teks biasa. Gunakan hanya untuk server SMTP pada host yang sama.",
+            "smtpNoVerify": "Sertifikat tidak diverifikasi. Kata sandi dan surel bisa terkirim ke server palsu.",
+            "passwordResetNeedsSmtp": "Pengaturan ulang kata sandi tidak tersedia sampai server SMTP diatur di bagian Surel.",
+            "e2eNeedsHttps": "URL publik bukan https, jadi enkripsi ujung ke ujung hanya dapat dinonaktifkan."
+        },
+        "errors": {
+            "integer": "Masukkan bilangan bulat.",
+            "json": "JSON tidak valid.",
+            "range": "Masukkan nilai dari {{min}} sampai {{max}}.",
+            "ipRetention": "Jangan simpan alamat IP lebih lama daripada log.",
+            "sessionHours": "Durasi sesi maksimum harus sekurang-kurangnya batas waktu diam.",
+            "apiKeyDays": "Masa berlaku maksimum kunci API harus sekurang-kurangnya masa berlaku bawaannya.",
+            "uploadNoExpiry": "Tanpa masa berlaku tidak dapat diizinkan selama ada masa berlaku maksimum.",
+            "uploadUnlimited": "Unduhan tanpa batas tidak dapat diizinkan selama ada jumlah unduhan maksimum.",
+            "requestNoExpiry": "Untuk menjadikan masa berlaku bawaan 0 (tanpa masa berlaku), izinkan tanpa masa berlaku.",
+            "requestFileBytes": "Batas per file tautan penerimaan file tidak boleh melebihi batas per file unggahan.",
+            "tlsPair": "Isi sertifikat dan kunci TLS, atau kosongkan keduanya.",
+            "plainAuth": "Autentikasi melalui koneksi tanpa enkripsi hanya diizinkan jika server SMTP adalah localhost, 127.0.0.1, atau ::1."
+        },
+        "confirm": {
+            "title": "Simpan pengaturan?",
+            "receivedFiles": "{{count}} file yang diterima akan dihapus segera setelah disimpan. Tidak dapat dibatalkan.",
+            "uploadsAborted": "{{count}} unggahan yang sedang berjalan akan dihentikan.",
+            "requestsStopped": "{{count}} tautan penerimaan file akan berhenti menerima file.",
+            "restart": "Pengaturan ini berlaku setelah server dimulai ulang: {{keys}}",
+            "publicUrl": "Mengubah URL publik juga mengubah URL tautan berbagi dan tautan penerimaan file yang sudah dibagikan. Berlaku setelah dimulai ulang.",
+            "ipTruncate": "Semua alamat IP di basis data akan dipersingkat. Tidak dapat dibatalkan.",
+            "ipClear": "Semua alamat IP dan User-Agent di basis data akan dihapus. Tidak dapat dibatalkan."
+        },
+        "testMail": {
+            "title": "Surel uji",
+            "description": "Mengirim surel uji dengan pengaturan yang tersimpan dan menunjukkan sampai langkah mana.",
+            "notConfigured": "Server SMTP belum diatur. Simpan pengaturan, lalu kirim.",
+            "unsaved": "Ada perubahan yang belum disimpan. Surel uji memakai pengaturan yang tersimpan.",
+            "to": "Kepada",
+            "send": "Kirim surel uji",
+            "sent": "Surel terkirim. Periksa kotak surat penerima.",
+            "failed": "Surel tidak dapat dikirim (langkah: {{step}}).",
+            "code": "Kode balasan SMTP: {{code}}",
+            "steps": {
+                "connect": "Sambungan",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "Autentikasi",
+                "mail_from": "Pengirim (MAIL FROM)",
+                "rcpt_to": "Penerima (RCPT TO)",
+                "data": "Pesan (DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "URL publik",
+            "listen_address": "Alamat yang didengarkan",
+            "port": "Port yang didengarkan",
+            "tls_cert_file": "File sertifikat TLS",
+            "tls_key_file": "File kunci TLS",
+            "trusted_proxies": "Proksi balik tepercaya"
+        },
+        "site": {
+            "default_language": "Bahasa pengguna baru",
+            "default_timezone": "Zona waktu pengguna baru",
+            "name": "Nama situs",
+            "login_notice": "Pemberitahuan login",
+            "privacy_policy_url": "URL kebijakan privasi",
+            "footer_links": "Tautan footer"
+        },
+        "users": {
+            "default_permissions": "Izin pengguna baru"
+        },
+        "compat": {
+            "enabled": "Penerusan URL lama (kompatibilitas)"
+        },
+        "encryption": {
+            "server_policy": "Enkripsi sisi server",
+            "e2e_policy": "Enkripsi ujung ke ujung"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "File terbesar yang didekripsi di memori peramban"
+        },
+        "upload": {
+            "max_file_bytes": "Ukuran file maksimum",
+            "chunk_bytes": "Ukuran potongan unggahan",
+            "parallel": "Potongan paralel",
+            "allow_no_expiry": "Izinkan tanpa masa berlaku",
+            "allow_unlimited_downloads": "Izinkan unduhan tanpa batas",
+            "max_expiry_days": "Masa berlaku maksimum (hari)",
+            "max_downloads": "Jumlah unduhan maksimum",
+            "user_quota_bytes": "Kuota penyimpanan per pengguna",
+            "min_free_bytes": "Ruang kosong yang dipertahankan"
+        },
+        "hotlink": {
+            "enabled": "Gunakan hotlink",
+            "allow_video": "Izinkan hotlink video"
+        },
+        "requests": {
+            "enabled": "Gunakan tautan penerimaan file",
+            "require_password": "Wajibkan kata sandi akses",
+            "allow_no_expiry": "Izinkan tanpa masa berlaku",
+            "default_expiry_days": "Masa berlaku bawaan (hari)",
+            "max_files": "Jumlah file maksimum bawaan",
+            "max_file_bytes": "Ukuran file maksimum bawaan",
+            "received_retention_days": "Simpan file yang diterima (hari)"
+        },
+        "security": {
+            "password_min_length": "Panjang kata sandi minimum",
+            "totp_policy": "Autentikasi dua langkah",
+            "session_idle_hours": "Batas waktu diam sesi (jam)",
+            "session_absolute_hours": "Durasi sesi maksimum (jam)",
+            "login_max_failures": "Maksimum login gagal",
+            "login_window_minutes": "Rentang hitung login gagal (menit)",
+            "api_key_default_days": "Masa berlaku bawaan kunci API (hari)",
+            "api_key_max_days": "Masa berlaku maksimum kunci API (hari)",
+            "password_reset_enabled": "Gunakan pengaturan ulang kata sandi"
+        },
+        "logs": {
+            "ip_mode": "Pencatatan alamat IP",
+            "ip_retention_days": "Simpan alamat IP (hari)",
+            "retention_days": "Simpan log (hari)",
+            "app_file_days": "Simpan file log app (hari)",
+            "error_file_days": "Simpan file log error (hari)",
+            "auth_file_days": "Simpan file log auth (hari)",
+            "access_file_days": "Simpan file log access (hari)",
+            "audit_file_days": "Simpan file log audit (hari)"
+        },
+        "smtp": {
+            "host": "Server SMTP",
+            "port": "Port",
+            "security": "Enkripsi koneksi",
+            "from_address": "Alamat pengirim",
+            "auth": "Gunakan autentikasi",
+            "auth_method": "Metode autentikasi",
+            "username": "Nama pengguna",
+            "password": "Kata sandi",
+            "tls_verify": "Verifikasi sertifikat",
+            "ca_file": "File sertifikat CA",
+            "from_name": "Nama pengirim",
+            "reply_to": "Alamat balasan",
+            "envelope_from": "Pengirim amplop",
+            "helo_name": "Nama EHLO",
+            "timeout_seconds": "Batas waktu pengiriman (detik)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "URL yang dibuka orang di peramban. Tautan berbagi dan surel memakainya.",
+            "listen_address": "0.0.0.0 menerima koneksi dari semua jaringan.",
+            "tls_cert_file": "Atur ini jika server sendiri melayani https. Gunakan bersama file kunci.",
+            "trusted_proxies": "Alamat IP di X-Forwarded-For hanya dipakai untuk koneksi dari alamat ini. Pisahkan dengan koma atau baris baru."
+        },
+        "site": {
+            "login_notice": "Teks yang ditampilkan di halaman login. Baris baru dapat dipakai.",
+            "privacy_policy_url": "URL https, ditampilkan di footer halaman publik.",
+            "footer_links": "Ditampilkan di footer halaman publik. Hingga 5, dengan URL https."
+        },
+        "users": {
+            "default_permissions": "Diberikan saat akun dibuat. Dapat diubah per pengguna."
+        },
+        "compat": {
+            "enabled": "Meneruskan tautan format lama yang dimigrasikan ke tautan baru."
+        },
+        "encryption": {
+            "server_policy": "Apakah file yang disimpan dienkripsi dengan kunci server.",
+            "e2e_policy": "Apakah file dienkripsi di peramban dan disimpan agar server tidak dapat membacanya. Memerlukan https."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Seberapa besar file yang dapat didekripsi di memori oleh peramban yang tidak dapat menyimpannya sebagai aliran."
+        },
+        "upload": {
+            "max_expiry_days": "0 berarti tanpa batas.",
+            "max_downloads": "0 berarti tanpa batas.",
+            "user_quota_bytes": "0 berarti tanpa batas. Dapat diubah per pengguna.",
+            "min_free_bytes": "Unggahan yang membuat ruang kosong direktori data kurang dari ini ditolak."
+        },
+        "hotlink": {
+            "enabled": "Tautan yang menyematkan gambar langsung di halaman."
+        },
+        "requests": {
+            "default_expiry_days": "0 berarti tanpa masa berlaku.",
+            "received_retention_days": "File yang diterima lebih lama dari ini dihapus. 0 menyimpannya."
+        },
+        "security": {
+            "password_reset_enabled": "Memungkinkan orang menetapkan kata sandi baru dari halaman login dengan tautan yang dikirim lewat surel. Memerlukan server SMTP."
+        },
+        "logs": {
+            "ip_mode": "Bentuk alamat IP yang dicatat di log.",
+            "ip_retention_days": "Alamat IP dan User-Agent dihapus dari catatan yang lebih lama dari ini.",
+            "retention_days": "Catatan log audit dan log akses yang lebih lama dari ini dihapus."
+        },
+        "smtp": {
+            "host": "Kosongkan agar tidak mengirim surel.",
+            "port": "0 atau kosong memakai 25, 587, atau 465 sesuai enkripsi koneksi.",
+            "from_address": "Alamat yang dipakai di From surel.",
+            "ca_file": "File PEM untuk memverifikasi sertifikat seperti yang ditandatangani sendiri.",
+            "envelope_from": "Kosong memakai alamat pengirim.",
+            "helo_name": "Kosong memakai host URL publik."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "Nonaktif",
+                "optional_off": "Opsional (bawaan nonaktif)",
+                "optional_on": "Opsional (bawaan aktif)",
+                "required": "Wajib"
+            },
+            "e2e_policy": {
+                "disabled": "Nonaktif",
+                "optional_off": "Opsional (bawaan nonaktif)",
+                "optional_on": "Opsional (bawaan aktif)",
+                "required": "Wajib"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "Opsional",
+                "admins": "Wajib untuk administrator",
+                "all": "Wajib untuk semua"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "Catat apa adanya",
+                "truncated": "Catat dipersingkat (IPv4 /24, IPv6 /48)",
+                "none": "Jangan catat"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "Tidak ada",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "Otomatis",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "Tambah penyimpanan S3",
+        "addTitle": "Tambah penyimpanan S3",
+        "addHelp": "Koneksi diperiksa sebelum penyimpanan ditambahkan. Penyimpanan baru menjadi tujuan unggahan; file yang ada tetap di tempatnya.",
+        "addSubmit": "Tambah",
+        "added": "Penyimpanan telah ditambahkan dan kini menjadi tujuan unggahan",
+        "check": "Periksa koneksi",
+        "checkOk": "Koneksi berfungsi.",
+        "checkFailed": "Koneksi tidak dapat diperiksa.",
+        "editTitle": "Ubah {{name}}",
+        "editHelp": "Hanya kolom yang diubah yang disimpan. Koneksi diperiksa sebelum disimpan.",
+        "clearSecret": "Hapus rahasia",
+        "name": "Nama",
+        "nameHelp": "Nama untuk membedakan penyimpanan di daftar.",
+        "endpoint": "Endpoint",
+        "endpointHelp": "Kosong memakai endpoint bawaan AWS.",
+        "allowHttp": "Izinkan endpoint http",
+        "allowHttpHelp": "Koneksi tidak dienkripsi. Gunakan hanya pada host yang sama atau di jaringan tertutup.",
+        "bucket": "Bucket",
+        "prefix": "Prefiks",
+        "prefixHelp": "Objek disimpan di bawah prefiks ini di bucket.",
+        "region": "Wilayah",
+        "pathStyle": "Akses gaya path",
+        "pathStyleAuto": "Otomatis",
+        "pathStyleOn": "Gunakan",
+        "pathStyleOff": "Jangan gunakan",
+        "accessKeyId": "ID kunci akses",
+        "credentialsHelp": "Kosong memakai kredensial bawaan, seperti variabel lingkungan server.",
+        "secret": "Kunci akses rahasia",
+        "secretKeep": "Sudah diatur. Isi hanya untuk mengubahnya.",
+        "caFile": "File sertifikat CA",
+        "caFileHelp": "Path absolut file PEM di host server.",
+        "delivery": "Pengiriman unduhan",
+        "deliveryHelp": "Dengan pengalihan, peramban mengunduh langsung dari S3. File dengan enkripsi sisi server atau ujung ke ujung selalu melalui server.",
+        "deliveryProxy": "Melalui server",
+        "deliveryRedirect": "Alihkan ke S3",
+        "checksum": "Checksum",
+        "checksumHelp": "Pilih when_required jika layanan yang kompatibel tidak mendukung checksum.",
+        "localPlace": "Direktori data",
+        "awsDefault": "Bawaan AWS",
+        "target": "Tujuan unggahan",
+        "kind": "Jenis",
+        "local": "Lokal",
+        "place": "Lokasi",
+        "blobs": "Objek",
+        "stored": "Ukuran tersimpan",
+        "makeTarget": "Jadikan tujuan unggahan",
+        "makeTargetTitle": "Jadikan {{name}} tujuan unggahan?",
+        "makeTargetConfirm": "Unggahan baru disimpan di penyimpanan ini. File yang ada tetap di tempatnya.",
+        "switched": "{{name}} kini menjadi tujuan unggahan",
+        "hostOnly": "Untuk menghapus penyimpanan atau memindahkan objek antarpenyimpanan, gunakan CLI di host server (storage delete, storage move)."
+    },
+    "status": {
+        "reload": "Muat ulang",
+        "collectedAt": "Dikumpulkan pada:",
+        "server": "Server",
+        "version": "Versi",
+        "goVersion": "Versi Go",
+        "sqliteVersion": "Versi SQLite",
+        "platform": "Platform",
+        "startedAt": "Dimulai pada",
+        "uptime": "Waktu aktif",
+        "underMinute": "Kurang dari satu menit",
+        "https": "URL publik memakai https",
+        "yes": "Ya",
+        "no": "Tidak",
+        "resources": "Memori dan disk",
+        "memoryTotal": "Memori yang dialokasikan",
+        "memoryHeap": "Heap yang dipakai",
+        "diskFree": "Ruang kosong direktori data",
+        "ofTotal": "{{value}} (dari {{total}})",
+        "minFree": "Ruang kosong yang dipertahankan",
+        "dbSize": "Ukuran basis data",
+        "storage": "Penyimpanan",
+        "storageS3Note": "Jumlah objek dan ukuran tersimpan setiap penyimpanan. Ruang kosong S3 tidak diperiksa.",
+        "counts": "Jumlah",
+        "users": "Pengguna",
+        "groups": "Grup",
+        "userFiles": "File pengguna",
+        "groupFiles": "File grup",
+        "sharedFiles": "File bersama",
+        "receivedFiles": "File yang diterima",
+        "totalFileBytes": "Total ukuran file",
+        "requestsAccepting": "Tautan yang menerima",
+        "requestsStopped": "Tautan yang dihentikan",
+        "plainBlobs": "Objek tanpa enkripsi sisi server",
+        "garbage": "Objek yang menunggu dihapus",
+        "garbageValue": "{{count}} (gagal 3 kali atau lebih: {{failing}})",
+        "mail": "Surel",
+        "mailConfigured": "Server SMTP diatur",
+        "mailSent": "Terkirim sejak dimulai",
+        "mailFailed": "Gagal sejak dimulai",
+        "mailLastFailure": "Kegagalan terakhir",
+        "logFiles": "File log",
+        "logFilesHelp": "Baris yang dibuang karena tidak dapat ditulis, dihitung sejak server dimulai.",
+        "logKind": "Jenis",
+        "logDropped": "Baris yang dibuang",
+        "logLastFailure": "Kegagalan terakhir",
+        "transfer": "Transfer",
+        "transferHelp": "Total sepanjang waktu, dan jumlah setiap hari dalam 30 hari terakhir termasuk hari ini. Hari mengikuti zona waktu Anda.",
+        "downloads": "Unduhan",
+        "bytesSent": "Terkirim",
+        "uploads": "Unggahan",
+        "bytesReceived": "Diterima",
+        "requestUploads": "Unggahan ke tautan penerimaan file",
+        "last30Days": "30 hari terakhir",
+        "day": "Tanggal",
+        "warnings": {
+            "low_disk": "Ruang kosong direktori data ({{free}}) hampir habis. Ruang kosong yang dipertahankan adalah {{min}}.",
+            "plain_blobs": "{{count}} objek tidak dienkripsi di server. Jalankan storage encrypt-existing di host server untuk mengenkripsinya.",
+            "restart_pending": "Beberapa pengaturan berlaku setelah server dimulai ulang: {{keys}}",
+            "garbage_failing": "{{count}} objek gagal dihapus 3 kali atau lebih. Periksa keadaan penyimpanan.",
+            "requests_stopped_by_policy": "{{count}} tautan penerimaan file berhenti menerima file karena kebijakan kata sandi atau enkripsi.",
+            "no_active_admin": "Tidak ada administrator aktif. Jalankan {{command}} di host server.",
+            "public_url_not_https": "Situs ini tidak dilayani melalui https. Kata sandi dan file dikirim tanpa enkripsi, dan enkripsi ujung ke ujung serta unduhan aliran tidak tersedia.",
+            "log_write_failed": "Beberapa file log membuang baris yang tidak dapat ditulis: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "Log audit dan log akses. Dibaca hanya saat halaman dibuka dan saat Anda menekan Segarkan.",
+        "kindsLabel": "Jenis log",
+        "kinds": {
+            "audit": "Log audit",
+            "access": "Log akses"
+        },
+        "refresh": "Segarkan",
+        "total": "{{count}} catatan",
+        "empty": "Tidak ada catatan.",
+        "noMatch": "Tidak ada catatan yang sesuai dengan kondisi.",
+        "exportCsv": "Ekspor CSV",
+        "exportJson": "Ekspor JSON",
+        "exportTooMany": "Maksimum 100.000 catatan dapat diekspor. Persingkat periodenya.",
+        "time": "Waktu",
+        "actor": "Pelaku",
+        "deletedActor": "(dihapus)",
+        "event": "Peristiwa",
+        "details": "Detail",
+        "result": "Hasil",
+        "results": {
+            "success": "Berhasil",
+            "failure": "Gagal"
+        },
+        "target": "Target",
+        "ip": "Alamat IP",
+        "userAgent": "User-Agent",
+        "file": "File",
+        "request": "Tautan penerimaan file",
+        "filter": {
+            "label": "Filter log",
+            "from": "Dari",
+            "to": "Sampai",
+            "ip": "Alamat IP",
+            "ipHelp": "Sebuah alamat, atau jaringan seperti 192.0.2.0/24.",
+            "fileId": "ID file",
+            "requestId": "ID tautan penerimaan file",
+            "any": "Semua",
+            "actor": "Pelaku",
+            "actorHelp": "ID pengguna atau alamat email.",
+            "targetType": "Jenis target",
+            "targetId": "ID target",
+            "events": "Peristiwa ({{count}} dipilih)",
+            "apply": "Filter",
+            "clear": "Hapus kondisi",
+            "timeInvalid": "Periksa tanggal dan jam.",
+            "toBeforeFrom": "Akhir harus setelah awal."
+        },
+        "purge": {
+            "open": "Hapus catatan lama",
+            "title": "Hapus catatan lama",
+            "help": "Menghapus catatan sebelum waktu yang dipilih. Hanya catatan yang lebih lama dari 30 hari yang dapat dihapus.",
+            "kind": "Jenis log",
+            "olderThan": "Catatan yang dihapus",
+            "days": "Lebih lama dari {{days}} hari",
+            "custom": "Pilih tanggal dan jam",
+            "before": "Sebelum waktu ini",
+            "tooRecent": "Pilih waktu lebih dari 30 hari yang lalu.",
+            "next": "Berikutnya",
+            "back": "Kembali",
+            "submit": "Hapus",
+            "confirm": "{{kind}}: catatan sebelum {{time}} akan dihapus. Tidak dapat dibatalkan.",
+            "done": "{{count}} catatan telah dihapus"
+        }
+    },
+    "privacy": {
+        "description": "Temukan catatan seseorang berdasarkan alamat IP dan kondisi lain, lalu ekspor, anonimkan, atau hapus.",
+        "backToLogs": "Kembali ke log",
+        "logFilesNote": "Hanya catatan di basis data yang tercakup. Alamat IP yang ditulis ke file log server tetap ada sampai file log dihapus setelah masa simpannya.",
+        "conditions": "Kondisi",
+        "target": "Catatan yang dicari",
+        "targetHelp": "Isi sekurang-kurangnya satu.",
+        "targetRequired": "Masukkan alamat IP, ID file, atau ID tautan penerimaan file.",
+        "events": "Peristiwa (semua jika tidak dipilih)",
+        "search": "Cari",
+        "morePages": "100 catatan pertama ditampilkan.",
+        "openInLogs": "Lihat sisanya di halaman log",
+        "change": "Anonimkan dan hapus",
+        "changeHelp": "Mengubah catatan log akses yang sesuai dan, jika ada alamat IP, catatan log audit dan unggahan dengan alamat IP dan periode yang sama. Tidak dapat dibatalkan.",
+        "ipMode": "Alamat IP",
+        "ipModeNone": "Hapus",
+        "ipModeTruncated": "Persingkat (IPv4 /24, IPv6 /48)",
+        "anonymize": "Anonimkan",
+        "delete": "Hapus catatan log akses",
+        "anonymizeTitle": "Anonimkan catatan?",
+        "deleteTitle": "Hapus catatan log akses?",
+        "anonymizeConfirm": "Alamat IP dan User-Agent catatan ini akan diubah. Tidak dapat dibatalkan.",
+        "deleteConfirm": "Catatan log akses yang sesuai akan dihapus, dan alamat IP catatan lain diubah. Tidak dapat dibatalkan.",
+        "matchedAccess": "Log akses: {{count}} catatan",
+        "matchedAudit": "Log audit: {{count}} catatan",
+        "matchedUploads": "Catatan unggahan: {{count}}",
+        "done": "Catatan telah diubah (log akses {{access}}, log audit {{audit}}, unggahan {{uploads}})"
+    },
+    "passwordReset": {
+        "forgotDescription": "Masukkan ID login Anda. Jika terdaftar, tautan untuk menetapkan kata sandi baru akan dikirim.",
+        "send": "Kirim tautan",
+        "sent": "Permintaan Anda telah diterima. Jika ID login terdaftar, tautan akan dikirim. Tautan kedaluwarsa dalam 30 menit. Jika tidak ada yang masuk, periksa ID login dan coba lagi.",
+        "loginIdFormat": "Bentuk ID login tidak benar.",
+        "unavailable": "Fitur ini tidak tersedia. Jika Anda lupa kata sandi, hubungi administrator situs.",
+        "backToLogin": "Kembali ke halaman login",
+        "invalidLink": "Tautan ini tidak dapat digunakan. Tautan sudah kedaluwarsa, sudah dipakai, atau bentuknya salah.",
+        "requestAgain": "Minta tautan baru",
+        "rule": "Gunakan sekurang-kurangnya jumlah karakter yang diwajibkan situs. Pengulangan satu karakter dan kata sandi yang memuat bagian ID login sebelum @ tidak diterima.",
+        "passwordNotAllowed": "Kata sandi ini tidak dapat digunakan. Pengulangan satu karakter dan kata sandi yang memuat bagian ID login sebelum @ tidak diterima.",
+        "recoveryCode": "Kode pemulihan",
+        "useRecoveryCode": "Gunakan kode pemulihan",
+        "useCode": "Gunakan kode autentikasi dua langkah",
+        "submit": "Tetapkan kata sandi",
+        "done": "Kata sandi Anda telah ditetapkan. Masuk dengan kata sandi baru."
     }
 }

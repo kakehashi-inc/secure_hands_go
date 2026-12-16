@@ -314,8 +314,48 @@ func TestSessionsAndAPIKeys(t *testing.T) {
 	}
 	expectCheck(t, models.PutPasswordResetToken(ctx, db, models.PasswordResetToken{
 		UserID: u, TokenHash: hex64(32), FailedAttempts: 5, ExpiresAt: 1800, CreatedAt: 1}))
-	if err := models.DeletePasswordResetToken(ctx, db, u); err != nil {
+	// Wrong second factors count on the row of the token, and the last
+	// one removes it.
+	for want := range int64(4) {
+		if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != want+1 {
+			t.Fatalf("AddPasswordResetFailure %d = %d, %v", want+1, n, err)
+		}
+	}
+	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(30), 5); err != nil || n != 0 {
+		t.Errorf("AddPasswordResetFailure of a replaced token = %d, %v", n, err)
+	}
+	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != 5 {
+		t.Errorf("AddPasswordResetFailure 5 = %d, %v", n, err)
+	}
+	if _, err := models.GetPasswordResetTokenByHash(ctx, db, hex64(31)); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("after the last failure = %v", err)
+	}
+	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != 0 {
+		t.Errorf("AddPasswordResetFailure after the removal = %d, %v", n, err)
+	}
+
+	// A token is used once and only before it expires.
+	if err := models.PutPasswordResetToken(ctx, db, models.PasswordResetToken{
+		UserID: u, TokenHash: hex64(33), ExpiresAt: 1800, CreatedAt: 1}); err != nil {
 		t.Fatal(err)
+	}
+	for i, c := range []struct {
+		hash string
+		now  int64
+		want bool
+	}{{hex64(34), 1, false}, {hex64(33), 1800, false}, {hex64(33), 1799, true}, {hex64(33), 1, false}} {
+		if used, err := models.UsePasswordResetToken(ctx, db, u, c.hash, c.now); err != nil || used != c.want {
+			t.Errorf("UsePasswordResetToken %d = %v, %v", i+1, used, err)
+		}
+	}
+	if err := models.PutPasswordResetToken(ctx, db, models.PasswordResetToken{
+		UserID: u, TokenHash: hex64(35), ExpiresAt: 1800, CreatedAt: 1}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []bool{true, false} {
+		if removed, err := models.DeletePasswordResetToken(ctx, db, u); err != nil || removed != want {
+			t.Errorf("DeletePasswordResetToken = %v, %v", removed, err)
+		}
 	}
 	expectCheck(t, models.PutEmailChangeRequest(ctx, db, models.EmailChangeRequest{
 		UserID: u, NewEmail: "New@example.test", CodeMAC: hex64(40), ExpiresAt: 1800, CreatedAt: 1}))

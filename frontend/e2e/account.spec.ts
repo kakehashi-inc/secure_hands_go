@@ -1,11 +1,16 @@
 import { expect } from '@playwright/test';
 import {
     adminTest as test,
+    apiSession,
     createUser,
     expectAccessible,
+    fullWidth,
+    hasMail,
     logIn,
     loginReturningTo,
     signedOutContext,
+    sinkMails,
+    uniqueEmail,
     watchPage,
 } from './support';
 
@@ -60,7 +65,10 @@ test('a user without administration sees no administration and the forbidden pag
     await expect(menu.getByRole('link', { name: 'Files' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Users' })).toHaveCount(0);
     await expect(menu.getByRole('link', { name: 'API keys' })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: 'Logs' })).toHaveCount(0);
     await p.goto('admin/users');
+    await expect(p.getByRole('heading', { level: 1 })).toHaveText('You do not have permission to view this page');
+    await p.goto('admin/logs');
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('You do not have permission to view this page');
     await expect(p.getByRole('link', { name: 'Return to files' })).toBeVisible();
     await p.goto('api-keys');
@@ -70,7 +78,10 @@ test('a user without administration sees no administration and the forbidden pag
     await context.close();
 });
 
-test('the security page shows the email address guidance and ends other sessions', async ({ page, browser }) => {
+test('the security page offers the email address change or its guidance and ends other sessions', async ({
+    page,
+    browser,
+}) => {
     const user = await createUser(page.request, { prefix: 'sessions' });
     const other = await signedOutContext(browser, { locale: 'en-US' });
     const otherPage = await other.newPage();
@@ -82,7 +93,12 @@ test('the security page shows the email address guidance and ends other sessions
     const watch = await watchPage(p);
     await logIn(p, user, loginReturningTo(test.info(), 'account/security'));
     await expect(p.getByRole('heading', { level: 2, name: 'Browser sessions' })).toBeVisible();
-    await expect(p.getByText('Ask an administrator to change your email address.')).toBeVisible();
+    if (hasMail(test.info())) {
+        await expect(p.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+    } else {
+        await expect(p.getByText('Ask an administrator to change your email address.')).toBeVisible();
+        await expect(p.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0);
+    }
     await expect(p.getByText('This browser').filter({ visible: true })).toBeVisible();
     await p.getByRole('button', { name: 'Log out all other sessions' }).click();
     await p.getByRole('dialog').getByRole('button', { name: 'Log out all other sessions' }).click();
@@ -94,4 +110,40 @@ test('the security page shows the email address guidance and ends other sessions
     await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText('Log in');
     await context.close();
     await other.close();
+});
+
+test('a user changes the email address with the code sent to the new address', async ({ page, browser }) => {
+    test.skip(!hasMail(test.info()), 'the server under /share has no SMTP');
+    const user = await createUser(page.request, { prefix: 'email-change' });
+    const context = await signedOutContext(browser, { locale: 'en-US' });
+    const p = await context.newPage();
+    const watch = await watchPage(p);
+    await logIn(p, user, loginReturningTo(test.info(), 'account/security'));
+    await expect(p.getByRole('heading', { level: 2, name: 'Browser sessions' })).toBeVisible();
+    await (await apiSession(p.request, user.password)).reauth();
+
+    const next = uniqueEmail('email-changed');
+    await p.getByRole('button', { name: 'Change', exact: true }).click();
+    await p.getByLabel('New email address').fill(next);
+    await p.getByRole('button', { name: 'Send verification code' }).click();
+    await expect(p.getByText(`A verification code has been sent to ${next}.`)).toBeVisible();
+    let code = '';
+    await expect
+        .poll(() => {
+            const mail = sinkMails(test.info()).find(m => m.to.includes(next));
+            code = /Verification code: (\d{6})/.exec(mail?.body ?? '')?.[1] ?? '';
+            return code;
+        })
+        .not.toBe('');
+    await expectAccessible(p);
+
+    // A code typed in full-width digits is the same code.
+    await p.getByLabel('Verification code').fill(fullWidth(code));
+    await p.getByRole('button', { name: 'Confirm and change' }).click();
+    await expect(p.getByText('Your email address has been changed')).toBeVisible();
+    await expect(p.getByText(next, { exact: true }).first()).toBeVisible();
+    await expect(p.getByLabel('Verification code')).toHaveCount(0);
+    await expect(p.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+    await watch.expectClean();
+    await context.close();
 });

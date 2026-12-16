@@ -2,33 +2,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { invalidate, useQuery } from '../../api/query';
-import { useSystemConfig } from '../../api/system';
 import type { Session, SessionList as SessionPage } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
 import { Section } from '../../components/PageHeader';
 import { PasswordChangeForm } from '../../components/PasswordChangeForm';
 import { SessionList } from '../../components/SessionList';
 import { useToast } from '../../components/Toast';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { isAdmin, useMe } from '../../session/session';
-
-/** The email address (the login ID) and how it is changed. */
-function EmailSection() {
-    const { t } = useTranslation();
-    const me = useMe();
-    const { data: config } = useSystemConfig();
-    return (
-        <Section title={t('security.email')}>
-            <p className='text-sm break-all'>{me.email}</p>
-            {config !== undefined && !config.mail_available && (
-                <InlineAlert>{isAdmin(me) ? t('security.emailChangeAdmin') : t('security.emailChangeAsk')}</InlineAlert>
-            )}
-        </Section>
-    );
-}
+import { EmailChangeSection } from './EmailChangeSection';
 
 /** The browser sessions of the signed-in user with their revocation. */
 function SessionsSection() {
@@ -104,7 +87,7 @@ export function SecurityPage() {
     useDocumentTitle(t('page.security'));
     return (
         <div className='space-y-6'>
-            <EmailSection />
+            <EmailChangeSection />
             <Section title={t('security.password')}>
                 <div className='max-w-md'>
                     <PasswordChangeForm />

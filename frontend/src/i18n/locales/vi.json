@@ -17,7 +17,13 @@
         "forbidden": "Bạn không có quyền xem trang này",
         "requests": "Yêu cầu tệp",
         "requestUpload": "Gửi tệp",
-        "e2e": "Khóa E2E"
+        "e2e": "Khóa E2E",
+        "settings": "Cài đặt",
+        "status": "Trạng thái",
+        "logs": "Nhật ký",
+        "privacy": "Yêu cầu về dữ liệu cá nhân",
+        "passwordForgot": "Đặt lại mật khẩu",
+        "passwordReset": "Đặt mật khẩu mới"
     },
     "notFound": {
         "description": "Vui lòng kiểm tra URL.",
@@ -70,7 +76,10 @@
         "groups": "Nhóm",
         "version": "Phiên bản {{version}}",
         "apiSpec": "Đặc tả API",
-        "requests": "Yêu cầu tệp"
+        "requests": "Yêu cầu tệp",
+        "settings": "Cài đặt",
+        "status": "Trạng thái",
+        "logs": "Nhật ký"
     },
     "footer": {
         "label": "Liên kết của trang",
@@ -86,7 +95,8 @@
         "password": "Mật khẩu",
         "submit": "Đăng nhập",
         "failed": "ID đăng nhập hoặc mật khẩu không đúng.",
-        "secondFactorUnavailable": "Tài khoản này cần xác thực hai yếu tố để đăng nhập, nhưng màn hình này không hỗ trợ. Hãy liên hệ quản trị viên của trang."
+        "secondFactorUnavailable": "Tài khoản này cần xác thực hai yếu tố để đăng nhập, nhưng màn hình này không hỗ trợ. Hãy liên hệ quản trị viên của trang.",
+        "forgot": "Quên mật khẩu?"
     },
     "reauth": {
         "title": "Xác nhận mật khẩu",
@@ -169,7 +179,21 @@
         "revoked": "Đã đăng xuất phiên",
         "revokeOthers": "Đăng xuất mọi phiên khác",
         "revokeOthersConfirm": "Mọi phiên trừ trình duyệt này sẽ bị đăng xuất. Khóa API không bị thu hồi.",
-        "revokedOthers": "Đã đăng xuất mọi phiên khác"
+        "revokedOthers": "Đã đăng xuất mọi phiên khác",
+        "changeEmail": "Thay đổi",
+        "newEmail": "Địa chỉ email mới",
+        "newEmailHelp": "Mã xác nhận sẽ được gửi đến địa chỉ mới. Địa chỉ của bạn giữ nguyên cho đến khi bạn nhập mã.",
+        "sendCode": "Gửi mã xác nhận",
+        "emailSame": "Đây là địa chỉ email hiện tại của bạn.",
+        "codeSent": "Đã gửi mã xác nhận đến {{email}}.",
+        "codeExpires": "Hết hạn:",
+        "code": "Mã xác nhận",
+        "codeFormat": "Hãy nhập 6 chữ số.",
+        "verify": "Xác nhận và thay đổi",
+        "resendCode": "Gửi lại mã",
+        "codeResent": "Đã gửi lại mã xác nhận",
+        "cancelChange": "Hủy thay đổi",
+        "emailChanged": "Đã thay đổi địa chỉ email"
     },
     "sessions": {
         "caption": "Phiên trình duyệt",
@@ -400,7 +424,12 @@
         "deleteHelp": "Không thể khôi phục người dùng đã xóa.",
         "deleteTitle": "Xóa {{name}}?",
         "deleteWarning": "Người dùng sẽ không thể đăng nhập nữa, các phiên và khóa API sẽ bị thu hồi. Không thể hoàn tác.",
-        "deletedToast": "Đã xóa {{name}}"
+        "deletedToast": "Đã xóa {{name}}",
+        "anonymizeTitle": "Ẩn danh hóa",
+        "anonymizeHelp": "Xóa địa chỉ email và tên hiển thị, cùng địa chỉ IP và User-Agent trong các bản ghi thao tác của người dùng này. Không thể hoàn tác.",
+        "anonymize": "Ẩn danh hóa",
+        "anonymizeConfirm": "Ẩn danh hóa người dùng này? Địa chỉ email, tên hiển thị, dữ liệu xác thực hai bước, phiên và khóa API sẽ bị xóa, và tên người thao tác trong nhật ký kiểm tra sẽ được thay thế. Không thể hoàn tác.",
+        "anonymizedToast": "Đã ẩn danh hóa người dùng"
     },
     "groups": {
         "description": "Cấp quyền cho một nhóm để các thành viên nhóm cùng làm việc với các quyền đó.",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "Thao tác này cần khóa E2E. Hãy tạo ở mục “Khóa E2E” trong cài đặt cá nhân.",
         "e2eKeyChanged": "Một khóa E2E đã được thay đổi ở nơi khác. Hãy tải lại trang và thử lại.",
         "e2eLoss": "Sau thao tác này, một số tệp E2E sẽ không thể giải mã được nữa.",
-        "lastKeyHolder": "Không thể thực hiện vì sẽ loại bỏ người nhận cuối cùng đang giữ khóa của liên kết này. Hãy trao khóa cho những người nhận khác trước."
+        "lastKeyHolder": "Không thể thực hiện vì sẽ loại bỏ người nhận cuối cùng đang giữ khóa của liên kết này. Hãy trao khóa cho những người nhận khác trước.",
+        "verificationFailed": "Mã xác nhận không đúng. Còn {{remaining}} lần thử.",
+        "verificationExpired": "Mã xác nhận đã hết hạn. Hãy yêu cầu mã mới.",
+        "totpFailed": "Mã xác thực hai bước hoặc mã khôi phục không đúng.",
+        "unsupportedMediaType": "Không thể dùng tệp loại này.",
+        "userNotDeleted": "Chỉ có thể ẩn danh hóa người dùng đã bị xóa."
     },
     "upload": {
         "adjusted": {
@@ -944,5 +978,551 @@
         "none": "Không có tên tệp E2E nào phù hợp.",
         "truncated": "Có hơn 5.000 tệp E2E khớp điều kiện nên chỉ tìm trong 5.000 tệp mới nhất. Hãy thu hẹp điều kiện.",
         "unopened": "Không tìm được trong {{n}} tệp E2E vì thẻ này không mở được khóa của chúng."
+    },
+    "dateInput": {
+        "startOfDay": "Nếu bỏ trống giờ, sẽ dùng đầu ngày (00:00:00)."
+    },
+    "adminSettings": {
+        "sectionsLabel": "Các mục cài đặt",
+        "sections": {
+            "general": "Chung",
+            "branding": "Thương hiệu",
+            "uploads": "Tải lên",
+            "hotlink": "Liên kết nhúng",
+            "requests": "Liên kết nhận tệp",
+            "encryption": "Mã hóa",
+            "security": "Bảo mật",
+            "logs": "Nhật ký",
+            "mail": "Thư (SMTP)",
+            "storage": "Nơi lưu trữ"
+        },
+        "descriptions": {
+            "general": "URL công khai, địa chỉ lắng nghe, giá trị mặc định của người dùng mới và tính năng tương thích.",
+            "branding": "Tên trang, logo, thông báo ở trang đăng nhập, liên kết chân trang và chính sách quyền riêng tư.",
+            "uploads": "Giới hạn kích thước tệp, thời hạn, số lần tải xuống và dung lượng.",
+            "hotlink": "Liên kết nhúng trực tiếp hình ảnh và video vào trang.",
+            "requests": "Giá trị mặc định và giới hạn của liên kết nhận tệp, và thời gian giữ tệp đã nhận.",
+            "encryption": "Chính sách mã hóa phía máy chủ và mã hóa đầu cuối.",
+            "security": "Mật khẩu, xác thực hai bước, phiên, giới hạn đăng nhập, khóa API và đặt lại mật khẩu.",
+            "logs": "Cách ghi địa chỉ IP và số ngày lưu nhật ký.",
+            "mail": "Máy chủ SMTP gửi thư: mã xác nhận khi đổi địa chỉ email và liên kết đặt lại mật khẩu.",
+            "storage": "Nơi lưu nội dung của tệp. Các tệp tải lên mới được lưu vào đích tải lên."
+        },
+        "required": "Bắt buộc",
+        "optional": "Tùy chọn",
+        "requiredWithAuth": "Bắt buộc khi dùng xác thực",
+        "requiredWhen": "Bắt buộc khi {{setting}} là {{value}}",
+        "range": "Phạm vi: {{min}} đến {{max}}",
+        "length": "{{min}} đến {{max}} ký tự",
+        "default": "Mặc định: {{value}}",
+        "on": "Bật",
+        "off": "Tắt",
+        "restartRequired": "Có hiệu lực sau khi khởi động lại máy chủ.",
+        "amount": "Giá trị",
+        "unit": "Đơn vị",
+        "bytes": "byte",
+        "secretSet": "Đã đặt",
+        "secretChange": "Thay đổi",
+        "secretCleared": "Sẽ bị xóa khi lưu.",
+        "secretKeep": "Giữ giá trị hiện tại",
+        "discard": "Hủy thay đổi",
+        "conflict": "Người khác đã lưu cài đặt trong lúc này. Hãy tải lại rồi thay đổi.",
+        "reload": "Tải lại",
+        "applyIpMode": "Áp dụng cho cả bản ghi hiện có",
+        "applyIpModeHelp": "Các địa chỉ IP đã có trong cơ sở dữ liệu cũng sẽ bị xóa hoặc rút gọn theo cách đã chọn. Không thể hoàn tác.",
+        "links": {
+            "none": "Không có liên kết.",
+            "label": "Nhãn của liên kết {{n}}",
+            "url": "URL của liên kết {{n}}",
+            "up": "Đưa liên kết {{n}} lên",
+            "down": "Đưa liên kết {{n}} xuống",
+            "remove": "Xóa liên kết {{n}}",
+            "add": "Thêm liên kết"
+        },
+        "logo": {
+            "title": "Logo",
+            "description": "Hiển thị ở đầu trang và tiêu đề của các trang công khai. Ảnh PNG hoặc WebP tối đa 512 KiB. Tên trang được dùng làm văn bản thay thế.",
+            "none": "Không có logo. Tên trang được hiển thị dạng chữ.",
+            "choose": "Chọn ảnh",
+            "replace": "Đổi ảnh",
+            "remove": "Xóa logo",
+            "removeTitle": "Xóa logo?",
+            "removeConfirm": "Tên trang sẽ được hiển thị dạng chữ.",
+            "removed": "Đã xóa logo",
+            "saved": "Đã lưu logo",
+            "wrongType": "Hãy chọn ảnh PNG hoặc WebP.",
+            "tooLarge": "Hãy chọn ảnh tối đa 512 KiB.",
+            "unreadable": "Không đọc được tệp dưới dạng ảnh. Hãy chọn tệp khác."
+        },
+        "notes": {
+            "logFileIps": "Địa chỉ IP đã ghi vào tệp nhật ký của máy chủ không bị ảnh hưởng bởi thay đổi ở đây. Chúng còn lại cho đến khi tệp nhật ký bị xóa sau thời gian lưu.",
+            "smtpPlain": "Kết nối này không được mã hóa: mật khẩu và nội dung thư được gửi dạng văn bản thuần. Chỉ dùng cho máy chủ SMTP trên cùng máy.",
+            "smtpNoVerify": "Chứng chỉ không được kiểm tra. Mật khẩu và thư có thể bị gửi đến máy chủ giả mạo.",
+            "passwordResetNeedsSmtp": "Không thể đặt lại mật khẩu cho đến khi máy chủ SMTP được cài đặt trong mục Thư.",
+            "e2eNeedsHttps": "URL công khai không phải https, nên chỉ có thể tắt mã hóa đầu cuối."
+        },
+        "errors": {
+            "integer": "Hãy nhập số nguyên.",
+            "json": "JSON không hợp lệ.",
+            "range": "Hãy nhập giá trị từ {{min}} đến {{max}}.",
+            "ipRetention": "Số ngày giữ địa chỉ IP không được vượt quá số ngày giữ nhật ký.",
+            "sessionHours": "Thời gian tối đa của phiên phải ít nhất bằng thời gian chờ khi không hoạt động.",
+            "apiKeyDays": "Thời hạn tối đa của khóa API phải ít nhất bằng thời hạn mặc định.",
+            "uploadNoExpiry": "Không thể cho phép không thời hạn khi có thời hạn tối đa.",
+            "uploadUnlimited": "Không thể cho phép tải xuống không giới hạn khi có số lần tải xuống tối đa.",
+            "requestNoExpiry": "Để đặt thời hạn mặc định là 0 (không thời hạn), hãy cho phép không thời hạn.",
+            "requestFileBytes": "Giới hạn mỗi tệp của liên kết nhận tệp không được vượt quá giới hạn mỗi tệp khi tải lên.",
+            "tlsPair": "Hãy nhập cả chứng chỉ và khóa TLS, hoặc để trống cả hai.",
+            "plainAuth": "Chỉ được dùng xác thực qua kết nối không mã hóa khi máy chủ SMTP là localhost, 127.0.0.1 hoặc ::1."
+        },
+        "confirm": {
+            "title": "Lưu cài đặt?",
+            "receivedFiles": "{{count}} tệp đã nhận sẽ bị xóa ngay sau khi lưu. Không thể hoàn tác.",
+            "uploadsAborted": "{{count}} lượt tải lên đang diễn ra sẽ bị hủy.",
+            "requestsStopped": "{{count}} liên kết nhận tệp sẽ ngừng nhận tệp.",
+            "restart": "Các cài đặt này có hiệu lực sau khi khởi động lại máy chủ: {{keys}}",
+            "publicUrl": "Đổi URL công khai cũng làm thay đổi URL của các liên kết chia sẻ và liên kết nhận tệp đã phát. Có hiệu lực sau khi khởi động lại.",
+            "ipTruncate": "Mọi địa chỉ IP trong cơ sở dữ liệu sẽ bị rút gọn. Không thể hoàn tác.",
+            "ipClear": "Mọi địa chỉ IP và User-Agent trong cơ sở dữ liệu sẽ bị xóa. Không thể hoàn tác."
+        },
+        "testMail": {
+            "title": "Gửi thử",
+            "description": "Gửi thư thử bằng cài đặt đã lưu và cho biết đã đến bước nào.",
+            "notConfigured": "Chưa cài đặt máy chủ SMTP. Hãy lưu cài đặt rồi gửi.",
+            "unsaved": "Có thay đổi chưa lưu. Thư thử dùng cài đặt đã lưu.",
+            "to": "Người nhận",
+            "send": "Gửi thư thử",
+            "sent": "Đã gửi thư. Hãy kiểm tra hộp thư của người nhận.",
+            "failed": "Không gửi được thư (bước: {{step}}).",
+            "code": "Mã phản hồi SMTP: {{code}}",
+            "steps": {
+                "connect": "Kết nối",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "Xác thực",
+                "mail_from": "Người gửi (MAIL FROM)",
+                "rcpt_to": "Người nhận (RCPT TO)",
+                "data": "Nội dung (DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "URL công khai",
+            "listen_address": "Địa chỉ lắng nghe",
+            "port": "Cổng lắng nghe",
+            "tls_cert_file": "Tệp chứng chỉ TLS",
+            "tls_key_file": "Tệp khóa TLS",
+            "trusted_proxies": "Proxy ngược tin cậy"
+        },
+        "site": {
+            "default_language": "Ngôn ngữ của người dùng mới",
+            "default_timezone": "Múi giờ của người dùng mới",
+            "name": "Tên trang",
+            "login_notice": "Thông báo ở trang đăng nhập",
+            "privacy_policy_url": "URL chính sách quyền riêng tư",
+            "footer_links": "Liên kết chân trang"
+        },
+        "users": {
+            "default_permissions": "Quyền của người dùng mới"
+        },
+        "compat": {
+            "enabled": "Chuyển tiếp URL cũ (tương thích)"
+        },
+        "encryption": {
+            "server_policy": "Mã hóa phía máy chủ",
+            "e2e_policy": "Mã hóa đầu cuối"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Tệp lớn nhất giải mã trong bộ nhớ trình duyệt"
+        },
+        "upload": {
+            "max_file_bytes": "Kích thước tệp tối đa",
+            "chunk_bytes": "Kích thước mỗi phần tải lên",
+            "parallel": "Số phần gửi song song",
+            "allow_no_expiry": "Cho phép không thời hạn",
+            "allow_unlimited_downloads": "Cho phép tải xuống không giới hạn",
+            "max_expiry_days": "Thời hạn tối đa (ngày)",
+            "max_downloads": "Số lần tải xuống tối đa",
+            "user_quota_bytes": "Dung lượng mỗi người dùng",
+            "min_free_bytes": "Dung lượng trống cần giữ"
+        },
+        "hotlink": {
+            "enabled": "Dùng liên kết nhúng",
+            "allow_video": "Cho phép liên kết nhúng video"
+        },
+        "requests": {
+            "enabled": "Dùng liên kết nhận tệp",
+            "require_password": "Bắt buộc mật khẩu truy cập",
+            "allow_no_expiry": "Cho phép không thời hạn",
+            "default_expiry_days": "Thời hạn mặc định (ngày)",
+            "max_files": "Số tệp tối đa mặc định",
+            "max_file_bytes": "Kích thước tệp tối đa mặc định",
+            "received_retention_days": "Giữ tệp đã nhận (ngày)"
+        },
+        "security": {
+            "password_min_length": "Độ dài mật khẩu tối thiểu",
+            "totp_policy": "Xác thực hai bước",
+            "session_idle_hours": "Hết hạn phiên khi không hoạt động (giờ)",
+            "session_absolute_hours": "Thời gian phiên tối đa (giờ)",
+            "login_max_failures": "Số lần đăng nhập sai tối đa",
+            "login_window_minutes": "Khoảng đếm lần sai (phút)",
+            "api_key_default_days": "Thời hạn mặc định của khóa API (ngày)",
+            "api_key_max_days": "Thời hạn tối đa của khóa API (ngày)",
+            "password_reset_enabled": "Dùng đặt lại mật khẩu"
+        },
+        "logs": {
+            "ip_mode": "Cách ghi địa chỉ IP",
+            "ip_retention_days": "Giữ địa chỉ IP (ngày)",
+            "retention_days": "Giữ nhật ký (ngày)",
+            "app_file_days": "Giữ tệp nhật ký app (ngày)",
+            "error_file_days": "Giữ tệp nhật ký error (ngày)",
+            "auth_file_days": "Giữ tệp nhật ký auth (ngày)",
+            "access_file_days": "Giữ tệp nhật ký access (ngày)",
+            "audit_file_days": "Giữ tệp nhật ký audit (ngày)"
+        },
+        "smtp": {
+            "host": "Máy chủ SMTP",
+            "port": "Cổng",
+            "security": "Mã hóa kết nối",
+            "from_address": "Địa chỉ người gửi",
+            "auth": "Dùng xác thực",
+            "auth_method": "Phương thức xác thực",
+            "username": "Tên người dùng",
+            "password": "Mật khẩu",
+            "tls_verify": "Kiểm tra chứng chỉ",
+            "ca_file": "Tệp chứng chỉ CA",
+            "from_name": "Tên người gửi",
+            "reply_to": "Địa chỉ trả lời",
+            "envelope_from": "Người gửi trên phong bì",
+            "helo_name": "Tên EHLO",
+            "timeout_seconds": "Thời hạn gửi (giây)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "URL mà mọi người mở trong trình duyệt. Dùng cho liên kết chia sẻ và thư.",
+            "listen_address": "0.0.0.0 nhận kết nối từ mọi mạng.",
+            "tls_cert_file": "Đặt khi chính máy chủ phục vụ https. Dùng cùng tệp khóa.",
+            "trusted_proxies": "Chỉ dùng địa chỉ IP trong X-Forwarded-For cho kết nối từ các địa chỉ này. Phân tách bằng dấu phẩy hoặc xuống dòng."
+        },
+        "site": {
+            "login_notice": "Văn bản hiển thị ở trang đăng nhập. Có thể xuống dòng.",
+            "privacy_policy_url": "URL https, hiển thị ở chân trang của các trang công khai.",
+            "footer_links": "Hiển thị ở chân trang của các trang công khai. Tối đa 5, với URL https."
+        },
+        "users": {
+            "default_permissions": "Được cấp khi tạo tài khoản. Có thể thay đổi cho từng người dùng."
+        },
+        "compat": {
+            "enabled": "Chuyển tiếp các liên kết định dạng cũ đã di chuyển sang liên kết mới."
+        },
+        "encryption": {
+            "server_policy": "Có mã hóa tệp được lưu bằng khóa của máy chủ hay không.",
+            "e2e_policy": "Có mã hóa tệp trong trình duyệt và lưu sao cho máy chủ không đọc được hay không. Cần https."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Kích thước tệp mà trình duyệt không lưu được dạng luồng có thể giải mã trong bộ nhớ."
+        },
+        "upload": {
+            "max_expiry_days": "0 nghĩa là không giới hạn.",
+            "max_downloads": "0 nghĩa là không giới hạn.",
+            "user_quota_bytes": "0 nghĩa là không giới hạn. Có thể thay đổi cho từng người dùng.",
+            "min_free_bytes": "Từ chối các lượt tải lên làm dung lượng trống của thư mục dữ liệu thấp hơn mức này."
+        },
+        "hotlink": {
+            "enabled": "Liên kết nhúng trực tiếp hình ảnh vào trang."
+        },
+        "requests": {
+            "default_expiry_days": "0 nghĩa là không thời hạn.",
+            "received_retention_days": "Tệp đã nhận cũ hơn số ngày này sẽ bị xóa. 0 nghĩa là giữ lại."
+        },
+        "security": {
+            "password_reset_enabled": "Cho phép đặt mật khẩu mới từ trang đăng nhập bằng liên kết gửi qua thư. Cần máy chủ SMTP."
+        },
+        "logs": {
+            "ip_mode": "Dạng địa chỉ IP được ghi vào nhật ký.",
+            "ip_retention_days": "Địa chỉ IP và User-Agent bị xóa khỏi các bản ghi cũ hơn số ngày này.",
+            "retention_days": "Bản ghi nhật ký kiểm tra và nhật ký truy cập cũ hơn số ngày này sẽ bị xóa."
+        },
+        "smtp": {
+            "host": "Để trống thì không gửi thư.",
+            "port": "0 hoặc để trống sẽ dùng 25, 587 hoặc 465 theo cách mã hóa kết nối.",
+            "from_address": "Địa chỉ dùng trong trường From của thư.",
+            "ca_file": "Tệp PEM để kiểm tra chứng chỉ, ví dụ chứng chỉ tự ký.",
+            "envelope_from": "Để trống sẽ dùng địa chỉ người gửi.",
+            "helo_name": "Để trống sẽ dùng máy chủ của URL công khai."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "Tắt",
+                "optional_off": "Tùy chọn (mặc định tắt)",
+                "optional_on": "Tùy chọn (mặc định bật)",
+                "required": "Bắt buộc"
+            },
+            "e2e_policy": {
+                "disabled": "Tắt",
+                "optional_off": "Tùy chọn (mặc định tắt)",
+                "optional_on": "Tùy chọn (mặc định bật)",
+                "required": "Bắt buộc"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "Tùy chọn",
+                "admins": "Bắt buộc với quản trị viên",
+                "all": "Bắt buộc với mọi người"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "Ghi nguyên dạng",
+                "truncated": "Ghi rút gọn (IPv4 /24, IPv6 /48)",
+                "none": "Không ghi"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "Không có",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "Tự động",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "Thêm nơi lưu trữ S3",
+        "addTitle": "Thêm nơi lưu trữ S3",
+        "addHelp": "Kết nối được kiểm tra trước khi thêm. Nơi lưu trữ mới trở thành đích tải lên; các tệp hiện có vẫn ở chỗ cũ.",
+        "addSubmit": "Thêm",
+        "added": "Đã thêm nơi lưu trữ và đặt làm đích tải lên",
+        "check": "Kiểm tra kết nối",
+        "checkOk": "Kết nối hoạt động.",
+        "checkFailed": "Không kiểm tra được kết nối.",
+        "editTitle": "Thay đổi {{name}}",
+        "editHelp": "Chỉ lưu các trường đã thay đổi. Kết nối được kiểm tra trước khi lưu.",
+        "clearSecret": "Xóa khóa bí mật",
+        "name": "Tên",
+        "nameHelp": "Tên để phân biệt nơi lưu trữ trong danh sách.",
+        "endpoint": "Endpoint",
+        "endpointHelp": "Để trống sẽ dùng endpoint mặc định của AWS.",
+        "allowHttp": "Cho phép endpoint http",
+        "allowHttpHelp": "Kết nối không được mã hóa. Chỉ dùng trên cùng máy hoặc trong mạng kín.",
+        "bucket": "Bucket",
+        "prefix": "Tiền tố",
+        "prefixHelp": "Đối tượng được lưu dưới tiền tố này trong bucket.",
+        "region": "Vùng",
+        "pathStyle": "Truy cập kiểu đường dẫn",
+        "pathStyleAuto": "Tự động",
+        "pathStyleOn": "Dùng",
+        "pathStyleOff": "Không dùng",
+        "accessKeyId": "ID khóa truy cập",
+        "credentialsHelp": "Để trống sẽ dùng thông tin xác thực mặc định, như biến môi trường của máy chủ.",
+        "secret": "Khóa truy cập bí mật",
+        "secretKeep": "Đã đặt. Chỉ nhập khi muốn thay đổi.",
+        "caFile": "Tệp chứng chỉ CA",
+        "caFileHelp": "Đường dẫn tuyệt đối của tệp PEM trên máy chủ.",
+        "delivery": "Cách phát tải xuống",
+        "deliveryHelp": "Với chuyển hướng, trình duyệt tải trực tiếp từ S3. Tệp mã hóa phía máy chủ hoặc đầu cuối luôn đi qua máy chủ.",
+        "deliveryProxy": "Qua máy chủ",
+        "deliveryRedirect": "Chuyển hướng đến S3",
+        "checksum": "Tổng kiểm",
+        "checksumHelp": "Chọn when_required nếu dịch vụ tương thích không hỗ trợ tổng kiểm.",
+        "localPlace": "Thư mục dữ liệu",
+        "awsDefault": "Mặc định AWS",
+        "target": "Đích tải lên",
+        "kind": "Loại",
+        "local": "Cục bộ",
+        "place": "Vị trí",
+        "blobs": "Đối tượng",
+        "stored": "Dung lượng đã lưu",
+        "makeTarget": "Đặt làm đích tải lên",
+        "makeTargetTitle": "Đặt {{name}} làm đích tải lên?",
+        "makeTargetConfirm": "Tệp tải lên mới được lưu vào nơi lưu trữ này. Tệp hiện có vẫn ở chỗ cũ.",
+        "switched": "{{name}} giờ là đích tải lên",
+        "hostOnly": "Để xóa nơi lưu trữ hoặc di chuyển đối tượng giữa các nơi lưu trữ, hãy dùng CLI trên máy chủ (storage delete, storage move)."
+    },
+    "status": {
+        "reload": "Tải lại",
+        "collectedAt": "Thu thập lúc:",
+        "server": "Máy chủ",
+        "version": "Phiên bản",
+        "goVersion": "Phiên bản Go",
+        "sqliteVersion": "Phiên bản SQLite",
+        "platform": "Nền tảng",
+        "startedAt": "Khởi động lúc",
+        "uptime": "Thời gian chạy",
+        "underMinute": "Dưới một phút",
+        "https": "URL công khai là https",
+        "yes": "Có",
+        "no": "Không",
+        "resources": "Bộ nhớ và ổ đĩa",
+        "memoryTotal": "Bộ nhớ đã cấp phát",
+        "memoryHeap": "Heap đang dùng",
+        "diskFree": "Dung lượng trống của thư mục dữ liệu",
+        "ofTotal": "{{value}} (trên {{total}})",
+        "minFree": "Dung lượng trống cần giữ",
+        "dbSize": "Kích thước cơ sở dữ liệu",
+        "storage": "Nơi lưu trữ",
+        "storageS3Note": "Số đối tượng và dung lượng đã lưu của mỗi nơi lưu trữ. Không kiểm tra dung lượng trống của S3.",
+        "counts": "Số lượng",
+        "users": "Người dùng",
+        "groups": "Nhóm",
+        "userFiles": "Tệp của người dùng",
+        "groupFiles": "Tệp của nhóm",
+        "sharedFiles": "Tệp dùng chung",
+        "receivedFiles": "Tệp đã nhận",
+        "totalFileBytes": "Tổng kích thước tệp",
+        "requestsAccepting": "Liên kết đang nhận",
+        "requestsStopped": "Liên kết đã dừng",
+        "plainBlobs": "Đối tượng chưa mã hóa phía máy chủ",
+        "garbage": "Đối tượng chờ xóa",
+        "garbageValue": "{{count}} (thất bại từ 3 lần: {{failing}})",
+        "mail": "Thư",
+        "mailConfigured": "Đã cài đặt máy chủ SMTP",
+        "mailSent": "Đã gửi từ khi khởi động",
+        "mailFailed": "Thất bại từ khi khởi động",
+        "mailLastFailure": "Lần thất bại gần nhất",
+        "logFiles": "Tệp nhật ký",
+        "logFilesHelp": "Số dòng bị bỏ vì không ghi được, tính từ khi máy chủ khởi động.",
+        "logKind": "Loại",
+        "logDropped": "Dòng bị bỏ",
+        "logLastFailure": "Lần thất bại gần nhất",
+        "transfer": "Truyền tải",
+        "transferHelp": "Tổng của toàn bộ thời gian và số liệu từng ngày trong 30 ngày gần nhất, tính cả hôm nay. Ngày theo múi giờ của bạn.",
+        "downloads": "Tải xuống",
+        "bytesSent": "Đã gửi",
+        "uploads": "Tải lên",
+        "bytesReceived": "Đã nhận",
+        "requestUploads": "Tải lên qua liên kết nhận tệp",
+        "last30Days": "30 ngày gần nhất",
+        "day": "Ngày",
+        "warnings": {
+            "low_disk": "Dung lượng trống của thư mục dữ liệu ({{free}}) đang thấp. Dung lượng trống cần giữ là {{min}}.",
+            "plain_blobs": "{{count}} đối tượng chưa được mã hóa phía máy chủ. Chạy storage encrypt-existing trên máy chủ để mã hóa.",
+            "restart_pending": "Có cài đặt chỉ có hiệu lực sau khi khởi động lại máy chủ: {{keys}}",
+            "garbage_failing": "{{count}} đối tượng đã xóa thất bại từ 3 lần trở lên. Hãy kiểm tra tình trạng nơi lưu trữ.",
+            "requests_stopped_by_policy": "{{count}} liên kết nhận tệp đã ngừng nhận vì chính sách mật khẩu hoặc mã hóa.",
+            "no_active_admin": "Không có quản trị viên đang hoạt động. Hãy chạy {{command}} trên máy chủ.",
+            "public_url_not_https": "Trang này không được phục vụ qua https. Mật khẩu và tệp được truyền không mã hóa, và không dùng được mã hóa đầu cuối và tải xuống dạng luồng.",
+            "log_write_failed": "Một số tệp nhật ký đã bỏ các dòng không ghi được: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "Nhật ký kiểm tra và nhật ký truy cập. Chỉ được đọc khi mở trang và khi bạn nhấn Làm mới.",
+        "kindsLabel": "Loại nhật ký",
+        "kinds": {
+            "audit": "Nhật ký kiểm tra",
+            "access": "Nhật ký truy cập"
+        },
+        "refresh": "Làm mới",
+        "total": "{{count}} bản ghi",
+        "empty": "Không có bản ghi.",
+        "noMatch": "Không có bản ghi phù hợp điều kiện.",
+        "exportCsv": "Xuất CSV",
+        "exportJson": "Xuất JSON",
+        "exportTooMany": "Chỉ xuất được tối đa 100.000 bản ghi. Hãy rút ngắn khoảng thời gian.",
+        "time": "Thời gian",
+        "actor": "Người thao tác",
+        "deletedActor": "(đã xóa)",
+        "event": "Sự kiện",
+        "details": "Chi tiết",
+        "result": "Kết quả",
+        "results": {
+            "success": "Thành công",
+            "failure": "Thất bại"
+        },
+        "target": "Đối tượng",
+        "ip": "Địa chỉ IP",
+        "userAgent": "User-Agent",
+        "file": "Tệp",
+        "request": "Liên kết nhận tệp",
+        "filter": {
+            "label": "Bộ lọc nhật ký",
+            "from": "Từ",
+            "to": "Đến",
+            "ip": "Địa chỉ IP",
+            "ipHelp": "Một địa chỉ, hoặc một mạng như 192.0.2.0/24.",
+            "fileId": "ID tệp",
+            "requestId": "ID liên kết nhận tệp",
+            "any": "Tất cả",
+            "actor": "Người thao tác",
+            "actorHelp": "ID người dùng hoặc địa chỉ email.",
+            "targetType": "Loại đối tượng",
+            "targetId": "ID đối tượng",
+            "events": "Sự kiện (đã chọn {{count}})",
+            "apply": "Lọc",
+            "clear": "Xóa điều kiện",
+            "timeInvalid": "Hãy kiểm tra ngày và giờ.",
+            "toBeforeFrom": "Thời điểm kết thúc phải sau thời điểm bắt đầu."
+        },
+        "purge": {
+            "open": "Xóa bản ghi cũ",
+            "title": "Xóa bản ghi cũ",
+            "help": "Xóa các bản ghi trước thời điểm đã chọn. Chỉ xóa được bản ghi cũ hơn 30 ngày.",
+            "kind": "Loại nhật ký",
+            "olderThan": "Bản ghi cần xóa",
+            "days": "Cũ hơn {{days}} ngày",
+            "custom": "Chọn ngày và giờ",
+            "before": "Trước thời điểm này",
+            "tooRecent": "Hãy chọn thời điểm cách đây hơn 30 ngày.",
+            "next": "Tiếp",
+            "back": "Quay lại",
+            "submit": "Xóa",
+            "confirm": "{{kind}}: các bản ghi trước {{time}} sẽ bị xóa. Không thể hoàn tác.",
+            "done": "Đã xóa {{count}} bản ghi"
+        }
+    },
+    "privacy": {
+        "description": "Tìm bản ghi của một người theo địa chỉ IP và các điều kiện khác, rồi xuất, ẩn danh hóa hoặc xóa.",
+        "backToLogs": "Quay lại nhật ký",
+        "logFilesNote": "Chỉ áp dụng cho bản ghi trong cơ sở dữ liệu. Địa chỉ IP đã ghi vào tệp nhật ký của máy chủ còn lại cho đến khi tệp nhật ký bị xóa sau thời gian lưu.",
+        "conditions": "Điều kiện",
+        "target": "Bản ghi cần tìm",
+        "targetHelp": "Nhập ít nhất một mục.",
+        "targetRequired": "Hãy nhập địa chỉ IP, ID tệp hoặc ID liên kết nhận tệp.",
+        "events": "Sự kiện (tất cả nếu không chọn)",
+        "search": "Tìm",
+        "morePages": "Đang hiển thị 100 bản ghi đầu tiên.",
+        "openInLogs": "Xem phần còn lại ở trang nhật ký",
+        "change": "Ẩn danh hóa và xóa",
+        "changeHelp": "Thay đổi các bản ghi nhật ký truy cập phù hợp và, khi có địa chỉ IP, các bản ghi nhật ký kiểm tra và tải lên có cùng địa chỉ IP và khoảng thời gian. Không thể hoàn tác.",
+        "ipMode": "Địa chỉ IP",
+        "ipModeNone": "Xóa",
+        "ipModeTruncated": "Rút gọn (IPv4 /24, IPv6 /48)",
+        "anonymize": "Ẩn danh hóa",
+        "delete": "Xóa bản ghi nhật ký truy cập",
+        "anonymizeTitle": "Ẩn danh hóa các bản ghi?",
+        "deleteTitle": "Xóa các bản ghi nhật ký truy cập?",
+        "anonymizeConfirm": "Địa chỉ IP và User-Agent của các bản ghi này sẽ bị thay đổi. Không thể hoàn tác.",
+        "deleteConfirm": "Các bản ghi nhật ký truy cập phù hợp sẽ bị xóa, và địa chỉ IP của các bản ghi khác bị thay đổi. Không thể hoàn tác.",
+        "matchedAccess": "Nhật ký truy cập: {{count}} bản ghi",
+        "matchedAudit": "Nhật ký kiểm tra: {{count}} bản ghi",
+        "matchedUploads": "Bản ghi tải lên: {{count}}",
+        "done": "Đã thay đổi bản ghi (nhật ký truy cập {{access}}, nhật ký kiểm tra {{audit}}, tải lên {{uploads}})"
+    },
+    "passwordReset": {
+        "forgotDescription": "Hãy nhập ID đăng nhập. Nếu đã đăng ký, một liên kết để đặt mật khẩu mới sẽ được gửi.",
+        "send": "Gửi liên kết",
+        "sent": "Đã nhận yêu cầu. Nếu ID đăng nhập đã đăng ký, liên kết sẽ được gửi. Liên kết hết hạn sau 30 phút. Nếu không nhận được, hãy kiểm tra ID đăng nhập và thử lại.",
+        "loginIdFormat": "ID đăng nhập không đúng dạng.",
+        "unavailable": "Tính năng này không khả dụng. Nếu quên mật khẩu, hãy liên hệ quản trị viên của trang.",
+        "backToLogin": "Quay lại trang đăng nhập",
+        "invalidLink": "Không thể dùng liên kết này. Liên kết đã hết hạn, đã được dùng hoặc không đúng dạng.",
+        "requestAgain": "Yêu cầu liên kết mới",
+        "rule": "Hãy dùng ít nhất số ký tự mà trang yêu cầu. Không chấp nhận mật khẩu chỉ lặp một ký tự và mật khẩu chứa phần trước @ của ID đăng nhập.",
+        "passwordNotAllowed": "Không thể dùng mật khẩu này. Không chấp nhận mật khẩu chỉ lặp một ký tự và mật khẩu chứa phần trước @ của ID đăng nhập.",
+        "recoveryCode": "Mã khôi phục",
+        "useRecoveryCode": "Dùng mã khôi phục",
+        "useCode": "Dùng mã xác thực hai bước",
+        "submit": "Đặt mật khẩu",
+        "done": "Đã đặt mật khẩu. Hãy đăng nhập bằng mật khẩu mới."
     }
 }

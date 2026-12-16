@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"strconv"
 	// The embedded IANA time zone database lets every OS, Windows included,
 	// load the time zone names that users and settings store.
 	_ "time/tzdata"
@@ -15,7 +14,6 @@ import (
 	"secure_hands/app/modules/cli"
 	"secure_hands/app/modules/client"
 	"secure_hands/app/modules/security"
-	"secure_hands/app/modules/settings"
 	_ "secure_hands/app/workers" // registers modules.StartServer via init()
 
 	"github.com/alecthomas/kong"
@@ -24,8 +22,8 @@ import (
 // version is injected at release time via -ldflags "-X main.version=...".
 var version = "dev"
 
-// CLI is the top-level command structure with the global flags. The commands
-// are implemented in app/modules/cli.
+// CLI is the top-level command structure: the global flags and the commands
+// of app/modules/cli.
 type CLI struct {
 	DataDir string `help:"Data directory (default: the data directory next to the executable; required with \"go run\")" name:"data-dir" type:"path" placeholder:"DIR"`
 	Quiet   bool   `help:"Print only the result" short:"q"`
@@ -37,23 +35,7 @@ type CLI struct {
 	CAFile     *string `help:"PEM file of a certificate authority to trust besides those of the system" name:"ca-file" placeholder:"FILE"`
 	AllowHTTP  bool    `help:"Accept plain HTTP to a host that is not a loopback address; the API key and passwords travel unencrypted" name:"allow-http"`
 
-	Setup       cli.SetupCmd       `cmd:"" help:"Set up the data directory, or change its settings while the server is stopped"`
-	Service     cli.ServiceCmd     `cmd:"" help:"Run and control the server"`
-	Remote      cli.RemoteCmd      `cmd:"" help:"Save, remove or check the site and the API key of the remote mode"`
-	System      cli.SystemCmd      `cmd:"" help:"Show the version, the API description and the time zones of the server"`
-	User        cli.UserCmd        `cmd:"" help:"Manage the users"`
-	Group       cli.GroupCmd       `cmd:"" help:"Manage the groups"`
-	APIKey      cli.APIKeyCmd      `cmd:"" name:"apikey" help:"Manage the API keys"`
-	File        cli.FileCmd        `cmd:"" help:"Send, list, change, share and download files"`
-	Request     cli.RequestCmd     `cmd:"" help:"Manage the file request links and the files received through them"`
-	Upload      cli.UploadCmd      `cmd:"" help:"List and cancel your unfinished uploads (remote mode only)"`
-	Me          cli.MeCmd          `cmd:"" help:"Manage your own account (remote mode only)"`
-	Compat      cli.CompatCmd      `cmd:"" help:"Switch and list the forwarding of imported links"`
-	Storage     cli.StorageCmd     `cmd:"" help:"Manage the storages of the files"`
-	Key         cli.KeyCmd         `cmd:"" help:"Rotate the keys of secret.key (local mode only)"`
-	Maintenance cli.MaintenanceCmd `cmd:"" help:"Check the data directory and back up the database (local mode only)"`
-	Version     cli.VersionCmd     `cmd:"" help:"Show the version of this executable (system info shows the version of the server)"`
-	Licenses    cli.LicensesCmd    `cmd:"" help:"Show the license texts"`
+	cli.Commands `embed:""`
 }
 
 // conn returns the connection flags of the remote mode.
@@ -143,11 +125,7 @@ func newParser(c *CLI, stdout, stderr io.Writer) (*kong.Kong, error) {
 		kong.Writers(stdout, stderr),
 		kong.Exit(func(code int) { panic(exitRequest{code: code}) }),
 		kong.ConfigureHelp(kong.HelpOptions{Compact: true}),
-		// Defaults are referenced from constants so help text never drifts.
-		kong.Vars{
-			"default_listen": settings.DefaultListenAddress,
-			"default_port":   strconv.Itoa(settings.DefaultPort),
-		},
+		kong.Vars(cli.HelpVars),
 	)
 }
 

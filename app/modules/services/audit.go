@@ -35,6 +35,9 @@ const (
 	ActionReauthFailed        = "auth.reauth_failed"
 	ActionLogout              = "auth.logout"
 	ActionAccountLocked       = "auth.account_locked"
+	ActionTOTPFailed          = "auth.totp_failed"
+	ActionPasswordResetAsk    = "auth.password_reset_request"
+	ActionPasswordReset       = "auth.password_reset"
 	ActionSessionRevoke       = "session.revoke"
 	ActionPasswordChange      = "user.password_change"
 	ActionEmailChange         = "user.email_change"
@@ -44,6 +47,7 @@ const (
 	ActionUserPermissions     = "user.permissions_change"
 	ActionUserPasswordReissue = "user.password_reissue"
 	ActionUserDelete          = "user.delete"
+	ActionUserAnonymize       = "user.anonymize"
 )
 
 // Audit actions of the groups.
@@ -80,6 +84,7 @@ const (
 	RevokeSelf           = "self"
 	RevokeAdmin          = "admin"
 	RevokePasswordChange = "password_change"
+	RevokePasswordReset  = "password_reset"
 	RevokeUserDeleted    = "user_deleted"
 )
 
@@ -106,7 +111,8 @@ const (
 // resources by internal id only, never by email address or name.
 type AuditEvent struct {
 	Action string
-	// TargetType and TargetID name the resource; "" has none.
+	// TargetType and TargetID name the resource; "" has none, and a
+	// TargetID of 0 names the kind of resource only (such as settings).
 	TargetType string
 	TargetID   int64
 	// Failure records the result failure instead of success.
@@ -140,13 +146,16 @@ type auditBatch struct {
 	a      *Audit
 	rows   []models.AuditLog
 	events []Event
+	// ipMode, when set, replaces logs.ip_mode of the snapshot for the rows
+	// added after it was set: the transaction saves that mode.
+	ipMode string
 }
 
 // add inserts the row of event e by actor (nil for the system) through q
 // and queues the change notifications of e. An actor without a user and not
 // local is anonymous.
 func (b *auditBatch) add(ctx context.Context, q models.Querier, actor *Actor, e AuditEvent) error {
-	row, err := b.a.row(ctx, actor, e)
+	row, err := b.a.row(ctx, actor, e, b.ipMode)
 	if err != nil {
 		return err
 	}
@@ -200,17 +209,17 @@ func (a *Audit) Notify(ctx context.Context, events ...Event) {
 
 // auditNotifications returns the change notifications of the audited
 // change e: session.revoked for an ended session, user.changed and
-// me.changed for a changed user, me.changed for a changed end-to-end key,
-// group.changed for a changed group or group key (with
-// the member added or removed) and also resync for a deleted group, and
-// api_key.changed for a changed key (with its owner). Other actions notify
-// nothing.
+// me.changed for a changed user (a reset password included), me.changed for
+// a changed end-to-end key, group.changed for a changed group or group key
+// (with the member added or removed) and also resync for a deleted group,
+// and api_key.changed for a changed key (with its owner). Other actions
+// notify nothing.
 func auditNotifications(e AuditEvent) []Event {
 	switch e.Action {
 	case ActionLogout, ActionSessionRevoke:
 		return []Event{{Kind: EventSessionRevoked, Sessions: []int64{e.TargetID}}}
 	case ActionUserCreate, ActionUserUpdate, ActionUserRoleChange, ActionUserPermissions, ActionUserPasswordReissue,
-		ActionUserDelete, ActionEmailChange, ActionPasswordChange:
+		ActionUserDelete, ActionUserAnonymize, ActionEmailChange, ActionPasswordChange, ActionPasswordReset:
 		return []Event{{Kind: EventUserChanged, ID: e.TargetID}, {Kind: EventMeChanged, ID: e.TargetID}}
 	case ActionE2EKeyCreate, ActionE2EKeyPassphraseChange, ActionE2EKeyRecoveryRotate, ActionE2EKeyReset:
 		return []Event{{Kind: EventMeChanged, ID: e.TargetID}}
@@ -245,8 +254,9 @@ func (a *Audit) Record(ctx context.Context, db *sql.DB, actor *Actor, events ...
 	})
 }
 
-// row returns the audit_logs row of e by actor.
-func (a *Audit) row(ctx context.Context, actor *Actor, e AuditEvent) (models.AuditLog, error) {
+// row returns the audit_logs row of e by actor, recording the IP and the
+// User-Agent by mode, or by logs.ip_mode of the snapshot when mode is "".
+func (a *Audit) row(ctx context.Context, actor *Actor, e AuditEvent, mode string) (models.AuditLog, error) {
 	if actor != nil && actor.Local {
 		e.Details = localDetails(e.Details)
 	}
@@ -269,7 +279,10 @@ func (a *Audit) row(ctx context.Context, actor *Actor, e AuditEvent) (models.Aud
 		row.Result = models.ResultFailure
 	}
 	if e.TargetType != "" {
-		row.TargetType, row.TargetID = &e.TargetType, &e.TargetID
+		row.TargetType = &e.TargetType
+		if e.TargetID != 0 {
+			row.TargetID = &e.TargetID
+		}
 	}
 	switch {
 	case actor == nil:
@@ -288,7 +301,9 @@ func (a *Audit) row(ctx context.Context, actor *Actor, e AuditEvent) (models.Aud
 	if actor.User.ID != 0 {
 		row.ActorUserID, row.ActorName = &actor.User.ID, &actor.User.Email
 	}
-	mode := a.snapshot(ctx).String(settings.LogsIPMode)
+	if mode == "" {
+		mode = a.snapshot(ctx).String(settings.LogsIPMode)
+	}
 	if row.IP = RecordedIP(actor.IP, mode); row.IP != nil {
 		row.UserAgent = RecordedUserAgent(actor.UserAgent, mode, auditUserAgentRunes)
 	}

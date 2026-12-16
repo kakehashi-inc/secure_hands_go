@@ -1412,12 +1412,14 @@ def _gob_struct(
         out[name] = _gob_value(reader, type_id, structs, depth)
 
 
-def decode_gob_struct(data: bytes) -> dict:
+def decode_gob_struct(data: bytes, allowed: dict[str, int] | None = None) -> dict:
     """Decodes an encoding/gob stream of one struct value whose fields are
     booleans, integers, floats, byte slices, strings or such structs, and
     returns its fields that are not zero by name (byte slices and strings as
-    bytes, floats undecoded). Raises GobError for anything else, for a
-    stream without a value and for data after the value."""
+    bytes, floats undecoded). With allowed (field name to gob type id), the
+    type of the value may declare only those fields with those types.
+    Raises GobError for anything else, for a stream without a value and for
+    data after the value."""
     reader = _GobReader(data)
     structs: dict[int, list] = {}
     while not reader.done():
@@ -1437,6 +1439,10 @@ def decode_gob_struct(data: bytes) -> dict:
         fields = structs.get(type_id)
         if fields is None:
             raise GobError("gob value of an undefined struct type")
+        if allowed is not None:
+            for name, field_type in fields:
+                if allowed.get(name) != field_type:
+                    raise GobError(f"unexpected gob field {name!r}")
         value = _gob_struct(message, fields, structs, 0)
         if not message.done() or not reader.done():
             raise GobError("data after the gob value")
@@ -1444,19 +1450,23 @@ def decode_gob_struct(data: bytes) -> dict:
     raise GobError("gob data without a value")
 
 
+# The fields that the type of an Encryption value may declare, with their
+# gob type ids.
+_ENCRYPTION_FIELDS = {
+    "IsEncrypted": _GOB_BOOL,
+    "IsEndToEndEncrypted": _GOB_BOOL,
+    "DecryptionKey": _GOB_BYTES,
+    "Nonce": _GOB_BYTES,
+}
+
+
 def decode_encryption_info(data: bytes) -> tuple[bool, bool]:
     """Returns IsEncrypted and IsEndToEndEncrypted of an Encryption value of
     FileMetaData (decode_gob_struct; absent fields are false). Raises
-    GobError when the value cannot be decoded or a field is not a
-    boolean."""
-    value = decode_gob_struct(data)
-    flags = []
-    for name in ("IsEncrypted", "IsEndToEndEncrypted"):
-        flag = value.get(name, False)
-        if not isinstance(flag, bool):
-            raise GobError(f"{name} is not a boolean")
-        flags.append(flag)
-    return flags[0], flags[1]
+    GobError when the value cannot be decoded or its type declares a field
+    other than those of _ENCRYPTION_FIELDS or one of another type."""
+    value = decode_gob_struct(data, _ENCRYPTION_FIELDS)
+    return value.get("IsEncrypted", False), value.get("IsEndToEndEncrypted", False)
 
 
 # ---------------------------------------------------------------------------

@@ -17,7 +17,13 @@
         "forbidden": "您没有查看此页面的权限",
         "requests": "文件请求",
         "requestUpload": "发送文件",
-        "e2e": "E2E 密钥"
+        "e2e": "E2E 密钥",
+        "settings": "设置",
+        "status": "状态",
+        "logs": "日志",
+        "privacy": "个人数据请求",
+        "passwordForgot": "重置密码",
+        "passwordReset": "设置新密码"
     },
     "notFound": {
         "description": "请检查 URL。",
@@ -70,7 +76,10 @@
         "groups": "群组",
         "version": "版本 {{version}}",
         "apiSpec": "API 规范",
-        "requests": "文件请求"
+        "requests": "文件请求",
+        "settings": "设置",
+        "status": "状态",
+        "logs": "日志"
     },
     "footer": {
         "label": "站点链接",
@@ -86,7 +95,8 @@
         "password": "密码",
         "submit": "登录",
         "failed": "登录 ID 或密码不正确。",
-        "secondFactorUnavailable": "此帐户需要两步验证才能登录，但此页面无法接受。请联系站点管理员。"
+        "secondFactorUnavailable": "此帐户需要两步验证才能登录，但此页面无法接受。请联系站点管理员。",
+        "forgot": "忘记密码？"
     },
     "reauth": {
         "title": "确认密码",
@@ -169,7 +179,21 @@
         "revoked": "会话已退出登录",
         "revokeOthers": "退出所有其他会话",
         "revokeOthersConfirm": "除此浏览器外的所有会话都将退出登录。API 密钥不会被吊销。",
-        "revokedOthers": "所有其他会话已退出登录"
+        "revokedOthers": "所有其他会话已退出登录",
+        "changeEmail": "更改",
+        "newEmail": "新的电子邮件地址",
+        "newEmailHelp": "确认码将发送到新地址。在输入确认码之前，地址保持不变。",
+        "sendCode": "发送确认码",
+        "emailSame": "这是当前的电子邮件地址。",
+        "codeSent": "已向 {{email}} 发送确认码。",
+        "codeExpires": "期限：",
+        "code": "确认码",
+        "codeFormat": "请输入 6 位数字。",
+        "verify": "确认并更改",
+        "resendCode": "重新发送确认码",
+        "codeResent": "已重新发送确认码",
+        "cancelChange": "取消更改",
+        "emailChanged": "电子邮件地址已更改"
     },
     "sessions": {
         "caption": "浏览器会话",
@@ -400,7 +424,12 @@
         "deleteHelp": "已删除的用户无法恢复。",
         "deleteTitle": "要删除 {{name}} 吗？",
         "deleteWarning": "该用户将无法再登录，其会话和 API 密钥将被吊销。此操作无法撤消。",
-        "deletedToast": "已删除 {{name}}"
+        "deletedToast": "已删除 {{name}}",
+        "anonymizeTitle": "匿名化",
+        "anonymizeHelp": "删除电子邮件地址和显示名称，并从此用户的操作记录中删除 IP 地址和 User-Agent。无法撤销。",
+        "anonymize": "匿名化",
+        "anonymizeConfirm": "要匿名化此用户吗？将删除电子邮件地址、显示名称、两步验证信息、会话和 API 密钥，并替换审计日志中的操作者名称。无法撤销。",
+        "anonymizedToast": "已匿名化用户"
     },
     "groups": {
         "description": "向群组授予权限，让群组成员一起使用这些权限。",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "此操作需要 E2E 密钥。请在个人设置的“E2E 密钥”中创建。",
         "e2eKeyChanged": "E2E 密钥已在别处更改。请重新加载页面后重试。",
         "e2eLoss": "执行此操作后，部分 E2E 文件将无法再解密。",
-        "lastKeyHolder": "此操作会移除持有此链接密钥的最后一位接收者，因此无法执行。请先把密钥交给其他接收者。"
+        "lastKeyHolder": "此操作会移除持有此链接密钥的最后一位接收者，因此无法执行。请先把密钥交给其他接收者。",
+        "verificationFailed": "确认码不正确。还可以输入 {{remaining}} 次。",
+        "verificationExpired": "确认码已过期。请重新申请。",
+        "totpFailed": "两步验证码或恢复码不正确。",
+        "unsupportedMediaType": "不能使用此类型的文件。",
+        "userNotDeleted": "只能匿名化已删除的用户。"
     },
     "upload": {
         "adjusted": {
@@ -944,5 +978,551 @@
         "none": "没有匹配的 E2E 文件名。",
         "truncated": "符合条件的 E2E 文件超过 5,000 个，因此只搜索了最新的 5,000 个。请缩小条件范围。",
         "unopened": "此标签页无法打开 {{n}} 个 E2E 文件的密钥，因此未能搜索这些文件。"
+    },
+    "dateInput": {
+        "startOfDay": "省略时间时，使用当天的 0:00:00。"
+    },
+    "adminSettings": {
+        "sectionsLabel": "设置分类",
+        "sections": {
+            "general": "常规",
+            "branding": "品牌",
+            "uploads": "上传",
+            "hotlink": "热链接",
+            "requests": "接收链接",
+            "encryption": "加密",
+            "security": "安全",
+            "logs": "日志",
+            "mail": "邮件（SMTP）",
+            "storage": "存储位置"
+        },
+        "descriptions": {
+            "general": "公开 URL、监听地址、新用户的默认值和兼容功能。",
+            "branding": "站点名称、徽标、登录页面的通知、页脚链接和隐私政策。",
+            "uploads": "文件大小、期限、下载次数和容量的上限。",
+            "hotlink": "将图片和视频直接嵌入页面的链接。",
+            "requests": "接收链接的默认值和上限，以及接收文件的保留。",
+            "encryption": "服务器端加密和端到端加密的策略。",
+            "security": "密码、两步验证、会话、登录限制、API 密钥和密码重置。",
+            "logs": "IP 地址的记录方式和日志的保留天数。",
+            "mail": "发送邮件的 SMTP 服务器：用于发送更改电子邮件地址的确认码和密码重置链接。",
+            "storage": "保存文件内容的位置。新的上传保存到上传目标。"
+        },
+        "required": "必填",
+        "optional": "可选",
+        "requiredWithAuth": "使用认证时必填",
+        "requiredWhen": "{{setting}} 为 {{value}} 时必填",
+        "range": "范围：{{min}}～{{max}}",
+        "length": "{{min}}～{{max}} 个字符",
+        "default": "默认值：{{value}}",
+        "on": "开",
+        "off": "关",
+        "restartRequired": "重启服务器后生效。",
+        "amount": "数值",
+        "unit": "单位",
+        "bytes": "字节",
+        "secretSet": "已设置",
+        "secretChange": "更改",
+        "secretCleared": "保存时删除。",
+        "secretKeep": "继续使用当前值",
+        "discard": "放弃更改",
+        "conflict": "其他人在此期间保存了设置。请重新加载后再更改。",
+        "reload": "重新加载",
+        "applyIpMode": "也应用于已有记录",
+        "applyIpModeHelp": "数据库中已有的 IP 地址也会按所选方式删除或缩短。无法撤销。",
+        "links": {
+            "none": "没有链接。",
+            "label": "链接 {{n}} 的显示名称",
+            "url": "链接 {{n}} 的 URL",
+            "up": "上移链接 {{n}}",
+            "down": "下移链接 {{n}}",
+            "remove": "删除链接 {{n}}",
+            "add": "添加链接"
+        },
+        "logo": {
+            "title": "徽标",
+            "description": "显示在页眉和公开页面的标题中。PNG 或 WebP 图片，最大 512 KiB。站点名称用作替代文本。",
+            "none": "没有徽标。以文字显示站点名称。",
+            "choose": "选择图片",
+            "replace": "更换图片",
+            "remove": "删除徽标",
+            "removeTitle": "要删除徽标吗？",
+            "removeConfirm": "将以文字显示站点名称。",
+            "removed": "已删除徽标",
+            "saved": "已保存徽标",
+            "wrongType": "请选择 PNG 或 WebP 图片。",
+            "tooLarge": "请选择不超过 512 KiB 的图片。",
+            "unreadable": "无法作为图片读取。请选择其他文件。"
+        },
+        "notes": {
+            "logFileIps": "写入服务器日志文件的 IP 地址不受此处更改的影响，会保留到日志文件的保留期限结束后被删除。",
+            "smtpPlain": "此连接不加密：密码和邮件内容以明文传输。请仅用于同一主机上的 SMTP 服务器。",
+            "smtpNoVerify": "不验证证书。密码和邮件可能会发送到冒充的服务器。",
+            "passwordResetNeedsSmtp": "在邮件分类中设置 SMTP 服务器之前，无法使用密码重置。",
+            "e2eNeedsHttps": "公开 URL 不是 https，因此端到端加密只能设为禁用。"
+        },
+        "errors": {
+            "integer": "请输入整数。",
+            "json": "JSON 格式不正确。",
+            "range": "请输入 {{min}}～{{max}} 范围内的值。",
+            "ipRetention": "IP 地址的保留天数不能超过日志的保留天数。",
+            "sessionHours": "会话的最长时间必须不少于空闲超时。",
+            "apiKeyDays": "API 密钥的最长有效天数必须不少于默认有效天数。",
+            "uploadNoExpiry": "设置了期限上限时，不能允许无期限。",
+            "uploadUnlimited": "设置了下载次数上限时，不能允许无限次下载。",
+            "requestNoExpiry": "要将默认期限设为 0（无期限），请允许无期限。",
+            "requestFileBytes": "接收链接的单个文件上限不能超过上传的单个文件上限。",
+            "tlsPair": "请同时指定 TLS 证书和密钥，或者都留空。",
+            "plainAuth": "只有当 SMTP 服务器为 localhost、127.0.0.1 或 ::1 时，才能在不加密的连接上使用认证。"
+        },
+        "confirm": {
+            "title": "要保存设置吗？",
+            "receivedFiles": "保存后将立即删除 {{count}} 个接收文件。无法撤销。",
+            "uploadsAborted": "将中止 {{count}} 个进行中的上传。",
+            "requestsStopped": "{{count}} 个接收链接将停止接收文件。",
+            "restart": "以下设置在重启服务器后生效：{{keys}}",
+            "publicUrl": "更改公开 URL 也会改变已分发的共享链接和接收链接的 URL。重启后生效。",
+            "ipTruncate": "将缩短数据库中的所有 IP 地址。无法撤销。",
+            "ipClear": "将删除数据库中的所有 IP 地址和 User-Agent。无法撤销。"
+        },
+        "testMail": {
+            "title": "测试发送",
+            "description": "使用已保存的设置发送测试邮件，并显示进行到哪一步。",
+            "notConfigured": "未设置 SMTP 服务器。请先保存设置再发送。",
+            "unsaved": "有未保存的更改。测试邮件使用已保存的设置。",
+            "to": "收件人",
+            "send": "发送测试邮件",
+            "sent": "已发送。请检查收件人的邮箱。",
+            "failed": "无法发送（步骤：{{step}}）。",
+            "code": "SMTP 响应代码：{{code}}",
+            "steps": {
+                "connect": "连接",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "认证",
+                "mail_from": "发件人（MAIL FROM）",
+                "rcpt_to": "收件人（RCPT TO）",
+                "data": "正文（DATA）"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "公开 URL",
+            "listen_address": "监听地址",
+            "port": "监听端口",
+            "tls_cert_file": "TLS 证书文件",
+            "tls_key_file": "TLS 密钥文件",
+            "trusted_proxies": "受信任的反向代理"
+        },
+        "site": {
+            "default_language": "新用户的语言",
+            "default_timezone": "新用户的时区",
+            "name": "站点名称",
+            "login_notice": "登录页面的通知",
+            "privacy_policy_url": "隐私政策 URL",
+            "footer_links": "页脚链接"
+        },
+        "users": {
+            "default_permissions": "新用户的权限"
+        },
+        "compat": {
+            "enabled": "旧 URL 转发（兼容功能）"
+        },
+        "encryption": {
+            "server_policy": "服务器端加密",
+            "e2e_policy": "端到端加密"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "在浏览器内存中解密的文件上限"
+        },
+        "upload": {
+            "max_file_bytes": "单个文件上限",
+            "chunk_bytes": "分块大小",
+            "parallel": "同时发送的块数",
+            "allow_no_expiry": "允许无期限",
+            "allow_unlimited_downloads": "允许无限次下载",
+            "max_expiry_days": "期限上限（天）",
+            "max_downloads": "下载次数上限",
+            "user_quota_bytes": "每个用户的容量",
+            "min_free_bytes": "保留的可用空间"
+        },
+        "hotlink": {
+            "enabled": "使用热链接",
+            "allow_video": "允许视频热链接"
+        },
+        "requests": {
+            "enabled": "使用接收链接",
+            "require_password": "必须设置访问密码",
+            "allow_no_expiry": "允许无期限",
+            "default_expiry_days": "默认期限（天）",
+            "max_files": "默认文件数上限",
+            "max_file_bytes": "默认单个文件上限",
+            "received_retention_days": "接收文件的保留（天）"
+        },
+        "security": {
+            "password_min_length": "密码最短长度",
+            "totp_policy": "两步验证",
+            "session_idle_hours": "会话空闲超时（小时）",
+            "session_absolute_hours": "会话最长时间（小时）",
+            "login_max_failures": "登录失败上限（次）",
+            "login_window_minutes": "失败计数时间（分钟）",
+            "api_key_default_days": "API 密钥默认有效天数",
+            "api_key_max_days": "API 密钥最长有效天数",
+            "password_reset_enabled": "使用密码重置"
+        },
+        "logs": {
+            "ip_mode": "IP 地址的记录方式",
+            "ip_retention_days": "IP 地址的保留（天）",
+            "retention_days": "日志的保留（天）",
+            "app_file_days": "app 日志文件的保留（天）",
+            "error_file_days": "error 日志文件的保留（天）",
+            "auth_file_days": "auth 日志文件的保留（天）",
+            "access_file_days": "access 日志文件的保留（天）",
+            "audit_file_days": "audit 日志文件的保留（天）"
+        },
+        "smtp": {
+            "host": "SMTP 服务器",
+            "port": "端口",
+            "security": "连接加密",
+            "from_address": "发件人地址",
+            "auth": "使用认证",
+            "auth_method": "认证方式",
+            "username": "用户名",
+            "password": "密码",
+            "tls_verify": "验证证书",
+            "ca_file": "CA 证书文件",
+            "from_name": "发件人名称",
+            "reply_to": "回复地址",
+            "envelope_from": "信封发件人",
+            "helo_name": "EHLO 名称",
+            "timeout_seconds": "发送时限（秒）"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "用户在浏览器中打开的 URL。用于共享链接和邮件中的 URL。",
+            "listen_address": "设为 0.0.0.0 时接受来自所有网络的连接。",
+            "tls_cert_file": "服务器直接提供 https 时指定。与密钥文件一起使用。",
+            "trusted_proxies": "仅对来自这些地址的连接使用 X-Forwarded-For 中的 IP 地址。用逗号或换行分隔。"
+        },
+        "site": {
+            "login_notice": "显示在登录页面上的文字。可以使用换行。",
+            "privacy_policy_url": "https 的 URL，显示在公开页面的页脚中。",
+            "footer_links": "显示在公开页面的页脚中。最多 5 个，URL 为 https。"
+        },
+        "users": {
+            "default_permissions": "创建帐户时授予的权限。可以按用户更改。"
+        },
+        "compat": {
+            "enabled": "将迁移的旧格式链接转发到新链接。"
+        },
+        "encryption": {
+            "server_policy": "是否使用服务器的密钥加密保存的文件。",
+            "e2e_policy": "是否在浏览器中加密，并以服务器无法读取的形式保存。需要 https。"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "无法以流方式保存的浏览器可在内存中解密并保存的文件大小。"
+        },
+        "upload": {
+            "max_expiry_days": "0 表示无上限。",
+            "max_downloads": "0 表示无上限。",
+            "user_quota_bytes": "0 表示无限制。可以按用户更改。",
+            "min_free_bytes": "会使数据目录的可用空间低于此值的上传将被拒绝。"
+        },
+        "hotlink": {
+            "enabled": "将图片直接嵌入页面的链接。"
+        },
+        "requests": {
+            "default_expiry_days": "0 表示无期限。",
+            "received_retention_days": "删除接收后超过此天数的接收文件。0 表示不删除。"
+        },
+        "security": {
+            "password_reset_enabled": "允许从登录页面通过邮件中的链接重新设置密码。需要 SMTP 服务器。"
+        },
+        "logs": {
+            "ip_mode": "日志中记录的 IP 地址的形式。",
+            "ip_retention_days": "从超过此天数的记录中删除 IP 地址和 User-Agent。",
+            "retention_days": "删除超过此天数的审计日志和访问日志。"
+        },
+        "smtp": {
+            "host": "留空则不发送邮件。",
+            "port": "0 或留空时，按连接加密使用 25、587 或 465。",
+            "from_address": "用作邮件 From 的地址。",
+            "ca_file": "用于验证自签名等证书的 PEM 文件。",
+            "envelope_from": "留空则使用发件人地址。",
+            "helo_name": "留空则使用公开 URL 的主机。"
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "禁用",
+                "optional_off": "可选（默认关）",
+                "optional_on": "可选（默认开）",
+                "required": "必须"
+            },
+            "e2e_policy": {
+                "disabled": "禁用",
+                "optional_off": "可选（默认关）",
+                "optional_on": "可选（默认开）",
+                "required": "必须"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "可选",
+                "admins": "管理员必须",
+                "all": "所有人必须"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "原样记录",
+                "truncated": "缩短后记录（IPv4 /24、IPv6 /48）",
+                "none": "不记录"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "无",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "自动",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "添加 S3 存储位置",
+        "addTitle": "添加 S3 存储位置",
+        "addHelp": "添加前会检查连接。新的存储位置将成为上传目标；现有文件保留在原处。",
+        "addSubmit": "添加",
+        "added": "已添加存储位置并设为上传目标",
+        "check": "检查连接",
+        "checkOk": "连接正常。",
+        "checkFailed": "无法确认连接。",
+        "editTitle": "更改 {{name}}",
+        "editHelp": "只保存更改的项目。保存前会检查连接。",
+        "clearSecret": "删除密钥",
+        "name": "名称",
+        "nameHelp": "用于在列表中区分的名称。",
+        "endpoint": "端点",
+        "endpointHelp": "留空则使用 AWS 的默认端点。",
+        "allowHttp": "允许 http 端点",
+        "allowHttpHelp": "连接不加密。请仅在同一主机或封闭网络中使用。",
+        "bucket": "存储桶",
+        "prefix": "前缀",
+        "prefixHelp": "保存在存储桶中的此前缀下。",
+        "region": "区域",
+        "pathStyle": "路径样式访问",
+        "pathStyleAuto": "自动",
+        "pathStyleOn": "使用",
+        "pathStyleOff": "不使用",
+        "accessKeyId": "访问密钥 ID",
+        "credentialsHelp": "留空则使用服务器环境变量等默认凭据。",
+        "secret": "秘密访问密钥",
+        "secretKeep": "已设置。仅在更改时输入。",
+        "caFile": "CA 证书文件",
+        "caFileHelp": "服务器主机上 PEM 文件的绝对路径。",
+        "delivery": "下载的分发",
+        "deliveryHelp": "重定向时，浏览器直接从 S3 下载。服务器端加密和端到端加密的文件始终经过服务器。",
+        "deliveryProxy": "经过服务器",
+        "deliveryRedirect": "重定向到 S3",
+        "checksum": "校验和",
+        "checksumHelp": "如果兼容服务不支持校验和，请选择 when_required。",
+        "localPlace": "数据目录",
+        "awsDefault": "AWS 默认",
+        "target": "上传目标",
+        "kind": "类型",
+        "local": "本地",
+        "place": "位置",
+        "blobs": "对象数",
+        "stored": "已保存的容量",
+        "makeTarget": "设为上传目标",
+        "makeTargetTitle": "要将 {{name}} 设为上传目标吗？",
+        "makeTargetConfirm": "新的上传将保存到此存储位置。现有文件保持原位。",
+        "switched": "{{name}} 已成为上传目标",
+        "hostOnly": "删除存储位置以及在存储位置之间移动对象，请在服务器主机上使用 CLI（storage delete、storage move）。"
+    },
+    "status": {
+        "reload": "重新加载",
+        "collectedAt": "收集时间：",
+        "server": "服务器",
+        "version": "版本",
+        "goVersion": "Go 版本",
+        "sqliteVersion": "SQLite 版本",
+        "platform": "平台",
+        "startedAt": "启动时间",
+        "uptime": "运行时间",
+        "underMinute": "不到 1 分钟",
+        "https": "公开 URL 为 https",
+        "yes": "是",
+        "no": "否",
+        "resources": "内存和磁盘",
+        "memoryTotal": "已分配的内存",
+        "memoryHeap": "使用中的堆",
+        "diskFree": "数据目录的可用空间",
+        "ofTotal": "{{value}}（共 {{total}}）",
+        "minFree": "保留的可用空间",
+        "dbSize": "数据库大小",
+        "storage": "存储位置",
+        "storageS3Note": "各存储位置的对象数和已保存的容量。不检查 S3 的可用空间。",
+        "counts": "数量",
+        "users": "用户",
+        "groups": "组",
+        "userFiles": "用户的文件",
+        "groupFiles": "组的文件",
+        "sharedFiles": "共用文件",
+        "receivedFiles": "接收文件",
+        "totalFileBytes": "文件总大小",
+        "requestsAccepting": "接收中的链接",
+        "requestsStopped": "已停止的链接",
+        "plainBlobs": "未进行服务器端加密的对象",
+        "garbage": "等待删除的对象",
+        "garbageValue": "{{count}}（失败 3 次以上：{{failing}}）",
+        "mail": "邮件",
+        "mailConfigured": "SMTP 服务器的设置",
+        "mailSent": "启动后发送的数量",
+        "mailFailed": "启动后失败的数量",
+        "mailLastFailure": "最后一次失败",
+        "logFiles": "日志文件",
+        "logFilesHelp": "因无法写入而丢弃的行数，从启动时开始计数。",
+        "logKind": "类型",
+        "logDropped": "丢弃的行",
+        "logLastFailure": "最后一次失败",
+        "transfer": "传输",
+        "transferHelp": "全部期间的合计，以及包括今天在内最近 30 天的每日数量。日期按您的时区划分。",
+        "downloads": "下载",
+        "bytesSent": "发送量",
+        "uploads": "上传",
+        "bytesReceived": "接收量",
+        "requestUploads": "向接收链接的上传",
+        "last30Days": "最近 30 天",
+        "day": "日期",
+        "warnings": {
+            "low_disk": "数据目录的可用空间（{{free}}）不足。要保留的可用空间为 {{min}}。",
+            "plain_blobs": "有 {{count}} 个对象未进行服务器端加密。在服务器主机上运行 storage encrypt-existing 可以加密。",
+            "restart_pending": "有设置在重启服务器后生效：{{keys}}",
+            "garbage_failing": "有 {{count}} 个对象删除失败 3 次以上。请检查存储位置的状态。",
+            "requests_stopped_by_policy": "有 {{count}} 个接收链接因密码或加密策略而停止接收。",
+            "no_active_admin": "没有有效的管理员。请在服务器主机上运行 {{command}}。",
+            "public_url_not_https": "此站点未通过 https 公开。密码和文件以未加密的方式传输，无法使用端到端加密和流式下载。",
+            "log_write_failed": "有日志文件因无法写入而丢弃了行：{{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "审计日志和访问日志。仅在打开页面和按“刷新”时读取。",
+        "kindsLabel": "日志类型",
+        "kinds": {
+            "audit": "审计日志",
+            "access": "访问日志"
+        },
+        "refresh": "刷新",
+        "total": "{{count}} 条",
+        "empty": "没有记录。",
+        "noMatch": "没有符合条件的记录。",
+        "exportCsv": "导出 CSV",
+        "exportJson": "导出 JSON",
+        "exportTooMany": "最多可导出 100,000 条。请缩短期间。",
+        "time": "时间",
+        "actor": "操作者",
+        "deletedActor": "（已删除）",
+        "event": "事件",
+        "details": "详情",
+        "result": "结果",
+        "results": {
+            "success": "成功",
+            "failure": "失败"
+        },
+        "target": "对象",
+        "ip": "IP 地址",
+        "userAgent": "User-Agent",
+        "file": "文件",
+        "request": "接收链接",
+        "filter": {
+            "label": "日志筛选",
+            "from": "开始",
+            "to": "结束",
+            "ip": "IP 地址",
+            "ipHelp": "地址，或 192.0.2.0/24 这样的网络。",
+            "fileId": "文件 ID",
+            "requestId": "接收链接 ID",
+            "any": "全部",
+            "actor": "操作者",
+            "actorHelp": "用户 ID 或电子邮件地址。",
+            "targetType": "对象类型",
+            "targetId": "对象 ID",
+            "events": "事件（已选择 {{count}} 个）",
+            "apply": "筛选",
+            "clear": "清除条件",
+            "timeInvalid": "请检查日期和时间。",
+            "toBeforeFrom": "结束必须晚于开始。"
+        },
+        "purge": {
+            "open": "删除旧记录",
+            "title": "删除旧记录",
+            "help": "删除所选时间之前的记录。只能删除 30 天以前的记录。",
+            "kind": "日志类型",
+            "olderThan": "要删除的记录",
+            "days": "{{days}} 天以前",
+            "custom": "指定日期和时间",
+            "before": "此时间之前",
+            "tooRecent": "请指定 30 天以前的时间。",
+            "next": "下一步",
+            "back": "返回",
+            "submit": "删除",
+            "confirm": "{{kind}}：将删除 {{time}} 之前的记录。无法撤销。",
+            "done": "已删除 {{count}} 条记录"
+        }
+    },
+    "privacy": {
+        "description": "按 IP 地址等条件查找本人的记录，并导出、匿名化或删除。",
+        "backToLogs": "返回日志",
+        "logFilesNote": "仅涉及数据库中的记录。写入服务器日志文件的 IP 地址会保留到日志文件的保留期限结束后被删除。",
+        "conditions": "条件",
+        "target": "要查找的记录",
+        "targetHelp": "请至少输入一项。",
+        "targetRequired": "请输入 IP 地址、文件 ID 或接收链接 ID。",
+        "events": "事件（不选则为全部）",
+        "search": "查找",
+        "morePages": "显示前 100 条。",
+        "openInLogs": "在日志页面查看其余记录",
+        "change": "匿名化和删除",
+        "changeHelp": "更改符合条件的访问日志；指定 IP 地址时，还会更改相同 IP 地址和期间的审计日志和上传记录。无法撤销。",
+        "ipMode": "IP 地址的处理",
+        "ipModeNone": "删除",
+        "ipModeTruncated": "缩短（IPv4 /24、IPv6 /48）",
+        "anonymize": "匿名化",
+        "delete": "删除访问日志",
+        "anonymizeTitle": "要匿名化记录吗？",
+        "deleteTitle": "要删除访问日志吗？",
+        "anonymizeConfirm": "将更改以下记录的 IP 地址和 User-Agent。无法撤销。",
+        "deleteConfirm": "将删除符合条件的访问日志，并更改其他记录的 IP 地址。无法撤销。",
+        "matchedAccess": "访问日志：{{count}} 条",
+        "matchedAudit": "审计日志：{{count}} 条",
+        "matchedUploads": "上传记录：{{count}} 条",
+        "done": "已更改记录（访问日志 {{access}} 条、审计日志 {{audit}} 条、上传 {{uploads}} 条）"
+    },
+    "passwordReset": {
+        "forgotDescription": "请输入登录 ID。如果已注册，将发送用于设置新密码的链接。",
+        "send": "发送链接",
+        "sent": "已受理。如果已注册，将发送链接。链接的有效期为 30 分钟。如果没有收到，请检查登录 ID 后重试。",
+        "loginIdFormat": "登录 ID 的格式不正确。",
+        "unavailable": "此功能不可用。忘记密码时，请联系站点管理员。",
+        "backToLogin": "返回登录页面",
+        "invalidLink": "此链接无法使用。可能已过期、已使用或格式不正确。",
+        "requestAgain": "重新申请",
+        "rule": "请使用不少于站点要求的字符数。仅由同一字符重复组成的密码，以及包含登录 ID 中 @ 之前部分的密码不可使用。",
+        "passwordNotAllowed": "不能使用此密码。仅由同一字符重复组成的密码，以及包含登录 ID 中 @ 之前部分的密码不可使用。",
+        "recoveryCode": "恢复码",
+        "useRecoveryCode": "使用恢复码",
+        "useCode": "使用两步验证码",
+        "submit": "设置密码",
+        "done": "已设置密码。请使用新密码登录。"
     }
 }

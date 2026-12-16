@@ -10,7 +10,7 @@ import {
     type TestInfo,
 } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import accounts from './accounts.json' with { type: 'json' };
@@ -98,6 +98,57 @@ export function dataDir(info: TestInfo): string {
     return readFileSync(join(tmpdir(), `secure-hands-e2e-${port}.datadir`), 'utf8');
 }
 
+/**
+ * Whether the server of the project sends mail: only the server at the root
+ * has SMTP, with password resets enabled (e2e/serve.mjs --smtp).
+ */
+export function hasMail(info: TestInfo): boolean {
+    return basePath(info) === '';
+}
+
+/** A message that the SMTP sink of the server of the project received. */
+export interface SinkMail {
+    /** The recipients of the envelope. */
+    to: string[];
+    subject: string;
+    /** The text, decoded. */
+    body: string;
+}
+
+/**
+ * Returns the messages that the SMTP sink of the server of the project
+ * received (tools/smtpsink, started by e2e/serve.mjs), the oldest first.
+ * Only the server at the root has one; the server under /share has no SMTP.
+ */
+export function sinkMails(info: TestInfo): SinkMail[] {
+    const port = new URL(String(info.project.use.baseURL)).port;
+    const dir = readFileSync(join(tmpdir(), `secure-hands-e2e-${port}.maildir`), 'utf8');
+    return readdirSync(dir)
+        .filter(name => name.endsWith('.eml'))
+        .sort()
+        .map(name => {
+            const raw = readFileSync(join(dir, name), 'utf8');
+            const split = raw.indexOf('\r\n\r\n');
+            const head = raw.slice(0, split).replace(/\r\n[ \t]+/g, ' ');
+            const header = (key: string) =>
+                head
+                    .split('\r\n')
+                    .find(line => line.toLowerCase().startsWith(`${key.toLowerCase()}:`))
+                    ?.slice(key.length + 1)
+                    .trim() ?? '';
+            const subject = header('Subject').replace(/=\?utf-8\?b\?([^?]*)\?=\s*/gi, (_, b64: string) =>
+                Buffer.from(b64, 'base64').toString('utf8')
+            );
+            return {
+                to: header('X-Smtpsink-Envelope-To')
+                    .split(',')
+                    .map(addr => addr.trim().replace(/^<|>$/g, '')),
+                subject,
+                body: Buffer.from(raw.slice(split + 4).replace(/\r\n/g, ''), 'base64').toString('utf8'),
+            };
+        });
+}
+
 /** Returns the login page that returns to path (without the base path) after login. */
 export function loginReturningTo(info: TestInfo, path: string): string {
     return `login?next=${encodeURIComponent(`${basePath(info)}/${path}`)}`;
@@ -163,6 +214,11 @@ export function uniqueEmail(prefix: string): string {
     return `${prefix}-${Date.now().toString(36)}-${process.pid}-${serial}@example.com`;
 }
 
+/** Returns text with its printable ASCII characters in their full-width forms (U+FF01 to U+FF5E). */
+export function fullWidth(text: string): string {
+    return text.replace(/[!-~]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xfee0));
+}
+
 /** Calls the API in the session of request: reads the CSRF token and re-authenticates for important operations. */
 export async function apiSession(request: APIRequestContext, password: string) {
     const me = await request.get('api/v1/me');
@@ -183,6 +239,10 @@ export async function apiSession(request: APIRequestContext, password: string) {
             const res = await request.post(`api/v1/${path}`, { headers, data });
             expect(res.status(), await res.text()).toBe(status);
             return (await res.json()) as T;
+        },
+        async delete(path: string, status = 204): Promise<void> {
+            const res = await request.delete(`api/v1/${path}`, { headers });
+            expect(res.status(), await res.text()).toBe(status);
         },
     };
 }

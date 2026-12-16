@@ -214,13 +214,13 @@ func clearFailedLogins(env *Env, kind, value, key, what string) error {
 			return rerr
 		}
 		if !running {
-			env.Text("%s; the failed logins are kept in its memory only, so nothing is locked.", notRunningMessage)
+			env.Text("%s; the failed logins and password reset requests are kept in its memory only, so nothing is blocked.", notRunningMessage)
 			env.Quiet("not running")
 			return env.JSON(map[string]string{"status": "not_running"})
 		}
 		return controlError(err)
 	}
-	env.Text("Cleared %d records of failed logins %s.", n, what)
+	env.Text("Cleared %d records of failed logins and password reset requests %s.", n, what)
 	env.Quiet(strconv.Itoa(n))
 	return env.JSON(map[string]any{key: value, "cleared": n})
 }

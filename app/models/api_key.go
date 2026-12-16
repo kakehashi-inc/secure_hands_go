@@ -248,3 +248,9 @@ func CountAPIKeys(ctx context.Context, q Querier, f APIKeyFilter) (int64, error)
 	err := q.QueryRowContext(ctx, `SELECT count(*) FROM api_keys WHERE `+clause, args...).Scan(&n)
 	return n, err
 }
+
+// DeleteUserAPIKeys removes every key of the user and their scopes.
+func DeleteUserAPIKeys(ctx context.Context, q Querier, userID int64) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM api_keys WHERE user_id = ?`, userID)
+	return err
+}

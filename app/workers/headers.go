@@ -17,6 +17,8 @@ const (
 	cspRestricted = "default-src 'none'; frame-ancestors 'none'; sandbox"
 	// cspWorker is the Content-Security-Policy of the Service Worker scripts.
 	cspWorker = "default-src 'none'"
+	// cspLogo is the Content-Security-Policy of the logo of the site.
+	cspLogo = "default-src 'none'; sandbox"
 	// cspFileAttachment and cspFileInline are the Content-Security-Policy
 	// of the files of users sent as an attachment and inline.
 	cspFileAttachment = "sandbox; default-src 'none'"
@@ -66,6 +68,9 @@ const (
 	// headersFileHotlink: a file of a user shown inline on any site (/i),
 	// with Cache-Control no-store.
 	headersFileHotlink
+	// headersLogo: the logo of the site under /branding/, whose name holds
+	// its hash.
+	headersLogo
 )
 
 // kindHeaders are the headers that differ between the kinds; applyHeaders
@@ -135,5 +140,9 @@ func (s site) applyHeaders(h http.Header, kind headerKind) {
 		h.Set("Content-Security-Policy", cspFileInline)
 		h.Set("Cross-Origin-Resource-Policy", crossOrigin)
 		h.Set("Cache-Control", cacheNoStore)
+	case headersLogo:
+		h.Set("Content-Security-Policy", cspLogo)
+		h.Set("Cross-Origin-Resource-Policy", sameOrigin)
+		h.Set("Cache-Control", cacheImmutable)
 	}
 }

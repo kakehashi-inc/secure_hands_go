@@ -10,5 +10,29 @@
       "request": "正在接收文件"
     },
     "unsupportedBrowser": "您的浏览器无法显示此页面。请使用最新版本的 Chrome、Edge、Firefox 或 Safari 打开。"
+  },
+  "mail": {
+    "footer": "此邮件由 {{site}}（{{url}}）自动发送。",
+    "machineTranslated": "此邮件为机器翻译。",
+    "passwordReset": {
+      "subject": "重置密码",
+      "body": "有人为 {{site}} 上以此电子邮件地址作为登录 ID 的账户申请了密码重置。\n\n请打开下面的链接设置新密码。该链接只能使用一次，有效期至 {{expires_at}}。\n\n{{link}}\n\n如果您没有提出此申请，请忽略此邮件。您的密码不会改变。"
+    },
+    "emailCode": {
+      "subject": "您的验证码",
+      "body": "这是将您在 {{site}} 的账户的登录 ID（电子邮件地址）更改为此地址的验证码。\n\n验证码：{{code}}\n\n在更改页面输入此验证码即可完成更改。验证码有效期至 {{expires_at}}。\n\n如果您没有提出此申请，请忽略此邮件。不会进行任何更改。"
+    },
+    "emailChanged": {
+      "subject": "您的电子邮件地址已更改",
+      "body": "您在 {{site}} 的账户的登录 ID（电子邮件地址）已于 {{changed_at}} 更改。\n\n新地址：{{masked}}\n\n此账户的邮件今后将不再发送到此地址。如果这不是您本人的操作，请立即联系网站管理员。"
+    },
+    "passwordChanged": {
+      "subject": "您的密码已更改",
+      "body": "您在 {{site}} 的账户的密码已于 {{changed_at}} 更改。如果这不是您本人的操作，请立即联系网站管理员。"
+    },
+    "test": {
+      "subject": "测试邮件",
+      "body": "这是一封用于检查 {{site}} 邮件发送设置的测试邮件。如果您收到此邮件，说明邮件发送设置工作正常。"
+    }
   }
 }

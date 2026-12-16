@@ -10,5 +10,29 @@
       "request": "Se están recibiendo archivos"
     },
     "unsupportedBrowser": "Su navegador no puede mostrar esta página. Ábrala en la versión más reciente de Chrome, Edge, Firefox o Safari."
+  },
+  "mail": {
+    "footer": "Este mensaje fue enviado automáticamente por {{site}} ({{url}}).",
+    "machineTranslated": "Este correo electrónico se tradujo automáticamente.",
+    "passwordReset": {
+      "subject": "Restablecer la contraseña",
+      "body": "Se solicitó restablecer la contraseña de la cuenta de {{site}} que usa esta dirección de correo electrónico como ID de inicio de sesión.\n\nAbra el siguiente enlace para establecer una contraseña nueva. El enlace solo se puede usar una vez y caduca el {{expires_at}}.\n\n{{link}}\n\nSi no lo solicitó, puede ignorar este correo. Su contraseña no cambiará."
+    },
+    "emailCode": {
+      "subject": "Su código de verificación",
+      "body": "Use este código para cambiar el ID de inicio de sesión (dirección de correo electrónico) de su cuenta de {{site}} a esta dirección.\n\nCódigo de verificación: {{code}}\n\nIntroduzca el código en la pantalla de cambio para completar el cambio. El código caduca el {{expires_at}}.\n\nSi no lo solicitó, puede ignorar este correo. No se cambiará nada."
+    },
+    "emailChanged": {
+      "subject": "Se cambió su dirección de correo electrónico",
+      "body": "El ID de inicio de sesión (dirección de correo electrónico) de su cuenta de {{site}} se cambió el {{changed_at}}.\n\nDirección nueva: {{masked}}\n\nLos correos de esta cuenta ya no se enviarán a esta dirección. Si usted no hizo este cambio, comuníquese de inmediato con el administrador del sitio."
+    },
+    "passwordChanged": {
+      "subject": "Se cambió su contraseña",
+      "body": "La contraseña de su cuenta de {{site}} se cambió el {{changed_at}}. Si usted no hizo este cambio, comuníquese de inmediato con el administrador del sitio."
+    },
+    "test": {
+      "subject": "Correo de prueba",
+      "body": "Este es un correo de prueba para comprobar la configuración de envío de correo de {{site}}. Si lo recibió, el envío de correo funciona."
+    }
   }
 }

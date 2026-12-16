@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"secure_hands/app/modules/services"
 )
@@ -141,6 +142,21 @@ func (q *queryParams) id(name string) int64 {
 		return 0
 	}
 	return n
+}
+
+// timestamp returns the parameter name, a date-time in RFC 3339 with an
+// offset, nil when absent.
+func (q *queryParams) timestamp(name string) *time.Time {
+	v, ok := q.value(name)
+	if !ok {
+		return nil
+	}
+	t, err := time.Parse(time.RFC3339, v)
+	if err != nil {
+		q.errs = append(q.errs, services.Field(name, services.RuleInvalidFormat))
+		return nil
+	}
+	return &t
 }
 
 // flag returns whether the parameter name is given; the only accepted value

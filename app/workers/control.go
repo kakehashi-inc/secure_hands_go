@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,13 +10,13 @@ import (
 	"net/netip"
 	"os"
 	"runtime"
-	"runtime/metrics"
 	"strings"
 	"time"
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/control"
 	"secure_hands/app/modules/i18n"
+	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
 )
 
@@ -55,11 +56,11 @@ func (c *core) handleControlStatus(w http.ResponseWriter, _ *http.Request) {
 
 // status collects the values of GET /status. The public URL is the one saved
 // when the server started, since server.* settings take effect only after a
-// restart. Parts that the server does not run yet report their idle values
-// (no connections, nothing sent, nothing dropped, no timer).
+// restart. Parts that the server does not run report their idle values (no
+// connections, nothing sent, nothing dropped, no timer).
 func (c *core) status() control.Status {
 	now := time.Now()
-	total, heap := memoryBytes()
+	total, heap := modules.MemoryBytes()
 	return control.Status{
 		Status:                 "running",
 		Version:                modules.AppVersion,
@@ -76,8 +77,24 @@ func (c *core) status() control.Status {
 		MemoryTotalBytes:       total,
 		MemoryHeapObjectsBytes: heap,
 		NextTimerAt:            c.nextTimerAt(),
+		Mail:                   c.mailStatus(),
 		LogFiles:               c.logFilesStatus(),
 	}
+}
+
+// mailStatus returns whether SMTP is set up and the deliveries since the
+// start.
+func (c *core) mailStatus() control.MailStatus {
+	if c.mailer == nil {
+		return control.MailStatus{}
+	}
+	st := control.MailStatus{Configured: services.MailAvailable(c.settings.Snapshot(context.Background()))}
+	m := c.mailer.Counters()
+	st.Sent, st.Failed, st.LastFailureAt = m.Sent, m.Failed, i18n.OptionalUTCTime(m.LastFailureAt)
+	if m.LastFailureStep != "" {
+		st.LastFailureStage = &m.LastFailureStep
+	}
+	return st
 }
 
 // eventStreams returns the number of open event streams.
@@ -114,23 +131,6 @@ func (c *core) logFilesStatus() control.LogFilesStatus {
 		Access: stat(modules.LogAccess),
 		Audit:  stat(modules.LogAudit),
 	}
-}
-
-// memoryBytes returns the total memory mapped by the Go runtime and the
-// memory of live and unswept heap objects.
-func memoryBytes() (total, heap uint64) {
-	samples := []metrics.Sample{
-		{Name: "/memory/classes/total:bytes"},
-		{Name: "/memory/classes/heap/objects:bytes"},
-	}
-	metrics.Read(samples)
-	if samples[0].Value.Kind() == metrics.KindUint64 {
-		total = samples[0].Value.Uint64()
-	}
-	if samples[1].Value.Kind() == metrics.KindUint64 {
-		heap = samples[1].Value.Uint64()
-	}
-	return total, heap
 }
 
 // handleControlReload answers POST /reload: it runs every reloader in order

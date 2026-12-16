@@ -174,6 +174,12 @@ const (
 	// ReasonGroupKeyChanged: a group_key_id is not the active generation
 	// of its group, or the generation the request builds on changed.
 	ReasonGroupKeyChanged = "group_key_changed"
+	// ReasonUserNotDeleted: an operation that applies only to a deleted
+	// user was asked for a user that is not deleted.
+	ReasonUserNotDeleted = "user_not_deleted"
+	// ReasonVerificationExpired: there is no email address change waiting
+	// for its confirmation code, or it expired.
+	ReasonVerificationExpired = "verification_expired"
 	// ReasonE2ERequiresHTTPS: end-to-end encryption is unavailable because
 	// the public URL is not a secure connection.
 	ReasonE2ERequiresHTTPS = "e2e_requires_https"
@@ -381,6 +387,9 @@ var (
 	// ErrMailUnavailable: a mail that the operation sends at once could not
 	// be sent.
 	ErrMailUnavailable = NewError(CodeMailUnavailable, "the mail could not be sent")
+	// ErrTOTPFailed: the code or the recovery code of two-factor
+	// authentication is missing or wrong.
+	ErrTOTPFailed = NewError(CodeTOTPFailed, "the two-factor authentication code is missing or incorrect")
 	// ErrAPIKeyNotStored: the full value of an API key that was revoked or
 	// expired is no longer kept.
 	ErrAPIKeyNotStored = NewError(CodeStateConflict, "the full key is no longer stored because it was revoked or expired")
@@ -425,6 +434,15 @@ func ConcurrencyLimited(limit int, kind string) *Error {
 	return &Error{
 		Code: CodeConcurrencyLimited, Message: fmt.Sprintf("too many simultaneous %s; at most %d", kind, limit),
 		Params: map[string]any{"limit": limit, "kind": kind},
+	}
+}
+
+// VerificationFailed returns the verification_failed error of a wrong
+// confirmation code with params.remaining_attempts.
+func VerificationFailed(remaining int64) *Error {
+	return &Error{
+		Code: CodeVerificationFailed, Message: "the verification code is incorrect",
+		Params: map[string]any{"remaining_attempts": remaining},
 	}
 }
 

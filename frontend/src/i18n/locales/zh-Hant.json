@@ -17,7 +17,13 @@
         "forbidden": "您沒有檢視此頁面的權限",
         "requests": "檔案請求",
         "requestUpload": "傳送檔案",
-        "e2e": "E2E 金鑰"
+        "e2e": "E2E 金鑰",
+        "settings": "設定",
+        "status": "狀態",
+        "logs": "記錄",
+        "privacy": "個人資料請求",
+        "passwordForgot": "重設密碼",
+        "passwordReset": "設定新密碼"
     },
     "notFound": {
         "description": "請檢查 URL。",
@@ -70,7 +76,10 @@
         "groups": "群組",
         "version": "版本 {{version}}",
         "apiSpec": "API 規格",
-        "requests": "檔案請求"
+        "requests": "檔案請求",
+        "settings": "設定",
+        "status": "狀態",
+        "logs": "記錄"
     },
     "footer": {
         "label": "網站連結",
@@ -86,7 +95,8 @@
         "password": "密碼",
         "submit": "登入",
         "failed": "登入 ID 或密碼不正確。",
-        "secondFactorUnavailable": "此帳戶需要兩步驟驗證才能登入，但此畫面無法接受。請聯絡網站管理員。"
+        "secondFactorUnavailable": "此帳戶需要兩步驟驗證才能登入，但此畫面無法接受。請聯絡網站管理員。",
+        "forgot": "忘記密碼？"
     },
     "reauth": {
         "title": "確認密碼",
@@ -169,7 +179,21 @@
         "revoked": "工作階段已登出",
         "revokeOthers": "登出所有其他工作階段",
         "revokeOthersConfirm": "除了此瀏覽器之外的所有工作階段都會登出。API 金鑰不會被撤銷。",
-        "revokedOthers": "所有其他工作階段已登出"
+        "revokedOthers": "所有其他工作階段已登出",
+        "changeEmail": "變更",
+        "newEmail": "新的電子郵件地址",
+        "newEmailHelp": "確認碼會寄到新地址。在輸入確認碼之前，地址保持不變。",
+        "sendCode": "寄送確認碼",
+        "emailSame": "這是目前的電子郵件地址。",
+        "codeSent": "已將確認碼寄到 {{email}}。",
+        "codeExpires": "期限：",
+        "code": "確認碼",
+        "codeFormat": "請輸入 6 位數字。",
+        "verify": "確認並變更",
+        "resendCode": "重新寄送確認碼",
+        "codeResent": "已重新寄送確認碼",
+        "cancelChange": "取消變更",
+        "emailChanged": "電子郵件地址已變更"
     },
     "sessions": {
         "caption": "瀏覽器工作階段",
@@ -400,7 +424,12 @@
         "deleteHelp": "已刪除的使用者無法還原。",
         "deleteTitle": "要刪除 {{name}} 嗎？",
         "deleteWarning": "該使用者將無法再登入，其工作階段和 API 金鑰會被撤銷。此操作無法復原。",
-        "deletedToast": "已刪除 {{name}}"
+        "deletedToast": "已刪除 {{name}}",
+        "anonymizeTitle": "匿名化",
+        "anonymizeHelp": "刪除電子郵件地址和顯示名稱，並從此使用者的操作記錄中刪除 IP 位址和 User-Agent。無法復原。",
+        "anonymize": "匿名化",
+        "anonymizeConfirm": "要匿名化此使用者嗎？將刪除電子郵件地址、顯示名稱、兩步驟驗證資訊、工作階段和 API 金鑰，並取代稽核記錄中的操作者名稱。無法復原。",
+        "anonymizedToast": "已匿名化使用者"
     },
     "groups": {
         "description": "將權限授予群組，讓群組成員一起使用這些權限。",
@@ -498,7 +527,12 @@
         "e2eKeyRequired": "此操作需要 E2E 金鑰。請在個人設定的「E2E 金鑰」中建立。",
         "e2eKeyChanged": "E2E 金鑰已在別處變更。請重新載入頁面後再試。",
         "e2eLoss": "執行此操作後，部分 E2E 檔案將無法再解密。",
-        "lastKeyHolder": "此操作會移除持有此連結金鑰的最後一位接收者，因此無法執行。請先將金鑰交給其他接收者。"
+        "lastKeyHolder": "此操作會移除持有此連結金鑰的最後一位接收者，因此無法執行。請先將金鑰交給其他接收者。",
+        "verificationFailed": "確認碼不正確。還可以輸入 {{remaining}} 次。",
+        "verificationExpired": "確認碼已過期。請重新申請。",
+        "totpFailed": "兩步驟驗證碼或復原碼不正確。",
+        "unsupportedMediaType": "無法使用此類型的檔案。",
+        "userNotDeleted": "只能匿名化已刪除的使用者。"
     },
     "upload": {
         "adjusted": {
@@ -944,5 +978,551 @@
         "none": "沒有符合的 E2E 檔名。",
         "truncated": "符合條件的 E2E 檔案超過 5,000 個，因此只搜尋了最新的 5,000 個。請縮小條件範圍。",
         "unopened": "此分頁無法開啟 {{n}} 個 E2E 檔案的金鑰，因此未能搜尋這些檔案。"
+    },
+    "dateInput": {
+        "startOfDay": "省略時間時，使用當天的 0:00:00。"
+    },
+    "adminSettings": {
+        "sectionsLabel": "設定分類",
+        "sections": {
+            "general": "一般",
+            "branding": "品牌",
+            "uploads": "上傳",
+            "hotlink": "熱連結",
+            "requests": "接收連結",
+            "encryption": "加密",
+            "security": "安全性",
+            "logs": "記錄",
+            "mail": "郵件（SMTP）",
+            "storage": "儲存位置"
+        },
+        "descriptions": {
+            "general": "公開 URL、監聽位址、新使用者的預設值和相容功能。",
+            "branding": "網站名稱、標誌、登入頁面的公告、頁尾連結和隱私權政策。",
+            "uploads": "檔案大小、期限、下載次數和容量的上限。",
+            "hotlink": "將圖片和影片直接嵌入頁面的連結。",
+            "requests": "接收連結的預設值和上限，以及接收檔案的保留。",
+            "encryption": "伺服器端加密和端對端加密的政策。",
+            "security": "密碼、兩步驟驗證、工作階段、登入限制、API 金鑰和密碼重設。",
+            "logs": "IP 位址的記錄方式和記錄的保留天數。",
+            "mail": "寄送郵件的 SMTP 伺服器：用於寄送變更電子郵件地址的確認碼和密碼重設連結。",
+            "storage": "儲存檔案內容的位置。新的上傳會儲存到上傳目標。"
+        },
+        "required": "必填",
+        "optional": "選填",
+        "requiredWithAuth": "使用驗證時必填",
+        "requiredWhen": "{{setting}} 為 {{value}} 時必填",
+        "range": "範圍：{{min}}～{{max}}",
+        "length": "{{min}}～{{max}} 個字元",
+        "default": "預設值：{{value}}",
+        "on": "開",
+        "off": "關",
+        "restartRequired": "重新啟動伺服器後生效。",
+        "amount": "數值",
+        "unit": "單位",
+        "bytes": "位元組",
+        "secretSet": "已設定",
+        "secretChange": "變更",
+        "secretCleared": "儲存時刪除。",
+        "secretKeep": "繼續使用目前的值",
+        "discard": "捨棄變更",
+        "conflict": "其他人在這段期間儲存了設定。請重新載入後再變更。",
+        "reload": "重新載入",
+        "applyIpMode": "也套用到既有記錄",
+        "applyIpModeHelp": "資料庫中既有的 IP 位址也會依所選方式刪除或縮短。無法復原。",
+        "links": {
+            "none": "沒有連結。",
+            "label": "連結 {{n}} 的顯示名稱",
+            "url": "連結 {{n}} 的 URL",
+            "up": "上移連結 {{n}}",
+            "down": "下移連結 {{n}}",
+            "remove": "刪除連結 {{n}}",
+            "add": "新增連結"
+        },
+        "logo": {
+            "title": "標誌",
+            "description": "顯示在頁首和公開頁面的標題中。PNG 或 WebP 圖片，最大 512 KiB。網站名稱作為替代文字。",
+            "none": "沒有標誌。以文字顯示網站名稱。",
+            "choose": "選擇圖片",
+            "replace": "更換圖片",
+            "remove": "刪除標誌",
+            "removeTitle": "要刪除標誌嗎？",
+            "removeConfirm": "將以文字顯示網站名稱。",
+            "removed": "已刪除標誌",
+            "saved": "已儲存標誌",
+            "wrongType": "請選擇 PNG 或 WebP 圖片。",
+            "tooLarge": "請選擇不超過 512 KiB 的圖片。",
+            "unreadable": "無法讀取為圖片。請選擇其他檔案。"
+        },
+        "notes": {
+            "logFileIps": "寫入伺服器記錄檔的 IP 位址不受此處變更的影響，會保留到記錄檔的保留期限結束後被刪除。",
+            "smtpPlain": "此連線未加密：密碼和郵件內容以明文傳輸。請只用於同一主機上的 SMTP 伺服器。",
+            "smtpNoVerify": "不驗證憑證。密碼和郵件可能會寄到冒充的伺服器。",
+            "passwordResetNeedsSmtp": "在郵件分類中設定 SMTP 伺服器之前，無法使用密碼重設。",
+            "e2eNeedsHttps": "公開 URL 不是 https，因此端對端加密只能設為停用。"
+        },
+        "errors": {
+            "integer": "請輸入整數。",
+            "json": "JSON 格式不正確。",
+            "range": "請輸入 {{min}}～{{max}} 範圍內的值。",
+            "ipRetention": "IP 位址的保留天數不能超過記錄的保留天數。",
+            "sessionHours": "工作階段的最長時間必須不少於閒置逾時。",
+            "apiKeyDays": "API 金鑰的最長有效天數必須不少於預設有效天數。",
+            "uploadNoExpiry": "設定了期限上限時，不能允許無期限。",
+            "uploadUnlimited": "設定了下載次數上限時，不能允許無限次下載。",
+            "requestNoExpiry": "要將預設期限設為 0（無期限），請允許無期限。",
+            "requestFileBytes": "接收連結的單一檔案上限不能超過上傳的單一檔案上限。",
+            "tlsPair": "請同時指定 TLS 憑證和金鑰，或兩者都留空。",
+            "plainAuth": "只有當 SMTP 伺服器為 localhost、127.0.0.1 或 ::1 時，才能在未加密的連線上使用驗證。"
+        },
+        "confirm": {
+            "title": "要儲存設定嗎？",
+            "receivedFiles": "儲存後將立即刪除 {{count}} 個接收檔案。無法復原。",
+            "uploadsAborted": "將中止 {{count}} 個進行中的上傳。",
+            "requestsStopped": "{{count}} 個接收連結將停止接收檔案。",
+            "restart": "下列設定在重新啟動伺服器後生效：{{keys}}",
+            "publicUrl": "變更公開 URL 也會改變已發出的分享連結和接收連結的 URL。重新啟動後生效。",
+            "ipTruncate": "將縮短資料庫中的所有 IP 位址。無法復原。",
+            "ipClear": "將刪除資料庫中的所有 IP 位址和 User-Agent。無法復原。"
+        },
+        "testMail": {
+            "title": "測試寄送",
+            "description": "使用已儲存的設定寄送測試郵件，並顯示進行到哪個步驟。",
+            "notConfigured": "尚未設定 SMTP 伺服器。請先儲存設定再寄送。",
+            "unsaved": "有未儲存的變更。測試郵件使用已儲存的設定。",
+            "to": "收件者",
+            "send": "寄送測試郵件",
+            "sent": "已寄出。請檢查收件者的信箱。",
+            "failed": "無法寄送（步驟：{{step}}）。",
+            "code": "SMTP 回應碼：{{code}}",
+            "steps": {
+                "connect": "連線",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "驗證",
+                "mail_from": "寄件者（MAIL FROM）",
+                "rcpt_to": "收件者（RCPT TO）",
+                "data": "內文（DATA）"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "公開 URL",
+            "listen_address": "監聽位址",
+            "port": "監聽連接埠",
+            "tls_cert_file": "TLS 憑證檔案",
+            "tls_key_file": "TLS 金鑰檔案",
+            "trusted_proxies": "信任的反向代理"
+        },
+        "site": {
+            "default_language": "新使用者的語言",
+            "default_timezone": "新使用者的時區",
+            "name": "網站名稱",
+            "login_notice": "登入頁面的公告",
+            "privacy_policy_url": "隱私權政策 URL",
+            "footer_links": "頁尾連結"
+        },
+        "users": {
+            "default_permissions": "新使用者的權限"
+        },
+        "compat": {
+            "enabled": "舊 URL 轉送（相容功能）"
+        },
+        "encryption": {
+            "server_policy": "伺服器端加密",
+            "e2e_policy": "端對端加密"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "在瀏覽器記憶體中解密的檔案上限"
+        },
+        "upload": {
+            "max_file_bytes": "單一檔案上限",
+            "chunk_bytes": "分段大小",
+            "parallel": "同時傳送的分段數",
+            "allow_no_expiry": "允許無期限",
+            "allow_unlimited_downloads": "允許無限次下載",
+            "max_expiry_days": "期限上限（天）",
+            "max_downloads": "下載次數上限",
+            "user_quota_bytes": "每位使用者的容量",
+            "min_free_bytes": "保留的可用空間"
+        },
+        "hotlink": {
+            "enabled": "使用熱連結",
+            "allow_video": "允許影片熱連結"
+        },
+        "requests": {
+            "enabled": "使用接收連結",
+            "require_password": "必須設定存取密碼",
+            "allow_no_expiry": "允許無期限",
+            "default_expiry_days": "預設期限（天）",
+            "max_files": "預設檔案數上限",
+            "max_file_bytes": "預設單一檔案上限",
+            "received_retention_days": "接收檔案的保留（天）"
+        },
+        "security": {
+            "password_min_length": "密碼最短長度",
+            "totp_policy": "兩步驟驗證",
+            "session_idle_hours": "工作階段閒置逾時（小時）",
+            "session_absolute_hours": "工作階段最長時間（小時）",
+            "login_max_failures": "登入失敗上限（次）",
+            "login_window_minutes": "失敗計算時間（分鐘）",
+            "api_key_default_days": "API 金鑰預設有效天數",
+            "api_key_max_days": "API 金鑰最長有效天數",
+            "password_reset_enabled": "使用密碼重設"
+        },
+        "logs": {
+            "ip_mode": "IP 位址的記錄方式",
+            "ip_retention_days": "IP 位址的保留（天）",
+            "retention_days": "記錄的保留（天）",
+            "app_file_days": "app 記錄檔的保留（天）",
+            "error_file_days": "error 記錄檔的保留（天）",
+            "auth_file_days": "auth 記錄檔的保留（天）",
+            "access_file_days": "access 記錄檔的保留（天）",
+            "audit_file_days": "audit 記錄檔的保留（天）"
+        },
+        "smtp": {
+            "host": "SMTP 伺服器",
+            "port": "連接埠",
+            "security": "連線加密",
+            "from_address": "寄件者地址",
+            "auth": "使用驗證",
+            "auth_method": "驗證方式",
+            "username": "使用者名稱",
+            "password": "密碼",
+            "tls_verify": "驗證憑證",
+            "ca_file": "CA 憑證檔案",
+            "from_name": "寄件者名稱",
+            "reply_to": "回覆地址",
+            "envelope_from": "信封寄件者",
+            "helo_name": "EHLO 名稱",
+            "timeout_seconds": "寄送時限（秒）"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "使用者在瀏覽器中開啟的 URL。用於分享連結和郵件中的 URL。",
+            "listen_address": "設為 0.0.0.0 時接受來自所有網路的連線。",
+            "tls_cert_file": "伺服器直接提供 https 時指定。與金鑰檔案一起使用。",
+            "trusted_proxies": "只對來自這些位址的連線使用 X-Forwarded-For 中的 IP 位址。以逗號或換行分隔。"
+        },
+        "site": {
+            "login_notice": "顯示在登入頁面上的文字。可以使用換行。",
+            "privacy_policy_url": "https 的 URL，顯示在公開頁面的頁尾。",
+            "footer_links": "顯示在公開頁面的頁尾。最多 5 個，URL 為 https。"
+        },
+        "users": {
+            "default_permissions": "建立帳號時授予的權限。可以依使用者變更。"
+        },
+        "compat": {
+            "enabled": "將移轉的舊格式連結轉送到新連結。"
+        },
+        "encryption": {
+            "server_policy": "是否以伺服器的金鑰加密儲存的檔案。",
+            "e2e_policy": "是否在瀏覽器中加密，並以伺服器無法讀取的形式儲存。需要 https。"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "無法以串流方式儲存的瀏覽器可在記憶體中解密並儲存的檔案大小。"
+        },
+        "upload": {
+            "max_expiry_days": "0 表示無上限。",
+            "max_downloads": "0 表示無上限。",
+            "user_quota_bytes": "0 表示無限制。可以依使用者變更。",
+            "min_free_bytes": "會使資料目錄的可用空間低於此值的上傳將被拒絕。"
+        },
+        "hotlink": {
+            "enabled": "將圖片直接嵌入頁面的連結。"
+        },
+        "requests": {
+            "default_expiry_days": "0 表示無期限。",
+            "received_retention_days": "刪除接收後超過此天數的接收檔案。0 表示不刪除。"
+        },
+        "security": {
+            "password_reset_enabled": "允許從登入頁面透過郵件中的連結重新設定密碼。需要 SMTP 伺服器。"
+        },
+        "logs": {
+            "ip_mode": "記錄中 IP 位址的形式。",
+            "ip_retention_days": "從超過此天數的記錄中刪除 IP 位址和 User-Agent。",
+            "retention_days": "刪除超過此天數的稽核記錄和存取記錄。"
+        },
+        "smtp": {
+            "host": "留空則不寄送郵件。",
+            "port": "0 或留空時，依連線加密使用 25、587 或 465。",
+            "from_address": "郵件 From 使用的地址。",
+            "ca_file": "用於驗證自我簽署等憑證的 PEM 檔案。",
+            "envelope_from": "留空則使用寄件者地址。",
+            "helo_name": "留空則使用公開 URL 的主機。"
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "停用",
+                "optional_off": "可選（預設關）",
+                "optional_on": "可選（預設開）",
+                "required": "必須"
+            },
+            "e2e_policy": {
+                "disabled": "停用",
+                "optional_off": "可選（預設關）",
+                "optional_on": "可選（預設開）",
+                "required": "必須"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "選用",
+                "admins": "管理員必須",
+                "all": "所有人必須"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "原樣記錄",
+                "truncated": "縮短後記錄（IPv4 /24、IPv6 /48）",
+                "none": "不記錄"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "無",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "自動",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "新增 S3 儲存位置",
+        "addTitle": "新增 S3 儲存位置",
+        "addHelp": "新增前會檢查連線。新的儲存位置將成為上傳目標；現有檔案保留在原處。",
+        "addSubmit": "新增",
+        "added": "已新增儲存位置並設為上傳目標",
+        "check": "檢查連線",
+        "checkOk": "連線正常。",
+        "checkFailed": "無法確認連線。",
+        "editTitle": "變更 {{name}}",
+        "editHelp": "只儲存變更的項目。儲存前會檢查連線。",
+        "clearSecret": "刪除密鑰",
+        "name": "名稱",
+        "nameHelp": "用於在清單中區分的名稱。",
+        "endpoint": "端點",
+        "endpointHelp": "留空則使用 AWS 的預設端點。",
+        "allowHttp": "允許 http 端點",
+        "allowHttpHelp": "連線未加密。請只在同一主機或封閉網路中使用。",
+        "bucket": "儲存貯體",
+        "prefix": "前置詞",
+        "prefixHelp": "儲存在儲存貯體中的此前置詞下。",
+        "region": "區域",
+        "pathStyle": "路徑樣式存取",
+        "pathStyleAuto": "自動",
+        "pathStyleOn": "使用",
+        "pathStyleOff": "不使用",
+        "accessKeyId": "存取金鑰 ID",
+        "credentialsHelp": "留空則使用伺服器環境變數等預設認證資訊。",
+        "secret": "秘密存取金鑰",
+        "secretKeep": "已設定。只在變更時輸入。",
+        "caFile": "CA 憑證檔案",
+        "caFileHelp": "伺服器主機上 PEM 檔案的絕對路徑。",
+        "delivery": "下載的傳遞",
+        "deliveryHelp": "重新導向時，瀏覽器直接從 S3 下載。伺服器端加密和端對端加密的檔案一律經過伺服器。",
+        "deliveryProxy": "經過伺服器",
+        "deliveryRedirect": "重新導向到 S3",
+        "checksum": "總和檢查碼",
+        "checksumHelp": "如果相容服務不支援總和檢查碼，請選擇 when_required。",
+        "localPlace": "資料目錄",
+        "awsDefault": "AWS 預設",
+        "target": "上傳目標",
+        "kind": "類型",
+        "local": "本機",
+        "place": "位置",
+        "blobs": "物件數",
+        "stored": "已儲存的容量",
+        "makeTarget": "設為上傳目標",
+        "makeTargetTitle": "要將 {{name}} 設為上傳目標嗎？",
+        "makeTargetConfirm": "新的上傳會儲存到此儲存位置。既有檔案留在原處。",
+        "switched": "{{name}} 已成為上傳目標",
+        "hostOnly": "刪除儲存位置以及在儲存位置之間移動物件，請在伺服器主機上使用 CLI（storage delete、storage move）。"
+    },
+    "status": {
+        "reload": "重新載入",
+        "collectedAt": "收集時間：",
+        "server": "伺服器",
+        "version": "版本",
+        "goVersion": "Go 版本",
+        "sqliteVersion": "SQLite 版本",
+        "platform": "平台",
+        "startedAt": "啟動時間",
+        "uptime": "運作時間",
+        "underMinute": "不到 1 分鐘",
+        "https": "公開 URL 為 https",
+        "yes": "是",
+        "no": "否",
+        "resources": "記憶體和磁碟",
+        "memoryTotal": "已配置的記憶體",
+        "memoryHeap": "使用中的堆積",
+        "diskFree": "資料目錄的可用空間",
+        "ofTotal": "{{value}}（共 {{total}}）",
+        "minFree": "保留的可用空間",
+        "dbSize": "資料庫大小",
+        "storage": "儲存位置",
+        "storageS3Note": "各儲存位置的物件數和已儲存的容量。不檢查 S3 的可用空間。",
+        "counts": "數量",
+        "users": "使用者",
+        "groups": "群組",
+        "userFiles": "使用者的檔案",
+        "groupFiles": "群組的檔案",
+        "sharedFiles": "共用檔案",
+        "receivedFiles": "接收檔案",
+        "totalFileBytes": "檔案總大小",
+        "requestsAccepting": "接收中的連結",
+        "requestsStopped": "已停止的連結",
+        "plainBlobs": "未進行伺服器端加密的物件",
+        "garbage": "等待刪除的物件",
+        "garbageValue": "{{count}}（失敗 3 次以上：{{failing}}）",
+        "mail": "郵件",
+        "mailConfigured": "SMTP 伺服器的設定",
+        "mailSent": "啟動後寄出的數量",
+        "mailFailed": "啟動後失敗的數量",
+        "mailLastFailure": "最後一次失敗",
+        "logFiles": "記錄檔",
+        "logFilesHelp": "因無法寫入而捨棄的行數，從啟動時開始計算。",
+        "logKind": "類型",
+        "logDropped": "捨棄的行",
+        "logLastFailure": "最後一次失敗",
+        "transfer": "傳輸",
+        "transferHelp": "全部期間的合計，以及包含今天在內最近 30 天的每日數量。日期依您的時區劃分。",
+        "downloads": "下載",
+        "bytesSent": "傳送量",
+        "uploads": "上傳",
+        "bytesReceived": "接收量",
+        "requestUploads": "上傳到接收連結",
+        "last30Days": "最近 30 天",
+        "day": "日期",
+        "warnings": {
+            "low_disk": "資料目錄的可用空間（{{free}}）不足。要保留的可用空間為 {{min}}。",
+            "plain_blobs": "有 {{count}} 個物件未進行伺服器端加密。在伺服器主機上執行 storage encrypt-existing 即可加密。",
+            "restart_pending": "有設定在重新啟動伺服器後生效：{{keys}}",
+            "garbage_failing": "有 {{count}} 個物件刪除失敗 3 次以上。請檢查儲存位置的狀態。",
+            "requests_stopped_by_policy": "有 {{count}} 個接收連結因密碼或加密政策而停止接收。",
+            "no_active_admin": "沒有有效的管理員。請在伺服器主機上執行 {{command}}。",
+            "public_url_not_https": "此網站未透過 https 公開。密碼和檔案以未加密的方式傳輸，無法使用端對端加密和串流下載。",
+            "log_write_failed": "有記錄檔因無法寫入而捨棄了行：{{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "稽核記錄和存取記錄。只在開啟頁面和按下「重新整理」時讀取。",
+        "kindsLabel": "記錄類型",
+        "kinds": {
+            "audit": "稽核記錄",
+            "access": "存取記錄"
+        },
+        "refresh": "重新整理",
+        "total": "{{count}} 筆",
+        "empty": "沒有記錄。",
+        "noMatch": "沒有符合條件的記錄。",
+        "exportCsv": "匯出 CSV",
+        "exportJson": "匯出 JSON",
+        "exportTooMany": "最多可匯出 100,000 筆。請縮短期間。",
+        "time": "時間",
+        "actor": "操作者",
+        "deletedActor": "（已刪除）",
+        "event": "事件",
+        "details": "詳細資料",
+        "result": "結果",
+        "results": {
+            "success": "成功",
+            "failure": "失敗"
+        },
+        "target": "對象",
+        "ip": "IP 位址",
+        "userAgent": "User-Agent",
+        "file": "檔案",
+        "request": "接收連結",
+        "filter": {
+            "label": "記錄篩選",
+            "from": "開始",
+            "to": "結束",
+            "ip": "IP 位址",
+            "ipHelp": "位址，或 192.0.2.0/24 這樣的網路。",
+            "fileId": "檔案 ID",
+            "requestId": "接收連結 ID",
+            "any": "全部",
+            "actor": "操作者",
+            "actorHelp": "使用者 ID 或電子郵件地址。",
+            "targetType": "對象類型",
+            "targetId": "對象 ID",
+            "events": "事件（已選擇 {{count}} 個）",
+            "apply": "篩選",
+            "clear": "清除條件",
+            "timeInvalid": "請檢查日期和時間。",
+            "toBeforeFrom": "結束必須晚於開始。"
+        },
+        "purge": {
+            "open": "刪除舊記錄",
+            "title": "刪除舊記錄",
+            "help": "刪除所選時間之前的記錄。只能刪除 30 天以前的記錄。",
+            "kind": "記錄類型",
+            "olderThan": "要刪除的記錄",
+            "days": "{{days}} 天以前",
+            "custom": "指定日期和時間",
+            "before": "此時間之前",
+            "tooRecent": "請指定 30 天以前的時間。",
+            "next": "下一步",
+            "back": "返回",
+            "submit": "刪除",
+            "confirm": "{{kind}}：將刪除 {{time}} 之前的記錄。無法復原。",
+            "done": "已刪除 {{count}} 筆記錄"
+        }
+    },
+    "privacy": {
+        "description": "依 IP 位址等條件尋找本人的記錄，並匯出、匿名化或刪除。",
+        "backToLogs": "返回記錄",
+        "logFilesNote": "只涉及資料庫中的記錄。寫入伺服器記錄檔的 IP 位址會保留到記錄檔的保留期限結束後被刪除。",
+        "conditions": "條件",
+        "target": "要尋找的記錄",
+        "targetHelp": "請至少輸入一項。",
+        "targetRequired": "請輸入 IP 位址、檔案 ID 或接收連結 ID。",
+        "events": "事件（未選擇則為全部）",
+        "search": "尋找",
+        "morePages": "顯示前 100 筆。",
+        "openInLogs": "在記錄頁面查看其餘記錄",
+        "change": "匿名化和刪除",
+        "changeHelp": "變更符合條件的存取記錄；指定 IP 位址時，也會變更相同 IP 位址和期間的稽核記錄和上傳記錄。無法復原。",
+        "ipMode": "IP 位址的處理",
+        "ipModeNone": "刪除",
+        "ipModeTruncated": "縮短（IPv4 /24、IPv6 /48）",
+        "anonymize": "匿名化",
+        "delete": "刪除存取記錄",
+        "anonymizeTitle": "要匿名化記錄嗎？",
+        "deleteTitle": "要刪除存取記錄嗎？",
+        "anonymizeConfirm": "將變更下列記錄的 IP 位址和 User-Agent。無法復原。",
+        "deleteConfirm": "將刪除符合條件的存取記錄，並變更其他記錄的 IP 位址。無法復原。",
+        "matchedAccess": "存取記錄：{{count}} 筆",
+        "matchedAudit": "稽核記錄：{{count}} 筆",
+        "matchedUploads": "上傳記錄：{{count}} 筆",
+        "done": "已變更記錄（存取記錄 {{access}} 筆、稽核記錄 {{audit}} 筆、上傳 {{uploads}} 筆）"
+    },
+    "passwordReset": {
+        "forgotDescription": "請輸入登入 ID。如果已註冊，將寄送用於設定新密碼的連結。",
+        "send": "寄送連結",
+        "sent": "已受理。如果已註冊，將寄送連結。連結的有效期限為 30 分鐘。如果沒有收到，請檢查登入 ID 後再試一次。",
+        "loginIdFormat": "登入 ID 的格式不正確。",
+        "unavailable": "此功能無法使用。忘記密碼時，請聯絡網站管理員。",
+        "backToLogin": "返回登入頁面",
+        "invalidLink": "此連結無法使用。可能已過期、已使用或格式不正確。",
+        "requestAgain": "重新申請",
+        "rule": "請使用不少於網站要求的字元數。只由同一字元重複組成的密碼，以及包含登入 ID 中 @ 之前部分的密碼無法使用。",
+        "passwordNotAllowed": "無法使用此密碼。只由同一字元重複組成的密碼，以及包含登入 ID 中 @ 之前部分的密碼無法使用。",
+        "recoveryCode": "復原碼",
+        "useRecoveryCode": "使用復原碼",
+        "useCode": "使用兩步驟驗證碼",
+        "submit": "設定密碼",
+        "done": "已設定密碼。請使用新密碼登入。"
     }
 }

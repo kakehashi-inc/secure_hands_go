@@ -57,6 +57,9 @@ const headTemplate = `<title>{{.Title}}</title>
 {{- if .LoginNotice}}
 <meta name="sh-login-notice" content="{{.LoginNotice}}">
 {{- end}}
+{{- if .Logo}}
+<meta name="sh-logo" content="{{.Logo}}">
+{{- end}}
 {{- if .SignedIn}}
 <meta name="sh-signed-in" content="true">
 {{- end}}
@@ -102,6 +105,8 @@ type indexData struct {
 	// are none.
 	FooterLinks string
 	LoginNotice string
+	// Logo is the URL path of the logo, empty while none is set.
+	Logo string
 	// SignedIn is set when the request carries a session past its second
 	// factor.
 	SignedIn bool
@@ -262,10 +267,11 @@ func requestLanguage(r *http.Request) string {
 
 // serveIndex answers with index.html for a page of kind at the path p
 // (without the base path), with status. The values come from the current
-// settings snapshot and the language of the request; Content-Language is
-// that language. With a session past its second factor the page is marked
-// as signed in, and the pages after login (every page but the public ones)
-// take the language and the theme of its user.
+// settings snapshot, the logo (only its media type and hash are read) and
+// the language of the request; Content-Language is that language. With a
+// session past its second factor the page is marked as signed in, and the
+// pages after login (every page but the public ones) take the language and
+// the theme of its user.
 func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, p string, kind pageKind, status int) {
 	snap := c.settings.Snapshot(r.Context())
 	lang := requestLanguage(r)
@@ -292,6 +298,9 @@ func (c *core) serveIndex(w http.ResponseWriter, r *http.Request, p string, kind
 	}
 	if len(snap.FooterLinks()) > 0 {
 		d.FooterLinks = snap.String(settings.SiteFooterLinks)
+	}
+	if logo := c.logoURL(r.Context()); logo != nil {
+		d.Logo = *logo
 	}
 	siteParam := map[string]string{"siteName": name}
 	switch kind {

@@ -24,22 +24,8 @@ import (
 	"secure_hands/app/modules/client"
 	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/services"
+	"secure_hands/app/modules/settings"
 )
-
-// cliRoot is the command tree of the CLI commands that work through the
-// API.
-type cliRoot struct {
-	User    cli.UserCmd    `cmd:""`
-	Group   cli.GroupCmd   `cmd:""`
-	APIKey  cli.APIKeyCmd  `cmd:"" name:"apikey"`
-	Me      cli.MeCmd      `cmd:""`
-	System  cli.SystemCmd  `cmd:""`
-	File    cli.FileCmd    `cmd:""`
-	Request cli.RequestCmd `cmd:""`
-	Upload  cli.UploadCmd  `cmd:""`
-	Storage cli.StorageCmd `cmd:""`
-	Compat  cli.CompatCmd  `cmd:""`
-}
 
 // cliCall is one request of a command that is not auxiliary: the operation
 // ("METHOD /path" of Documents/openapi.json) and the command.
@@ -47,14 +33,16 @@ type cliCall struct{ op, command string }
 
 // recordingTransport serves the requests of the client with the web handler
 // of the fixture and records the operation of each request that is not
-// auxiliary under the running command. intercept, when set, may answer a
-// request in place of the handler (after it is recorded).
+// auxiliary under the running command, and the commands of the remote mode
+// that succeeded. intercept, when set, may answer a request in place of the
+// handler (after it is recorded).
 type recordingTransport struct {
 	h         http.Handler
 	mux       *http.ServeMux
 	mu        sync.Mutex
 	command   string
 	calls     map[cliCall]bool
+	succeeded map[string]bool
 	intercept func(*http.Request) *http.Response
 }
 
@@ -65,7 +53,7 @@ func newRecordingTransport(f *apiFixture) *recordingTransport {
 			mux.Handle(rt.pattern, http.NotFoundHandler())
 		}
 	}
-	return &recordingTransport{h: f.h, mux: mux, calls: map[cliCall]bool{}}
+	return &recordingTransport{h: f.h, mux: mux, calls: map[cliCall]bool{}, succeeded: map[string]bool{}}
 }
 
 func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -91,7 +79,7 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	return rec.Result(), nil
 }
 
-// cliRunner runs command lines of cliRoot in one mode; the public
+// cliRunner runs command lines of the CLI in one mode; the public
 // operations send their requests through public.
 type cliRunner struct {
 	t      *testing.T
@@ -104,8 +92,8 @@ type cliRunner struct {
 // run runs args in mode and returns the standard output and the error.
 func (r *cliRunner) run(mode modules.OutputMode, args ...string) (string, error) {
 	r.t.Helper()
-	var root cliRoot
-	p, err := kong.New(&root, kong.Exit(func(int) { r.t.Fatalf("kong exited on %q", args) }))
+	var root cli.Commands
+	p, err := kong.New(&root, kong.Vars(cli.HelpVars), kong.Exit(func(int) { r.t.Fatalf("kong exited on %q", args) }))
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -131,8 +119,13 @@ func (r *cliRunner) run(mode modules.OutputMode, args ...string) (string, error)
 		r.rt.command = strings.Join(names, " ")
 		r.rt.mu.Unlock()
 	}
-	err = ctx.Run(env)
-	return out.String(), client.ExitErrorOf(err)
+	err = client.ExitErrorOf(ctx.Run(env))
+	if err == nil && r.remote && r.rt != nil {
+		r.rt.mu.Lock()
+		r.rt.succeeded[r.rt.command] = true
+		r.rt.mu.Unlock()
+	}
+	return out.String(), err
 }
 
 // must runs args and fails the test on an error.
@@ -179,14 +172,18 @@ func remoteRunner(t *testing.T, rt *recordingTransport, key string) *cliRunner {
 }
 
 // localRunner returns the runner of the local mode on the database and the
-// storage of f; its public operations reach the web handler of f.
+// storage of f; each command reads the settings from the database, and its
+// public operations reach the web handler of f.
 func localRunner(t *testing.T, f *apiFixture) *cliRunner {
 	keyring, err := encryption.Load(f.c.dataDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap := f.c.settings.Snapshot(context.Background())
 	return &cliRunner{t: t, public: newRecordingTransport(f), open: func(*cli.Env) cli.Backend {
+		snap, err := settings.Load(context.Background(), f.c.db)
+		if err != nil {
+			t.Fatal(err)
+		}
 		b, err := cli.NewLocalBackend(f.c.dataDir, f.c.db, keyring, snap, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -376,6 +373,21 @@ func TestCLILocalMode(t *testing.T) {
 	f := newAPIFixture(t)
 	r := localRunner(t, f)
 	cliUserScenario(t, r)
+	sink := newSMTPSink(t)
+	cliAdminScenario(t, f, r, sink)
+	// A password reset request reaches the site that the local mode set up,
+	// once the server has read the settings.
+	if err := f.c.settings.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.must(modules.OutputQuiet, "password-reset", "request", "https://files.example.org", f.user.Email); got != "requested\n" {
+		t.Errorf("password-reset request -q = %q", got)
+	}
+	sink.take(t, f.user.Email)
+	r.must(modules.OutputText, noMailSettings...)
+	if got := r.must(modules.OutputQuiet, "settings", "get", settings.SMTPHost); got != "\n" {
+		t.Errorf("smtp.host after the reset = %q", got)
+	}
 	cliFileScenario(t, f, r, nil, "")
 	cliRequestScenario(t, f, r)
 	s3ID, s3 := cliStorageScenario(t, r)
@@ -417,6 +429,31 @@ func TestCLILocalMode(t *testing.T) {
 			t.Errorf("%q in the local mode = %v", args, err)
 		}
 	}
+	// file reissue-links gives new download links and hotlinks to the files
+	// of the owners chosen, after the confirmation.
+	var pic []cliFile
+	r.mustJSON(&pic, "file", "upload", writeScenarioFile(t, t.TempDir(), "pic.png", tinyPNG(t)), "--owner", f.admin.Email,
+		"--expires-in", "7d", "--unlimited")
+	picID := strconv.FormatInt(pic[0].ID, 10)
+	hot := strings.TrimSpace(r.must(modules.OutputQuiet, "file", "hotlink", "create", picID))
+	for _, args := range [][]string{{"--all"}, {"--all", "--shared", "-y"}, {"-y"}} {
+		if _, err := r.run(modules.OutputText, append([]string{"file", "reissue-links"}, args...)...); modules.ExitCodeOf(err) != modules.ExitArgument {
+			t.Errorf("file reissue-links %q = %v", args, err)
+		}
+	}
+	empty := r.quietID("group", "create", "Without files")
+	if got := r.must(modules.OutputQuiet, "file", "reissue-links", "--group", empty, "-y"); got != "0\n" {
+		t.Errorf("file reissue-links --group of a group without files printed %q", got)
+	}
+	if got := r.must(modules.OutputQuiet, "file", "reissue-links", "--user", f.admin.Email, "-y"); got == "0\n" {
+		t.Errorf("file reissue-links --user printed %q", got)
+	}
+	var reissued cliFile
+	r.mustJSON(&reissued, "file", "show", picID)
+	if reissued.ShareURL == nil || *reissued.ShareURL == *pic[0].ShareURL || reissued.HotlinkURL == nil || *reissued.HotlinkURL == hot {
+		t.Errorf("file reissue-links kept the links of %+v", reissued)
+	}
+
 	plain := writeSecret(t, "content")
 	if _, err := r.run(modules.OutputText, "file", "upload", plain, "--e2e", "--shared", "--no-expiry", "--unlimited"); modules.ExitCodeOf(err) != modules.ExitArgument ||
 		!strings.Contains(err.Error(), "requires --remote") {
@@ -435,6 +472,11 @@ func TestCLIRemoteMode(t *testing.T) {
 	cliRequestScenario(t, f, r, "--reauth-password-file", pw)
 	s3ID, _ := cliStorageScenario(t, r, "--reauth-password-file", pw)
 	cliE2EScenario(t, f, rt, r, "--reauth-password-file", pw)
+	r.expectExit(modules.ExitAuth, "does not reset passwords", "password-reset", "request", "https://files.example.org", f.user.Email)
+	sink := newSMTPSink(t)
+	cliAdminScenario(t, f, r, sink, "--reauth-password-file", pw)
+	cliMailScenario(t, f, rt, r, sink, pw)
+	r.must(modules.OutputText, append(noMailSettings, "--reauth-password-file", pw)...)
 
 	// The account of the key owner.
 	var me struct {
@@ -459,6 +501,16 @@ func TestCLIRemoteMode(t *testing.T) {
 		t.Errorf("me update --shortcuts = %+v", prefs)
 	}
 	r.must(modules.OutputText, "me", "groups")
+
+	// The forwarding of imported links, saved through the settings.
+	if got := r.must(modules.OutputQuiet, "compat", "status"); got != "disabled\n" {
+		t.Errorf("compat status -q = %q", got)
+	}
+	for _, cmd := range []string{"enable", "disable"} {
+		if got := r.must(modules.OutputQuiet, "compat", cmd, "--reauth-password-file", pw); got != cmd+"d\n" {
+			t.Errorf("compat %s -q = %q", cmd, got)
+		}
+	}
 	f.login(t, f.admin.Email)
 	var sessions struct {
 		Items []struct {
@@ -485,7 +537,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	if _, err := r.run(modules.OutputText, "apikey", "revoke", "--all", "-y"); modules.ExitCodeOf(err) != modules.ExitArgument {
 		t.Errorf("apikey revoke --all in the remote mode = %v", err)
 	}
-	for _, args := range [][]string{{"storage", "encrypt-existing", "--dry-run"}, {"storage", "delete", s3ID, "-y"}} {
+	for _, args := range [][]string{{"storage", "encrypt-existing", "--dry-run"}, {"storage", "delete", s3ID, "-y"}, {"file", "reissue-links", "--all", "-y"}} {
 		if _, err := r.run(modules.OutputText, args...); modules.ExitCodeOf(err) != modules.ExitArgument {
 			t.Errorf("%q in the remote mode = %v", args, err)
 		}
@@ -502,7 +554,19 @@ func TestCLIRemoteMode(t *testing.T) {
 		t.Errorf("user list by a user = %v", err)
 	}
 
+	// version and licenses read only the executable, also with --remote.
+	if got := r.must(modules.OutputQuiet, "version"); got != modules.AppVersion+"\n" {
+		t.Errorf("version -q = %q", got)
+	}
+	oldLegal := modules.LegalFS
+	modules.LegalFS = testLegal
+	t.Cleanup(func() { modules.LegalFS = oldLegal })
+	if got := r.must(modules.OutputText, "licenses", "--file", "notice"); !strings.HasPrefix(got, "SecureHands") {
+		t.Errorf("licenses --file notice = %q", got)
+	}
+
 	checkCLIOperations(t, rt)
+	checkRemoteCommands(t, rt)
 }
 
 // noMeReadWarning is the WARN of the remote mode when the API key lacks

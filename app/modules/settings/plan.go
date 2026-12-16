@@ -391,3 +391,24 @@ func LoadCertificatePair(cert, key string) (*x509.Certificate, error) {
 	}
 	return leaf, nil
 }
+
+// After returns the snapshot of the values after the plan, at the revision
+// that writing it gives.
+func (p *Plan) After() *Snapshot {
+	rows := make([]models.Setting, 0, len(p.base.rows)+len(p.writes))
+	for k, v := range p.base.rows {
+		if _, ok := p.writes[k]; !ok {
+			rows = append(rows, models.Setting{Key: k, Value: v})
+		}
+	}
+	for k, v := range p.writes {
+		if v != nil {
+			rows = append(rows, models.Setting{Key: k, Value: *v})
+		}
+	}
+	rev := p.base.revision
+	if p.Changed() {
+		rev++
+	}
+	return FromRows(rev, rows)
+}

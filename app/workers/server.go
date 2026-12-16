@@ -107,6 +107,15 @@ type core struct {
 	store    *storage.Local
 	files    *services.Files
 	storages *services.Storage
+	// admin runs the settings and the logo, logs the log operations and
+	// statusPage the status page and the statistics (initAuth).
+	admin *services.Settings
+	// mailer sends the mails and resets runs the password resets
+	// (initAuth).
+	mailer     *services.Mailer
+	resets     *services.PasswordResets
+	logs       *services.Logs
+	statusPage *services.StatusPage
 	// stoppers run in order on stop, after the public server has stopped and
 	// before the database is closed.
 	stoppers []func()
@@ -259,6 +268,7 @@ func runServer(opts modules.ServerOptions, dataDir, sockPath string, logFiles *m
 	c.sessions.Kick, c.sessions.Recompute = c.expiry.Kick, c.expiry.Recompute
 	c.keys.Kick, c.keys.Recompute = c.expiry.Kick, c.expiry.Recompute
 	c.files.Kick, c.files.Recompute = c.expiry.Kick, c.expiry.Recompute
+	c.users.VerificationsChanged = c.expiry.Recompute
 	if err := c.initWeb(modules.FrontendFS, modules.LegalFS, modules.APIFS, snap.String(settings.ServerPublicURL)); err != nil {
 		return err
 	}

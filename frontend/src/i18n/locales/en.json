@@ -17,7 +17,13 @@
         "forbidden": "You do not have permission to view this page",
         "requests": "File requests",
         "requestUpload": "Send files",
-        "e2e": "E2E key"
+        "e2e": "E2E key",
+        "settings": "Settings",
+        "status": "Status",
+        "logs": "Logs",
+        "privacy": "Personal data requests",
+        "passwordForgot": "Reset your password",
+        "passwordReset": "Set a new password"
     },
     "notFound": {
         "description": "Check the URL.",
@@ -70,7 +76,10 @@
         "groups": "Groups",
         "version": "Version {{version}}",
         "apiSpec": "API specification",
-        "requests": "File requests"
+        "requests": "File requests",
+        "settings": "Settings",
+        "status": "Status",
+        "logs": "Logs"
     },
     "footer": {
         "label": "Site links",
@@ -86,7 +95,8 @@
         "password": "Password",
         "submit": "Log in",
         "failed": "The login ID or the password is incorrect.",
-        "secondFactorUnavailable": "This account needs two-factor authentication to log in, which this screen cannot accept. Contact the site administrator."
+        "secondFactorUnavailable": "This account needs two-factor authentication to log in, which this screen cannot accept. Contact the site administrator.",
+        "forgot": "Forgot your password?"
     },
     "reauth": {
         "title": "Confirm your password",
@@ -177,7 +187,21 @@
         "revoked": "The session has been logged out",
         "revokeOthers": "Log out all other sessions",
         "revokeOthersConfirm": "All sessions except this browser are logged out. API keys are not revoked.",
-        "revokedOthers": "All other sessions have been logged out"
+        "revokedOthers": "All other sessions have been logged out",
+        "changeEmail": "Change",
+        "newEmail": "New email address",
+        "newEmailHelp": "A verification code is sent to the new address. Your address stays the same until you enter the code.",
+        "sendCode": "Send verification code",
+        "emailSame": "This is your current email address.",
+        "codeSent": "A verification code has been sent to {{email}}.",
+        "codeExpires": "Expires:",
+        "code": "Verification code",
+        "codeFormat": "Enter the 6 digits.",
+        "verify": "Confirm and change",
+        "resendCode": "Send the code again",
+        "codeResent": "The verification code has been sent again",
+        "cancelChange": "Cancel the change",
+        "emailChanged": "Your email address has been changed"
     },
     "sessions": {
         "caption": "Browser sessions",
@@ -408,7 +432,12 @@
         "deleteHelp": "A deleted user cannot be restored.",
         "deleteTitle": "Delete {{name}}?",
         "deleteWarning": "The user can no longer log in, and the sessions and API keys are revoked. This cannot be undone.",
-        "deletedToast": "{{name}} has been deleted"
+        "deletedToast": "{{name}} has been deleted",
+        "anonymizeTitle": "Anonymize",
+        "anonymizeHelp": "Removes the email address and the display name, and the IP addresses and User-Agents of the records of this user's actions. This cannot be undone.",
+        "anonymize": "Anonymize",
+        "anonymizeConfirm": "Anonymize this user? The email address, the display name, the two-factor authentication data, the sessions and the API keys are removed, and the actor name in the audit log is replaced. This cannot be undone.",
+        "anonymizedToast": "The user has been anonymized"
     },
     "groups": {
         "description": "Grant permissions to a group and let its group members work with them together.",
@@ -512,7 +541,12 @@
         "e2eKeyRequired": "This operation needs an E2E key. Create one under E2E key in your personal settings.",
         "e2eKeyChanged": "An E2E key changed elsewhere. Reload the page and try again.",
         "e2eLoss": "Some E2E files could no longer be decrypted after this operation.",
-        "lastKeyHolder": "This cannot be done because it would remove the last recipient that holds the key of this link. Hand the key to other recipients first."
+        "lastKeyHolder": "This cannot be done because it would remove the last recipient that holds the key of this link. Hand the key to other recipients first.",
+        "verificationFailed": "The verification code is incorrect. {{remaining}} attempts remain.",
+        "verificationExpired": "The verification code has expired. Request a new one.",
+        "totpFailed": "The two-factor authentication code or the recovery code is incorrect.",
+        "unsupportedMediaType": "Files of this type cannot be used.",
+        "userNotDeleted": "Only a deleted user can be anonymized."
     },
     "dateInput": {
         "chooseDate": "Choose a date",
@@ -527,7 +561,8 @@
         "openCalendar": "Open the calendar",
         "timeInvalid": "Enter the hour from 0 to 23 and the minute from 0 to 59.",
         "timeZone": "Time zone: {{zone}}",
-        "timeZoneOffset": "Time zone: {{zone}} ({{offset}})"
+        "timeZoneOffset": "Time zone: {{zone}} ({{offset}})",
+        "startOfDay": "Without a time, the start of the day (00:00:00) is used."
     },
     "owner": {
         "shared": "Shared",
@@ -1457,5 +1492,548 @@
         "none": "No E2E file name matches.",
         "truncated": "More than 5,000 E2E files match the conditions, so only the newest 5,000 were searched. Narrow the conditions.",
         "unopened": "{{n}} E2E files could not be searched because this tab cannot open their keys."
+    },
+    "adminSettings": {
+        "sectionsLabel": "Settings sections",
+        "sections": {
+            "general": "General",
+            "branding": "Branding",
+            "uploads": "Uploads",
+            "hotlink": "Hotlinks",
+            "requests": "File requests",
+            "encryption": "Encryption",
+            "security": "Security",
+            "logs": "Logs",
+            "mail": "Mail (SMTP)",
+            "storage": "Storage"
+        },
+        "descriptions": {
+            "general": "The public URL, the listening address, the defaults of new users and the compatibility feature.",
+            "branding": "The site name, the logo, the login notice, the footer links and the privacy policy.",
+            "uploads": "Limits on file size, expiry, download count and storage quota.",
+            "hotlink": "Links that embed images and videos directly in pages.",
+            "requests": "Defaults and limits of file requests, and how long received files are kept.",
+            "encryption": "The policies of server-side encryption and end-to-end encryption.",
+            "security": "Passwords, two-factor authentication, sessions, login limits, API keys and password resets.",
+            "logs": "How IP addresses are recorded and how long logs are kept.",
+            "mail": "The SMTP server that sends mail: verification codes of email address changes and password reset links.",
+            "storage": "Where the contents of files are stored. New uploads go to the upload target."
+        },
+        "required": "Required",
+        "optional": "Optional",
+        "requiredWithAuth": "Required with authentication",
+        "requiredWhen": "Required when {{setting}} is {{value}}",
+        "range": "Range: {{min}} to {{max}}",
+        "length": "{{min}} to {{max}} characters",
+        "default": "Default: {{value}}",
+        "on": "On",
+        "off": "Off",
+        "restartRequired": "Takes effect after the server restarts.",
+        "amount": "Amount",
+        "unit": "Unit",
+        "bytes": "bytes",
+        "secretSet": "Set",
+        "secretChange": "Change",
+        "secretCleared": "Removed when you save.",
+        "secretKeep": "Keep the current value",
+        "discard": "Discard changes",
+        "conflict": "Someone else saved the settings in the meantime. Reload them, then make your changes.",
+        "reload": "Reload",
+        "applyIpMode": "Apply to existing records too",
+        "applyIpModeHelp": "The IP addresses already in the database are also removed or shortened to match the chosen mode. This cannot be undone.",
+        "links": {
+            "none": "No links.",
+            "label": "Label of link {{n}}",
+            "url": "URL of link {{n}}",
+            "up": "Move link {{n}} up",
+            "down": "Move link {{n}} down",
+            "remove": "Remove link {{n}}",
+            "add": "Add a link"
+        },
+        "logo": {
+            "title": "Logo",
+            "description": "Shown in the header and in the headings of public pages. A PNG or WebP image up to 512 KiB. The site name is its alternative text.",
+            "none": "No logo. The site name is shown as text.",
+            "choose": "Choose an image",
+            "replace": "Change the image",
+            "remove": "Remove the logo",
+            "removeTitle": "Remove the logo?",
+            "removeConfirm": "The site name will be shown as text.",
+            "removed": "The logo has been removed",
+            "saved": "The logo has been saved",
+            "wrongType": "Choose a PNG or WebP image.",
+            "tooLarge": "Choose an image up to 512 KiB.",
+            "unreadable": "The file could not be read as an image. Choose another file."
+        },
+        "notes": {
+            "logFileIps": "IP addresses written to the server's log files are not affected by changes here. They remain until the log files are removed after their retention period.",
+            "smtpPlain": "This connection is not encrypted: passwords and mail contents travel in plain text. Use it only for an SMTP server on the same host.",
+            "smtpNoVerify": "The certificate is not verified. Passwords and mail may be sent to an impostor server.",
+            "passwordResetNeedsSmtp": "Password resets are unavailable until an SMTP server is set in the Mail section.",
+            "e2eNeedsHttps": "The public URL is not https, so end-to-end encryption can only be disabled."
+        },
+        "errors": {
+            "integer": "Enter a whole number.",
+            "json": "The JSON is not valid.",
+            "range": "Enter a value from {{min}} to {{max}}.",
+            "ipRetention": "Keep IP addresses no longer than the logs.",
+            "sessionHours": "The maximum session length must be at least the idle timeout.",
+            "apiKeyDays": "The maximum validity of API keys must be at least their default validity.",
+            "uploadNoExpiry": "No expiry cannot be allowed while there is a maximum expiry.",
+            "uploadUnlimited": "Unlimited downloads cannot be allowed while there is a maximum download count.",
+            "requestNoExpiry": "To make the default expiry 0 (no expiry), allow no expiry.",
+            "requestFileBytes": "The per-file limit of file requests must not exceed the per-file limit of uploads.",
+            "tlsPair": "Give both the TLS certificate and the key, or leave both empty.",
+            "plainAuth": "Authentication over an unencrypted connection is allowed only when the SMTP server is localhost, 127.0.0.1 or ::1."
+        },
+        "confirm": {
+            "title": "Save the settings?",
+            "receivedFiles": "{{count}} received files will be deleted right after saving. This cannot be undone.",
+            "uploadsAborted": "{{count}} uploads in progress will be aborted.",
+            "requestsStopped": "{{count}} file requests will stop accepting files.",
+            "restart": "These settings take effect after the server restarts: {{keys}}",
+            "publicUrl": "Changing the public URL also changes the URLs of the share links and file request links already given out. It takes effect after a restart.",
+            "ipTruncate": "Every IP address in the database will be shortened. This cannot be undone.",
+            "ipClear": "Every IP address and User-Agent in the database will be removed. This cannot be undone."
+        },
+        "testMail": {
+            "title": "Test mail",
+            "description": "Sends a test mail with the saved settings and shows how far it got.",
+            "notConfigured": "No SMTP server is set. Save the settings, then send.",
+            "unsaved": "There are unsaved changes. The test mail uses the saved settings.",
+            "to": "To",
+            "send": "Send a test mail",
+            "sent": "The mail was sent. Check the recipient's mailbox.",
+            "failed": "The mail could not be sent (step: {{step}}).",
+            "code": "SMTP reply code: {{code}}",
+            "steps": {
+                "connect": "Connect",
+                "tls": "TLS",
+                "ehlo": "EHLO",
+                "auth": "Authentication",
+                "mail_from": "Sender (MAIL FROM)",
+                "rcpt_to": "Recipient (RCPT TO)",
+                "data": "Message (DATA)"
+            }
+        }
+    },
+    "settingKeys": {
+        "server": {
+            "public_url": "Public URL",
+            "listen_address": "Listening address",
+            "port": "Listening port",
+            "tls_cert_file": "TLS certificate file",
+            "tls_key_file": "TLS key file",
+            "trusted_proxies": "Trusted reverse proxies"
+        },
+        "site": {
+            "default_language": "Language of new users",
+            "default_timezone": "Time zone of new users",
+            "name": "Site name",
+            "login_notice": "Login notice",
+            "privacy_policy_url": "Privacy policy URL",
+            "footer_links": "Footer links"
+        },
+        "users": {
+            "default_permissions": "Permissions of new users"
+        },
+        "compat": {
+            "enabled": "Forwarding of old URLs (compatibility)"
+        },
+        "encryption": {
+            "server_policy": "Server-side encryption",
+            "e2e_policy": "End-to-end encryption"
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "Largest file decrypted in browser memory"
+        },
+        "upload": {
+            "max_file_bytes": "Maximum file size",
+            "chunk_bytes": "Upload chunk size",
+            "parallel": "Parallel chunks",
+            "allow_no_expiry": "Allow no expiry",
+            "allow_unlimited_downloads": "Allow unlimited downloads",
+            "max_expiry_days": "Maximum expiry (days)",
+            "max_downloads": "Maximum download count",
+            "user_quota_bytes": "Storage quota per user",
+            "min_free_bytes": "Free space to keep"
+        },
+        "hotlink": {
+            "enabled": "Use hotlinks",
+            "allow_video": "Allow video hotlinks"
+        },
+        "requests": {
+            "enabled": "Use file requests",
+            "require_password": "Require an access password",
+            "allow_no_expiry": "Allow no expiry",
+            "default_expiry_days": "Default expiry (days)",
+            "max_files": "Default maximum file count",
+            "max_file_bytes": "Default maximum file size",
+            "received_retention_days": "Keep received files (days)"
+        },
+        "security": {
+            "password_min_length": "Minimum password length",
+            "totp_policy": "Two-factor authentication",
+            "session_idle_hours": "Session idle timeout (hours)",
+            "session_absolute_hours": "Maximum session length (hours)",
+            "login_max_failures": "Maximum failed logins",
+            "login_window_minutes": "Failed login window (minutes)",
+            "api_key_default_days": "Default API key validity (days)",
+            "api_key_max_days": "Maximum API key validity (days)",
+            "password_reset_enabled": "Use password resets"
+        },
+        "logs": {
+            "ip_mode": "IP address recording",
+            "ip_retention_days": "Keep IP addresses (days)",
+            "retention_days": "Keep logs (days)",
+            "app_file_days": "Keep app log files (days)",
+            "error_file_days": "Keep error log files (days)",
+            "auth_file_days": "Keep auth log files (days)",
+            "access_file_days": "Keep access log files (days)",
+            "audit_file_days": "Keep audit log files (days)"
+        },
+        "smtp": {
+            "host": "SMTP server",
+            "port": "Port",
+            "security": "Connection encryption",
+            "from_address": "Sender address",
+            "auth": "Use authentication",
+            "auth_method": "Authentication method",
+            "username": "User name",
+            "password": "Password",
+            "tls_verify": "Verify the certificate",
+            "ca_file": "CA certificate file",
+            "from_name": "Sender name",
+            "reply_to": "Reply-to address",
+            "envelope_from": "Envelope sender",
+            "helo_name": "EHLO name",
+            "timeout_seconds": "Sending time limit (seconds)"
+        }
+    },
+    "settingHelp": {
+        "server": {
+            "public_url": "The URL that people open in their browsers. Share links and mail use it.",
+            "listen_address": "0.0.0.0 accepts connections from every network.",
+            "tls_cert_file": "Set this when the server itself serves https. Use it with the key file.",
+            "trusted_proxies": "The IP address in X-Forwarded-For is used only for connections from these addresses. Separate them with commas or line breaks."
+        },
+        "site": {
+            "login_notice": "Text shown on the login page. Line breaks can be used.",
+            "privacy_policy_url": "An https URL, shown in the footer of public pages.",
+            "footer_links": "Shown in the footer of public pages. Up to 5, with https URLs."
+        },
+        "users": {
+            "default_permissions": "Given to a user when the account is created. They can be changed per user."
+        },
+        "compat": {
+            "enabled": "Forwards the migrated links of the old format to the new links."
+        },
+        "encryption": {
+            "server_policy": "Whether stored files are encrypted with the server's key.",
+            "e2e_policy": "Whether files are encrypted in the browser and stored so that the server cannot read them. Needs https."
+        },
+        "e2e": {
+            "blob_fallback_max_bytes": "How large a file can be decrypted in memory by browsers that cannot save it as a stream."
+        },
+        "upload": {
+            "max_expiry_days": "0 means no limit.",
+            "max_downloads": "0 means no limit.",
+            "user_quota_bytes": "0 means unlimited. It can be changed per user.",
+            "min_free_bytes": "Uploads that would leave less free space in the data directory are refused."
+        },
+        "hotlink": {
+            "enabled": "Links that embed images directly in pages."
+        },
+        "requests": {
+            "default_expiry_days": "0 means no expiry.",
+            "received_retention_days": "Received files older than this are deleted. 0 keeps them."
+        },
+        "security": {
+            "password_reset_enabled": "Lets people set a new password from the login page with a link sent by mail. Needs an SMTP server."
+        },
+        "logs": {
+            "ip_mode": "The form of the IP addresses recorded in the logs.",
+            "ip_retention_days": "IP addresses and User-Agents are removed from records older than this.",
+            "retention_days": "Audit and access log records older than this are deleted."
+        },
+        "smtp": {
+            "host": "Leave empty to send no mail.",
+            "port": "0 or empty uses 25, 587 or 465 to match the connection encryption.",
+            "from_address": "The address used in the From of mail.",
+            "ca_file": "A PEM file to verify certificates such as self-signed ones.",
+            "envelope_from": "Empty uses the sender address.",
+            "helo_name": "Empty uses the host of the public URL."
+        }
+    },
+    "settingChoices": {
+        "encryption": {
+            "server_policy": {
+                "disabled": "Disabled",
+                "optional_off": "Optional (off by default)",
+                "optional_on": "Optional (on by default)",
+                "required": "Required"
+            },
+            "e2e_policy": {
+                "disabled": "Disabled",
+                "optional_off": "Optional (off by default)",
+                "optional_on": "Optional (on by default)",
+                "required": "Required"
+            }
+        },
+        "security": {
+            "totp_policy": {
+                "optional": "Optional",
+                "admins": "Required for administrators",
+                "all": "Required for everyone"
+            }
+        },
+        "logs": {
+            "ip_mode": {
+                "full": "Record as is",
+                "truncated": "Record shortened (IPv4 /24, IPv6 /48)",
+                "none": "Do not record"
+            }
+        },
+        "smtp": {
+            "security": {
+                "none": "None",
+                "starttls": "STARTTLS",
+                "tls": "SSL/TLS"
+            },
+            "auth_method": {
+                "auto": "Automatic",
+                "plain": "PLAIN",
+                "login": "LOGIN",
+                "cram_md5": "CRAM-MD5"
+            }
+        }
+    },
+    "adminStorage": {
+        "add": "Add S3 storage",
+        "addTitle": "Add S3 storage",
+        "addHelp": "The connection is checked before the storage is added. The new storage becomes the upload target; existing files stay where they are.",
+        "addSubmit": "Add",
+        "added": "The storage has been added and is now the upload target",
+        "check": "Check the connection",
+        "checkOk": "The connection works.",
+        "checkFailed": "The connection could not be checked.",
+        "editTitle": "Change {{name}}",
+        "editHelp": "Only the changed fields are saved. The connection is checked before saving.",
+        "clearSecret": "Remove the secret",
+        "name": "Name",
+        "nameHelp": "A name to tell storages apart in the list.",
+        "endpoint": "Endpoint",
+        "endpointHelp": "Empty uses the default AWS endpoint.",
+        "allowHttp": "Allow an http endpoint",
+        "allowHttpHelp": "The connection is not encrypted. Use it only on the same host or in a closed network.",
+        "bucket": "Bucket",
+        "prefix": "Prefix",
+        "prefixHelp": "Objects are stored under this prefix in the bucket.",
+        "region": "Region",
+        "pathStyle": "Path-style access",
+        "pathStyleAuto": "Automatic",
+        "pathStyleOn": "Use",
+        "pathStyleOff": "Do not use",
+        "accessKeyId": "Access key ID",
+        "credentialsHelp": "Empty uses the default credentials, such as the server's environment variables.",
+        "secret": "Secret access key",
+        "secretKeep": "Set. Enter a value only to change it.",
+        "caFile": "CA certificate file",
+        "caFileHelp": "The absolute path of a PEM file on the server host.",
+        "delivery": "Download delivery",
+        "deliveryHelp": "With redirect, browsers download directly from S3. Files with server-side or end-to-end encryption always go through the server.",
+        "deliveryProxy": "Through the server",
+        "deliveryRedirect": "Redirect to S3",
+        "checksum": "Checksum",
+        "checksumHelp": "Choose when_required if a compatible service does not support checksums.",
+        "localPlace": "Data directory",
+        "awsDefault": "AWS default",
+        "target": "Upload target",
+        "kind": "Type",
+        "local": "Local",
+        "place": "Location",
+        "blobs": "Objects",
+        "stored": "Stored size",
+        "makeTarget": "Make upload target",
+        "makeTargetTitle": "Make {{name}} the upload target?",
+        "makeTargetConfirm": "New uploads are stored in this storage. Existing files stay where they are.",
+        "switched": "{{name}} is now the upload target",
+        "hostOnly": "To delete a storage or move objects between storages, use the CLI on the server host (storage delete, storage move)."
+    },
+    "status": {
+        "reload": "Reload",
+        "collectedAt": "Collected at:",
+        "server": "Server",
+        "version": "Version",
+        "goVersion": "Go version",
+        "sqliteVersion": "SQLite version",
+        "platform": "Platform",
+        "startedAt": "Started at",
+        "uptime": "Uptime",
+        "underMinute": "Less than a minute",
+        "https": "Public URL is https",
+        "yes": "Yes",
+        "no": "No",
+        "resources": "Memory and disk",
+        "memoryTotal": "Allocated memory",
+        "memoryHeap": "Heap in use",
+        "diskFree": "Free space in the data directory",
+        "ofTotal": "{{value}} (of {{total}})",
+        "minFree": "Free space to keep",
+        "dbSize": "Database size",
+        "storage": "Storage",
+        "storageS3Note": "The number of objects and the stored size of each storage. The free space of S3 is not checked.",
+        "counts": "Counts",
+        "users": "Users",
+        "groups": "Groups",
+        "userFiles": "Files of users",
+        "groupFiles": "Files of groups",
+        "sharedFiles": "Shared files",
+        "receivedFiles": "Received files",
+        "totalFileBytes": "Total size of files",
+        "requestsAccepting": "Links accepting files",
+        "requestsStopped": "Stopped links",
+        "plainBlobs": "Objects without server-side encryption",
+        "garbage": "Objects waiting for deletion",
+        "garbageValue": "{{count}} (failed 3 times or more: {{failing}})",
+        "mail": "Mail",
+        "mailConfigured": "SMTP server set",
+        "mailSent": "Sent since start",
+        "mailFailed": "Failed since start",
+        "mailLastFailure": "Last failure",
+        "logFiles": "Log files",
+        "logFilesHelp": "Lines dropped because they could not be written, counted since the server started.",
+        "logKind": "Type",
+        "logDropped": "Dropped lines",
+        "logLastFailure": "Last failure",
+        "transfer": "Transfers",
+        "transferHelp": "The totals of all time, and the counts of each of the last 30 days including today. Days follow your time zone.",
+        "downloads": "Downloads",
+        "bytesSent": "Sent",
+        "uploads": "Uploads",
+        "bytesReceived": "Received",
+        "requestUploads": "Uploads to file requests",
+        "last30Days": "Last 30 days",
+        "day": "Date",
+        "warnings": {
+            "low_disk": "Free space in the data directory ({{free}}) is low. The free space to keep is {{min}}.",
+            "plain_blobs": "{{count}} objects are not encrypted on the server. Run storage encrypt-existing on the server host to encrypt them.",
+            "restart_pending": "Some settings take effect after the server restarts: {{keys}}",
+            "garbage_failing": "{{count}} objects failed to be deleted 3 times or more. Check the state of the storage.",
+            "requests_stopped_by_policy": "{{count}} file requests have stopped accepting files because of the password or encryption policy.",
+            "no_active_admin": "There is no active administrator. Run {{command}} on the server host.",
+            "public_url_not_https": "This site is not served over https. Passwords and files travel unencrypted, and end-to-end encryption and streamed downloads are unavailable.",
+            "log_write_failed": "Some log files dropped lines that could not be written: {{kinds}}"
+        }
+    },
+    "logs": {
+        "description": "The audit log and the access log. They are read only when the page opens and when you press Refresh.",
+        "kindsLabel": "Log types",
+        "kinds": {
+            "audit": "Audit log",
+            "access": "Access log"
+        },
+        "refresh": "Refresh",
+        "total": "{{count}} records",
+        "empty": "No records.",
+        "noMatch": "No records match the conditions.",
+        "exportCsv": "Export CSV",
+        "exportJson": "Export JSON",
+        "exportTooMany": "Up to 100,000 records can be exported. Shorten the period.",
+        "time": "Time",
+        "actor": "Actor",
+        "deletedActor": "(deleted)",
+        "event": "Event",
+        "details": "Details",
+        "result": "Result",
+        "results": {
+            "success": "Success",
+            "failure": "Failure"
+        },
+        "target": "Target",
+        "ip": "IP address",
+        "userAgent": "User-Agent",
+        "file": "File",
+        "request": "File request",
+        "filter": {
+            "label": "Log filter",
+            "from": "From",
+            "to": "To",
+            "ip": "IP address",
+            "ipHelp": "An address, or a network such as 192.0.2.0/24.",
+            "fileId": "File ID",
+            "requestId": "File request ID",
+            "any": "All",
+            "actor": "Actor",
+            "actorHelp": "A user ID or an email address.",
+            "targetType": "Target type",
+            "targetId": "Target ID",
+            "events": "Events ({{count}} selected)",
+            "apply": "Filter",
+            "clear": "Clear conditions",
+            "timeInvalid": "Check the date and the time.",
+            "toBeforeFrom": "The end must be after the start."
+        },
+        "purge": {
+            "open": "Delete old records",
+            "title": "Delete old records",
+            "help": "Deletes the records before the chosen time. Only records older than 30 days can be deleted.",
+            "kind": "Log type",
+            "olderThan": "Records to delete",
+            "days": "Older than {{days}} days",
+            "custom": "Choose a date and time",
+            "before": "Before this time",
+            "tooRecent": "Choose a time more than 30 days ago.",
+            "next": "Next",
+            "back": "Back",
+            "submit": "Delete",
+            "confirm": "{{kind}}: the records before {{time}} will be deleted. This cannot be undone.",
+            "done": "{{count}} records have been deleted"
+        }
+    },
+    "privacy": {
+        "description": "Find a person's records by IP address and other conditions, then export, anonymize or delete them.",
+        "backToLogs": "Back to logs",
+        "logFilesNote": "Only the records in the database are covered. IP addresses written to the server's log files remain until the log files are removed after their retention period.",
+        "conditions": "Conditions",
+        "target": "Records to find",
+        "targetHelp": "Enter at least one.",
+        "targetRequired": "Enter an IP address, a file ID or a file request ID.",
+        "events": "Events (all when none is chosen)",
+        "search": "Search",
+        "morePages": "The first 100 records are shown.",
+        "openInLogs": "See the rest on the logs page",
+        "change": "Anonymize and delete",
+        "changeHelp": "Changes the matching access log records and, with an IP address, the audit log and upload records of the same IP address and period. This cannot be undone.",
+        "ipMode": "IP addresses",
+        "ipModeNone": "Remove",
+        "ipModeTruncated": "Shorten (IPv4 /24, IPv6 /48)",
+        "anonymize": "Anonymize",
+        "delete": "Delete access log records",
+        "anonymizeTitle": "Anonymize the records?",
+        "deleteTitle": "Delete the access log records?",
+        "anonymizeConfirm": "The IP addresses and User-Agents of these records will be changed. This cannot be undone.",
+        "deleteConfirm": "The matching access log records will be deleted, and the IP addresses of the other records changed. This cannot be undone.",
+        "matchedAccess": "Access log: {{count}} records",
+        "matchedAudit": "Audit log: {{count}} records",
+        "matchedUploads": "Upload records: {{count}}",
+        "done": "The records have been changed (access log {{access}}, audit log {{audit}}, uploads {{uploads}})"
+    },
+    "passwordReset": {
+        "forgotDescription": "Enter your login ID. If it is registered, a link to set a new password is sent.",
+        "send": "Send the link",
+        "sent": "Your request has been received. If the login ID is registered, a link is sent. The link expires in 30 minutes. If nothing arrives, check the login ID and try again.",
+        "loginIdFormat": "The login ID is not in the right form.",
+        "unavailable": "This feature is unavailable. If you forgot your password, contact the site administrator.",
+        "backToLogin": "Back to the login page",
+        "invalidLink": "This link cannot be used. It has expired, has been used, or is malformed.",
+        "requestAgain": "Request a new link",
+        "rule": "Use at least the number of characters that the site requires. A repetition of one character and a password that contains the part of the login ID before @ are not accepted.",
+        "passwordNotAllowed": "This password cannot be used. A repetition of one character and a password that contains the part of the login ID before @ are not accepted.",
+        "recoveryCode": "Recovery code",
+        "useRecoveryCode": "Use a recovery code",
+        "useCode": "Use a two-factor authentication code",
+        "submit": "Set password",
+        "done": "Your password has been set. Log in with the new password."
     }
 }

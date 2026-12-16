@@ -283,3 +283,24 @@ func SetUserUploadLastValues(ctx context.Context, q Querier, id int64, values st
 func ListActiveAdminIDs(ctx context.Context, q Querier) ([]int64, error) {
 	return queryIDs(ctx, q, `SELECT id FROM users WHERE role = 'admin' AND deleted_at IS NULL ORDER BY id`)
 }
+
+// AnonymizeUser makes the deleted user id anonymous at at: the address
+// becomes deleted-<id>@anonymized.invalid, the display name empty, and the
+// secrets of two-factor authentication are removed. It reports whether the
+// user was deleted and not yet anonymous.
+func AnonymizeUser(ctx context.Context, q Querier, id, at int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET email = 'deleted-' || id || '@anonymized.invalid', display_name = '', anonymized_at = ?,
+		        totp_enabled = 0, totp_secret_enc = NULL, totp_last_step = NULL,
+		        totp_pending_secret_enc = NULL, totp_pending_expires_at = NULL,
+		        updated_at = ?, row_version = row_version + 1
+		  WHERE id = ? AND deleted_at IS NOT NULL AND anonymized_at IS NULL`, at, at, id)
+	return n == 1, err
+}
+
+// CountActiveUsers returns the number of users that are not deleted.
+func CountActiveUsers(ctx context.Context, q Querier) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE deleted_at IS NULL`).Scan(&n)
+	return n, err
+}

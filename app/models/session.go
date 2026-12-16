@@ -206,3 +206,15 @@ func DeleteExpiredSessions(ctx context.Context, q Querier, now int64, limit int)
 		     SELECT id FROM sessions WHERE idle_expires_at <= ? ORDER BY idle_expires_at LIMIT ?)
 		 RETURNING id`, now, limit)
 }
+
+// AnonymizeSessionIPs removes the IP and the User-Agent of every session
+// that has an IP (truncate false), or replaces the full IPs by the truncated
+// network (truncate true), and returns how many sessions it changed.
+func AnonymizeSessionIPs(ctx context.Context, q Querier, truncate bool) (int64, error) {
+	if truncate {
+		return execAffected(ctx, q, `UPDATE sessions SET ip = sh_ip_truncate(ip)
+		  WHERE ip IS NOT NULL AND instr(ip, '/') = 0`)
+	}
+	return execAffected(ctx, q, `UPDATE sessions SET ip = NULL, user_agent = NULL
+	  WHERE ip IS NOT NULL OR user_agent IS NOT NULL`)
+}

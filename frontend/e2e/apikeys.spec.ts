@@ -1,12 +1,39 @@
-import { expect } from '@playwright/test';
-import { adminTest as test, expectAccessible, watchPage } from './support';
+import { expect, type APIRequestContext, type Browser } from '@playwright/test';
+import {
+    adminTest as test,
+    createUser,
+    expectAccessible,
+    logIn,
+    loginReturningTo,
+    signedOutContext,
+    watchPage,
+} from './support';
 
 test.use({ locale: 'en-US' });
 
-test('an API key is shown in full once, then revoked and deleted', async ({ page }) => {
+// Each test signs in a user of its own. The list of API keys follows the
+// change notifications, and a row that moves between the press and the
+// release of a click, when another test adds or removes a key of the same
+// user, makes the click reach no button.
+
+/**
+ * Creates a user who may create API keys, signs it in in a browser context of
+ * its own and returns its API keys page, the watch of that page and the
+ * context.
+ */
+async function keyOwnerPage(request: APIRequestContext, browser: Browser) {
+    const user = await createUser(request, { prefix: 'keys', permissions: ['api_keys.create', 'requests.create'] });
+    const context = await signedOutContext(browser, { locale: 'en-US' });
+    const page = await context.newPage();
     const watch = await watchPage(page);
+    await logIn(page, user, loginReturningTo(test.info(), 'api-keys'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('API keys');
+    return { page, watch, context };
+}
+
+test('an API key is shown in full once, then revoked and deleted', async ({ request, browser }) => {
+    const { page, watch, context } = await keyOwnerPage(request, browser);
     const name = `e2e key ${Date.now()}`;
-    await page.goto('api-keys');
     await page.getByRole('button', { name: 'Create API key' }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Create' }).click();
@@ -31,23 +58,27 @@ test('an API key is shown in full once, then revoked and deleted', async ({ page
 
     await row.getByRole('button', { name: 'Revoke' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(row).toContainText('Revoked');
 
     await row.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
     await watch.expectClean();
+    await context.close();
 });
 
-test('an API key can be renamed and narrowed', async ({ page }) => {
-    const watch = await watchPage(page);
+test('an API key can be renamed and narrowed', async ({ request, browser }) => {
+    const { page, watch, context } = await keyOwnerPage(request, browser);
     const name = `e2e edit ${Date.now()}`;
-    await page.goto('api-keys');
     await page.getByRole('button', { name: 'Create API key' }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill(name);
     await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).first().click();
+    await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: name });
     await row.getByRole('button', { name: 'Edit' }).click();
@@ -61,18 +92,20 @@ test('an API key can be renamed and narrowed', async ({ page }) => {
     await expect(renamed).toContainText('files:read');
     await expect(renamed).not.toContainText('requests:read');
     await watch.expectClean();
+    await context.close();
 });
 
-test('the expiry of an API key is moved earlier in the date and time field', async ({ page }) => {
-    const watch = await watchPage(page);
+test('the expiry of an API key is moved earlier in the date and time field', async ({ request, browser }) => {
+    const { page, watch, context } = await keyOwnerPage(request, browser);
     const name = `e2e expiry ${Date.now()}`;
-    await page.goto('api-keys');
     await page.getByRole('button', { name: 'Create API key' }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Name').fill(name);
     await dialog.getByLabel('Expiry').selectOption('30');
     await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).first().click();
+    await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: name });
     await row.getByRole('button', { name: 'Edit' }).click();
@@ -101,4 +134,5 @@ test('the expiry of an API key is moved earlier in the date and time field', asy
         shift(-10)
     );
     await watch.expectClean();
+    await context.close();
 });

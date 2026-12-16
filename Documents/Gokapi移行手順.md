@@ -266,7 +266,7 @@ Gokapi の DB と config.json のうち、スクリプトが読むものだけ�
 | `DecryptionKey` | バイト列 | サーバー側暗号化の鍵 | 読まない |
 | `Nonce` | バイト列 | サーバー側暗号化の nonce | 読まない |
 
-- 値の無いフィールドは偽として扱います。この 4 つ以外の型やフィールド、値の後ろの余分なデータがあれば読めない値として中止の要因にします。
+- 値の無いフィールドは偽として扱います。値の型の定義がこの 4 つ以外のフィールドを持つとき（そのフィールドに値が無くても）、表と違う型のフィールドを持つとき、値の後ろに余分なデータがあるときは、読めない値として中止の要因にします。
 
 ### 8.4 config.json
 
@@ -326,7 +326,7 @@ python3 -m venv .venv
 - 結合テスト（`tests/test_server_integration.py`）は、リポジトリから `go build` で SecureHands を一時ディレクトリにビルドし、`setup --no-admin` で作ったデータディレクトリへ合成の Gokapi から `--apply` で移行してから `service start` で起動し、旧 URL の 302 と転送先、旧形式のパスワードでの解錠とダウンロードと Argon2id への置き換え、回数の制限、`compat disable` と `compat enable`、見つからない旧 URL の 404 がそろうこと、サーバーの稼働中に移行が止まること、スクリプトのロックを持つ間にサーバーが起動しないことを確かめます。`go` が PATH に無いときと `frontend/dist` が無いとき（`make frontend` で作る）は skip します。Gokapi を動かして作った DB や実データはコミットしません。Gokapi の CREATE 文や SQL 文は写しません。
 - SecureHands の Go の実装と同じ結果になることを、共通のテストベクタ（`testdata/sanitize_vectors.json`、`testdata/token_vectors.json`、`testdata/legacy_password_vectors.json`）で確かめます。
 - `tests/test_repository_naming.py` は、Gokapi の名前が `scripts/migrate_gokapi/` とこの手順書の外に無いことを確かめます（リポジトリが追跡しているファイルと、無視されていない追跡前のファイルの、内容とパス名）。
-- `Encryption` のテスト値の作り直し: `tests/gobfixture/main.go` は 8.3 節のフィールド名だけを持つ自前の型を Go の encoding/gob で符号化し、16 進の JSON を出します。リポジトリのルートで `go run scripts/migrate_gokapi/tests/gobfixture/main.go` を実行し、出力を `tests/support.py` の `GOB_TYPE_HEX`（型の定義の部分。どの値も同じ）と `GOB_HEX`（値ごとの続き）に写します。
+- `Encryption` のテスト値の作り直し: `tests/gobfixture/main.go` は 8.3 節のフィールド名だけを持つ自前の型と、拒む型（余分なフィールドを持つ型、`DecryptionKey` が bool の型）を Go の encoding/gob で符号化し、16 進の JSON を出します。リポジトリのルートで `go run scripts/migrate_gokapi/tests/gobfixture/main.go` を実行し、8.3 節の型の値の出力を `tests/support.py` の `GOB_TYPE_HEX`（型の定義の部分。どの値も同じ）と `GOB_HEX`（値ごとの続き）に、拒む型の値の出力を `GOB_INVALID_HEX`（型の定義を含む全体）に写します。
 - 依存の版を上げるとき: `requirements.txt` と `requirements-dev.txt` の版と、PyPI に公開されているすべての wheel の `--hash=sha256:` を書き換え、新しい venv で `pip install --require-hashes --only-binary=:all:` が通ることと、テストと lint が通ることを確かめます。新しい版の wheel のライセンス（メタデータの `License-Expression` とライセンスのファイル）を読み直し、`tools/licensegen/approved.json` のエントリの `license`、`version`、`reviewed` を直します（直さなければ `make lint` が失敗します）。
 - 対応する Gokapi の版を変えるとき: 先に、その版のタグで確かめた事実でこの手順書の 8 節を書き直し（冒頭の確認した版も変える）、それに合わせてスクリプトの `SOURCE_CONFIG_VERSION`、`SOURCE_USER_VERSION`、読む列とテストの表を直します。
 - SecureHands の DB の版が上がるとき: スクリプトが書く表と列（`TARGET_COLUMNS`）を確かめ、変わらなければ対応する版の集合（`SUPPORTED_SCHEMA_VERSIONS`）に新しい版を足します。

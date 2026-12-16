@@ -3,12 +3,14 @@ package services
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
 	"secure_hands/app/models"
+	"secure_hands/app/modules/settings"
 	"secure_hands/app/modules/storage"
 )
 
@@ -62,9 +64,11 @@ func (g *garbageWarnings) forget(id int64) {
 	delete(g.last, id)
 }
 
-// filesExpiry is the expiry target of the files and the uploads: the end
-// of the deletion grace period, the removal of expired and exhausted files,
-// the deletion of stored objects, the expiry of open upload sessions, the
+// filesExpiry is the expiry target of the files, the file request links
+// and the uploads: the end of the deletion grace period of the files, the
+// removal of expired and exhausted files and of the received files past
+// their retention, the end of the deletion grace period of the links, the
+// deletion of stored objects, the expiry of open upload sessions, the
 // removal of the rows of finished sessions, the retry of completions that
 // stopped, and the removal of temporary files of aborted sessions.
 type filesExpiry struct {
@@ -110,14 +114,24 @@ func (e *filesExpiry) next(ctx context.Context, now int64) (int64, bool, error) 
 	if err := consider(at, UploadRetryDelay, err); err != nil {
 		return 0, false, err
 	}
+	at, err = models.OldestDeletedFileRequestAt(ctx, db)
+	if err := consider(at, FileDeleteGrace, err); err != nil {
+		return 0, false, err
+	}
+	if days := e.s.snapshot(ctx).Int(settings.RequestsReceivedRetentionDays); days > 0 {
+		at, err = models.OldestReceivedFileAt(ctx, db)
+		if err := consider(at, days*86400, err); err != nil {
+			return 0, false, err
+		}
+	}
 	return best, found, nil
 }
 
 func (e *filesExpiry) run(ctx context.Context, now int64) error {
 	s := e.s
 	steps := []func(context.Context, int64) error{
-		s.removeDeleted, s.purgeFiles, s.deleteGarbage, s.expireUploads, s.removeFinishedUploads,
-		s.retryCompletions, s.sweepTemps,
+		s.removeDeleted, s.purgeFiles, s.retainReceived, s.purgeRequests, s.deleteGarbage, s.expireUploads,
+		s.removeFinishedUploads, s.retryCompletions, s.sweepTemps,
 	}
 	for _, step := range steps {
 		if err := step(ctx, now); err != nil {
@@ -142,10 +156,14 @@ func (s *Files) removeDeleted(ctx context.Context, now int64) error {
 				return err
 			}
 			for i := range files {
+				ev, err := receivedFileEvent(ctx, tx, &files[i])
+				if err != nil {
+					return err
+				}
 				if err := models.DeleteFile(ctx, tx, files[i].ID); err != nil {
 					return err
 				}
-				audit.notify(fileEvent(&files[i]))
+				audit.notify(ev)
 			}
 			return nil
 		})
@@ -153,6 +171,138 @@ func (s *Files) removeDeleted(ctx context.Context, now int64) error {
 			return err
 		}
 	}
+}
+
+// retainReceived removes, while requests.received_retention_days is above
+// 0, the received files in any state that were received that many days
+// before now or earlier, and audits each removal (file.purge, reason
+// retention).
+func (s *Files) retainReceived(ctx context.Context, now int64) error {
+	days := s.snapshot(ctx).Int(settings.RequestsReceivedRetentionDays)
+	if days <= 0 {
+		return nil
+	}
+	cutoff := now - days*86400 + 1
+	for {
+		var n int
+		err := s.audit.inTx(ctx, s.db, func(tx *sql.Tx, audit *auditBatch) error {
+			files, err := models.ListReceivedFilesBefore(ctx, tx, cutoff, ExpiryBatchRows)
+			if err != nil {
+				return err
+			}
+			n = len(files)
+			for i := range files {
+				f := &files[i]
+				ev, err := receivedFileEvent(ctx, tx, f)
+				if err != nil {
+					return err
+				}
+				if err := models.DeleteFile(ctx, tx, f.ID); err != nil {
+					return err
+				}
+				if err := audit.add(ctx, tx, nil, AuditEvent{Action: ActionFilePurge, TargetType: TargetFile, TargetID: f.ID,
+					Details: map[string]any{"reason": "retention"}}); err != nil {
+					return err
+				}
+				audit.notify(ev)
+			}
+			return nil
+		})
+		if err != nil || n < ExpiryBatchRows {
+			return err
+		}
+	}
+}
+
+// purgeRequests removes the links whose deletion grace period ended at
+// now (purgeRequest).
+func (s *Files) purgeRequests(ctx context.Context, now int64) error {
+	for {
+		links, err := models.ListDeletedFileRequests(ctx, s.db, now-FileDeleteGrace, ExpiryBatchRows)
+		if err != nil {
+			return err
+		}
+		for i := range links {
+			if err := s.purgeRequest(ctx, links[i].ID); err != nil {
+				return err
+			}
+		}
+		if len(links) < ExpiryBatchRows {
+			return nil
+		}
+	}
+}
+
+// purgeRequest removes the deleted link with id: the files that are still
+// on it, ExpiryBatchRows at a time with file.changed for each, and then, in
+// one transaction, the rows of its sessions (open ones are aborted first)
+// and the link with its members and keys, audited as request.purge. A link
+// restored in the meantime is kept.
+func (s *Files) purgeRequest(ctx context.Context, id int64) error {
+	for {
+		var n int
+		err := s.audit.inTx(ctx, s.db, func(tx *sql.Tx, audit *auditBatch) error {
+			files, err := models.ListRequestFiles(ctx, tx, id, ExpiryBatchRows)
+			if err != nil {
+				return err
+			}
+			r, err := models.GetFileRequest(ctx, tx, id)
+			if err != nil || r.DeletedAt == nil {
+				return err
+			}
+			n = len(files)
+			for i := range files {
+				ev := fileEvent(&files[i])
+				if err := receivedAudience(ctx, tx, &ev, &r); err != nil {
+					return err
+				}
+				if err := models.DeleteFile(ctx, tx, files[i].ID); err != nil {
+					return err
+				}
+				audit.notify(ev)
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		if n < ExpiryBatchRows {
+			break
+		}
+	}
+	var aborted int64
+	err := s.audit.inTx(ctx, s.db, func(tx *sql.Tx, audit *auditBatch) error {
+		r, err := models.GetFileRequest(ctx, tx, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil || r.DeletedAt == nil {
+			return err
+		}
+		ev, err := requestEvent(ctx, tx, &r)
+		if err != nil {
+			return err
+		}
+		if aborted, err = models.AbortRequestUploadSessions(ctx, tx, []int64{id}, CodeUploadRevoked, s.now().Unix()); err != nil {
+			return err
+		}
+		if err := models.DeleteFinishedRequestUploads(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := models.DeleteFileRequest(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := audit.add(ctx, tx, nil, AuditEvent{Action: ActionRequestPurge, TargetType: TargetFileRequest,
+			TargetID: id}); err != nil {
+			return err
+		}
+		audit.notify(ev)
+		return nil
+	})
+	if err == nil && aborted > 0 {
+		s.RequestSweep()
+	}
+	return err
 }
 
 // purgeFiles removes the files that expired or ran out of downloads, once

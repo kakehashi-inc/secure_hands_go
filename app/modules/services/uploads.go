@@ -3,7 +3,6 @@ package services
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -332,13 +331,9 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 // CreateUpload opens an upload session of actor: a new file (kind user) of
 // the owner that in chooses, or a new content for the file
 // in.ReplaceFileID (kind replace), which keeps its limits, password and
-// owner, stored on the storage backend that receives new uploads. The
-// checks inside the transaction are the open sessions of the user
-// (MaxOpenUploads), the quota and, for the local storage, the free space;
-// the temporary file of the local storage, or the multipart upload of an S3
-// backend (none for an empty file), is created before. The last upload
-// values of the user are stored for a new file, except for the CLI in local
-// mode.
+// owner (openUpload). The checks of the kind are the open sessions of the
+// user (MaxOpenUploads) and the quota. The last upload values of the user
+// are stored for a new file, except for the CLI in local mode.
 func (s *Files) CreateUpload(ctx context.Context, actor *Actor, in UploadCreate) (UploadCreated, error) {
 	return s.createUpload(ctx, actor, in, false)
 }
@@ -352,72 +347,16 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	if err != nil {
 		return UploadCreated{}, err
 	}
-	free, err := s.store.Free()
-	if err != nil {
-		return UploadCreated{}, err
+	spec := sessionSpec{
+		kind: models.UploadKindUser, name: plan.name, contentType: plan.contentType, size: in.Size.Value,
+		encrypt: plan.encrypt, single: single,
 	}
-	target, err := models.GetUploadTargetStorageBackend(ctx, s.db)
-	if err != nil {
-		return UploadCreated{}, err
-	}
-	var remote *storage.S3
-	if target.ID != models.LocalStorageBackendID {
-		if remote, err = s.backends.s3Of(ctx, &target); err != nil {
-			slog.Error("failed to open the S3 storage", "backend", target.ID, "error", err)
-			return UploadCreated{}, errStorage
+	spec.reserve = func(tx *sql.Tx, sess *models.UploadSession) error {
+		sess.FileExpiresAt, sess.FileExpiresIn, sess.FileDownloads = plan.expiresAt, plan.expiresIn, plan.downloads
+		sess.FilePasswordHash = plan.password
+		if actor.APIKey != nil {
+			sess.APIKeyID = &actor.APIKey.ID
 		}
-	}
-	publicID, err := security.NewLinkToken()
-	if err != nil {
-		return UploadCreated{}, err
-	}
-	key, err := storage.NewObjectKey()
-	if err != nil {
-		return UploadCreated{}, err
-	}
-	writeToken := make([]byte, 32)
-	if _, err := rand.Read(writeToken); err != nil {
-		return UploadCreated{}, err
-	}
-	size := in.Size.Value
-	chunk := ChunkSize(snap.Int(settings.UploadChunkBytes), size)
-	if single {
-		chunk = max(1, size)
-	}
-	stored := size
-	var dek []byte
-	var header *encryption.SHC1Header
-	if plan.encrypt {
-		if dek, header, err = newServerLayer(s.keyring); err != nil {
-			return UploadCreated{}, err
-		}
-		stored = encryption.SHC1StoredSize(size, header.ChunkSize())
-	}
-	sess := models.UploadSession{
-		PublicID: publicID, WriteTokenHash: security.TokenHash(hex.EncodeToString(writeToken)),
-		Kind: models.UploadKindUser, StorageBackendID: target.ID, ObjectKey: key,
-		Name: plan.name, DeclaredContentType: plan.contentType, DeclaredSize: size, ChunkBytes: chunk,
-		ChunkCount: chunkCount(size, chunk), FileExpiresAt: plan.expiresAt, FileExpiresIn: plan.expiresIn,
-		FileDownloads: plan.downloads, FilePasswordHash: plan.password, Status: models.UploadOpen,
-		CreatedAt: now, LastActivityAt: now, ExpiresAt: uploadExpiry(now, now),
-	}
-	if actor.APIKey != nil {
-		sess.APIKeyID = &actor.APIKey.ID
-	}
-	switch {
-	case remote == nil:
-		if err := s.store.CreateUpload(publicID); err != nil {
-			return UploadCreated{}, err
-		}
-	case size > 0:
-		id, err := remote.CreateMultipart(ctx, key)
-		if err != nil {
-			slog.Error("failed to start an S3 multipart upload", "backend", target.ID, "error", err)
-			return UploadCreated{}, errStorage
-		}
-		sess.S3UploadID = &id
-	}
-	err = s.audit.inTx(ctx, s.db, func(tx *sql.Tx, _ *auditBatch) error {
 		if err := refreshAccess(ctx, tx, actor); err != nil {
 			return err
 		}
@@ -435,7 +374,7 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 				return Invalid(Field("replace_file_id", RuleNotAllowed))
 			}
 			sess.Kind, sess.ReplaceFileID, sess.UserID = models.UploadKindReplace, &target.ID, actorUserID(actor)
-			if user, n := replaceCharge(actor, &target, size); user != 0 {
+			if user, n := replaceCharge(actor, &target, sess.DeclaredSize); user != 0 {
 				charged, amount = &user, n
 			}
 		} else {
@@ -444,7 +383,7 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 				return err
 			}
 			sess.UserID, sess.OwnerGroupID, sess.AsShared = uploaderOf(actor, owner), owner.groupID, owner.shared
-			charged, amount = sess.UserID, size
+			charged, amount = sess.UserID, sess.DeclaredSize
 		}
 		if sess.UserID != nil {
 			open, err := models.CountUserOpenUploads(ctx, tx, *sess.UserID)
@@ -456,9 +395,124 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 			}
 		}
 		if charged != nil {
-			if err := checkQuota(ctx, tx, snap, *charged, amount); err != nil {
-				return err
-			}
+			return checkQuota(ctx, tx, snap, *charged, amount)
+		}
+		return nil
+	}
+	spec.record = func(tx *sql.Tx, sess *models.UploadSession) error {
+		if sess.Kind != models.UploadKindUser || actor.Local {
+			return nil
+		}
+		values, err := json.Marshal(plan.lastValues)
+		if err != nil {
+			return err
+		}
+		return models.SetUserUploadLastValues(ctx, tx, actor.User.ID, string(values))
+	}
+	sess, _, err := s.openUpload(ctx, snap, spec, now)
+	if err != nil {
+		return UploadCreated{}, err
+	}
+	return uploadCreated(&sess, ""), nil
+}
+
+// uploadCreated returns the answer to the creation of sess with its write
+// token (empty for a session that the token does not authorize).
+func uploadCreated(sess *models.UploadSession, token string) UploadCreated {
+	return UploadCreated{
+		ID: sess.PublicID, UploadToken: token, ChunkSize: sess.ChunkBytes, ChunkBodySize: sess.ChunkBytes,
+		ChunkCount: sess.ChunkCount, UploadExpiresAt: utcTime(sess.ExpiresAt),
+	}
+}
+
+// sessionSpec is an upload session for openUpload: the file it makes and
+// the checks of its kind.
+type sessionSpec struct {
+	kind        string
+	name        string
+	contentType string
+	size        int64
+	encrypt     bool
+	// single makes the whole file one chunk.
+	single bool
+	// reserve runs first in the transaction of the creation: it checks
+	// what the kind of the session needs and fills in its target.
+	reserve func(tx *sql.Tx, sess *models.UploadSession) error
+	// record, when set, runs in the same transaction after the session is
+	// inserted.
+	record func(tx *sql.Tx, sess *models.UploadSession) error
+}
+
+// openUpload opens the session spec at now, stored on the storage backend
+// that receives new uploads, and returns it with its write token. The
+// temporary file of the local storage, or the multipart upload of an S3
+// backend (none for an empty file), is created before the transaction,
+// which runs spec.reserve, checks the free space for the local storage and
+// inserts the session.
+func (s *Files) openUpload(ctx context.Context, snap *settings.Snapshot, spec sessionSpec, now int64) (models.UploadSession, string, error) {
+	free, err := s.store.Free()
+	if err != nil {
+		return models.UploadSession{}, "", err
+	}
+	target, err := models.GetUploadTargetStorageBackend(ctx, s.db)
+	if err != nil {
+		return models.UploadSession{}, "", err
+	}
+	var remote *storage.S3
+	if target.ID != models.LocalStorageBackendID {
+		if remote, err = s.backends.s3Of(ctx, &target); err != nil {
+			slog.Error("failed to open the S3 storage", "backend", target.ID, "error", err)
+			return models.UploadSession{}, "", errStorage
+		}
+	}
+	publicID, err := security.NewLinkToken()
+	if err != nil {
+		return models.UploadSession{}, "", err
+	}
+	key, err := storage.NewObjectKey()
+	if err != nil {
+		return models.UploadSession{}, "", err
+	}
+	token, tokenHash, err := security.NewPrefixedToken(security.UploadTokenPrefix)
+	if err != nil {
+		return models.UploadSession{}, "", err
+	}
+	size := spec.size
+	chunk := ChunkSize(snap.Int(settings.UploadChunkBytes), size)
+	if spec.single {
+		chunk = max(1, size)
+	}
+	stored := size
+	var dek []byte
+	var header *encryption.SHC1Header
+	if spec.encrypt {
+		if dek, header, err = newServerLayer(s.keyring); err != nil {
+			return models.UploadSession{}, "", err
+		}
+		stored = encryption.SHC1StoredSize(size, header.ChunkSize())
+	}
+	sess := models.UploadSession{
+		PublicID: publicID, WriteTokenHash: tokenHash, Kind: spec.kind, StorageBackendID: target.ID,
+		ObjectKey: key, Name: spec.name, DeclaredContentType: spec.contentType, DeclaredSize: size,
+		ChunkBytes: chunk, ChunkCount: chunkCount(size, chunk), Status: models.UploadOpen,
+		CreatedAt: now, LastActivityAt: now, ExpiresAt: uploadExpiry(now, now),
+	}
+	switch {
+	case remote == nil:
+		if err := s.store.CreateUpload(publicID); err != nil {
+			return models.UploadSession{}, "", err
+		}
+	case size > 0:
+		id, err := remote.CreateMultipart(ctx, key)
+		if err != nil {
+			slog.Error("failed to start an S3 multipart upload", "backend", target.ID, "error", err)
+			return models.UploadSession{}, "", errStorage
+		}
+		sess.S3UploadID = &id
+	}
+	err = s.audit.inTx(ctx, s.db, func(tx *sql.Tx, _ *auditBatch) error {
+		if err := spec.reserve(tx, &sess); err != nil {
+			return err
 		}
 		if remote == nil {
 			pending, err := models.SumPendingUploadBytes(ctx, tx)
@@ -477,12 +531,8 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 				return err
 			}
 		}
-		if sess.Kind == models.UploadKindUser && !actor.Local {
-			values, err := json.Marshal(plan.lastValues)
-			if err != nil {
-				return err
-			}
-			return models.SetUserUploadLastValues(ctx, tx, actor.User.ID, string(values))
+		if spec.record != nil {
+			return spec.record(tx, &sess)
 		}
 		return nil
 	})
@@ -491,13 +541,10 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 		if sess.S3UploadID != nil {
 			s.abortUnused(ctx, remote, sess.StorageBackendID, sess.ObjectKey, *sess.S3UploadID)
 		}
-		return UploadCreated{}, err
+		return models.UploadSession{}, "", err
 	}
 	s.kick(sess.ExpiresAt)
-	return UploadCreated{
-		ID: sess.PublicID, ChunkSize: chunk, ChunkBodySize: chunk, ChunkCount: sess.ChunkCount,
-		UploadExpiresAt: utcTime(sess.ExpiresAt),
-	}, nil
+	return sess, token, nil
 }
 
 // abortUnused aborts the multipart upload uploadID of key, which nothing
@@ -738,6 +785,12 @@ func (s *Files) PutChunk(ctx context.Context, actor *Actor, publicID string, ind
 	if err != nil {
 		return err
 	}
+	return s.putChunk(ctx, sess, index, body)
+}
+
+// putChunk stores the chunk index of the session sess (PutChunk).
+func (s *Files) putChunk(ctx context.Context, sess models.UploadSession, index int64, body ChunkBody) error {
+	var err error
 	if err := stateError(&sess, s.now().Unix()); err != nil {
 		return err
 	}
@@ -1011,8 +1064,13 @@ func (s *Files) AbortUpload(ctx context.Context, actor *Actor, publicID string) 
 	if err != nil {
 		return err
 	}
+	return s.abortUpload(ctx, &sess)
+}
+
+// abortUpload ends the open session sess (AbortUpload).
+func (s *Files) abortUpload(ctx context.Context, sess *models.UploadSession) error {
 	now := s.now().Unix()
-	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
+	err := inTx(ctx, s.db, func(tx *sql.Tx) error {
 		cur, err := models.GetUploadSession(ctx, tx, sess.ID)
 		if err != nil {
 			return err
@@ -1035,33 +1093,50 @@ func (s *Files) AbortUpload(ctx context.Context, actor *Actor, publicID string) 
 
 // CompleteUpload makes the file of the session publicID of actor and
 // reports whether it was created now (false: the session had completed and
-// the same file is returned). All chunks must have been received
-// (upload_incomplete with params.missing_chunks otherwise). The work after
-// the session moved to completing runs to its end even when the client
-// goes away, within UploadCompleteTimeout.
+// the same file is returned, upload_expired when the file is gone or
+// hidden from the actor) (completeSession).
 func (s *Files) CompleteUpload(ctx context.Context, actor *Actor, publicID string) (File, bool, error) {
 	sess, err := loadUpload(ctx, s.db, actor, publicID)
 	if err != nil {
 		return File{}, false, err
 	}
-	now := s.now().Unix()
+	f, created, err := s.completeSession(ctx, actor, sess)
+	if err != nil {
+		return File{}, false, err
+	}
+	if !created {
+		out, err := s.completedFile(ctx, actor, f.ID)
+		return out, false, err
+	}
+	out, err := s.fileDTO(ctx, s.db, actor, f)
+	return out, true, err
+}
+
+// completeSession makes the file of the session sess for actor and reports
+// whether it was created now; a session that had completed returns its
+// file as it is now (upload_expired when it is gone). All chunks must have
+// been received (upload_incomplete with params.missing_chunks otherwise).
+// The work after the session moved to completing runs to its end even when
+// the client goes away, within UploadCompleteTimeout.
+func (s *Files) completeSession(ctx context.Context, actor *Actor, sess models.UploadSession) (models.File, bool, error) {
 	if sess.Status == models.UploadCompleted {
-		f, err := s.completedFile(ctx, actor, &sess)
+		f, err := resultFile(ctx, s.db, &sess)
 		return f, false, err
 	}
+	now := s.now().Unix()
 	if err := stateError(&sess, now); err != nil {
-		return File{}, false, err
+		return models.File{}, false, err
 	}
 	chunks, err := models.ListUploadChunks(ctx, s.db, sess.ID)
 	if err != nil {
-		return File{}, false, err
+		return models.File{}, false, err
 	}
 	var received int64
 	for _, c := range chunks {
 		received += c.ReceivedSize
 	}
 	if int64(len(chunks)) != sess.ChunkCount || received != sess.DeclaredSize {
-		return File{}, false, &Error{Code: CodeUploadIncomplete, Message: "chunks of the upload are missing",
+		return models.File{}, false, &Error{Code: CodeUploadIncomplete, Message: "chunks of the upload are missing",
 			Params: map[string]any{"missing_chunks": sess.ChunkCount - int64(len(chunks))}}
 	}
 	changed := false
@@ -1091,22 +1166,36 @@ func (s *Files) CompleteUpload(ctx context.Context, actor *Actor, publicID strin
 	})
 	if err != nil {
 		if errors.Is(err, errUploadCompleted) {
-			return s.CompleteUpload(ctx, actor, publicID)
+			cur, err := models.GetUploadSession(ctx, s.db, sess.ID)
+			if err != nil {
+				return models.File{}, false, err
+			}
+			f, err := resultFile(ctx, s.db, &cur)
+			return f, false, err
 		}
-		return File{}, false, err
+		return models.File{}, false, err
 	}
 	if changed {
 		s.removeTemp(sess.PublicID)
-		return File{}, false, errTargetChanged()
+		return models.File{}, false, errTargetChanged()
 	}
 	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), UploadCompleteTimeout)
 	defer cancel()
 	f, err := s.finishUpload(work, actor, sess.ID, chunks, false)
-	if err != nil {
-		return File{}, false, err
+	return f, err == nil, err
+}
+
+// resultFile returns the file of the completed session sess;
+// upload_expired when it is gone.
+func resultFile(ctx context.Context, q models.Querier, sess *models.UploadSession) (models.File, error) {
+	if sess.ResultFileID == nil {
+		return models.File{}, ErrUploadExpired
 	}
-	out, err := s.fileDTO(ctx, s.db, actor, f)
-	return out, true, err
+	f, err := models.GetFile(ctx, q, *sess.ResultFileID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return f, ErrUploadExpired
+	}
+	return f, err
 }
 
 // errFinalizing returns the answer to a request for a completing session.
@@ -1120,13 +1209,10 @@ func errTargetChanged() *Error {
 	return StateConflict(ReasonUploadTargetChanged, "the destination of the upload changed", 0)
 }
 
-// completedFile returns the file of the completed session sess to actor;
+// completedFile returns the file with id of a completed session to actor;
 // a file that is gone or hidden is upload_expired.
-func (s *Files) completedFile(ctx context.Context, actor *Actor, sess *models.UploadSession) (File, error) {
-	if sess.ResultFileID == nil {
-		return File{}, ErrUploadExpired
-	}
-	f, _, err := loadFile(ctx, s.db, actor, *sess.ResultFileID)
+func (s *Files) completedFile(ctx context.Context, actor *Actor, id int64) (File, error) {
+	f, _, err := loadFile(ctx, s.db, actor, id)
 	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) {
 		return File{}, ErrUploadExpired
 	}
@@ -1154,11 +1240,22 @@ func sessionActor(ctx context.Context, q models.Querier, sess *models.UploadSess
 	return a, true, LoadAccess(ctx, q, a)
 }
 
-// uploadTargetOK reports whether the session sess may still complete: its
-// user is not deleted, keeps shared.manage for a shared file and the group
-// of a group file, which is not deleted, and may still change the file it
+// uploadTargetOK reports whether the session sess may still complete: the
+// link of a session of a link is not deleted; the user of another session
+// is not deleted, keeps shared.manage for a shared file and the group of a
+// group file, which is not deleted, and may still change the file it
 // replaces.
 func uploadTargetOK(ctx context.Context, q models.Querier, sess *models.UploadSession) (bool, error) {
+	if sess.Kind == models.UploadKindRequest {
+		if sess.FileRequestID == nil {
+			return false, nil
+		}
+		r, err := models.GetFileRequest(ctx, q, *sess.FileRequestID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return err == nil && r.DeletedAt == nil, err
+	}
 	actor, ok, err := sessionActor(ctx, q, sess)
 	if err != nil || !ok {
 		return false, err
@@ -1189,10 +1286,11 @@ func uploadTargetOK(ctx context.Context, q models.Querier, sess *models.UploadSe
 // finishUpload completes the session id, which is completing, from its
 // chunks: the temporary file becomes the object (unless retry finds it
 // there already), and one transaction creates the blob and the file (or
-// changes the replaced file) and marks the session completed. actor is the
-// requester, nil for the expiry timer. On failure the session becomes
-// failed with the code of the answer, and the object is queued for
-// deletion.
+// changes the replaced file, or creates the received file of a session of
+// a link) and marks the session completed. actor is the requester (the
+// anonymous actor of the uploader for a session of a link), nil for the
+// expiry timer. On failure the session becomes failed with the code of the
+// answer, and the object is queued for deletion.
 func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks []models.UploadChunk, retry bool) (models.File, error) {
 	sess, err := models.GetUploadSession(ctx, s.db, id)
 	if err != nil {
@@ -1219,6 +1317,7 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 		return models.File{}, s.failUpload(ctx, &sess, err, true, retry)
 	}
 	var f models.File
+	var link models.FileRequest
 	var purgeAt int64
 	changed := false
 	err = s.audit.inTx(ctx, s.db, func(tx *sql.Tx, audit *auditBatch) error {
@@ -1287,6 +1386,24 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			}
 			event.Action = ActionFileReplace
 			event.Details = map[string]any{"upload_id": cur.ID}
+		} else if cur.Kind == models.UploadKindRequest {
+			if link, err = models.GetFileRequest(ctx, tx, *cur.FileRequestID); err != nil {
+				return err
+			}
+			f = models.File{
+				Received: true, FileRequestID: cur.FileRequestID, BlobID: blob.ID, Name: cur.Name,
+				NameFold: FoldName(cur.Name), ContentType: contentType, TypeCategory: security.TypeCategory(contentType),
+				SizeBytes: cur.DeclaredSize, Comment: cur.Comment, UploaderTokenHash: cur.UploaderTokenHash,
+				CreatedAt: now, UpdatedAt: now,
+			}
+			if err := models.InsertFile(ctx, tx, &f); err != nil {
+				return err
+			}
+			before = f
+			event.Details = map[string]any{"file_request_id": link.ID}
+			if actor == nil {
+				actor = &Actor{}
+			}
 		} else {
 			token, err := security.NewLinkToken()
 			if err != nil {
@@ -1327,7 +1444,20 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 		if err := audit.add(ctx, tx, actor, event); err != nil {
 			return err
 		}
-		audit.notify(fileEvent(&before, &f))
+		if cur.Kind != models.UploadKindRequest {
+			audit.notify(fileEvent(&before, &f))
+			return nil
+		}
+		for _, notice := range []func() (Event, error){
+			func() (Event, error) { return receivedFileEvent(ctx, tx, &f) },
+			func() (Event, error) { return requestEvent(ctx, tx, &link) },
+		} {
+			ev, err := notice()
+			if err != nil {
+				return err
+			}
+			audit.notify(ev)
+		}
 		return nil
 	})
 	if err != nil {
@@ -1336,6 +1466,9 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 	s.removeTemp(sess.PublicID)
 	if changed {
 		return models.File{}, errTargetChanged()
+	}
+	if link.ID != 0 {
+		s.logRequestAccess(ctx, models.EventRequestUploadCompleted, &link, &f, actor)
 	}
 	s.addStat(models.UsageStat{Uploads: 1, BytesReceived: sess.DeclaredSize})
 	if purgeAt > 0 {

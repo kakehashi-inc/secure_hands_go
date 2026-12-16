@@ -465,15 +465,15 @@ func (g *Groups) UpdateGroup(ctx context.Context, actor *Actor, id int64, in Gro
 // the key shares of the group and retire its key; the generations of its
 // key that nothing points to are removed.
 //
-// The query names how to handle what the group owns; it is checked and
-// recorded in group.delete, and nothing is moved because no operation gives
-// groups files or links. A group that owns any is refused by the schema
-// (state_conflict).
+// The query names how to handle the files and the links that the group
+// owns (disposeOwned, in the same transaction before deleted_at is set);
+// it is required when there are any and recorded in group.delete, with the
+// user that received files moved to as to.
 func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in GroupDelete, ifMatch string) error {
 	if err := RequireAdmin(actor); err != nil {
 		return err
 	}
-	details, err := g.deleteDetails(ctx, actor, id, in)
+	details, to, err := g.deleteDetails(ctx, actor, id, in)
 	if err != nil {
 		return err
 	}
@@ -484,6 +484,7 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 		return err
 	}
 	var aborted int64
+	changed := false
 	err = g.users.audit.inTx(ctx, g.users.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
@@ -504,6 +505,15 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 		if aborted, err = models.AbortGroupUploadSessions(ctx, tx, id, 0, CodeUploadRevoked, now); err != nil {
 			return err
 		}
+		owned, err := disposeOwned(ctx, tx, audit, actor, models.ItemOwner{GroupID: id},
+			ownedChoice{how: in.Items, field: "items", received: in.Received, to: to, receiver: in.ReceiverUserID}, now)
+		if err != nil {
+			return err
+		}
+		aborted, changed = aborted+owned.aborted, owned.changed
+		if owned.receiver != 0 {
+			details["to"] = map[string]any{"type": OwnerKindUser, "id": owned.receiver}
+		}
 		if _, err := models.SuggestRekeyOfGroupRecipientLinks(ctx, tx, id, now); err != nil {
 			return err
 		}
@@ -520,30 +530,33 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 	})
 	if err == nil {
 		g.users.uploadsAborted(aborted)
+		g.users.itemsChanged(changed)
 	}
 	return err
 }
 
 // deleteDetails checks the query of the deletion of the group with id and
-// returns the details of group.delete: items, the destination of transfer
-// ({type: user|group, id}) and received, each when given. The destination
-// is accepted with items=transfer only, and then exactly one is required;
-// it must be an active user or another active group.
-func (g *Groups) deleteDetails(ctx context.Context, actor *Actor, id int64, in GroupDelete) (map[string]any, error) {
+// returns the details of group.delete (items, the destination of transfer
+// ({type: user|group, id}) and received, each when given) and the
+// destination. The destination is accepted with items=transfer only, and
+// then exactly one is required; it must be an active user or another
+// active group.
+func (g *Groups) deleteDetails(ctx context.Context, actor *Actor, id int64, in GroupDelete) (map[string]any, models.ItemOwner, error) {
 	details := map[string]any{}
+	var none models.ItemOwner
 	switch in.Items {
 	case "":
 	case OwnedDelete, OwnedMoveToShared, OwnedTransfer:
 		details["items"] = in.Items
 	default:
-		return nil, Invalid(Field("items", RuleInvalidFormat))
+		return nil, none, Invalid(Field("items", RuleInvalidFormat))
 	}
 	switch in.Received {
 	case "":
 	case ReceivedDelete, ReceivedMove:
 		details["received"] = in.Received
 	default:
-		return nil, Invalid(Field("received", RuleInvalidFormat))
+		return nil, none, Invalid(Field("received", RuleInvalidFormat))
 	}
 	given := 0
 	for _, set := range []bool{in.ToUserID != 0, in.ToUserEmail != "", in.ToGroupID != 0} {
@@ -553,33 +566,36 @@ func (g *Groups) deleteDetails(ctx context.Context, actor *Actor, id int64, in G
 	}
 	switch {
 	case in.Items != OwnedTransfer && given > 0:
-		return nil, Invalid(Field("items", RuleNotAllowed))
+		return nil, none, Invalid(Field("items", RuleNotAllowed))
 	case in.Items == OwnedTransfer && given == 0:
-		return nil, Invalid(Field("to_user_id", RuleRequired))
+		return nil, none, Invalid(Field("to_user_id", RuleRequired))
 	case given > 1:
-		return nil, Invalid(Field("to_user_id", RuleNotAllowed))
+		return nil, none, Invalid(Field("to_user_id", RuleNotAllowed))
 	case in.ToGroupID == id:
-		return nil, Invalid(Field("to_group_id", RuleNotAllowed))
+		return nil, none, Invalid(Field("to_group_id", RuleNotAllowed))
 	case in.ToGroupID != 0:
 		to, err := getActiveGroup(ctx, g.users.db, in.ToGroupID)
 		if err != nil {
-			return nil, err
+			return nil, none, err
 		}
 		details["to"] = map[string]any{"type": "group", "id": to.ID}
+		return details, models.ItemOwner{GroupID: to.ID}, nil
 	case in.ToUserEmail != "":
 		to, err := g.users.ResolveEmail(ctx, g.users.db, actor, in.ToUserEmail)
 		if err != nil {
-			return nil, err
+			return nil, none, err
 		}
 		details["to"] = map[string]any{"type": "user", "id": to.ID}
+		return details, models.ItemOwner{UserID: to.ID}, nil
 	case in.ToUserID != 0:
 		to, err := getActiveUser(ctx, g.users.db, in.ToUserID)
 		if err != nil {
-			return nil, err
+			return nil, none, err
 		}
 		details["to"] = map[string]any{"type": "user", "id": to.ID}
+		return details, models.ItemOwner{UserID: to.ID}, nil
 	}
-	return details, nil
+	return details, none, nil
 }
 
 // SetGroupPermissions replaces the permissions of the group with id (a

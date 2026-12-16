@@ -144,8 +144,12 @@ const (
 	// ReasonE2EKeyRequired: the operation needs the file key of an
 	// end-to-end encrypted file.
 	ReasonE2EKeyRequired = "e2e_key_required"
-	// ReasonOwnerDeleted: the group that owns the file was deleted.
+	// ReasonOwnerDeleted: the user or the group that owns the file or the
+	// link was deleted.
 	ReasonOwnerDeleted = "owner_deleted"
+	// ReasonOwnerCannotBeMember: the owner of a link, a user or a group,
+	// was given as its member.
+	ReasonOwnerCannotBeMember = "owner_cannot_be_member"
 	// ReasonParentDeleted: the link the file was received through is being
 	// deleted.
 	ReasonParentDeleted = "parent_deleted"

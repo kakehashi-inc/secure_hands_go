@@ -18,6 +18,12 @@ const (
 	AuthKindAPIKey = "api_key"
 	// AuthKindToken is the rate limit of unknown link tokens.
 	AuthKindToken = "token"
+	// AuthKindUploader is the rate limit of the upload sessions created
+	// through the file request links.
+	AuthKindUploader = "uploader"
+	// AuthKindUploaderFiles is the rate limit of the uploader's operations
+	// on the files sent through a file request link.
+	AuthKindUploaderFiles = "uploader_files"
 )
 
 // Messages of the lines of the auth log file.

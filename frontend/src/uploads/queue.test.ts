@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../api/client';
 import type { FileItem, UploadCreate, UploadSession } from '../api/types';
 import { pendingStore } from './pending';
-import { FINALIZING_POLL_MS, LIMITED_WAIT_MS, UploadQueue, type UploadTransport } from './queue';
+import { FINALIZING_POLL_MS, LIMITED_WAIT_MS, RATE_LIMITED_WAIT_MS, UploadQueue, type UploadTransport } from './queue';
 
 /** Lets every settled promise run its handlers. */
 async function settle(): Promise<void> {
@@ -264,6 +264,37 @@ describe('UploadQueue', () => {
         await t.advance(LIMITED_WAIT_MS);
         expect(t.open('create')).toHaveLength(1);
         expect(t.queue.snapshot().rows[0].limited).toBe(false);
+    });
+
+    it('holds every waiting row for Retry-After when the rate of new sessions is refused', async () => {
+        const t = setup();
+        t.queue.add([file('a.txt', 2), file('b.txt', 2)], { comment: 'hi' });
+        await settle();
+        t.answer('create', new ApiError(429, 'rate_limited', {}, 120));
+        await settle();
+        const view = t.queue.snapshot();
+        expect(view.rateLimitedUntil).toBe(1_000_000 + 120_000);
+        expect(view.rows.map(r => [r.state, r.limited])).toEqual([
+            ['waiting', true],
+            ['waiting', true],
+        ]);
+        await t.advance(119_000);
+        expect(t.open('create')).toHaveLength(0);
+        await t.advance(1_000);
+        expect(t.open('create')).toHaveLength(1);
+        expect(t.queue.snapshot().rateLimitedUntil).toBeNull();
+    });
+
+    it('waits a minute when the refused rate comes without Retry-After', async () => {
+        const t = setup();
+        t.queue.add([file('a.txt', 2)], LIMITS);
+        await settle();
+        t.answer('create', new ApiError(429, 'rate_limited', {}));
+        await settle();
+        await t.advance(RATE_LIMITED_WAIT_MS - 1);
+        expect(t.open('create')).toHaveLength(0);
+        await t.advance(1);
+        expect(t.open('create')).toHaveLength(1);
     });
 
     it('fails a row with the error of the server', async () => {

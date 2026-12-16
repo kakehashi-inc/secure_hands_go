@@ -341,12 +341,12 @@ func TestDeleteGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A link of the group refuses the deletion.
+	// A link of the group needs items.
 	link := models.FileRequest{RequestToken: strings.Repeat("a", 26), OwnerGroupID: &g.ID, Title: "Docs", CreatedAt: 1, UpdatedAt: 1}
 	if err := models.InsertFileRequest(ctx, f.db, &link); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.groups.DeleteGroup(ctx, admin, g.ID, GroupDelete{}, ""); !errors.Is(err, ErrGroupInUse) {
+	if err := f.groups.DeleteGroup(ctx, admin, g.ID, GroupDelete{}, ""); !reflect.DeepEqual(fieldRules(err), []string{"items:required"}) {
 		t.Errorf("with a link = %v", err)
 	}
 	if f.uploadStatus(t, open) != "open:" {

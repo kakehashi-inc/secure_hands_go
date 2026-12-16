@@ -35,6 +35,7 @@ type cliRoot struct {
 	Me      cli.MeCmd      `cmd:""`
 	System  cli.SystemCmd  `cmd:""`
 	File    cli.FileCmd    `cmd:""`
+	Request cli.RequestCmd `cmd:""`
 	Upload  cli.UploadCmd  `cmd:""`
 	Storage cli.StorageCmd `cmd:""`
 }
@@ -375,6 +376,7 @@ func TestCLILocalMode(t *testing.T) {
 	r := localRunner(t, f)
 	cliUserScenario(t, r)
 	cliFileScenario(t, f, r, nil, "")
+	cliRequestScenario(t, f, r)
 	s3ID, s3 := cliStorageScenario(t, r)
 	cliLocalStorageScenario(t, r, s3ID, s3, f.admin.Email)
 
@@ -424,6 +426,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	pw := writeSecret(t, apiPassword)
 	cliUserScenario(t, r, "--reauth-password-file", pw)
 	cliFileScenario(t, f, r, rt, adminKey)
+	cliRequestScenario(t, f, r, "--reauth-password-file", pw)
 	s3ID, _ := cliStorageScenario(t, r, "--reauth-password-file", pw)
 
 	// The account of the key owner.
@@ -540,15 +543,16 @@ func TestCLIRemoteWithoutMeRead(t *testing.T) {
 	}
 }
 
-// pendingCLICommandsFile lists the commands that the document names and
-// the CLI does not have yet.
+// pendingCLICommandsFile lists, one per line, the commands that the
+// document names and the CLI does not have yet, and as "COMMAND:
+// OPERATION_ID" the operations that a command lists and does not call yet.
 const pendingCLICommandsFile = "../../testdata/pending_cli_commands.txt"
 
 // checkCLIOperations checks the calls of the scenario against the x-sh-cli
 // of the operations that have a route: every call is listed (on the
 // operation, or on an operation whose x-sh-cli-via names it), and every
-// listed command (except those of pendingCLICommandsFile) called the
-// operation, or its x-sh-cli-via operations.
+// listed command (except those that pendingCLICommandsFile names for it)
+// called the operation, or its x-sh-cli-via operations.
 func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 	raw, err := os.ReadFile("../../Documents/openapi.json")
 	if err != nil {
@@ -577,10 +581,17 @@ func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 		t.Fatal(err)
 	}
 	var pendingCommands []string
+	pendingCalls := map[string][]string{}
 	for line := range strings.Lines(string(pendingCommandsRaw)) {
-		if line = strings.TrimSpace(line); line != "" {
+		line = strings.TrimSpace(line)
+		if cmd, op, ok := strings.Cut(line, ":"); ok {
+			pendingCalls[cmd] = append(pendingCalls[cmd], strings.TrimSpace(op))
+		} else if line != "" {
 			pendingCommands = append(pendingCommands, line)
 		}
+	}
+	pendingFor := func(cmd, operationID string) bool {
+		return slices.Contains(pendingCommands, cmd) || slices.Contains(pendingCalls[cmd], operationID)
 	}
 	commands := map[string][]string{}
 	via := map[string][]string{}
@@ -592,13 +603,13 @@ func checkCLIOperations(t *testing.T, rt *recordingTransport) {
 			key := strings.ToUpper(method) + " " + path
 			switch c := op.CLI.(type) {
 			case string:
-				if c != "-" && !slices.Contains(pendingCommands, c) {
+				if c != "-" && !pendingFor(c, op.OperationID) {
 					commands[key] = []string{c}
 				}
 			case []any:
 				for _, v := range c {
 					s, _ := v.(string)
-					if !slices.Contains(pendingCommands, s) {
+					if !pendingFor(s, op.OperationID) {
 						commands[key] = append(commands[key], s)
 					}
 				}

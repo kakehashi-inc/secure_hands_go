@@ -15,7 +15,7 @@ import { useNow } from '../../hooks/useNow';
 import { formatBytes, formatNumber } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
 import { errorMessage } from '../../lib/errors';
-import { transferTargets } from '../../lib/fileRights';
+import { transferTargets, type RightsFile } from '../../lib/fileRights';
 import { fileEncryption } from '../../lib/fileState';
 import {
     DAY_SECONDS,
@@ -198,17 +198,21 @@ function DuplicateForm({ file, config, onClose }: { file: FileItem; config: Syst
 type TransferTarget = 'me' | 'group' | 'user';
 
 /**
- * Changes the owner of a file to one of the owners the user may give it:
- * the user, a group, or (admins) another user by email address.
+ * Changes the owner of a file, or of the file request link whose transfer
+ * path is given, to one of the owners the user may give it: the user, a
+ * group, or (admins) another user by email address.
  */
 export function TransferDialog({
     file,
+    path = `/files/${file.id}/transfer`,
     onClose,
     onDone,
 }: {
-    file: FileItem;
+    file: RightsFile & { id: number };
+    /** The API path of the transfer. */
+    path?: string;
     onClose: () => void;
-    onDone: (f: FileItem) => void;
+    onDone: () => void;
 }) {
     const { t } = useTranslation();
     const me = useMe();
@@ -242,11 +246,12 @@ export function TransferDialog({
                     : target === 'group'
                       ? { owner_group_id: groupId || targetGroups[0]?.id }
                       : { owner_email: email.trim() };
-            const updated = await api<FileItem>(`/files/${file.id}/transfer`, { method: 'POST', body });
+            await api(path, { method: 'POST', body });
             invalidate('files');
+            invalidate('requests');
             invalidate('me');
             toast.success(t('transfer.done'));
-            onDone(updated);
+            onDone();
         } catch (e) {
             setError(e);
         } finally {

@@ -22,15 +22,9 @@ import (
 const completeWait = 130 * time.Second
 
 // uploadBackend is the part of a Backend that sends a file in chunks
-// through an upload session.
+// through an upload session that creates the file.
 type uploadBackend interface {
-	CreateUpload(ctx context.Context, in services.UploadCreate) (services.UploadCreated, error)
-	// PutChunk sends the chunk index of the session id: length bytes of
-	// body whose SHA-256 is sum.
-	PutChunk(ctx context.Context, id string, index int64, body io.Reader, length int64, sum []byte) error
-	CompleteUpload(ctx context.Context, id string) (services.File, error)
-	GetUpload(ctx context.Context, id string) (services.UploadSession, error)
-	AbortUpload(ctx context.Context, id string) error
+	sessionBackend[services.File]
 }
 
 // fileContent is the content of a file read from an offset.
@@ -329,10 +323,16 @@ func (b *RemoteBackend) PutChunk(ctx context.Context, id string, index int64, bo
 	req := client.Request{
 		Method: http.MethodPut, Path: uploadPath(id, "/chunks/"+strconv.FormatInt(index, 10)),
 		Raw: body, RawLength: length,
-		Header: http.Header{"Content-Digest": {"sha-256=:" + base64.StdEncoding.EncodeToString(sum) + ":"}},
+		Header: http.Header{"Content-Digest": {contentDigest(sum)}},
 	}
 	_, err := b.do(ctx, req, nil)
 	return err
+}
+
+// contentDigest returns the Content-Digest header of a chunk whose SHA-256
+// is sum.
+func contentDigest(sum []byte) string {
+	return "sha-256=:" + base64.StdEncoding.EncodeToString(sum) + ":"
 }
 
 // CompleteUpload waits up to completeWait for the answer.
@@ -371,14 +371,20 @@ func (b *RemoteBackend) ZipFiles(ctx context.Context, ids []int64, w io.Writer) 
 	if _, err := b.do(ctx, client.Request{Method: http.MethodPost, Path: "/files/archive", Body: &in}, &ticket); err != nil {
 		return 0, err
 	}
+	return ticket.Files, b.copyArchive(ctx, ticket, w)
+}
+
+// copyArchive copies the archive of ticket (GET
+// /files/archive/{ticket}/content) to w.
+func (b *RemoteBackend) copyArchive(ctx context.Context, ticket services.ArchiveTicket, w io.Writer) error {
 	s, err := b.client.Stream(ctx, client.Request{Method: http.MethodGet,
 		Path: "/files/archive/" + url.PathEscape(ticket.Ticket) + "/content"})
 	if err != nil {
-		return 0, err
+		return err
 	}
 	defer s.Body.Close()
 	_, err = io.Copy(w, s.Body)
-	return ticket.Files, err
+	return err
 }
 
 // ListSavedFilters lists the saved filters of the key owner.

@@ -14,7 +14,9 @@
         "apiKeys": "API 密钥",
         "users": "用户",
         "groups": "群组",
-        "forbidden": "您没有查看此页面的权限"
+        "forbidden": "您没有查看此页面的权限",
+        "requests": "文件请求",
+        "requestUpload": "发送文件"
     },
     "notFound": {
         "description": "请检查 URL。",
@@ -66,7 +68,8 @@
         "users": "用户",
         "groups": "群组",
         "version": "版本 {{version}}",
-        "apiSpec": "API 规范"
+        "apiSpec": "API 规范",
+        "requests": "文件请求"
     },
     "footer": {
         "label": "站点链接",
@@ -294,7 +297,13 @@
         "transferGroup": "群组",
         "transferUserEmail": "接收用户的电子邮件地址",
         "transferGroupName": "接收群组的名称",
-        "typeToConfirm": "输入“{{text}}”以确认"
+        "typeToConfirm": "输入“{{text}}”以确认",
+        "received": "文件请求的收到的文件",
+        "receivedDelete": "与链接一起删除",
+        "receivedMove": "转给执行删除的我",
+        "receivedHelp": "仅在要删除的链接有收到的文件时使用。转给您的文件会作为没有链接的收到的文件保留。",
+        "receivedRequired": "要删除的链接有收到的文件。请选择如何处理。",
+        "receivedToExecutor": "没有链接的收到的文件会转给执行删除的您。"
     },
     "users": {
         "search": "按电子邮件地址或显示名称搜索",
@@ -475,7 +484,12 @@
         "mailUnavailable": "由于无法发送电子邮件，此操作不可用。",
         "stateConflict": "当前状态下无法执行此操作。请稍后重试。",
         "generic": "操作失败（{{code}}）。",
-        "loadFailed": "无法加载。"
+        "loadFailed": "无法加载。",
+        "featureDisabled": "此功能已在站点设置中关闭。",
+        "ownerCannotBeMember": "所有者用户和所有者群组不能成为成员。",
+        "requestFull": "此链接已达到可接收的文件数上限。",
+        "requestPasswordRequired": "根据站点设置，文件请求需要访问密码。",
+        "uploadFinalizing": "正在完成对某个链接的上传。请稍后重试。"
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,243 @@
     "replace": {
         "keepsEncryption": "加密方式将与所选文件相同。",
         "sourceDescription": "{{size}}，加密：{{encryption}}"
+    },
+    "received": {
+        "badge": "收到",
+        "badgeTitle": "通过文件请求收到的文件",
+        "caption": "收到的文件",
+        "caution": "此文件来自文件请求。打开前请确认其内容。",
+        "downloadTitle": "下载收到的文件",
+        "downloadOf": "下载 {{name}}",
+        "columns": {
+            "comment": "备注",
+            "link": "链接",
+            "received": "收到时间"
+        },
+        "toggle": "在已发送和收到的文件之间切换",
+        "sent": "已发送",
+        "received": "收到",
+        "search": "搜索收到的文件",
+        "linkFilter": "按链接筛选",
+        "allLinks": "所有链接",
+        "noLink": "无链接",
+        "linkId": "链接 #{{id}}",
+        "noComment": "没有备注。",
+        "empty": "没有收到的文件。",
+        "copyLink": "复制此链接的 URL",
+        "openRequests": "打开文件请求",
+        "sort": {
+            "uploaded": {
+                "desc": "收到时间（新的在前）",
+                "asc": "收到时间（旧的在前）"
+            },
+            "name": {
+                "asc": "名称（升序）",
+                "desc": "名称（降序）"
+            },
+            "size": {
+                "desc": "大小（大的在前）",
+                "asc": "大小（小的在前）"
+            }
+        }
+    },
+    "requests": {
+        "description": "知道 URL 的人都可以通过这些链接发送文件。收到的文件由所有者和成员处理。",
+        "create": "创建链接",
+        "disabled": "文件请求已在站点设置中关闭。现有的链接和收到的文件仍可查看、下载和删除。",
+        "scopeLabel": "要显示的链接",
+        "scopes": {
+            "all": "全部",
+            "mine": "我的",
+            "group": "群组",
+            "member": "成员",
+            "shared": "公用",
+            "others": "他人"
+        },
+        "sort": {
+            "created": {
+                "desc": "创建时间（新的在前）",
+                "asc": "创建时间（旧的在前）"
+            },
+            "expires": {
+                "asc": "期限（近的在前）",
+                "desc": "期限（远的在前）"
+            },
+            "title": {
+                "asc": "标题（升序）",
+                "desc": "标题（降序）"
+            }
+        },
+        "caption": "文件请求",
+        "columns": {
+            "title": "标题",
+            "received": "收到数量",
+            "status": "状态"
+        },
+        "status": {
+            "accepting": "接收中",
+            "stopped": "已停止",
+            "expired": "已过期"
+        },
+        "noPassword": "无密码",
+        "noPasswordNote": "此链接没有访问密码。知道 URL 的任何人都可以发送文件。",
+        "rekeySuggested": "建议重新生成密钥",
+        "receivedCount_other": "{{value}} 个",
+        "files_other": "{{value}} 个文件",
+        "copyUrl": "复制 URL",
+        "copyUrlOf": "复制 {{title}} 的 URL",
+        "detailsOf": "{{title}} 的详情",
+        "copied": "已复制 URL。",
+        "empty": "还没有文件请求。",
+        "emptyFiltered": "没有符合条件的链接。",
+        "created": "已创建 {{title}}。",
+        "saved": "设置已保存。",
+        "deleted": "已删除 {{title}}。",
+        "deletedMoved": "已删除 {{title}}，收到的文件已转给您。",
+        "restored": "已恢复 {{title}}。",
+        "regenerated": "已重新签发 URL。原来的 URL 不再可用。",
+        "movedToShared": "已将 {{title}} 移到公用。",
+        "returned": "{{title}} 已重新成为您的链接。",
+        "form": {
+            "newTitle": "创建文件请求",
+            "editTitle": "更改链接设置",
+            "create": "创建",
+            "title": "标题",
+            "titleHelp": "显示为发送文件页面的标题。",
+            "titleInvalid": "请输入 1 到 {{limit}} 个字符的标题。",
+            "note": "说明",
+            "noteHelp": "原样显示在发送文件的页面上（不能使用 HTML 或 Markdown）。{{length}} / {{limit}} 个字符",
+            "siteDefault": "站点默认值（{{value}}）",
+            "keepExpiry": "保持不变（至 {{at}}）",
+            "keepNoExpiry": "保持不变（无期限）",
+            "keepValue": "保持不变（{{value}}）",
+            "keepUnlimited": "保持不变（无限制）",
+            "maxFiles": "最大文件数",
+            "maxFileBytes": "单个文件上限",
+            "filesValue": "指定数量",
+            "filesAmount": "最大文件数",
+            "filesUnit": "个",
+            "filesInvalid": "请输入 1 以上的整数。",
+            "filesAtMost": "请输入不超过 {{limit}} 的值。",
+            "bytesValue": "指定大小",
+            "bytesAmount": "单个文件的大小上限",
+            "bytesUnit": "单位",
+            "bytesInvalid": "请输入大于 0 的数。",
+            "bytesAtMost": "请输入不超过 {{limit}} 的值。",
+            "limitsNote": "只有管理员可以指定超过站点上限的值或无限制。",
+            "encryption": "加密",
+            "encryptionLater": "更改只适用于今后收到的文件。",
+            "password": "访问密码",
+            "passwordOn": "设置访问密码",
+            "newPassword": "新的访问密码",
+            "passwordHelp": "请通过与 URL 不同的方式告知发送文件的人。",
+            "noPasswordWarning": "没有访问密码的链接，知道 URL 的任何人都可以发送文件。"
+        },
+        "members": {
+            "title": "成员",
+            "help": "成员用户和成员群组的群组成员可以处理收到的文件并更改链接设置。用户和群组合计最多 50 个。",
+            "none": "没有成员。",
+            "addUser": "添加用户",
+            "addGroup": "添加群组",
+            "searchUsers": "搜索用户",
+            "searchGroups": "搜索群组",
+            "noMatch": "没有匹配项。",
+            "email": "用户的电子邮件地址",
+            "lookUp": "查询",
+            "userNotFound": "找不到使用此电子邮件地址的用户。",
+            "myGroups": "所属群组",
+            "groupName": "群组名",
+            "lookUpAndAdd": "查询并添加",
+            "groupNotFound": "找不到此名称的群组。",
+            "groupCount_other": "（群组成员 {{count}} 人）",
+            "remove": "移除",
+            "added": "已将 {{name}} 添加为成员。",
+            "removed": "已将 {{name}} 从成员中移除。",
+            "tooMany": "一个链接最多可有 {{limit}} 个成员（用户和群组合计）。"
+        },
+        "detail": {
+            "back": "返回文件请求列表",
+            "edit": "更改设置",
+            "stopped": "此链接目前不接收文件。请确认它是否符合站点设置（文件请求功能、必须设置访问密码、加密）。",
+            "url": "URL",
+            "urlHelp": "知道此 URL 的任何人都可以向此链接发送文件。",
+            "urlLabel": "文件请求链接",
+            "regenerate": "重新签发 URL",
+            "regenerateTitle": "重新签发 URL",
+            "regenerateBody": "将创建新的 URL。当前的 URL 将不再可用，正在打开页面的人也将无法发送文件。",
+            "settings": "设置",
+            "createdBy": "创建者",
+            "sharedBy": "移到公用的人",
+            "passwordSet": "已设置",
+            "e2e": "端到端加密（E2E）",
+            "on": "开",
+            "off": "关",
+            "created": "创建时间",
+            "updated": "更新时间",
+            "noNote": "没有说明。",
+            "files": "收到的文件",
+            "filesHidden": "只有所有者、成员和管理员可以查看此链接收到的文件。",
+            "noFiles": "此链接还没有收到文件。",
+            "zipAll": "全部下载为 ZIP",
+            "owner": "所有者",
+            "ownerHelp": "更改链接的所有者。收到的文件会随链接一起移动。",
+            "moveToShared": "移到公用",
+            "moveToSharedTitle": "将链接移到公用",
+            "moveToSharedBody": "此链接将移到公用。收到的文件会随链接一起移动。"
+        },
+        "delete": {
+            "title": "删除 {{title}}",
+            "body": "删除链接后，其 URL 将不再可用。10 秒内可以撤销。",
+            "summary_other": "有 {{value}} 个收到的文件（共 {{size}}）。",
+            "summaryUnknown": "有收到的文件（共 {{size}}）。",
+            "sizeReading": "计算中",
+            "sizeUnknown": "未知",
+            "handling": "收到的文件的处理",
+            "withFiles": "与链接一起删除",
+            "withFilesHelp": "撤销删除时，它们也会恢复。",
+            "moveToMe": "转给我",
+            "moveToMeHelp": "作为没有链接的收到的文件归您所有。撤销删除也不会回到链接。",
+            "choose": "请选择如何处理收到的文件。",
+            "arrived": "有文件到达。请选择如何处理收到的文件。"
+        }
+    },
+    "requestUpload": {
+        "locked": "此链接受访问密码保护。",
+        "relocked": "链接的设置已更改。请重新输入访问密码。",
+        "unavailable": "此链接目前不接收文件。请确认 URL，或向此链接的所有者确认。",
+        "owner": "所有者",
+        "full": "此链接已达到可接收的文件数上限。删除您发送的文件后可以再发送相应数量。",
+        "until": "接收截止",
+        "maxFileBytes": "单个文件上限",
+        "remaining": "剩余",
+        "encrypted": "发送的文件会加密保存。",
+        "noFolders": "无法发送文件夹。可以选择多个文件。",
+        "tooLargeSkipped_other": "已排除超过单个文件上限（{{limit}}）的 {{count}} 个文件。",
+        "staged_other": "要发送的文件（{{value}} 个）",
+        "sameComment": "所有文件使用相同备注",
+        "applyToAll": "应用于所有文件",
+        "commentOf": "{{name}} 的备注",
+        "commentCount": "{{length}} / {{limit}} 个字符",
+        "removeStaged": "移除 {{name}}",
+        "overSlots_other": "此链接还可以接收 {{value}} 个文件。请减少文件。",
+        "send_other": "发送 {{count}} 个",
+        "clearStaged": "全部移除",
+        "queue": "正在发送的文件",
+        "rateLimited": "发送次数已达上限。将在 {{duration}}后自动继续。",
+        "sent_other": "已发送 {{value}} 个文件。",
+        "sendMore": "继续发送",
+        "keepOpen": "请在发送完成前保持此页面打开。重新加载或关闭标签页会取消正在发送的文件。",
+        "myFiles": "我发送的文件",
+        "myFilesHelp": "在此链接接收文件期间，您可以更改已发送文件的名称和备注，或删除它们。",
+        "downloadOf": "下载 {{name}}",
+        "rename": "更改名称",
+        "renameOf": "更改名称：{{name}}",
+        "renamed": "名称已更改。",
+        "editComment": "编辑备注",
+        "editCommentOf": "编辑备注：{{name}}",
+        "commentSaved": "备注已保存。",
+        "deleteOf": "删除 {{name}}",
+        "deleted": "已删除 {{name}}。",
+        "restored": "已恢复 {{name}}。"
     }
 }

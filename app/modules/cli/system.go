@@ -11,7 +11,7 @@ import (
 // SystemCmd groups the commands on the server itself.
 type SystemCmd struct {
 	Info      SystemInfoCmd      `cmd:"" help:"Show the version of the server and of its API (in the local mode, of this executable)"`
-	Config    SystemConfigCmd    `cmd:"" help:"Show the site values that the screens read: site name, upload limits, encryption and the available features"`
+	Config    SystemConfigCmd    `cmd:"" help:"Show the site values that the screens read: site name, upload limits, the values of new file request links, encryption and the available features"`
 	Openapi   SystemOpenAPICmd   `cmd:"" name:"openapi" help:"Print the description of the API (OpenAPI)"`
 	Timezones SystemTimezonesCmd `cmd:"" help:"List the time zone names that the settings and the accounts accept"`
 }
@@ -71,6 +71,11 @@ func (c *SystemConfigCmd) Run(env *Env) error {
 		{"End-to-end encryption", cfg.Encryption.E2E},
 		{"E2E in-memory limit", formatBytes(uint64(cfg.Encryption.E2EBlobMaxBytes))},
 		{"File requests", onOff(cfg.Features.Requests)},
+		{"Request default expiry days", daysOrNever(cfg.Requests.DefaultExpiryDays)},
+		{"Request allow no expiry", onOff(cfg.Requests.AllowNoExpiry)},
+		{"Request max files", strconv.FormatInt(cfg.Requests.MaxFiles, 10)},
+		{"Request max file size", formatBytes(uint64(cfg.Requests.MaxFileBytes))},
+		{"Request password required", onOff(cfg.Requests.RequirePassword)},
 		{"Hotlinks", onOff(cfg.Features.Hotlinks)},
 		{"Service Worker downloads", onOff(cfg.Features.ServiceWorkerDownloads)},
 		{"Mail", onOff(cfg.MailAvailable)},
@@ -92,6 +97,14 @@ func ptrOrDash(s *string) string {
 func limitText(n int64) string {
 	if n == 0 {
 		return "no limit"
+	}
+	return strconv.FormatInt(n, 10)
+}
+
+// daysOrNever renders a number of days where 0 is no expiry.
+func daysOrNever(n int64) string {
+	if n == 0 {
+		return "never"
 	}
 	return strconv.FormatInt(n, 10)
 }

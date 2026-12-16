@@ -15,6 +15,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+
+	"golang.org/x/text/width"
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/i18n"
@@ -140,8 +143,8 @@ func (e *Env) Table(rows [][]string) {
 	widths := make([]int, len(rows[0]))
 	for _, row := range rows {
 		for i, cell := range row {
-			if i < len(widths) && len(cell) > widths[i] {
-				widths[i] = len(cell)
+			if w := displayWidth(cell); i < len(widths) && w > widths[i] {
+				widths[i] = w
 			}
 		}
 	}
@@ -153,10 +156,27 @@ func (e *Env) Table(rows [][]string) {
 				break
 			}
 			b.WriteString(cell)
-			b.WriteString(strings.Repeat(" ", widths[i]-len(cell)+2))
+			b.WriteString(strings.Repeat(" ", widths[i]-displayWidth(cell)+2))
 		}
 		fmt.Fprintln(e.Stdout, b.String())
 	}
+}
+
+// displayWidth returns the columns that s takes on a terminal: two for each
+// wide or fullwidth East Asian character, none for a combining mark and one
+// for the other characters.
+func displayWidth(s string) int {
+	n := 0
+	for _, r := range s {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case width.LookupRune(r).Kind() == width.EastAsianWide || width.LookupRune(r).Kind() == width.EastAsianFullwidth:
+			n += 2
+		default:
+			n++
+		}
+	}
+	return n
 }
 
 // Pairs writes the key and value rows of one item as two aligned columns in

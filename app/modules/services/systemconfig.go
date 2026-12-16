@@ -39,6 +39,19 @@ type SystemFeatures struct {
 	ServiceWorkerDownloads bool `json:"service_worker_downloads"`
 }
 
+// SystemRequests are the values of new file request links in GET
+// /system/config. DefaultExpiryDays is the expiry given when none is chosen
+// (0 is no expiry). MaxFiles and MaxFileBytes are the values given when
+// none is chosen and the most that users other than administrators may
+// choose. RequirePassword is set when every link needs an access password.
+type SystemRequests struct {
+	DefaultExpiryDays int64 `json:"default_expiry_days"`
+	AllowNoExpiry     bool  `json:"allow_no_expiry"`
+	MaxFiles          int64 `json:"max_files"`
+	MaxFileBytes      int64 `json:"max_file_bytes"`
+	RequirePassword   bool  `json:"require_password"`
+}
+
 // SystemConfig is the answer of GET /system/config: the site values that
 // the screens and the CLI read.
 type SystemConfig struct {
@@ -48,6 +61,7 @@ type SystemConfig struct {
 	FooterLinks            []settings.FooterLink `json:"footer_links"`
 	LoginNotice            string                `json:"login_notice"`
 	Limits                 SystemLimits          `json:"limits"`
+	Requests               SystemRequests        `json:"requests"`
 	Encryption             SystemEncryption      `json:"encryption"`
 	Features               SystemFeatures        `json:"features"`
 	MailAvailable          bool                  `json:"mail_available"`
@@ -74,6 +88,13 @@ func NewSystemConfig(snap *settings.Snapshot, https bool) SystemConfig {
 			AllowUnlimitedDownloads: snap.Bool(settings.UploadAllowUnlimitedDownloads),
 			ChunkSize:               snap.Int(settings.UploadChunkBytes),
 			Parallel:                snap.Int(settings.UploadParallel),
+		},
+		Requests: SystemRequests{
+			DefaultExpiryDays: snap.Int(settings.RequestsDefaultExpiryDays),
+			AllowNoExpiry:     snap.Bool(settings.RequestsAllowNoExpiry),
+			MaxFiles:          snap.Int(settings.RequestsMaxFiles),
+			MaxFileBytes:      snap.Int(settings.RequestsMaxFileBytes),
+			RequirePassword:   snap.Bool(settings.RequestsRequirePassword),
 		},
 		Encryption: SystemEncryption{
 			Server:          serverEncryption(snap.String(settings.EncryptionServerPolicy)),

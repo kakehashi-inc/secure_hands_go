@@ -9,6 +9,8 @@ describe('keysForEvent', () => {
         expect(keysForEvent('group.changed')).toEqual(['me', 'groups', 'users']);
         expect(keysForEvent('api_key.changed')).toEqual(['api-keys']);
         expect(keysForEvent('settings.changed')).toEqual(['system/config']);
+        expect(keysForEvent('file.changed')).toEqual(['files']);
+        expect(keysForEvent('request.changed')).toEqual(['requests', 'me']);
         expect(keysForEvent('resync')).toBe('all');
     });
 

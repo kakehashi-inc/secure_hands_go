@@ -14,7 +14,9 @@
         "apiKeys": "Kunci API",
         "users": "Pengguna",
         "groups": "Grup",
-        "forbidden": "Anda tidak memiliki izin untuk melihat halaman ini"
+        "forbidden": "Anda tidak memiliki izin untuk melihat halaman ini",
+        "requests": "Permintaan file",
+        "requestUpload": "Kirim file"
     },
     "notFound": {
         "description": "Periksa URL-nya.",
@@ -66,7 +68,8 @@
         "users": "Pengguna",
         "groups": "Grup",
         "version": "Versi {{version}}",
-        "apiSpec": "Spesifikasi API"
+        "apiSpec": "Spesifikasi API",
+        "requests": "Permintaan file"
     },
     "footer": {
         "label": "Tautan situs",
@@ -294,7 +297,13 @@
         "transferGroup": "Grup",
         "transferUserEmail": "Alamat email pengguna tujuan",
         "transferGroupName": "Nama grup tujuan",
-        "typeToConfirm": "Ketik \"{{text}}\" untuk mengonfirmasi"
+        "typeToConfirm": "Ketik \"{{text}}\" untuk mengonfirmasi",
+        "received": "File yang diterima dari permintaan file",
+        "receivedDelete": "Hapus bersama tautannya",
+        "receivedMove": "Pindahkan ke saya (yang menghapus)",
+        "receivedHelp": "Hanya dipakai bila tautan yang dihapus memiliki file yang diterima. File yang dipindahkan kepada Anda tetap ada sebagai file yang diterima tanpa tautan.",
+        "receivedRequired": "Tautan yang akan dihapus memiliki file yang diterima. Pilih penanganannya.",
+        "receivedToExecutor": "File yang diterima tanpa tautan dipindahkan kepada Anda, yang menghapus."
     },
     "users": {
         "search": "Cari berdasarkan alamat email atau nama tampilan",
@@ -475,7 +484,12 @@
         "mailUnavailable": "Operasi ini tidak tersedia karena email tidak dapat dikirim.",
         "stateConflict": "Operasi ini tidak dapat dilakukan dalam keadaan saat ini. Coba lagi nanti.",
         "generic": "Operasi gagal ({{code}}).",
-        "loadFailed": "Tidak dapat memuat."
+        "loadFailed": "Tidak dapat memuat.",
+        "featureDisabled": "Fitur ini dinonaktifkan di pengaturan situs.",
+        "ownerCannotBeMember": "Pengguna pemilik dan grup pemilik tidak dapat menjadi anggota.",
+        "requestFull": "Tautan ini sudah mencapai jumlah file yang dapat diterimanya.",
+        "requestPasswordRequired": "Pengaturan situs mewajibkan kata sandi akses untuk permintaan file.",
+        "uploadFinalizing": "Unggahan ke sebuah tautan sedang diselesaikan. Coba lagi sebentar lagi."
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,243 @@
     "replace": {
         "keepsEncryption": "Enkripsinya menjadi sama dengan file yang Anda pilih.",
         "sourceDescription": "{{size}}, enkripsi: {{encryption}}"
+    },
+    "received": {
+        "badge": "Diterima",
+        "badgeTitle": "File yang diterima melalui permintaan file",
+        "caption": "File yang diterima",
+        "caution": "File ini datang melalui permintaan file. Periksa isinya sebelum membukanya.",
+        "downloadTitle": "Unduh file yang diterima",
+        "downloadOf": "Unduh {{name}}",
+        "columns": {
+            "comment": "Komentar",
+            "link": "Tautan",
+            "received": "Diterima"
+        },
+        "toggle": "Beralih antara file terkirim dan diterima",
+        "sent": "Terkirim",
+        "received": "Diterima",
+        "search": "Cari file yang diterima",
+        "linkFilter": "Saring menurut tautan",
+        "allLinks": "Semua tautan",
+        "noLink": "Tanpa tautan",
+        "linkId": "Tautan #{{id}}",
+        "noComment": "Tidak ada komentar.",
+        "empty": "Tidak ada file yang diterima.",
+        "copyLink": "Salin URL tautan ini",
+        "openRequests": "Buka permintaan file",
+        "sort": {
+            "uploaded": {
+                "desc": "Diterima (terbaru dulu)",
+                "asc": "Diterima (terlama dulu)"
+            },
+            "name": {
+                "asc": "Nama (A ke Z)",
+                "desc": "Nama (Z ke A)"
+            },
+            "size": {
+                "desc": "Ukuran (terbesar dulu)",
+                "asc": "Ukuran (terkecil dulu)"
+            }
+        }
+    },
+    "requests": {
+        "description": "Tautan yang dapat dipakai siapa pun yang mengetahui URL-nya untuk mengirim file. Pemilik dan anggota menangani file yang masuk.",
+        "create": "Buat tautan",
+        "disabled": "Permintaan file dinonaktifkan di pengaturan situs. Tautan dan file yang diterima yang sudah ada masih dapat dilihat, diunduh, dan dihapus.",
+        "scopeLabel": "Tautan yang ditampilkan",
+        "scopes": {
+            "all": "Semua",
+            "mine": "Milik saya",
+            "group": "Grup",
+            "member": "Anggota",
+            "shared": "Bersama",
+            "others": "Orang lain"
+        },
+        "sort": {
+            "created": {
+                "desc": "Dibuat (terbaru dulu)",
+                "asc": "Dibuat (terlama dulu)"
+            },
+            "expires": {
+                "asc": "Kedaluwarsa (terdekat dulu)",
+                "desc": "Kedaluwarsa (terjauh dulu)"
+            },
+            "title": {
+                "asc": "Judul (A ke Z)",
+                "desc": "Judul (Z ke A)"
+            }
+        },
+        "caption": "Permintaan file",
+        "columns": {
+            "title": "Judul",
+            "received": "Diterima",
+            "status": "Status"
+        },
+        "status": {
+            "accepting": "Menerima",
+            "stopped": "Dihentikan",
+            "expired": "Kedaluwarsa"
+        },
+        "noPassword": "Tanpa kata sandi",
+        "noPasswordNote": "Tautan ini tidak memiliki kata sandi akses. Siapa pun yang mengetahui URL-nya dapat mengirim file.",
+        "rekeySuggested": "Disarankan membuat kunci baru",
+        "receivedCount_other": "{{value}} file",
+        "files_other": "{{value}} file",
+        "copyUrl": "Salin URL",
+        "copyUrlOf": "Salin URL {{title}}",
+        "detailsOf": "Detail {{title}}",
+        "copied": "URL disalin.",
+        "empty": "Belum ada permintaan file.",
+        "emptyFiltered": "Tidak ada tautan yang sesuai dengan kondisi.",
+        "created": "{{title}} dibuat.",
+        "saved": "Pengaturan disimpan.",
+        "deleted": "{{title}} dihapus.",
+        "deletedMoved": "{{title}} dihapus. File yang diterima kini milik Anda.",
+        "restored": "{{title}} dipulihkan.",
+        "regenerated": "URL baru diterbitkan. URL sebelumnya tidak berfungsi lagi.",
+        "movedToShared": "{{title}} dipindahkan ke Bersama.",
+        "returned": "{{title}} kembali menjadi tautan Anda.",
+        "form": {
+            "newTitle": "Buat permintaan file",
+            "editTitle": "Ubah pengaturan tautan",
+            "create": "Buat",
+            "title": "Judul",
+            "titleHelp": "Ditampilkan sebagai judul halaman pengiriman file.",
+            "titleInvalid": "Masukkan judul 1 sampai {{limit}} karakter.",
+            "note": "Catatan",
+            "noteHelp": "Ditampilkan apa adanya di halaman pengiriman (tanpa HTML atau Markdown). {{length}} / {{limit}} karakter",
+            "siteDefault": "Bawaan situs ({{value}})",
+            "keepExpiry": "Tetap (sampai {{at}})",
+            "keepNoExpiry": "Tetap (tanpa kedaluwarsa)",
+            "keepValue": "Tetap ({{value}})",
+            "keepUnlimited": "Tetap (tanpa batas)",
+            "maxFiles": "Jumlah file maksimum",
+            "maxFileBytes": "Batas per file",
+            "filesValue": "Tentukan jumlah",
+            "filesAmount": "Jumlah file maksimum",
+            "filesUnit": "file",
+            "filesInvalid": "Masukkan bilangan bulat 1 atau lebih.",
+            "filesAtMost": "Masukkan paling banyak {{limit}}.",
+            "bytesValue": "Tentukan ukuran",
+            "bytesAmount": "Batas ukuran per file",
+            "bytesUnit": "Satuan",
+            "bytesInvalid": "Masukkan angka lebih dari 0.",
+            "bytesAtMost": "Masukkan paling banyak {{limit}}.",
+            "limitsNote": "Hanya administrator yang dapat menetapkan nilai di atas batas situs atau tanpa batas.",
+            "encryption": "Enkripsi",
+            "encryptionLater": "Perubahan hanya berlaku untuk file yang diterima mulai sekarang.",
+            "password": "Kata sandi akses",
+            "passwordOn": "Tetapkan kata sandi akses",
+            "newPassword": "Kata sandi akses baru",
+            "passwordHelp": "Beri tahukan kepada pengirim file dengan cara lain selain URL.",
+            "noPasswordWarning": "Siapa pun yang mengetahui URL dapat mengirim file ke tautan tanpa kata sandi akses."
+        },
+        "members": {
+            "title": "Anggota",
+            "help": "Pengguna anggota dan anggota grup dari grup anggota dapat menangani file yang diterima dan mengubah pengaturan tautan. Hingga 50 pengguna dan grup secara keseluruhan.",
+            "none": "Tidak ada anggota.",
+            "addUser": "Tambah pengguna",
+            "addGroup": "Tambah grup",
+            "searchUsers": "Cari pengguna",
+            "searchGroups": "Cari grup",
+            "noMatch": "Tidak ada yang cocok.",
+            "email": "Alamat email pengguna",
+            "lookUp": "Cari",
+            "userNotFound": "Tidak ada pengguna dengan alamat email ini.",
+            "myGroups": "Grup Anda",
+            "groupName": "Nama grup",
+            "lookUpAndAdd": "Cari dan tambahkan",
+            "groupNotFound": "Tidak ada grup dengan nama ini.",
+            "groupCount_other": "({{count}} anggota grup)",
+            "remove": "Keluarkan",
+            "added": "{{name}} ditambahkan sebagai anggota.",
+            "removed": "{{name}} dikeluarkan dari anggota.",
+            "tooMany": "Satu tautan dapat memiliki hingga {{limit}} anggota, pengguna dan grup digabung."
+        },
+        "detail": {
+            "back": "Kembali ke permintaan file",
+            "edit": "Ubah pengaturan",
+            "stopped": "Tautan ini sedang tidak menerima file. Periksa apakah tautan ini sesuai dengan pengaturan situs (permintaan file, kata sandi akses wajib, dan enkripsi).",
+            "url": "URL",
+            "urlHelp": "Siapa pun yang mengetahui URL ini dapat mengirim file ke tautan ini.",
+            "urlLabel": "Tautan permintaan file",
+            "regenerate": "Terbitkan URL baru",
+            "regenerateTitle": "Terbitkan URL baru",
+            "regenerateBody": "URL baru akan dibuat. URL saat ini tidak berfungsi lagi, dan orang yang sedang membuka halaman tidak dapat mengirim file lagi.",
+            "settings": "Pengaturan",
+            "createdBy": "Dibuat oleh",
+            "sharedBy": "Dipindahkan ke Bersama oleh",
+            "passwordSet": "Ditetapkan",
+            "e2e": "Enkripsi ujung ke ujung (E2E)",
+            "on": "Aktif",
+            "off": "Nonaktif",
+            "created": "Dibuat",
+            "updated": "Diperbarui",
+            "noNote": "Tidak ada catatan.",
+            "files": "File yang diterima",
+            "filesHidden": "Hanya pemilik, anggota, dan administrator yang dapat melihat file yang diterima tautan ini.",
+            "noFiles": "Belum ada file yang masuk ke tautan ini.",
+            "zipAll": "Unduh semua sebagai ZIP",
+            "owner": "Pemilik",
+            "ownerHelp": "Ubah pemilik tautan. File yang diterima ikut dipindahkan.",
+            "moveToShared": "Pindahkan ke Bersama",
+            "moveToSharedTitle": "Pindahkan tautan ke Bersama",
+            "moveToSharedBody": "Tautan ini dipindahkan ke Bersama. File yang diterima ikut dipindahkan."
+        },
+        "delete": {
+            "title": "Hapus {{title}}",
+            "body": "Setelah tautan dihapus, URL-nya tidak berfungsi lagi. Anda dapat membatalkannya selama 10 detik.",
+            "summary_other": "Ada {{value}} file yang diterima (total {{size}}).",
+            "summaryUnknown": "Ada file yang diterima (total {{size}}).",
+            "sizeReading": "menghitung",
+            "sizeUnknown": "tidak diketahui",
+            "handling": "Penanganan file yang diterima",
+            "withFiles": "Hapus bersama tautan",
+            "withFilesHelp": "Jika penghapusan dibatalkan, file ikut kembali.",
+            "moveToMe": "Pindahkan ke saya",
+            "moveToMeHelp": "File menjadi milik Anda sebagai file yang diterima tanpa tautan. Membatalkan penghapusan tidak mengembalikannya ke tautan.",
+            "choose": "Pilih penanganan file yang diterima.",
+            "arrived": "Ada file yang masuk. Pilih penanganan file yang diterima."
+        }
+    },
+    "requestUpload": {
+        "locked": "Tautan ini dilindungi kata sandi akses.",
+        "relocked": "Pengaturan tautan berubah. Masukkan kata sandi akses lagi.",
+        "unavailable": "Tautan ini sedang tidak menerima file. Periksa URL-nya atau tanyakan kepada pemilik tautan ini.",
+        "owner": "Pemilik",
+        "full": "Tautan ini sudah mencapai jumlah file yang dapat diterimanya. Menghapus file yang Anda kirim memberi ruang untuk file lain.",
+        "until": "Menerima file sampai",
+        "maxFileBytes": "Batas per file",
+        "remaining": "Sisa file",
+        "encrypted": "File yang Anda kirim disimpan dalam keadaan terenkripsi.",
+        "noFolders": "Folder tidak dapat dikirim. Anda dapat memilih beberapa file.",
+        "tooLargeSkipped_other": "{{count}} file yang melebihi batas per file ({{limit}}) dikeluarkan.",
+        "staged_other": "File yang akan dikirim ({{value}})",
+        "sameComment": "Komentar yang sama untuk semua file",
+        "applyToAll": "Terapkan ke semua file",
+        "commentOf": "Komentar untuk {{name}}",
+        "commentCount": "{{length}} / {{limit}} karakter",
+        "removeStaged": "Keluarkan {{name}}",
+        "overSlots_other": "Tautan ini hanya menerima {{value}} file lagi. Kurangi file.",
+        "send_other": "Kirim {{count}} file",
+        "clearStaged": "Keluarkan semua",
+        "queue": "Sedang dikirim",
+        "rateLimited": "Batas jumlah pengiriman tercapai. Pengiriman dilanjutkan otomatis dalam {{duration}}.",
+        "sent_other": "{{value}} file terkirim.",
+        "sendMore": "Kirim lagi",
+        "keepOpen": "Biarkan halaman ini terbuka sampai pengiriman selesai. Memuat ulang atau menutup tab membatalkan file yang sedang dikirim.",
+        "myFiles": "File yang Anda kirim",
+        "myFilesHelp": "Selama tautan ini menerima file, Anda dapat mengganti nama file yang Anda kirim, mengubah komentarnya, dan menghapusnya.",
+        "downloadOf": "Unduh {{name}}",
+        "rename": "Ganti nama",
+        "renameOf": "Ganti nama {{name}}",
+        "renamed": "Nama diubah.",
+        "editComment": "Edit komentar",
+        "editCommentOf": "Edit komentar {{name}}",
+        "commentSaved": "Komentar disimpan.",
+        "deleteOf": "Hapus {{name}}",
+        "deleted": "{{name}} dihapus.",
+        "restored": "{{name}} dipulihkan."
     }
 }

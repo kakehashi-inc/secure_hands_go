@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -41,13 +41,17 @@ import {
     type SortOrder,
 } from '../../lib/fileQuery';
 import { fileRights } from '../../lib/fileRights';
+import { isReceivedView } from '../../lib/receivedQuery';
+import { canSeeReceived } from '../../session/access';
 import { hasPermission, useMe } from '../../session/session';
 import { DuplicateDialog } from './FileDialogs';
 import { FileList } from './FileList';
 import { FilterPanel } from './FilterPanel';
 import { MAX_BULK_FILES, useFileActions, useHiddenFiles } from './fileActions';
+import { ReceivedFilesView } from './ReceivedFilesView';
 import { SavedFiltersDialog } from './SavedFilters';
 import { UploadPanel, useGroupOptions } from './UploadPanel';
+import { ViewToggle } from './ViewToggle';
 
 /** How many files a page of the list shows. */
 const PAGE_SIZE = 50;
@@ -201,14 +205,13 @@ function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 /**
- * /files: the upload panel and the files that the user can see, with the
- * scope tabs, the chips of frequent conditions, the detailed conditions,
- * sorting, saved conditions and the bulk operations. The conditions live in
- * the query of the URL. /files/:fileId shows the detail over the list.
+ * The sent files: the upload panel and the files that the user can see,
+ * with the scope tabs, the chips of frequent conditions, the detailed
+ * conditions, sorting, saved conditions and the bulk operations. The
+ * conditions live in the query of the URL; toggle goes under the heading.
  */
-export function FilesPage() {
+function SentFilesView({ toggle }: { toggle: ReactNode }) {
     const { t, i18n } = useTranslation();
-    useDocumentTitle(t('page.files'));
     const me = useMe();
     const toast = useToast();
     const navigate = useNavigate();
@@ -454,6 +457,7 @@ export function FilesPage() {
                     </Button>
                 }
             />
+            {toggle}
             <section
                 id='upload-panel'
                 hidden={!panel}
@@ -720,6 +724,33 @@ export function FilesPage() {
             >
                 {t('files.bulk.deleteBody', { count: selectedFiles.length })}
             </ConfirmDialog>
+        </>
+    );
+}
+
+/**
+ * /files: the sent files, or with view=received the received files for
+ * the users who may see them (others are shown the sent files). The switch
+ * between the two goes under the heading. /files/:fileId shows the detail
+ * over the list.
+ */
+export function FilesPage() {
+    const { t } = useTranslation();
+    useDocumentTitle(t('page.files'));
+    const me = useMe();
+    const [params, setParams] = useSearchParams();
+    const allowed = canSeeReceived(me);
+    const received = allowed && isReceivedView(params);
+    const refused = !allowed && isReceivedView(params);
+    useEffect(() => {
+        if (refused) {
+            setParams(new URLSearchParams(), { replace: true });
+        }
+    }, [refused, setParams]);
+    const toggle = allowed ? <ViewToggle received={received} /> : null;
+    return (
+        <>
+            {received ? <ReceivedFilesView toggle={toggle} /> : <SentFilesView toggle={toggle} />}
             <Outlet />
         </>
     );

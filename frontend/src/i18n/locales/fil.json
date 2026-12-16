@@ -14,7 +14,9 @@
         "apiKeys": "Mga API key",
         "users": "Mga user",
         "groups": "Mga grupo",
-        "forbidden": "Wala kang pahintulot na tingnan ang pahinang ito"
+        "forbidden": "Wala kang pahintulot na tingnan ang pahinang ito",
+        "requests": "Mga kahilingan ng file",
+        "requestUpload": "Magpadala ng mga file"
     },
     "notFound": {
         "description": "Pakisuri ang URL.",
@@ -66,7 +68,8 @@
         "users": "Mga user",
         "groups": "Mga grupo",
         "version": "Bersyon {{version}}",
-        "apiSpec": "Detalye ng API"
+        "apiSpec": "Detalye ng API",
+        "requests": "Mga kahilingan ng file"
     },
     "footer": {
         "label": "Mga link ng site",
@@ -294,7 +297,13 @@
         "transferGroup": "Grupo",
         "transferUserEmail": "Email address ng user na paglilipatan",
         "transferGroupName": "Pangalan ng grupong paglilipatan",
-        "typeToConfirm": "I-type ang \"{{text}}\" para kumpirmahin"
+        "typeToConfirm": "I-type ang \"{{text}}\" para kumpirmahin",
+        "received": "Mga natanggap na file ng mga kahilingan ng file",
+        "receivedDelete": "Burahin kasama ng mga link",
+        "receivedMove": "Ilipat sa akin (ang nagbubura)",
+        "receivedHelp": "Ginagamit lang kapag may natanggap na file ang binurang link. Ang mga file na inilipat sa iyo ay mananatiling natanggap na file na walang link.",
+        "receivedRequired": "May natanggap na file ang link na buburahin. Piliin kung ano ang gagawin sa mga ito.",
+        "receivedToExecutor": "Ang mga natanggap na file na walang link ay ililipat sa iyo, ang nagbubura."
     },
     "users": {
         "search": "Maghanap ayon sa email address o display name",
@@ -475,7 +484,12 @@
         "mailUnavailable": "Hindi available ang operasyong ito dahil hindi makapagpadala ng email.",
         "stateConflict": "Hindi posible ang operasyong ito sa kasalukuyang estado. Subukang muli mamaya.",
         "generic": "Nabigo ang operasyon ({{code}}).",
-        "loadFailed": "Hindi ma-load."
+        "loadFailed": "Hindi ma-load.",
+        "featureDisabled": "Naka-off ang feature na ito sa mga setting ng site.",
+        "ownerCannotBeMember": "Hindi maaaring maging miyembro ang user na may-ari at ang grupong may-ari.",
+        "requestFull": "Naabot na ng link na ito ang bilang ng file na tinatanggap nito.",
+        "requestPasswordRequired": "Ayon sa mga setting ng site, kailangan ng password sa pag-access ang mga kahilingan ng file.",
+        "uploadFinalizing": "Tinatapos pa ang isang pag-upload sa isang link. Subukang muli maya-maya."
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,252 @@
     "replace": {
         "keepsEncryption": "Magiging kapareho ng napiling file ang encryption.",
         "sourceDescription": "{{size}}, encryption: {{encryption}}"
+    },
+    "received": {
+        "badge": "Natanggap",
+        "badgeTitle": "File na natanggap sa pamamagitan ng kahilingan ng file",
+        "caption": "Mga natanggap na file",
+        "caution": "Dumating ang file na ito sa pamamagitan ng kahilingan ng file. Suriin ang laman bago ito buksan.",
+        "downloadTitle": "I-download ang mga natanggap na file",
+        "downloadOf": "I-download ang {{name}}",
+        "columns": {
+            "comment": "Komento",
+            "link": "Link",
+            "received": "Natanggap"
+        },
+        "toggle": "Lumipat sa pagitan ng naipadala at natanggap na file",
+        "sent": "Naipadala",
+        "received": "Natanggap",
+        "search": "Maghanap sa mga natanggap na file",
+        "linkFilter": "I-filter ayon sa link",
+        "allLinks": "Lahat ng link",
+        "noLink": "Walang link",
+        "linkId": "Link #{{id}}",
+        "noComment": "Walang komento.",
+        "empty": "Walang natanggap na file.",
+        "copyLink": "Kopyahin ang URL ng link na ito",
+        "openRequests": "Buksan ang mga kahilingan ng file",
+        "sort": {
+            "uploaded": {
+                "desc": "Natanggap (pinakabago muna)",
+                "asc": "Natanggap (pinakaluma muna)"
+            },
+            "name": {
+                "asc": "Pangalan (A hanggang Z)",
+                "desc": "Pangalan (Z hanggang A)"
+            },
+            "size": {
+                "desc": "Laki (pinakamalaki muna)",
+                "asc": "Laki (pinakamaliit muna)"
+            }
+        }
+    },
+    "requests": {
+        "description": "Mga link na magagamit ng sinumang nakakaalam ng URL para magpadala ng file. Ang may-ari at ang mga miyembro ang humahawak sa mga dumating na file.",
+        "create": "Gumawa ng link",
+        "disabled": "Naka-off ang mga kahilingan ng file sa mga setting ng site. Maaari pa ring tingnan, i-download, at burahin ang mga kasalukuyang link at natanggap na file.",
+        "scopeLabel": "Mga link na ipapakita",
+        "scopes": {
+            "all": "Lahat",
+            "mine": "Akin",
+            "group": "Mga grupo",
+            "member": "Miyembro",
+            "shared": "Pangkalahatan",
+            "others": "Iba"
+        },
+        "sort": {
+            "created": {
+                "desc": "Ginawa (pinakabago muna)",
+                "asc": "Ginawa (pinakaluma muna)"
+            },
+            "expires": {
+                "asc": "Pag-expire (pinakamalapit muna)",
+                "desc": "Pag-expire (pinakamalayo muna)"
+            },
+            "title": {
+                "asc": "Pamagat (A hanggang Z)",
+                "desc": "Pamagat (Z hanggang A)"
+            }
+        },
+        "caption": "Mga kahilingan ng file",
+        "columns": {
+            "title": "Pamagat",
+            "received": "Natanggap",
+            "status": "Katayuan"
+        },
+        "status": {
+            "accepting": "Tumatanggap",
+            "stopped": "Nakahinto",
+            "expired": "Nag-expire"
+        },
+        "noPassword": "Walang password",
+        "noPasswordNote": "Walang password sa pag-access ang link na ito. Makakapagpadala ng file ang sinumang nakakaalam ng URL.",
+        "rekeySuggested": "Inirerekomenda ang bagong key",
+        "receivedCount_one": "{{value}} file",
+        "receivedCount_other": "{{value}} na file",
+        "files_one": "{{value}} file",
+        "files_other": "{{value}} na file",
+        "copyUrl": "Kopyahin ang URL",
+        "copyUrlOf": "Kopyahin ang URL ng {{title}}",
+        "detailsOf": "Mga detalye ng {{title}}",
+        "copied": "Nakopya ang URL.",
+        "empty": "Wala pang kahilingan ng file.",
+        "emptyFiltered": "Walang link na tugma sa mga kondisyon.",
+        "created": "Nagawa ang {{title}}.",
+        "saved": "Nai-save ang mga setting.",
+        "deleted": "Nabura ang {{title}}.",
+        "deletedMoved": "Nabura ang {{title}}. Sa iyo na ang mga natanggap nitong file.",
+        "restored": "Naibalik ang {{title}}.",
+        "regenerated": "May bagong URL. Hindi na gumagana ang dating URL.",
+        "movedToShared": "Inilipat ang {{title}} sa Pangkalahatan.",
+        "returned": "Link mo na muli ang {{title}}.",
+        "form": {
+            "newTitle": "Gumawa ng kahilingan ng file",
+            "editTitle": "Baguhin ang mga setting ng link",
+            "create": "Gumawa",
+            "title": "Pamagat",
+            "titleHelp": "Ipinapakita bilang pamagat ng pahina kung saan ipinapadala ang mga file.",
+            "titleInvalid": "Maglagay ng pamagat na 1 hanggang {{limit}} na character.",
+            "note": "Tala",
+            "noteHelp": "Ipinapakita nang ganoon din sa pahina ng pagpapadala (walang HTML o Markdown). {{length}} / {{limit}} na character",
+            "siteDefault": "Default ng site ({{value}})",
+            "keepExpiry": "Panatilihin (hanggang {{at}})",
+            "keepNoExpiry": "Panatilihin (walang pag-expire)",
+            "keepValue": "Panatilihin ({{value}})",
+            "keepUnlimited": "Panatilihin (walang limitasyon)",
+            "maxFiles": "Pinakamaraming file",
+            "maxFileBytes": "Limitasyon bawat file",
+            "filesValue": "Magtakda ng bilang",
+            "filesAmount": "Pinakamaraming file",
+            "filesUnit": "na file",
+            "filesInvalid": "Maglagay ng buong bilang na 1 pataas.",
+            "filesAtMost": "Maglagay ng hindi hihigit sa {{limit}}.",
+            "bytesValue": "Magtakda ng laki",
+            "bytesAmount": "Limitasyon ng laki bawat file",
+            "bytesUnit": "Yunit",
+            "bytesInvalid": "Maglagay ng bilang na higit sa 0.",
+            "bytesAtMost": "Maglagay ng hindi hihigit sa {{limit}}.",
+            "limitsNote": "Mga administrator lang ang makakapagtakda ng lampas sa mga limitasyon ng site o ng walang limitasyon.",
+            "encryption": "Pag-encrypt",
+            "encryptionLater": "Ang pagbabago ay para lang sa mga file na matatanggap mula ngayon.",
+            "password": "Password sa pag-access",
+            "passwordOn": "Magtakda ng password sa pag-access",
+            "newPassword": "Bagong password sa pag-access",
+            "passwordHelp": "Ipaalam ito sa mga nagpapadala ng file sa paraang iba sa URL.",
+            "noPasswordWarning": "Makakapagpadala ng file ang sinumang nakakaalam ng URL sa link na walang password sa pag-access."
+        },
+        "members": {
+            "title": "Mga miyembro",
+            "help": "Ang mga user na miyembro at ang mga miyembro ng grupo ng mga grupong miyembro ay makakahawak ng mga natanggap na file at makakapagbago ng mga setting ng link. Hanggang 50 user at grupo sa kabuuan.",
+            "none": "Walang miyembro.",
+            "addUser": "Magdagdag ng user",
+            "addGroup": "Magdagdag ng grupo",
+            "searchUsers": "Maghanap ng user",
+            "searchGroups": "Maghanap ng grupo",
+            "noMatch": "Walang tumugma.",
+            "email": "Email address ng user",
+            "lookUp": "Hanapin",
+            "userNotFound": "Walang user na may ganitong email address.",
+            "myGroups": "Iyong mga grupo",
+            "groupName": "Pangalan ng grupo",
+            "lookUpAndAdd": "Hanapin at idagdag",
+            "groupNotFound": "Walang grupong may ganitong pangalan.",
+            "groupCount_one": "({{count}} miyembro ng grupo)",
+            "groupCount_other": "({{count}} na miyembro ng grupo)",
+            "remove": "Alisin",
+            "added": "Idinagdag si {{name}} bilang miyembro.",
+            "removed": "Inalis si {{name}} sa mga miyembro.",
+            "tooMany": "Hanggang {{limit}} miyembro ang maaaring magkaroon ang isang link, pinagsamang user at grupo."
+        },
+        "detail": {
+            "back": "Bumalik sa mga kahilingan ng file",
+            "edit": "Baguhin ang mga setting",
+            "stopped": "Hindi tumatanggap ng file ang link na ito ngayon. Tiyaking tugma ito sa mga setting ng site (mga kahilingan ng file, kinakailangang password sa pag-access, at pag-encrypt).",
+            "url": "URL",
+            "urlHelp": "Makakapagpadala ng file sa link na ito ang sinumang nakakaalam ng URL na ito.",
+            "urlLabel": "Link ng kahilingan ng file",
+            "regenerate": "Maglabas ng bagong URL",
+            "regenerateTitle": "Maglabas ng bagong URL",
+            "regenerateBody": "Gagawa ng bagong URL. Hindi na gagana ang kasalukuyang URL, at hindi na makakapagpadala ng file ang mga nakabukas ang pahina.",
+            "settings": "Mga setting",
+            "createdBy": "Ginawa ni",
+            "sharedBy": "Inilipat sa Pangkalahatan ni",
+            "passwordSet": "Nakatakda",
+            "e2e": "End-to-end na pag-encrypt (E2E)",
+            "on": "Naka-on",
+            "off": "Naka-off",
+            "created": "Ginawa",
+            "updated": "In-update",
+            "noNote": "Walang tala.",
+            "files": "Mga natanggap na file",
+            "filesHidden": "Ang may-ari, mga miyembro, at mga administrator lang ang nakakakita ng mga natanggap na file ng link na ito.",
+            "noFiles": "Wala pang dumating na file sa link na ito.",
+            "zipAll": "I-download lahat bilang ZIP",
+            "owner": "May-ari",
+            "ownerHelp": "Baguhin ang may-ari ng link. Kasama ring lilipat ang mga natanggap na file.",
+            "moveToShared": "Ilipat sa Pangkalahatan",
+            "moveToSharedTitle": "Ilipat ang link sa Pangkalahatan",
+            "moveToSharedBody": "Ililipat ang link na ito sa Pangkalahatan. Kasama ring lilipat ang mga natanggap nitong file."
+        },
+        "delete": {
+            "title": "Burahin ang {{title}}",
+            "body": "Kapag nabura ang link, hindi na gagana ang URL nito. Maaari mo itong i-undo sa loob ng 10 segundo.",
+            "summary_one": "May {{value}} natanggap na file ito ({{size}} sa kabuuan).",
+            "summary_other": "May {{value}} na natanggap na file ito ({{size}} sa kabuuan).",
+            "summaryUnknown": "May mga natanggap na file ito ({{size}} sa kabuuan).",
+            "sizeReading": "kinakalkula",
+            "sizeUnknown": "hindi alam",
+            "handling": "Ano ang mangyayari sa mga natanggap na file",
+            "withFiles": "Burahin kasama ng link",
+            "withFilesHelp": "Kapag in-undo ang pagbura, babalik din ang mga ito.",
+            "moveToMe": "Ilipat sa akin",
+            "moveToMeHelp": "Magiging iyo ang mga ito bilang natanggap na file na walang link. Hindi sila babalik sa link kapag in-undo ang pagbura.",
+            "choose": "Piliin kung ano ang mangyayari sa mga natanggap na file.",
+            "arrived": "May dumating na file. Piliin kung ano ang mangyayari sa mga natanggap na file."
+        }
+    },
+    "requestUpload": {
+        "locked": "Protektado ng password sa pag-access ang link na ito.",
+        "relocked": "Nagbago ang mga setting ng link. Ilagay muli ang password sa pag-access.",
+        "unavailable": "Hindi tumatanggap ng file ang link na ito ngayon. Suriin ang URL, o magtanong sa may-ari ng link na ito.",
+        "owner": "May-ari",
+        "full": "Naabot na ng link na ito ang bilang ng file na tinatanggap nito. Kapag binura mo ang isang file na ipinadala mo, may puwang para sa isa pa.",
+        "until": "Tumatanggap ng file hanggang",
+        "maxFileBytes": "Limitasyon bawat file",
+        "remaining": "Natitirang file",
+        "encrypted": "Naka-encrypt na iniimbak ang mga file na ipinapadala mo.",
+        "noFolders": "Hindi maipapadala ang mga folder. Maaari kang pumili ng maraming file.",
+        "tooLargeSkipped_one": "Hindi isinama ang {{count}} file na lampas sa limitasyon bawat file ({{limit}}).",
+        "tooLargeSkipped_other": "Hindi isinama ang {{count}} na file na lampas sa limitasyon bawat file ({{limit}}).",
+        "staged_one": "File na ipapadala ({{value}})",
+        "staged_other": "Mga file na ipapadala ({{value}})",
+        "sameComment": "Parehong komento para sa lahat ng file",
+        "applyToAll": "Ilapat sa lahat ng file",
+        "commentOf": "Komento para sa {{name}}",
+        "commentCount": "{{length}} / {{limit}} na character",
+        "removeStaged": "Alisin ang {{name}}",
+        "overSlots_one": "{{value}} file na lang ang matatanggap ng link na ito. Bawasan ang mga file.",
+        "overSlots_other": "{{value}} na file na lang ang matatanggap ng link na ito. Bawasan ang mga file.",
+        "send_one": "Ipadala ang {{count}} file",
+        "send_other": "Ipadala ang {{count}} na file",
+        "clearStaged": "Alisin lahat",
+        "queue": "Ipinapadala",
+        "rateLimited": "Masyadong maraming pag-upload ang sinimulan. Kusang magpapatuloy ang pagpapadala pagkalipas ng {{duration}}.",
+        "sent_one": "Naipadala ang {{value}} file.",
+        "sent_other": "Naipadala ang {{value}} na file.",
+        "sendMore": "Magpadala pa",
+        "keepOpen": "Panatilihing bukas ang pahinang ito hanggang matapos ang pagpapadala. Kapag ni-reload o isinara ang tab, makakansela ang mga file na ipinapadala.",
+        "myFiles": "Mga file na ipinadala mo",
+        "myFilesHelp": "Habang tumatanggap ng file ang link na ito, maaari mong palitan ang pangalan ng mga ipinadala mong file, baguhin ang mga komento, at burahin ang mga ito.",
+        "downloadOf": "I-download ang {{name}}",
+        "rename": "Palitan ang pangalan",
+        "renameOf": "Palitan ang pangalan ng {{name}}",
+        "renamed": "Napalitan ang pangalan.",
+        "editComment": "I-edit ang komento",
+        "editCommentOf": "I-edit ang komento ng {{name}}",
+        "commentSaved": "Nai-save ang komento.",
+        "deleteOf": "Burahin ang {{name}}",
+        "deleted": "Nabura ang {{name}}.",
+        "restored": "Naibalik ang {{name}}."
     }
 }

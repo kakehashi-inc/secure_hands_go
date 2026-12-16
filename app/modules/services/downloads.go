@@ -209,51 +209,73 @@ func (s *Files) CookieName(prefix string, id int64) string {
 	return prefix + s.cookieID(id)
 }
 
-// tokenMAC returns the MAC of a token of kind for the file f.
-func tokenMAC(key []byte, kind string, f *models.File, extra, iat, exp, nonce string) string {
+// tokenMAC returns the MAC of a token of kind for the target id at
+// version.
+func tokenMAC(key []byte, kind string, id, version int64, extra, iat, exp, nonce string) string {
 	m := hmac.New(sha256.New, key)
-	m.Write([]byte("secure_hands/v1/" + kind + "|" + strconv.FormatInt(f.ID, 10) + "|" +
-		strconv.FormatInt(f.PasswordVersion, 10) + "|" + extra + "|" + iat + "|" + exp + "|" + nonce))
+	m.Write([]byte("secure_hands/v1/" + kind + "|" + strconv.FormatInt(id, 10) + "|" +
+		strconv.FormatInt(version, 10) + "|" + extra + "|" + iat + "|" + exp + "|" + nonce))
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
+// signedToken returns the token v1.<iat>.<exp>.<nonce>.<mac> of kind for
+// the target id at version, with a random nonce.
+func signedToken(key []byte, kind string, id, version int64, extra string, iat, exp int64) (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	nonce := base64.RawURLEncoding.EncodeToString(b[:])
+	at, until := strconv.FormatInt(iat, 10), strconv.FormatInt(exp, 10)
+	return "v1." + at + "." + until + "." + nonce + "." + tokenMAC(key, kind, id, version, extra, at, until, nonce), nil
+}
+
+// parseSignedToken checks that value is a token of kind for the target id
+// at version (signedToken) that has not expired at now, and returns its
+// issue and expiry times.
+func parseSignedToken(key []byte, kind string, id, version int64, extra, value string, now int64) (iat, exp int64, ok bool) {
+	if value == "" || len(value) > 128 {
+		return 0, 0, false
+	}
+	parts := strings.Split(value, ".")
+	if len(parts) != 5 || parts[0] != "v1" || len(parts[3]) != 22 || len(parts[4]) != 43 {
+		return 0, 0, false
+	}
+	iat, err1 := strconv.ParseInt(parts[1], 10, 64)
+	exp, err2 := strconv.ParseInt(parts[2], 10, 64)
+	if err1 != nil || err2 != nil || exp <= now || exp < iat {
+		return 0, 0, false
+	}
+	want := tokenMAC(key, kind, id, version, extra, parts[1], parts[2], parts[3])
+	if !hmac.Equal([]byte(want), []byte(parts[4])) {
+		return 0, 0, false
+	}
+	return iat, exp, true
+}
+
 // signToken returns a token of kind for f, valid for life seconds from
-// now: v1.<iat>.<exp>.<nonce>.<mac>.
+// now (signedToken).
 func (s *Files) signToken(purpose, kind string, f *models.File, extra string, now, life int64) (string, int64, error) {
 	key, err := s.keyring.Derive(purpose)
 	if err != nil {
 		return "", 0, err
 	}
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", 0, err
-	}
-	nonce := base64.RawURLEncoding.EncodeToString(b[:])
-	iat, exp := strconv.FormatInt(now, 10), strconv.FormatInt(now+life, 10)
-	return "v1." + iat + "." + exp + "." + nonce + "." + tokenMAC(key, kind, f, extra, iat, exp, nonce), now + life, nil
+	token, err := signedToken(key, kind, f.ID, f.PasswordVersion, extra, now, now+life)
+	return token, now + life, err
 }
 
 // checkToken reports whether value is a valid token of kind for f at now
 // with the lifetime life.
 func (s *Files) checkToken(purpose, kind, value string, f *models.File, extra string, now, life int64) bool {
-	if s.keyring == nil || value == "" || len(value) > 128 {
-		return false
-	}
-	parts := strings.Split(value, ".")
-	if len(parts) != 5 || parts[0] != "v1" || len(parts[3]) != 22 || len(parts[4]) != 43 {
-		return false
-	}
-	iat, err1 := strconv.ParseInt(parts[1], 10, 64)
-	exp, err2 := strconv.ParseInt(parts[2], 10, 64)
-	if err1 != nil || err2 != nil || exp <= now || exp > iat+life+tokenSkew {
+	if s.keyring == nil {
 		return false
 	}
 	key, err := s.keyring.Derive(purpose)
 	if err != nil {
 		return false
 	}
-	want := tokenMAC(key, kind, f, extra, parts[1], parts[2], parts[3])
-	return hmac.Equal([]byte(want), []byte(parts[4]))
+	iat, exp, ok := parseSignedToken(key, kind, f.ID, f.PasswordVersion, extra, value, now)
+	return ok && exp <= iat+life+tokenSkew
 }
 
 // PublicRequest is a request of a public route: who sent it and the
@@ -264,6 +286,12 @@ type PublicRequest struct {
 	UserAgent string
 	Unlock    string
 	Resume    string
+	// Acceptance is the acceptance token of a file request link (the
+	// X-SH-Acceptance-Token header).
+	Acceptance string
+	// Uploader is the uploader token of a file request link: the
+	// X-SH-Uploader header, else the uploader cookie of the link.
+	Uploader string
 	// Browser is set for a navigation of a browser (Accept with
 	// text/html).
 	Browser bool
@@ -279,11 +307,14 @@ type PublicRequest struct {
 	Outcome *PublicOutcome
 }
 
-// PublicOutcome is what a public request did: the file it reached and its
-// event of the access log.
+// PublicOutcome is what a public request did: the file and the file
+// request link it reached, its event of the access log, and a renewed
+// acceptance token for the X-SH-Acceptance-Token response header.
 type PublicOutcome struct {
-	FileID int64
-	Event  string
+	FileID        int64
+	FileRequestID int64
+	Event         string
+	Acceptance    string
 }
 
 // note records the file and the event of req.

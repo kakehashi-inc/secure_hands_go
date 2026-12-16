@@ -32,9 +32,20 @@ func ListFileRequestMemberGroups(ctx context.Context, q Querier, fileRequestID i
 }
 
 // DeleteFileRequestMemberGroup removes the group from the members of the
-// link.
-func DeleteFileRequestMemberGroup(ctx context.Context, q Querier, fileRequestID, groupID int64) error {
-	_, err := q.ExecContext(ctx,
+// link and reports whether the group was one.
+func DeleteFileRequestMemberGroup(ctx context.Context, q Querier, fileRequestID, groupID int64) (bool, error) {
+	n, err := execAffected(ctx, q,
 		`DELETE FROM file_request_member_groups WHERE file_request_id = ? AND group_id = ?`, fileRequestID, groupID)
-	return err
+	return n > 0, err
+}
+
+// DeleteOwnedFileRequestsMemberGroup removes the group from the members of
+// the links of the owner that are not deleted and returns the ids of the
+// links that the group was a member of.
+func DeleteOwnedFileRequestsMemberGroup(ctx context.Context, q Querier, owner ItemOwner, groupID int64) ([]int64, error) {
+	col, id := owner.column()
+	return queryIDs(ctx, q,
+		`DELETE FROM file_request_member_groups WHERE group_id = ?
+		    AND file_request_id IN (SELECT id FROM file_requests WHERE `+col+` = ? AND deleted_at IS NULL)
+		 RETURNING file_request_id`, groupID, id)
 }

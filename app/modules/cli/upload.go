@@ -175,10 +175,22 @@ func sessionGone(err error) bool {
 	return code == services.CodeUploadExpired || code == services.CodeUploadNotFound || code == services.CodeUploadRevoked
 }
 
+// sessionBackend is the part of a backend that sends a file in chunks
+// through an upload session whose completion gives a T.
+type sessionBackend[T any] interface {
+	CreateUpload(ctx context.Context, in services.UploadCreate) (services.UploadCreated, error)
+	// PutChunk sends the chunk index of the session id: length bytes of
+	// body whose SHA-256 is sum.
+	PutChunk(ctx context.Context, id string, index int64, body io.Reader, length int64, sum []byte) error
+	CompleteUpload(ctx context.Context, id string) (T, error)
+	GetUpload(ctx context.Context, id string) (services.UploadSession, error)
+	AbortUpload(ctx context.Context, id string) error
+}
+
 // chunkSender sends files in chunks through the upload sessions of b,
-// parallel chunks at once.
-type chunkSender struct {
-	b        uploadBackend
+// parallel chunks at once; the completion of a session gives a T.
+type chunkSender[T any] struct {
+	b        sessionBackend[T]
 	parallel int
 }
 
@@ -186,7 +198,8 @@ type chunkSender struct {
 // and completes it. When the upload stops after the session was created,
 // the session is cancelled; an interruption (the end of ctx, or retries
 // that ran out) is then an ExitError with ExitExec.
-func (s *chunkSender) send(ctx context.Context, in services.UploadCreate, r io.ReaderAt, size int64) (services.File, error) {
+func (s *chunkSender[T]) send(ctx context.Context, in services.UploadCreate, r io.ReaderAt, size int64) (T, error) {
+	var zero T
 	var created services.UploadCreated
 	err := withRetry(ctx, sessionBusy, func() error {
 		var err error
@@ -196,23 +209,23 @@ func (s *chunkSender) send(ctx context.Context, in services.UploadCreate, r io.R
 	if err != nil {
 		if interrupted(ctx, err) {
 			s.explain(err)
-			return services.File{}, modules.NewExitError(modules.ExitExec, uploadInterruptedMessage)
+			return zero, modules.NewExitError(modules.ExitExec, uploadInterruptedMessage)
 		}
-		return services.File{}, err
+		return zero, err
 	}
 	if err := s.sendChunks(ctx, created, r, size); err != nil {
-		return services.File{}, s.abandon(ctx, created.ID, err)
+		return zero, s.abandon(ctx, created.ID, err)
 	}
 	f, err := s.complete(ctx, created.ID)
 	if err != nil {
-		return services.File{}, s.abandon(ctx, created.ID, err)
+		return zero, s.abandon(ctx, created.ID, err)
 	}
 	return f, nil
 }
 
 // sendChunks sends every chunk of the session created, parallel at once,
 // and stops all of them at the first failure.
-func (s *chunkSender) sendChunks(ctx context.Context, created services.UploadCreated, r io.ReaderAt, size int64) error {
+func (s *chunkSender[T]) sendChunks(ctx context.Context, created services.UploadCreated, r io.ReaderAt, size int64) error {
 	work, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var (
@@ -255,7 +268,7 @@ feed:
 
 // putChunk reads the chunk index of r to compute its SHA-256, then sends
 // it with the retry rule.
-func (s *chunkSender) putChunk(ctx context.Context, created services.UploadCreated, index int64, r io.ReaderAt, size int64) error {
+func (s *chunkSender[T]) putChunk(ctx context.Context, created services.UploadCreated, index int64, r io.ReaderAt, size int64) error {
 	off := index * created.ChunkSize
 	n := max(0, min(created.ChunkSize, size-off))
 	h := sha256.New()
@@ -271,10 +284,10 @@ func (s *chunkSender) putChunk(ctx context.Context, created services.UploadCreat
 // complete completes the session id. While the server is completing it
 // (409 upload_finalizing), its state is checked every finalizingPoll for
 // up to finalizingWait; these checks are not retries.
-func (s *chunkSender) complete(ctx context.Context, id string) (services.File, error) {
+func (s *chunkSender[T]) complete(ctx context.Context, id string) (T, error) {
 	var deadline time.Time
 	for {
-		var f services.File
+		var f T
 		err := withRetry(ctx, transient, func() error {
 			var err error
 			f, err = s.b.CompleteUpload(ctx, id)
@@ -287,7 +300,8 @@ func (s *chunkSender) complete(ctx context.Context, id string) (services.File, e
 			deadline = time.Now().Add(finalizingWait)
 		}
 		if err := s.awaitCompletion(ctx, id, deadline); err != nil {
-			return services.File{}, err
+			var zero T
+			return zero, err
 		}
 	}
 }
@@ -296,7 +310,7 @@ func (s *chunkSender) complete(ctx context.Context, id string) (services.File, e
 // server stops completing it or deadline passes: a completed session gives
 // its file and an open one is completed again by the next request. A
 // session that ended otherwise is an error with its error code.
-func (s *chunkSender) awaitCompletion(ctx context.Context, id string, deadline time.Time) error {
+func (s *chunkSender[T]) awaitCompletion(ctx context.Context, id string, deadline time.Time) error {
 	for {
 		if time.Now().After(deadline) {
 			return modules.NewExitError(modules.ExitTimeout, "the server did not finish the upload in time")
@@ -331,7 +345,7 @@ func (s *chunkSender) awaitCompletion(ctx context.Context, id string, deadline t
 // abandon cancels the session id after the failure cause and returns the
 // error of the command: for an interruption ExitExec with
 // uploadInterruptedMessage, else cause.
-func (s *chunkSender) abandon(ctx context.Context, id string, cause error) error {
+func (s *chunkSender[T]) abandon(ctx context.Context, id string, cause error) error {
 	cancelled := true
 	if !sessionGone(cause) {
 		actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), abortWait)
@@ -352,7 +366,7 @@ func (s *chunkSender) abandon(ctx context.Context, id string, cause error) error
 }
 
 // explain reports the last failure of retries that ran out as a WARN.
-func (s *chunkSender) explain(err error) {
+func (s *chunkSender[T]) explain(err error) {
 	var exhausted *retriesExhausted
 	if errors.As(err, &exhausted) {
 		slog.Warn("the retries ran out", "error", client.ExitErrorOf(exhausted.err).Error())

@@ -4,7 +4,7 @@ import { api, apiURL } from '../api/client';
 import { useQuery } from '../api/query';
 import type { SystemInfo } from '../api/types';
 import { sitePath } from '../basePath';
-import { useApiKeysAccess } from '../session/access';
+import { canSeeRequests, useApiKeysAccess } from '../session/access';
 import { isAdmin, useMe } from '../session/session';
 import { Icon } from './Icon';
 import { LICENSES_PATH } from './PublicFooter';
@@ -45,6 +45,9 @@ export function NavMenu({ onNavigate }: { onNavigate?: () => void }) {
             <nav aria-label={t('nav.label')} className='flex-1 overflow-y-auto px-3 py-4'>
                 <ul className='space-y-1'>
                     <Item to='/files' icon='folder' label={t('nav.files')} onNavigate={onNavigate} />
+                    {canSeeRequests(me) && (
+                        <Item to='/requests' icon='move_to_inbox' label={t('nav.requests')} onNavigate={onNavigate} />
+                    )}
                     {apiKeys === true && (
                         <Item to='/api-keys' icon='vpn_key' label={t('nav.apiKeys')} onNavigate={onNavigate} />
                     )}

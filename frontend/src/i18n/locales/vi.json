@@ -14,7 +14,9 @@
         "apiKeys": "Khóa API",
         "users": "Người dùng",
         "groups": "Nhóm",
-        "forbidden": "Bạn không có quyền xem trang này"
+        "forbidden": "Bạn không có quyền xem trang này",
+        "requests": "Yêu cầu tệp",
+        "requestUpload": "Gửi tệp"
     },
     "notFound": {
         "description": "Vui lòng kiểm tra URL.",
@@ -66,7 +68,8 @@
         "users": "Người dùng",
         "groups": "Nhóm",
         "version": "Phiên bản {{version}}",
-        "apiSpec": "Đặc tả API"
+        "apiSpec": "Đặc tả API",
+        "requests": "Yêu cầu tệp"
     },
     "footer": {
         "label": "Liên kết của trang",
@@ -294,7 +297,13 @@
         "transferGroup": "Nhóm",
         "transferUserEmail": "Địa chỉ email của người dùng nhận",
         "transferGroupName": "Tên của nhóm nhận",
-        "typeToConfirm": "Nhập \"{{text}}\" để xác nhận"
+        "typeToConfirm": "Nhập \"{{text}}\" để xác nhận",
+        "received": "Tệp đã nhận của yêu cầu tệp",
+        "receivedDelete": "Xóa cùng các liên kết",
+        "receivedMove": "Chuyển cho tôi (người thực hiện xóa)",
+        "receivedHelp": "Chỉ dùng khi liên kết bị xóa có tệp đã nhận. Tệp được chuyển cho bạn sẽ còn lại dưới dạng tệp đã nhận không có liên kết.",
+        "receivedRequired": "Liên kết sắp xóa có tệp đã nhận. Hãy chọn cách xử lý.",
+        "receivedToExecutor": "Tệp đã nhận không có liên kết sẽ được chuyển cho bạn, người thực hiện xóa."
     },
     "users": {
         "search": "Tìm theo địa chỉ email hoặc tên hiển thị",
@@ -475,7 +484,12 @@
         "mailUnavailable": "Không thể dùng thao tác này vì không gửi được email.",
         "stateConflict": "Không thể thực hiện thao tác này ở trạng thái hiện tại. Hãy thử lại sau.",
         "generic": "Thao tác thất bại ({{code}}).",
-        "loadFailed": "Không thể tải."
+        "loadFailed": "Không thể tải.",
+        "featureDisabled": "Tính năng này đã bị tắt trong cài đặt của trang.",
+        "ownerCannotBeMember": "Người dùng sở hữu và nhóm sở hữu không thể là thành viên.",
+        "requestFull": "Liên kết này đã đạt số tệp tối đa có thể nhận.",
+        "requestPasswordRequired": "Theo cài đặt của trang, yêu cầu tệp cần mật khẩu truy cập.",
+        "uploadFinalizing": "Một lượt tải lên liên kết đang được hoàn tất. Hãy thử lại sau giây lát."
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,243 @@
     "replace": {
         "keepsEncryption": "Mã hóa sẽ giống với tệp bạn chọn.",
         "sourceDescription": "{{size}}, mã hóa: {{encryption}}"
+    },
+    "received": {
+        "badge": "Đã nhận",
+        "badgeTitle": "Tệp nhận được qua yêu cầu tệp",
+        "caption": "Tệp đã nhận",
+        "caution": "Tệp này đến từ một yêu cầu tệp. Hãy kiểm tra nội dung trước khi mở.",
+        "downloadTitle": "Tải xuống tệp đã nhận",
+        "downloadOf": "Tải xuống {{name}}",
+        "columns": {
+            "comment": "Ghi chú",
+            "link": "Liên kết",
+            "received": "Thời điểm nhận"
+        },
+        "toggle": "Chuyển giữa tệp đã gửi và tệp đã nhận",
+        "sent": "Đã gửi",
+        "received": "Đã nhận",
+        "search": "Tìm tệp đã nhận",
+        "linkFilter": "Lọc theo liên kết",
+        "allLinks": "Tất cả liên kết",
+        "noLink": "Không có liên kết",
+        "linkId": "Liên kết #{{id}}",
+        "noComment": "Không có ghi chú.",
+        "empty": "Không có tệp đã nhận.",
+        "copyLink": "Sao chép URL của liên kết này",
+        "openRequests": "Mở yêu cầu tệp",
+        "sort": {
+            "uploaded": {
+                "desc": "Thời điểm nhận (mới nhất trước)",
+                "asc": "Thời điểm nhận (cũ nhất trước)"
+            },
+            "name": {
+                "asc": "Tên (A đến Z)",
+                "desc": "Tên (Z đến A)"
+            },
+            "size": {
+                "desc": "Kích thước (lớn nhất trước)",
+                "asc": "Kích thước (nhỏ nhất trước)"
+            }
+        }
+    },
+    "requests": {
+        "description": "Liên kết để bất kỳ ai biết URL đều có thể gửi tệp. Chủ sở hữu và thành viên xử lý các tệp gửi đến.",
+        "create": "Tạo liên kết",
+        "disabled": "Yêu cầu tệp đã bị tắt trong cài đặt của trang. Bạn vẫn có thể xem, tải xuống và xóa các liên kết và tệp đã nhận hiện có.",
+        "scopeLabel": "Liên kết cần hiển thị",
+        "scopes": {
+            "all": "Tất cả",
+            "mine": "Của tôi",
+            "group": "Nhóm",
+            "member": "Thành viên",
+            "shared": "Dùng chung",
+            "others": "Người khác"
+        },
+        "sort": {
+            "created": {
+                "desc": "Ngày tạo (mới nhất trước)",
+                "asc": "Ngày tạo (cũ nhất trước)"
+            },
+            "expires": {
+                "asc": "Thời hạn (gần nhất trước)",
+                "desc": "Thời hạn (xa nhất trước)"
+            },
+            "title": {
+                "asc": "Tiêu đề (A đến Z)",
+                "desc": "Tiêu đề (Z đến A)"
+            }
+        },
+        "caption": "Yêu cầu tệp",
+        "columns": {
+            "title": "Tiêu đề",
+            "received": "Đã nhận",
+            "status": "Trạng thái"
+        },
+        "status": {
+            "accepting": "Đang nhận",
+            "stopped": "Đã dừng",
+            "expired": "Đã hết hạn"
+        },
+        "noPassword": "Không có mật khẩu",
+        "noPasswordNote": "Liên kết này không có mật khẩu truy cập. Bất kỳ ai biết URL đều có thể gửi tệp.",
+        "rekeySuggested": "Nên tạo lại khóa",
+        "receivedCount_other": "{{value}} tệp",
+        "files_other": "{{value}} tệp",
+        "copyUrl": "Sao chép URL",
+        "copyUrlOf": "Sao chép URL của {{title}}",
+        "detailsOf": "Chi tiết của {{title}}",
+        "copied": "Đã sao chép URL.",
+        "empty": "Chưa có yêu cầu tệp nào.",
+        "emptyFiltered": "Không có liên kết nào khớp điều kiện.",
+        "created": "Đã tạo {{title}}.",
+        "saved": "Đã lưu cài đặt.",
+        "deleted": "Đã xóa {{title}}.",
+        "deletedMoved": "Đã xóa {{title}}. Các tệp đã nhận giờ thuộc về bạn.",
+        "restored": "Đã khôi phục {{title}}.",
+        "regenerated": "Đã cấp URL mới. URL trước đây không còn dùng được.",
+        "movedToShared": "Đã chuyển {{title}} sang Dùng chung.",
+        "returned": "{{title}} lại là liên kết của bạn.",
+        "form": {
+            "newTitle": "Tạo yêu cầu tệp",
+            "editTitle": "Thay đổi cài đặt liên kết",
+            "create": "Tạo",
+            "title": "Tiêu đề",
+            "titleHelp": "Hiển thị làm tiêu đề của trang gửi tệp.",
+            "titleInvalid": "Nhập tiêu đề từ 1 đến {{limit}} ký tự.",
+            "note": "Ghi chú",
+            "noteHelp": "Hiển thị nguyên văn trên trang gửi tệp (không dùng HTML hay Markdown). {{length}} / {{limit}} ký tự",
+            "siteDefault": "Mặc định của trang ({{value}})",
+            "keepExpiry": "Giữ nguyên (đến {{at}})",
+            "keepNoExpiry": "Giữ nguyên (không hết hạn)",
+            "keepValue": "Giữ nguyên ({{value}})",
+            "keepUnlimited": "Giữ nguyên (không giới hạn)",
+            "maxFiles": "Số tệp tối đa",
+            "maxFileBytes": "Giới hạn mỗi tệp",
+            "filesValue": "Chỉ định số lượng",
+            "filesAmount": "Số tệp tối đa",
+            "filesUnit": "tệp",
+            "filesInvalid": "Nhập số nguyên từ 1 trở lên.",
+            "filesAtMost": "Nhập tối đa {{limit}}.",
+            "bytesValue": "Chỉ định kích thước",
+            "bytesAmount": "Kích thước tối đa mỗi tệp",
+            "bytesUnit": "Đơn vị",
+            "bytesInvalid": "Nhập số lớn hơn 0.",
+            "bytesAtMost": "Nhập tối đa {{limit}}.",
+            "limitsNote": "Chỉ quản trị viên mới có thể đặt giá trị vượt giới hạn của trang hoặc không giới hạn.",
+            "encryption": "Mã hóa",
+            "encryptionLater": "Thay đổi chỉ áp dụng cho các tệp nhận được từ bây giờ.",
+            "password": "Mật khẩu truy cập",
+            "passwordOn": "Đặt mật khẩu truy cập",
+            "newPassword": "Mật khẩu truy cập mới",
+            "passwordHelp": "Hãy báo cho người gửi tệp bằng cách khác với URL.",
+            "noPasswordWarning": "Bất kỳ ai biết URL đều có thể gửi tệp đến liên kết không có mật khẩu truy cập."
+        },
+        "members": {
+            "title": "Thành viên",
+            "help": "Người dùng là thành viên và thành viên nhóm của các nhóm thành viên có thể xử lý tệp đã nhận và thay đổi cài đặt liên kết. Tối đa 50 người dùng và nhóm cộng lại.",
+            "none": "Không có thành viên.",
+            "addUser": "Thêm người dùng",
+            "addGroup": "Thêm nhóm",
+            "searchUsers": "Tìm người dùng",
+            "searchGroups": "Tìm nhóm",
+            "noMatch": "Không có kết quả phù hợp.",
+            "email": "Địa chỉ email của người dùng",
+            "lookUp": "Tra cứu",
+            "userNotFound": "Không có người dùng nào có địa chỉ email này.",
+            "myGroups": "Nhóm của bạn",
+            "groupName": "Tên nhóm",
+            "lookUpAndAdd": "Tra cứu và thêm",
+            "groupNotFound": "Không có nhóm nào có tên này.",
+            "groupCount_other": "({{count}} thành viên nhóm)",
+            "remove": "Gỡ",
+            "added": "Đã thêm {{name}} làm thành viên.",
+            "removed": "Đã gỡ {{name}} khỏi thành viên.",
+            "tooMany": "Một liên kết có tối đa {{limit}} thành viên, tính cả người dùng và nhóm."
+        },
+        "detail": {
+            "back": "Quay lại yêu cầu tệp",
+            "edit": "Thay đổi cài đặt",
+            "stopped": "Liên kết này hiện không nhận tệp. Hãy kiểm tra xem nó có phù hợp với cài đặt của trang không (yêu cầu tệp, bắt buộc mật khẩu truy cập và mã hóa).",
+            "url": "URL",
+            "urlHelp": "Bất kỳ ai biết URL này đều có thể gửi tệp đến liên kết này.",
+            "urlLabel": "Liên kết yêu cầu tệp",
+            "regenerate": "Cấp URL mới",
+            "regenerateTitle": "Cấp URL mới",
+            "regenerateBody": "Một URL mới sẽ được tạo. URL hiện tại sẽ không còn dùng được, và người đang mở trang cũng không thể gửi tệp nữa.",
+            "settings": "Cài đặt",
+            "createdBy": "Người tạo",
+            "sharedBy": "Người chuyển sang Dùng chung",
+            "passwordSet": "Đã đặt",
+            "e2e": "Mã hóa đầu cuối (E2E)",
+            "on": "Bật",
+            "off": "Tắt",
+            "created": "Ngày tạo",
+            "updated": "Ngày cập nhật",
+            "noNote": "Không có ghi chú.",
+            "files": "Tệp đã nhận",
+            "filesHidden": "Chỉ chủ sở hữu, thành viên và quản trị viên mới xem được tệp đã nhận của liên kết này.",
+            "noFiles": "Chưa có tệp nào gửi đến liên kết này.",
+            "zipAll": "Tải tất cả dưới dạng ZIP",
+            "owner": "Chủ sở hữu",
+            "ownerHelp": "Thay đổi chủ sở hữu của liên kết. Tệp đã nhận cũng được chuyển theo.",
+            "moveToShared": "Chuyển sang Dùng chung",
+            "moveToSharedTitle": "Chuyển liên kết sang Dùng chung",
+            "moveToSharedBody": "Liên kết này sẽ được chuyển sang Dùng chung. Tệp đã nhận cũng được chuyển theo."
+        },
+        "delete": {
+            "title": "Xóa {{title}}",
+            "body": "Sau khi xóa liên kết, URL sẽ không còn dùng được. Bạn có thể hoàn tác trong 10 giây.",
+            "summary_other": "Có {{value}} tệp đã nhận (tổng cộng {{size}}).",
+            "summaryUnknown": "Có tệp đã nhận (tổng cộng {{size}}).",
+            "sizeReading": "đang tính",
+            "sizeUnknown": "không rõ",
+            "handling": "Cách xử lý tệp đã nhận",
+            "withFiles": "Xóa cùng liên kết",
+            "withFilesHelp": "Khi hoàn tác, các tệp cũng được khôi phục.",
+            "moveToMe": "Chuyển cho tôi",
+            "moveToMeHelp": "Các tệp thuộc về bạn dưới dạng tệp đã nhận không có liên kết. Hoàn tác việc xóa cũng không đưa chúng về liên kết.",
+            "choose": "Hãy chọn cách xử lý tệp đã nhận.",
+            "arrived": "Có tệp vừa gửi đến. Hãy chọn cách xử lý tệp đã nhận."
+        }
+    },
+    "requestUpload": {
+        "locked": "Liên kết này được bảo vệ bằng mật khẩu truy cập.",
+        "relocked": "Cài đặt của liên kết đã thay đổi. Hãy nhập lại mật khẩu truy cập.",
+        "unavailable": "Liên kết này hiện không nhận tệp. Hãy kiểm tra URL hoặc hỏi chủ sở hữu của liên kết này.",
+        "owner": "Chủ sở hữu",
+        "full": "Liên kết này đã đạt số tệp tối đa có thể nhận. Xóa một tệp bạn đã gửi sẽ có chỗ cho tệp khác.",
+        "until": "Nhận tệp đến",
+        "maxFileBytes": "Giới hạn mỗi tệp",
+        "remaining": "Còn lại",
+        "encrypted": "Các tệp bạn gửi được lưu trữ ở dạng mã hóa.",
+        "noFolders": "Không thể gửi thư mục. Bạn có thể chọn nhiều tệp.",
+        "tooLargeSkipped_other": "Đã bỏ {{count}} tệp vượt giới hạn mỗi tệp ({{limit}}).",
+        "staged_other": "Tệp sẽ gửi ({{value}})",
+        "sameComment": "Cùng ghi chú cho mọi tệp",
+        "applyToAll": "Áp dụng cho mọi tệp",
+        "commentOf": "Ghi chú cho {{name}}",
+        "commentCount": "{{length}} / {{limit}} ký tự",
+        "removeStaged": "Bỏ {{name}}",
+        "overSlots_other": "Liên kết này chỉ nhận thêm {{value}} tệp. Hãy bớt tệp.",
+        "send_other": "Gửi {{count}} tệp",
+        "clearStaged": "Bỏ tất cả",
+        "queue": "Đang gửi",
+        "rateLimited": "Đã đạt giới hạn số lần gửi. Việc gửi sẽ tự tiếp tục sau {{duration}}.",
+        "sent_other": "Đã gửi {{value}} tệp.",
+        "sendMore": "Gửi thêm",
+        "keepOpen": "Hãy giữ trang này mở cho đến khi gửi xong. Tải lại hoặc đóng thẻ sẽ hủy các tệp đang gửi.",
+        "myFiles": "Tệp bạn đã gửi",
+        "myFilesHelp": "Trong khi liên kết này còn nhận tệp, bạn có thể đổi tên, đổi ghi chú hoặc xóa các tệp đã gửi.",
+        "downloadOf": "Tải xuống {{name}}",
+        "rename": "Đổi tên",
+        "renameOf": "Đổi tên {{name}}",
+        "renamed": "Đã đổi tên.",
+        "editComment": "Sửa ghi chú",
+        "editCommentOf": "Sửa ghi chú của {{name}}",
+        "commentSaved": "Đã lưu ghi chú.",
+        "deleteOf": "Xóa {{name}}",
+        "deleted": "Đã xóa {{name}}.",
+        "restored": "Đã khôi phục {{name}}."
     }
 }

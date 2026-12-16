@@ -409,6 +409,9 @@ func (c *GroupDeleteCmd) Run(env *Env) error {
 	if c.Received != nil {
 		in.Received = *c.Received
 	}
+	if in.ReceiverUserID, err = receiverID(ctx, b, items, c.ToUser); err != nil {
+		return err
+	}
 	if items == services.OwnedTransfer {
 		if c.ToUser != nil {
 			email, uid, err := parseUserArg(*c.ToUser)

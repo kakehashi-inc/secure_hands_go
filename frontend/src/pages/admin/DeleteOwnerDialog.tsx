@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type Query } from '../../api/client';
+import { api, isApiError, type Query } from '../../api/client';
 import type { GroupLookup } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -10,6 +10,9 @@ import { errorMessage } from '../../lib/errors';
 
 /** What happens to the files and links that the deleted user or group owns. */
 type Handling = 'delete' | 'move_to_shared' | 'transfer';
+
+/** What happens to the received files of the deleted links: deleted with them, or moved to the executor. */
+type ReceivedHandling = 'delete' | 'move';
 
 export interface DeleteOwnerDialogProps {
     open: boolean;
@@ -29,7 +32,9 @@ export interface DeleteOwnerDialogProps {
 /**
  * Deletes a user or a group after the choice of what happens to what it
  * owns: deleted, moved to shared, or moved to a user or a group. Deleting
- * needs the confirmation text typed.
+ * needs the confirmation text typed, and the choice for the received files
+ * of its file request links (deleted with them or moved to the executor),
+ * which has no choice made in advance and is sent only when made.
  */
 export function DeleteOwnerDialog({
     open,
@@ -43,6 +48,8 @@ export function DeleteOwnerDialog({
 }: DeleteOwnerDialogProps) {
     const { t } = useTranslation();
     const [handling, setHandling] = useState<Handling>('delete');
+    const [received, setReceived] = useState<ReceivedHandling | null>(null);
+    const [receivedError, setReceivedError] = useState<string | null>(null);
     const [target, setTarget] = useState<'user' | 'group'>('user');
     const [targetValue, setTargetValue] = useState('');
     const [typed, setTyped] = useState('');
@@ -52,6 +59,8 @@ export function DeleteOwnerDialog({
 
     const close = () => {
         setHandling('delete');
+        setReceived(null);
+        setReceivedError(null);
         setTarget('user');
         setTargetValue('');
         setTyped('');
@@ -65,7 +74,11 @@ export function DeleteOwnerDialog({
     const run = async () => {
         setError(null);
         setTargetError(null);
+        setReceivedError(null);
         const query: Query = { [handlingParam]: handling };
+        if (handling === 'delete' && received !== null) {
+            query.received = received;
+        }
         if (handling === 'transfer') {
             const value = targetValue.trim();
             if (value === '') {
@@ -90,7 +103,14 @@ export function DeleteOwnerDialog({
             await onDelete(query);
             close();
         } catch (e) {
-            setError(errorMessage(t, e));
+            if (
+                isApiError(e, 'validation_failed') &&
+                (e.params.errors ?? []).some(x => x.field === 'received' && x.rule === 'required')
+            ) {
+                setReceivedError(t('admin.receivedRequired'));
+            } else {
+                setError(errorMessage(t, e));
+            }
         } finally {
             setBusy(false);
         }
@@ -156,6 +176,27 @@ export function DeleteOwnerDialog({
                             error={targetError}
                             autoComplete='off'
                         />
+                    )}
+                </div>
+            )}
+            {handling === 'move_to_shared' && <p className='text-xs text-muted'>{t('admin.receivedToExecutor')}</p>}
+            {handling === 'delete' && (
+                <div className='space-y-1 border-l-2 border-line pl-4'>
+                    <RadioGroup<ReceivedHandling>
+                        legend={t('admin.received')}
+                        name='received'
+                        value={received ?? ('' as ReceivedHandling)}
+                        onChange={setReceived}
+                        options={[
+                            { value: 'delete', label: t('admin.receivedDelete') },
+                            { value: 'move', label: t('admin.receivedMove') },
+                        ]}
+                    />
+                    <p className='text-xs text-muted'>{t('admin.receivedHelp')}</p>
+                    {receivedError !== null && (
+                        <p className='text-xs font-medium text-danger' role='alert'>
+                            {receivedError}
+                        </p>
                     )}
                 </div>
             )}

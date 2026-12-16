@@ -68,6 +68,21 @@ export type PublicShare = Schemas['PublicShare'];
 export type PublicShareLocked = Schemas['PublicShareLocked'];
 export type ShareUnlocked = Schemas['ShareUnlocked'];
 export type ListWarning = Schemas['Warning'];
+export type FileRequest = Schemas['FileRequest'];
+export type FileRequestPage = Schemas['FileRequestPage'];
+export type FileRequestCreate = Schemas['FileRequestCreate'];
+export type FileRequestUpdate = Schemas['FileRequestUpdate'];
+export type FileRequestStatus = Schemas['FileRequestStatus'];
+export type FileRequestMembers = Schemas['FileRequestMembers'];
+export type MemberUser = Schemas['MemberUser'];
+export type MemberGroup = Schemas['MemberGroup'];
+export type PublicRequest = Schemas['PublicRequest'];
+export type PublicRequestLocked = Schemas['PublicRequestLocked'];
+export type RequestUnlocked = Schemas['RequestUnlocked'];
+export type PublicUploadCreate = Schemas['PublicUploadCreate'];
+export type MyFile = Schemas['MyFile'];
+export type MyFiles = Schemas['MyFiles'];
+export type MyFileUpdate = Schemas['MyFileUpdate'];
 
 /** The seven permissions, in the order of the API. */
 export const PERMISSIONS: readonly Permission[] = [

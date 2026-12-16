@@ -138,6 +138,7 @@ type Files struct {
 	chunks    chunkLocks
 	archives  *archiveTickets
 	limits    *downloadLimits
+	requests  *requestLimits
 	usage     *usageStats
 	sweepTemp atomic.Bool
 	garbage   garbageWarnings
@@ -152,8 +153,14 @@ func NewFiles(users *Users, store *storage.Local, keyring *encryption.Keyring) *
 	return &Files{
 		db: users.db, snapshot: users.snapshot, users: users, audit: users.audit, store: store,
 		backends: newBackends(users.db, store, keyring), keyring: keyring, passwords: security.PublicPasswords,
-		now: time.Now, archives: newArchiveTickets(), limits: newDownloadLimits(), usage: newUsageStats(users.db),
+		now: time.Now, archives: newArchiveTickets(), limits: newDownloadLimits(), requests: newRequestLimits(),
+		usage: newUsageStats(users.db),
 	}
+}
+
+// Reschedule makes the expiry timer compute its next deadline again.
+func (s *Files) Reschedule() {
+	s.recompute()
 }
 
 // Backends returns the storage backends of the files.
@@ -388,29 +395,16 @@ func receivedRights(ctx context.Context, q models.Querier, actor *Actor, f *mode
 	if err != nil {
 		return fileRights{}, err
 	}
-	owner := (req.OwnerUserID != nil && actor.IsSelf(*req.OwnerUserID)) ||
-		(req.OwnerGroupID != nil && slices.Contains(actor.GroupIDs, *req.OwnerGroupID))
-	if owner {
+	rights, err := requestRightsOf(ctx, q, actor, &req)
+	switch {
+	case err != nil:
+		return fileRights{}, err
+	case rights.owner:
 		return fileRights{visible: true, download: true, manage: true, duplicate: plain}, nil
-	}
-	members, err := models.ListFileRequestMembers(ctx, q, req.ID)
-	if err != nil {
-		return fileRights{}, err
-	}
-	memberGroups, err := models.ListFileRequestMemberGroups(ctx, q, req.ID)
-	if err != nil {
-		return fileRights{}, err
-	}
-	member := slices.ContainsFunc(members, func(m models.FileRequestMember) bool { return actor.IsSelf(m.UserID) }) ||
-		slices.ContainsFunc(memberGroups, func(m models.FileRequestMemberGroup) bool {
-			return slices.Contains(actor.GroupIDs, m.GroupID)
-		})
-	if member {
+	case rights.files:
 		return fileRights{visible: true, download: true, manage: true}, nil
 	}
-	sharedLink := req.OwnerUserID == nil && req.OwnerGroupID == nil
-	return fileRights{denied: (sharedLink && actor.Has(models.PermissionSharedView)) ||
-		(!sharedLink && actor.Has(models.PermissionOthersView))}, nil
+	return fileRights{denied: rights.visible}, nil
 }
 
 // loadFile reads the file with id that is not in its deletion grace period,
@@ -662,7 +656,11 @@ func (s *Files) change(ctx context.Context, actor *Actor, id int64,
 			if err := audit.add(ctx, tx, actor, event); err != nil {
 				return err
 			}
-			audit.notify(fileEvent(&before, &f))
+			ev, err := receivedFileEvent(ctx, tx, &before, &f)
+			if err != nil {
+				return err
+			}
+			audit.notify(ev)
 		}
 		out, err = s.fileDTO(ctx, tx, actor, f)
 		return err
@@ -1133,9 +1131,10 @@ func (s *Files) DeleteFile(ctx context.Context, actor *Actor, id int64, ifMatch 
 
 // RestoreFile restores the file with id within its grace period: the user
 // who deleted it, or anyone who may delete it. After the grace period the
-// file is not_found; the file of a deleted group cannot come back
+// file is not_found; the file of a deleted user or group cannot come back
 // (state_conflict owner_deleted), nor a received file whose link is being
-// deleted (state_conflict parent_deleted).
+// deleted (state_conflict parent_deleted) or has no room for it any more
+// (request_full, requestFull).
 func (s *Files) RestoreFile(ctx context.Context, actor *Actor, id int64) (File, error) {
 	var out File
 	err := s.audit.inTx(ctx, s.db, func(tx *sql.Tx, audit *auditBatch) error {
@@ -1161,14 +1160,11 @@ func (s *Files) RestoreFile(ctx context.Context, actor *Actor, id int64) (File, 
 			}
 			return ErrNotFound
 		}
-		if f.OwnerGroupID != nil {
-			g, err := models.GetGroup(ctx, tx, *f.OwnerGroupID)
-			if err != nil {
-				return err
+		if deleted, err := ownerDeleted(ctx, tx, f.OwnerUserID, f.OwnerGroupID); err != nil || deleted {
+			if err == nil {
+				err = StateConflict(ReasonOwnerDeleted, "the user or group that owns the file was deleted", 0)
 			}
-			if g.DeletedAt != nil {
-				return StateConflict(ReasonOwnerDeleted, "the group that owns the file was deleted", 0)
-			}
+			return err
 		}
 		if f.FileRequestID != nil {
 			req, err := models.GetFileRequest(ctx, tx, *f.FileRequestID)
@@ -1178,6 +1174,13 @@ func (s *Files) RestoreFile(ctx context.Context, actor *Actor, id int64) (File, 
 			if req.DeletedAt != nil {
 				return StateConflict(ReasonParentDeleted, "the link of the file is being deleted", 0)
 			}
+			full, err := requestFull(ctx, tx, &req, now)
+			if err != nil {
+				return err
+			}
+			if full {
+				return errRequestFull
+			}
 		}
 		f.DeletedAt, f.DeletedByUserID, f.DeletedByUploader = nil, nil, false
 		if err := saveFile(ctx, tx, &f, now); err != nil {
@@ -1186,7 +1189,11 @@ func (s *Files) RestoreFile(ctx context.Context, actor *Actor, id int64) (File, 
 		if err := audit.add(ctx, tx, actor, AuditEvent{Action: ActionFileRestore, TargetType: TargetFile, TargetID: f.ID}); err != nil {
 			return err
 		}
-		audit.notify(fileEvent(&f))
+		ev, err := receivedFileEvent(ctx, tx, &f)
+		if err != nil {
+			return err
+		}
+		audit.notify(ev)
 		out, err = s.fileDTO(ctx, tx, actor, f)
 		return err
 	})

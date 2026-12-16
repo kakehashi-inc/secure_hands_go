@@ -101,6 +101,12 @@ func TestTable(t *testing.T) {
 	if out.String() != want {
 		t.Errorf("Table = %q, want %q", out, want)
 	}
+	env, out, _ = newEnv(modules.OutputText)
+	env.Table([][]string{{"NAME", "STATUS"}, {"\u8acb\u6c42\u66f8.pdf", "-"}, {"cafe\u0301\u2026", "deleted"}})
+	want = "NAME        STATUS\n\u8acb\u6c42\u66f8.pdf  -\ncafe\u0301\u2026       deleted\n"
+	if out.String() != want {
+		t.Errorf("Table of wide characters = %q, want %q", out, want)
+	}
 	for _, mode := range []modules.OutputMode{modules.OutputQuiet, modules.OutputJSON} {
 		env, out, _ := newEnv(mode)
 		env.Table([][]string{{"KEY"}, {"x"}})

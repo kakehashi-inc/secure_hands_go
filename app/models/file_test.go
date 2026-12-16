@@ -266,11 +266,14 @@ func TestFileRequestMembers(t *testing.T) {
 	if list, err := models.ListFileRequestMemberGroups(ctx, db, req); err != nil || len(list) != 1 {
 		t.Errorf("ListFileRequestMemberGroups = %+v, %v", list, err)
 	}
-	if err := models.DeleteFileRequestMember(ctx, db, req, member); err != nil {
-		t.Fatal(err)
+	if removed, err := models.DeleteFileRequestMember(ctx, db, req, member); err != nil || !removed {
+		t.Fatalf("DeleteFileRequestMember = %v, %v", removed, err)
 	}
-	if err := models.DeleteFileRequestMemberGroup(ctx, db, req, other); err != nil {
-		t.Fatal(err)
+	if removed, err := models.DeleteFileRequestMember(ctx, db, req, member); err != nil || removed {
+		t.Errorf("DeleteFileRequestMember of a user who is not a member = %v, %v", removed, err)
+	}
+	if removed, err := models.DeleteFileRequestMemberGroup(ctx, db, req, other); err != nil || !removed {
+		t.Fatalf("DeleteFileRequestMemberGroup = %v, %v", removed, err)
 	}
 	expectCheck(t, models.InsertFileRequest(ctx, db, &models.FileRequest{RequestToken: token(3), OwnerUserID: &owner,
 		OwnerGroupID: &group, Title: "x", CreatedAt: 1, UpdatedAt: 1}))

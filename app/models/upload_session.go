@@ -401,3 +401,63 @@ func CountExpiredUploads(ctx context.Context, q Querier, now int64) (int64, erro
 		`SELECT COUNT(*) FROM upload_sessions WHERE status = 'open' AND expires_at <= ?`, now).Scan(&n)
 	return n, err
 }
+
+// CountRequestPendingUploads returns the number of the sessions of the link
+// that may still add a file at now: open and not expired, or completing.
+func CountRequestPendingUploads(ctx context.Context, q Querier, fileRequestID, now int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM upload_sessions
+		  WHERE file_request_id = ? AND (status = 'completing' OR (status = 'open' AND expires_at > ?))`,
+		fileRequestID, now).Scan(&n)
+	return n, err
+}
+
+// CountRequestsFinalizingUploads returns the number of the completing
+// sessions of the links ids.
+func CountRequestsFinalizingUploads(ctx context.Context, q Querier, ids []int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM upload_sessions
+		  WHERE file_request_id IN (SELECT value FROM json_each(?)) AND status = 'completing'`,
+		int64sJSON(ids)).Scan(&n)
+	return n, err
+}
+
+// AbortRequestUploadSessions moves to aborted with errorCode at at,
+// clearing their server-side encryption, the open sessions of the links
+// ids, and returns how many it changed.
+func AbortRequestUploadSessions(ctx context.Context, q Querier, ids []int64, errorCode string, at int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	return execAffected(ctx, q,
+		`UPDATE upload_sessions SET status = 'aborted', error_code = ?1, finished_at = ?2, last_activity_at = ?2,
+		        server_header = NULL, kek_id = NULL, wrapped_dek = NULL
+		  WHERE status = 'open' AND file_request_id IN (SELECT value FROM json_each(?3))`,
+		errorCode, at, int64sJSON(ids))
+}
+
+// DeleteFinishedRequestUploads removes the rows of the finished sessions
+// (completed, aborted, expired and failed) of the link.
+func DeleteFinishedRequestUploads(ctx context.Context, q Querier, fileRequestID int64) error {
+	_, err := q.ExecContext(ctx,
+		`DELETE FROM upload_sessions
+		  WHERE file_request_id = ? AND status IN ('completed', 'aborted', 'expired', 'failed')`, fileRequestID)
+	return err
+}
+
+// ListOpenUploadIDs returns those of the sessions ids that are open and not
+// expired at now.
+func ListOpenUploadIDs(ctx context.Context, q Querier, ids []int64, now int64) ([]int64, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return queryIDs(ctx, q,
+		`SELECT id FROM upload_sessions
+		  WHERE id IN (SELECT value FROM json_each(?)) AND status = 'open' AND expires_at > ?`,
+		int64sJSON(ids), now)
+}

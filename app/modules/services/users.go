@@ -50,12 +50,22 @@ type Users struct {
 	// UploadsAborted, when set, is told that upload sessions were aborted,
 	// so that their temporary files are removed.
 	UploadsAborted func()
+	// ItemsChanged, when set, is told that files or links were deleted or
+	// moved, so that the expiry timer computes its next deadline again.
+	ItemsChanged func()
 }
 
 // uploadsAborted reports n aborted upload sessions to UploadsAborted.
 func (u *Users) uploadsAborted(n int64) {
 	if n > 0 && u.UploadsAborted != nil {
 		u.UploadsAborted()
+	}
+}
+
+// itemsChanged reports to ItemsChanged that files or links changed.
+func (u *Users) itemsChanged(changed bool) {
+	if changed && u.ItemsChanged != nil {
+		u.ItemsChanged()
 	}
 }
 
@@ -1043,9 +1053,10 @@ func (u *Users) RevokeAllSessions(ctx context.Context, actor *Actor) (int, error
 // email change. An administrator cannot delete the own account
 // (cannot_delete_self) and the last active administrator stays (last_admin).
 //
-// The query names how to handle what the user owns; it is checked and
-// recorded, and nothing is moved because no operation gives users files or
-// links.
+// The query names how to handle the files and the links that the user
+// owns (disposeOwned, in the same transaction before deleted_at is set);
+// it is required when there are any and recorded in user.delete, with the
+// user that received files moved to as to.
 func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserDelete, ifMatch string) error {
 	if err := RequireAdmin(actor); err != nil {
 		return err
@@ -1053,7 +1064,7 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 	if actor.IsSelf(id) {
 		return Forbidden(ReasonCannotDeleteSelf)
 	}
-	details, err := u.deleteDetails(ctx, actor, id, in)
+	details, to, err := u.deleteDetails(ctx, actor, id, in)
 	if err != nil {
 		return err
 	}
@@ -1064,6 +1075,7 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		return err
 	}
 	var aborted int64
+	changed := false
 	err = u.audit.inTx(ctx, u.db, func(tx *sql.Tx, audit *auditBatch) error {
 		if err := requireAdminIn(ctx, tx, actor); err != nil {
 			return err
@@ -1088,6 +1100,18 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		if aborted, err = models.AbortUserUploadSessions(ctx, tx, id, now); err != nil {
 			return err
 		}
+		owned, err := disposeOwned(ctx, tx, audit, actor, models.ItemOwner{UserID: id},
+			ownedChoice{how: in.Files, field: "files", received: in.Received, to: to, receiver: in.ReceiverUserID}, now)
+		if err != nil {
+			return err
+		}
+		aborted += owned.aborted
+		if changed = owned.changed; changed {
+			audit.notify(Event{Kind: EventResync})
+		}
+		if owned.receiver != 0 {
+			details["to"] = map[string]any{"type": OwnerKindUser, "id": owned.receiver}
+		}
 		if _, err := models.SuggestRekeyOfMemberGroups(ctx, tx, id, 0, now); err != nil {
 			return err
 		}
@@ -1104,30 +1128,33 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		// keys revoked.
 		u.sessions.recompute()
 		u.uploadsAborted(aborted)
+		u.itemsChanged(changed)
 	}
 	return err
 }
 
 // deleteDetails checks the query of the deletion of the user with id and
-// returns the details of user.delete: files, the destination of transfer
-// ({type: user|group, id}) and received, each when given. The destination
-// is accepted with files=transfer only, and then exactly one is required;
-// it must be another active user or an active group.
-func (u *Users) deleteDetails(ctx context.Context, actor *Actor, id int64, in UserDelete) (map[string]any, error) {
+// returns the details of user.delete (files, the destination of transfer
+// ({type: user|group, id}) and received, each when given) and the
+// destination. The destination is accepted with files=transfer only, and
+// then exactly one is required; it must be another active user or an
+// active group.
+func (u *Users) deleteDetails(ctx context.Context, actor *Actor, id int64, in UserDelete) (map[string]any, models.ItemOwner, error) {
 	details := map[string]any{}
+	var none models.ItemOwner
 	switch in.Files {
 	case "":
 	case OwnedDelete, OwnedMoveToShared, OwnedTransfer:
 		details["files"] = in.Files
 	default:
-		return nil, Invalid(Field("files", RuleInvalidFormat))
+		return nil, none, Invalid(Field("files", RuleInvalidFormat))
 	}
 	switch in.Received {
 	case "":
 	case ReceivedDelete, ReceivedMove:
 		details["received"] = in.Received
 	default:
-		return nil, Invalid(Field("received", RuleInvalidFormat))
+		return nil, none, Invalid(Field("received", RuleInvalidFormat))
 	}
 	given := 0
 	for _, set := range []bool{in.ToUserID != 0, in.ToUserEmail != "", in.ToGroupID != 0} {
@@ -1137,31 +1164,33 @@ func (u *Users) deleteDetails(ctx context.Context, actor *Actor, id int64, in Us
 	}
 	switch {
 	case in.Files != OwnedTransfer && given > 0:
-		return nil, Invalid(Field("files", RuleNotAllowed))
+		return nil, none, Invalid(Field("files", RuleNotAllowed))
 	case in.Files == OwnedTransfer && given == 0:
-		return nil, Invalid(Field("to_user_id", RuleRequired))
+		return nil, none, Invalid(Field("to_user_id", RuleRequired))
 	case given > 1:
-		return nil, Invalid(Field("to_user_id", RuleNotAllowed))
+		return nil, none, Invalid(Field("to_user_id", RuleNotAllowed))
 	case in.ToGroupID != 0:
 		group, err := models.GetGroup(ctx, u.db, in.ToGroupID)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && group.DeletedAt != nil) {
-			return nil, ErrNotFound
+			return nil, none, ErrNotFound
 		}
 		if err != nil {
-			return nil, err
+			return nil, none, err
 		}
 		details["to"] = map[string]any{"type": "group", "id": group.ID}
+		return details, models.ItemOwner{GroupID: group.ID}, nil
 	case given == 1:
 		to, err := u.destinationUser(ctx, actor, in)
 		if err != nil {
-			return nil, err
+			return nil, none, err
 		}
 		if to.ID == id {
-			return nil, Invalid(Field("to_user_id", RuleNotAllowed))
+			return nil, none, Invalid(Field("to_user_id", RuleNotAllowed))
 		}
 		details["to"] = map[string]any{"type": "user", "id": to.ID}
+		return details, models.ItemOwner{UserID: to.ID}, nil
 	}
-	return details, nil
+	return details, none, nil
 }
 
 // destinationUser returns the active user named by to_user_id or

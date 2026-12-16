@@ -60,10 +60,11 @@ export interface RequestOptions {
     signal?: AbortSignal;
 }
 
-/** A decoded answer with its ETag. */
+/** A decoded answer with its ETag and headers. */
 export interface ApiResponse<T> {
     data: T;
     etag: string | null;
+    headers: Headers;
 }
 
 /** What the signed-in pages do when the API reports a state of the session. */
@@ -159,7 +160,7 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
 
 /**
  * Sends a request to the JSON API and returns the decoded body (undefined
- * for 204) and the ETag. On the signed-in pages a 403 csrf_failed reads the
+ * for 204), the ETag and the headers. On the signed-in pages a 403 csrf_failed reads the
  * CSRF token again and a 403 reauth_required asks for the re-authentication,
  * and either sends the request once more; a 401 and a 403
  * password_change_required run their hooks. Any other error answer is
@@ -194,10 +195,10 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
     }
     const etag = res.headers.get('ETag');
     if (res.status === 204) {
-        return { data: undefined as T, etag };
+        return { data: undefined as T, etag, headers: res.headers };
     }
     try {
-        return { data: (await res.json()) as T, etag };
+        return { data: (await res.json()) as T, etag, headers: res.headers };
     } catch {
         throw new ApiError(res.status, 'bad_response');
     }

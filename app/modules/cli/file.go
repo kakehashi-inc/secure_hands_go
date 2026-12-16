@@ -60,17 +60,24 @@ func fileIDs(args []string) ([]int64, error) {
 // ownerLabel renders the owner of a file: the user, "group:<name>",
 // "shared", or "(deleted) ..." for a deleted user or group.
 func ownerLabel(f services.File) string {
+	return ownerText(f.OwnerKind, f.OwnerUser, f.OwnerGroup)
+}
+
+// ownerText renders an owner of the kind kind: the user, "group:<name>",
+// the kind itself without a user or a group, and "(deleted) ..." for a
+// deleted user or group.
+func ownerText(kind string, user *services.UserRef, group *services.GroupRef) string {
 	switch {
-	case f.OwnerUser != nil:
-		return userLabel(*f.OwnerUser)
-	case f.OwnerGroup != nil:
-		s := "group:" + f.OwnerGroup.Name
-		if f.OwnerGroup.Deleted {
+	case user != nil:
+		return userLabel(*user)
+	case group != nil:
+		s := "group:" + group.Name
+		if group.Deleted {
 			s = "(deleted) " + s
 		}
 		return s
 	}
-	return f.OwnerKind
+	return kind
 }
 
 // fileFlags renders the flags of a file: P password, S server-side
@@ -160,50 +167,34 @@ func printFile(ctx context.Context, env *Env, f services.File) error {
 	return printItem(ctx, env, f, idText(f.ID), func(loc *time.Location) [][2]string { return filePairs(f, loc) })
 }
 
-// FileLimitFlags are the expiration and the download limit of a file.
-type FileLimitFlags struct {
+// ExpiryFlags are the expiration of a file or a link.
+type ExpiryFlags struct {
 	ExpiresIn *string `name:"expires-in" placeholder:"D" help:"Expire after this time: an integer followed by d, h or m, such as 14d"`
 	ExpiresAt *string `name:"expires-at" placeholder:"T" help:"Expire at this time: RFC 3339, YYYY-MM-DDTHH:MM or YYYY-MM-DD (the end of the day), without an offset in the time zone of the dates shown"`
 	NoExpiry  bool    `name:"no-expiry" help:"Never expire"`
-	Downloads *int64  `placeholder:"N" help:"Number of downloads allowed"`
-	Unlimited bool    `help:"Allow any number of downloads"`
 }
 
-// counts returns how many expiration and how many download limit
-// arguments are given.
-func (f *FileLimitFlags) counts() (expiry, downloads int) {
+// count returns how many expiration arguments are given.
+func (f *ExpiryFlags) count() int {
+	n := 0
 	for _, set := range []bool{f.ExpiresIn != nil, f.ExpiresAt != nil, f.NoExpiry} {
 		if set {
-			expiry++
+			n++
 		}
 	}
-	for _, set := range []bool{f.Downloads != nil, f.Unlimited} {
-		if set {
-			downloads++
-		}
-	}
-	return expiry, downloads
+	return n
 }
 
-// check checks that at most one expiration and one download limit are
-// given, and with required exactly one of each.
-func (f *FileLimitFlags) check(required bool) error {
-	expiry, downloads := f.counts()
-	switch {
-	case expiry > 1:
+// check checks that at most one expiration argument is given.
+func (f *ExpiryFlags) check() error {
+	if f.count() > 1 {
 		return argumentErrorf("give only one of --expires-in, --expires-at and --no-expiry")
-	case downloads > 1:
-		return argumentErrorf("give only one of --downloads and --unlimited")
-	case required && expiry == 0:
-		return argumentErrorf("give the expiration: --expires-in, --expires-at or --no-expiry")
-	case required && downloads == 0:
-		return argumentErrorf("give the download limit: --downloads or --unlimited")
 	}
 	return nil
 }
 
 // expiresAt reads --expires-at in the time zone of the dates of env.
-func (f *FileLimitFlags) expiresAt(ctx context.Context, env *Env) (i18n.UTCTime, error) {
+func (f *ExpiryFlags) expiresAt(ctx context.Context, env *Env) (i18n.UTCTime, error) {
 	loc, err := env.Location(ctx)
 	if err != nil {
 		return i18n.UTCTime{}, err
@@ -216,12 +207,47 @@ func (f *FileLimitFlags) expiresAt(ctx context.Context, env *Env) (i18n.UTCTime,
 }
 
 // expiresIn reads --expires-in in seconds.
-func (f *FileLimitFlags) expiresIn() (int64, error) {
+func (f *ExpiryFlags) expiresIn() (int64, error) {
 	d, err := parseDuration("--expires-in", *f.ExpiresIn, "dhm")
 	if err != nil {
 		return 0, err
 	}
 	return int64(d / time.Second), nil
+}
+
+// FileLimitFlags are the expiration and the download limit of a file.
+type FileLimitFlags struct {
+	ExpiryFlags
+	Downloads *int64 `placeholder:"N" help:"Number of downloads allowed"`
+	Unlimited bool   `help:"Allow any number of downloads"`
+}
+
+// counts returns how many expiration and how many download limit
+// arguments are given.
+func (f *FileLimitFlags) counts() (expiry, downloads int) {
+	for _, set := range []bool{f.Downloads != nil, f.Unlimited} {
+		if set {
+			downloads++
+		}
+	}
+	return f.count(), downloads
+}
+
+// check checks that at most one expiration and one download limit are
+// given, and with required exactly one of each.
+func (f *FileLimitFlags) check(required bool) error {
+	expiry, downloads := f.counts()
+	switch {
+	case expiry > 1:
+		return f.ExpiryFlags.check()
+	case downloads > 1:
+		return argumentErrorf("give only one of --downloads and --unlimited")
+	case required && expiry == 0:
+		return argumentErrorf("give the expiration: --expires-in, --expires-at or --no-expiry")
+	case required && downloads == 0:
+		return argumentErrorf("give the download limit: --downloads or --unlimited")
+	}
+	return nil
 }
 
 // limits returns the limits of a new file from the arguments given.
@@ -291,6 +317,14 @@ type OwnerFlags struct {
 // set: the local mode needs exactly one of them; the remote mode does not
 // take --owner, and without an argument the API key owner owns the file.
 func (o *OwnerFlags) apply(ctx context.Context, b Backend, set func(userID int64, shared bool, groupID *int64)) error {
+	return applyOwner(ctx, b, *o, "file", set)
+}
+
+// applyOwner checks the owner arguments o of a new item (named noun in the
+// messages) for the mode of b and sets them with set: the local mode needs
+// exactly one of them; the remote mode does not take --owner, and without
+// an argument the API key owner owns the item.
+func applyOwner(ctx context.Context, b Backend, o OwnerFlags, noun string, set func(userID int64, shared bool, groupID *int64)) error {
 	n := 0
 	for _, given := range []bool{o.Owner != nil, o.Shared, o.OwnerGroup != nil} {
 		if given {
@@ -303,7 +337,7 @@ func (o *OwnerFlags) apply(ctx context.Context, b Backend, set func(userID int64
 	case b.Mode() == ModeLocal && n == 0:
 		return argumentErrorf("the local mode needs one of --owner, --shared and --owner-group")
 	case b.Mode() == ModeRemote && o.Owner != nil:
-		return argumentErrorf("--owner can be used only in the local mode: the owner of the API key owns the new file")
+		return argumentErrorf("--owner can be used only in the local mode: the owner of the API key owns the new %s", noun)
 	}
 	var userID int64
 	var groupID *int64
@@ -385,12 +419,12 @@ func (c *FileFilterFlags) query(ctx context.Context, b Backend, base url.Values)
 			q.Set(name, strconv.FormatBool(*v))
 		}
 	}
-	str("q", c.Q)
+	err := listConditions{Q: c.Q, Encryption: c.Encryption, Type: c.Type, SizeMin: c.SizeMin, SizeMax: c.SizeMax,
+		UploadedFrom: c.UploadedFrom, UploadedTo: c.UploadedTo, Sort: c.Sort, Order: c.Order}.set(q)
+	if err != nil {
+		return nil, err
+	}
 	str("scope", c.Scope)
-	str("sort", c.Sort)
-	str("order", c.Order)
-	str("uploaded_from", c.UploadedFrom)
-	str("uploaded_to", c.UploadedTo)
 	boolean("has_expiry", c.HasExpiry)
 	boolean("has_password", c.HasPassword)
 	boolean("has_download_limit", c.HasDownloadLimit)
@@ -402,24 +436,6 @@ func (c *FileFilterFlags) query(ctx context.Context, b Backend, base url.Values)
 	}
 	if c.RemainingLTE != nil {
 		q.Set("remaining_lte", strconv.FormatInt(*c.RemainingLTE, 10))
-	}
-	if list := splitList(c.Encryption); len(list) > 0 {
-		q.Set("encryption", strings.Join(list, ","))
-	}
-	if list := splitList(c.Type); len(list) > 0 {
-		q.Set("type", strings.Join(list, ","))
-	}
-	for _, s := range []struct {
-		flag, name string
-		v          *string
-	}{{"--size-min", "size_min", c.SizeMin}, {"--size-max", "size_max", c.SizeMax}} {
-		if s.v != nil {
-			n, err := parseSize(s.flag, *s.v)
-			if err != nil {
-				return nil, err
-			}
-			q.Set(s.name, strconv.FormatInt(n, 10))
-		}
 	}
 	for _, u := range []struct {
 		emailName, idName string
@@ -441,6 +457,45 @@ func (c *FileFilterFlags) query(ctx context.Context, b Backend, base url.Values)
 		}
 	}
 	return q, nil
+}
+
+// listConditions are the conditions that the lists of sent and received
+// files share.
+type listConditions struct {
+	Q, SizeMin, SizeMax, UploadedFrom, UploadedTo, Sort, Order *string
+	Encryption, Type                                           []string
+}
+
+// set sets the conditions given on q; a size that does not parse is an
+// ExitError with ExitArgument.
+func (c listConditions) set(q url.Values) error {
+	for _, v := range []struct {
+		name string
+		v    *string
+	}{{"q", c.Q}, {"sort", c.Sort}, {"order", c.Order}, {"uploaded_from", c.UploadedFrom}, {"uploaded_to", c.UploadedTo}} {
+		if v.v != nil {
+			q.Set(v.name, *v.v)
+		}
+	}
+	if list := splitList(c.Encryption); len(list) > 0 {
+		q.Set("encryption", strings.Join(list, ","))
+	}
+	if list := splitList(c.Type); len(list) > 0 {
+		q.Set("type", strings.Join(list, ","))
+	}
+	for _, s := range []struct {
+		flag, name string
+		v          *string
+	}{{"--size-min", "size_min", c.SizeMin}, {"--size-max", "size_max", c.SizeMax}} {
+		if s.v != nil {
+			n, err := parseSize(s.flag, *s.v)
+			if err != nil {
+				return err
+			}
+			q.Set(s.name, strconv.FormatInt(n, 10))
+		}
+	}
+	return nil
 }
 
 // savedQuery returns the conditions of the saved filter named name.

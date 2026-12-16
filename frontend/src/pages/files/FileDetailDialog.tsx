@@ -37,6 +37,7 @@ import { setQueuePanelOpen, uploadQueue } from '../../uploads/uploadQueue';
 import { DownloadsText, ExpiryText } from './FileList';
 import { DuplicateDialog, ReplaceFromFileDialog, TransferDialog } from './FileDialogs';
 import { useFileActions } from './fileActions';
+import { ReceivedFileDetail } from './ReceivedFileDetail';
 import { DownloadsField, downloadsFromCode, expiryFromCode, ExpiryField } from './LimitFields';
 import { useGroupOptions } from './UploadPanel';
 
@@ -68,9 +69,9 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 /**
  * /files/:fileId: the detail of a file over the list, with its sharing,
  * limits, hotlink, the replacement of its content, its information and its
- * owner. Only the actions the user may take on the file are offered.
- * Changes are saved with "Save" only; closing with unsaved changes asks
- * first.
+ * owner, or the detail of a received file. Only the actions the user may
+ * take on the file are offered. Changes are saved with "Save" only;
+ * closing with unsaved changes asks first.
  */
 export function FileDetailDialog() {
     const { t } = useTranslation();
@@ -90,6 +91,9 @@ export function FileDetailDialog() {
                 {error !== undefined ? <LoadError error={error} retry={refetch} /> : <Skeleton lines={6} />}
             </Dialog>
         );
+    }
+    if (data.data.received) {
+        return <ReceivedFileDetail file={data.data} onClose={close} />;
     }
     return (
         <DetailForm

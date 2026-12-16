@@ -605,6 +605,16 @@ func checkDestination(env *Env, flag, owned string, toUser, toGroup, received *s
 	return nil
 }
 
+// receiverID returns the user of --to-user who receives the received files
+// in the local mode, which has no user of its own, when owned is not
+// transfer (where --to-user is the destination); 0 otherwise.
+func receiverID(ctx context.Context, b Backend, owned string, toUser *string) (int64, error) {
+	if b.Mode() != ModeLocal || owned == services.OwnedTransfer || toUser == nil {
+		return 0, nil
+	}
+	return b.UserID(ctx, *toUser)
+}
+
 // Run deletes the user after the confirmation: typing the email address
 // of the user when its files are deleted, a yes otherwise.
 func (c *UserDeleteCmd) Run(env *Env) error {
@@ -624,6 +634,9 @@ func (c *UserDeleteCmd) Run(env *Env) error {
 	in := services.UserDelete{Files: files, AcceptE2ELoss: c.AcceptE2ELoss}
 	if c.Received != nil {
 		in.Received = *c.Received
+	}
+	if in.ReceiverUserID, err = receiverID(ctx, b, files, c.ToUser); err != nil {
+		return err
 	}
 	if files == services.OwnedTransfer {
 		if c.ToUser != nil {

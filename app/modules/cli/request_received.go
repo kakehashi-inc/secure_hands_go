@@ -1,0 +1,205 @@
+package cli
+
+import (
+	"context"
+	"io"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"secure_hands/app/modules/services"
+)
+
+// commentCellLength is the most characters of a comment in a table.
+const commentCellLength = 40
+
+// ReceivedFilterFlags are the conditions of a list of received files.
+type ReceivedFilterFlags struct {
+	Q            *string  `name:"q" placeholder:"TEXT" help:"Words that the names contain"`
+	Encryption   []string `placeholder:"LIST" help:"Only these encryptions: none, server, e2e, both (repeated or comma-separated)"`
+	Type         []string `placeholder:"LIST" help:"Only these types: image, video, audio, document, archive, other (repeated or comma-separated)"`
+	SizeMin      *string  `name:"size-min" placeholder:"SIZE" help:"Only the files of at least this size, such as 10MiB"`
+	SizeMax      *string  `name:"size-max" placeholder:"SIZE" help:"Only the files of at most this size"`
+	UploadedFrom *string  `name:"uploaded-from" placeholder:"DATE" help:"Only the files received on or after this day (YYYY-MM-DD)"`
+	UploadedTo   *string  `name:"uploaded-to" placeholder:"DATE" help:"Only the files received on or before this day (YYYY-MM-DD)"`
+	Sort         *string  `placeholder:"KEY" enum:"uploaded,name,size" help:"Sort by uploaded (the time received, default), name or size"`
+	Order        *string  `placeholder:"asc|desc" enum:"asc,desc" help:"Sort order (default: desc for uploaded, asc for the others)"`
+}
+
+// query returns the conditions of the arguments as a query.
+func (c *ReceivedFilterFlags) query() (url.Values, error) {
+	q := url.Values{}
+	err := listConditions{Q: c.Q, Encryption: c.Encryption, Type: c.Type, SizeMin: c.SizeMin, SizeMax: c.SizeMax,
+		UploadedFrom: c.UploadedFrom, UploadedTo: c.UploadedTo, Sort: c.Sort, Order: c.Order}.set(q)
+	return q, err
+}
+
+// commentCell renders the comment of a received file in a table: its
+// first commentCellLength characters with the line breaks as spaces and an
+// ellipsis (U+2026) when longer, "(encrypted)" for an end-to-end encrypted
+// one, and "" when the answer has none.
+func commentCell(f services.File) string {
+	switch {
+	case f.E2EComment != nil:
+		return "(encrypted)"
+	case f.Comment == nil:
+		return ""
+	}
+	s := strings.Join(strings.Fields(strings.ReplaceAll(*f.Comment, "\n", " ")), " ")
+	if r := []rune(s); len(r) > commentCellLength {
+		return string(r[:commentCellLength]) + "\u2026"
+	}
+	return s
+}
+
+// receivedName renders the name of a received file, "(encrypted)" for an
+// end-to-end encrypted one whose name the answer does not give.
+func receivedName(f services.File) string {
+	if f.Name == "" && f.E2E {
+		return "(encrypted)"
+	}
+	return f.Name
+}
+
+// printReceived prints a page of received files: ID, NAME, SIZE, RECEIVED,
+// REQUEST (the title of the link, "-" without one), OWNER (of a file
+// without a link; "-" for a file that follows its link) and COMMENT.
+func printReceived(ctx context.Context, env *Env, p page[services.File]) error {
+	return printPage(ctx, env, p, []string{"ID", "NAME", "SIZE", "RECEIVED", "REQUEST", "OWNER", "COMMENT"},
+		func(f services.File, loc *time.Location) []string {
+			owner := "-"
+			if f.OwnerKind != services.OwnerKindRequest {
+				owner = ownerLabel(f)
+			}
+			return []string{idText(f.ID), receivedName(f), formatBytes(uint64(max(0, f.Size))), tableTime(&f.CreatedAt, loc),
+				stringOrDash(f.FileRequestTitle), owner, commentCell(f)}
+		}, func(f services.File) int64 { return f.ID })
+}
+
+// fetchReceived fetches the pages that flags select with the conditions q
+// through list, and reports the conditions that the server left out.
+func fetchReceived(flags PageFlags, q url.Values, list func(url.Values) (services.FilePage, error)) (page[services.File], error) {
+	var warnings []services.Warning
+	p, err := fetchPages(flags, func(limit int, cursor string, total bool) (page[services.File], error) {
+		query := pageQuery(limit, cursor, total)
+		for k, v := range q {
+			query[k] = v
+		}
+		res, err := list(query)
+		if len(warnings) == 0 {
+			warnings = res.Warnings
+		}
+		return page[services.File]{Items: res.Items, NextCursor: res.NextCursor, Total: res.Total}, err
+	})
+	warnIgnored(warnings)
+	return p, err
+}
+
+// RequestReceivedCmd lists the received files across the links.
+type RequestReceivedCmd struct {
+	Request    *string             `placeholder:"ID" help:"Only the files received through this link"`
+	Unlinked   bool                `help:"Only the received files without a link (kept when their link was deleted)"`
+	OwnerGroup *string             `name:"owner-group" placeholder:"GROUP" help:"Only the received files of this group (of its links, or without a link), a name or ID"`
+	Conditions ReceivedFilterFlags `embed:""`
+	Page       PageFlags           `embed:""`
+}
+
+// Run prints the received files that match the conditions.
+func (c *RequestReceivedCmd) Run(env *Env) error {
+	ctx := context.Background()
+	if c.Request != nil && c.Unlinked {
+		return argumentErrorf("give only one of --request and --unlinked")
+	}
+	q, err := c.Conditions.query()
+	if err != nil {
+		return err
+	}
+	if c.Request != nil {
+		id, err := requestID(*c.Request)
+		if err != nil {
+			return err
+		}
+		q.Set("file_request_id", strconv.FormatInt(id, 10))
+	}
+	if c.Unlinked {
+		q.Set("unlinked", "true")
+	}
+	b, err := env.Backend(nil)
+	if err != nil {
+		return err
+	}
+	if c.OwnerGroup != nil {
+		id, err := b.GroupID(ctx, *c.OwnerGroup)
+		if err != nil {
+			return err
+		}
+		q.Set("owner_group_id", strconv.FormatInt(id, 10))
+	}
+	p, err := fetchReceived(c.Page, q, func(query url.Values) (services.FilePage, error) {
+		return b.ListReceivedFiles(ctx, query)
+	})
+	if err != nil {
+		return err
+	}
+	return printReceived(ctx, env, p)
+}
+
+// RequestFilesCmd lists the files received through a link.
+type RequestFilesCmd struct {
+	ID         string              `arg:"" placeholder:"ID" help:"ID of the link"`
+	Conditions ReceivedFilterFlags `embed:""`
+	Page       PageFlags           `embed:""`
+}
+
+// Run prints the received files of the link that match the conditions.
+func (c *RequestFilesCmd) Run(env *Env) error {
+	ctx := context.Background()
+	id, err := requestID(c.ID)
+	if err != nil {
+		return err
+	}
+	q, err := c.Conditions.query()
+	if err != nil {
+		return err
+	}
+	b, err := env.Backend(nil)
+	if err != nil {
+		return err
+	}
+	p, err := fetchReceived(c.Page, q, func(query url.Values) (services.FilePage, error) {
+		return b.ListFileRequestFiles(ctx, id, query)
+	})
+	if err != nil {
+		return err
+	}
+	return printReceived(ctx, env, p)
+}
+
+// RequestZipCmd downloads received files of a link as one ZIP archive.
+type RequestZipCmd struct {
+	ID     string   `arg:"" placeholder:"ID" help:"ID of the link"`
+	File   []string `placeholder:"FILE_ID" help:"Only these received files of the link (default: all of them), repeated or comma-separated"`
+	Output string   `short:"o" required:"" placeholder:"FILE" help:"Where to write the ZIP archive"`
+	Force  bool     `help:"Replace an existing file"`
+}
+
+// Run writes the archive through the backend to a temporary file that
+// replaces FILE once complete.
+func (c *RequestZipCmd) Run(env *Env) error {
+	id, err := requestID(c.ID)
+	if err != nil {
+		return err
+	}
+	ids, err := fileIDs(splitList(c.File))
+	if err != nil {
+		return err
+	}
+	b, err := env.Backend(nil)
+	if err != nil {
+		return err
+	}
+	return writeZip(env, c.Output, c.Force, func(ctx context.Context, w io.Writer) (int64, error) {
+		return b.ZipFileRequest(ctx, id, ids, w)
+	})
+}

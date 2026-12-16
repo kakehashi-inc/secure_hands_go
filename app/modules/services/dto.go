@@ -339,6 +339,9 @@ type UserDelete struct {
 	ToGroupID     int64
 	Received      string
 	AcceptE2ELoss bool
+	// ReceiverUserID is the user that received files move to for the CLI
+	// in local mode, which has no user of its own.
+	ReceiverUserID int64
 }
 
 // PermissionsInput is the body of PUT /users/{id}/permissions and PUT
@@ -445,6 +448,9 @@ type GroupDelete struct {
 	ToGroupID     int64
 	Received      string
 	AcceptE2ELoss bool
+	// ReceiverUserID is the user that received files move to for the CLI
+	// in local mode, which has no user of its own.
+	ReceiverUserID int64
 }
 
 // States of the end-to-end encryption keys of a recipient (e2e_status).

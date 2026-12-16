@@ -3324,7 +3324,7 @@
       "post": {
         "operationId": "restoreFile",
         "summary": "Restore a deleted file",
-        "description": "409 state_conflict (reason parent_deleted or owner_deleted).",
+        "description": "409 state_conflict (reason parent_deleted or owner_deleted), or 409 request_full for a received file whose link already holds as many files as it accepts.",
         "tags": [
           "files"
         ],
@@ -10561,6 +10561,7 @@
       "post": {
         "operationId": "restoreMyFile",
         "summary": "Restore a file the caller deleted",
+        "description": "Only a file that the caller deleted (404 not_found otherwise); 409 request_full while the link already holds as many files as it accepts.",
         "tags": [
           "public"
         ],
@@ -10594,6 +10595,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -15987,6 +15991,47 @@
             ],
             "additionalProperties": true
           },
+          "requests": {
+            "type": "object",
+            "description": "Values of new file request links.",
+            "properties": {
+              "default_expiry_days": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 3650,
+                "description": "The expiry given when none is chosen (requests.default_expiry_days). 0 is no expiry."
+              },
+              "allow_no_expiry": {
+                "type": "boolean",
+                "description": "A link may have no expiry (requests.allow_no_expiry)."
+              },
+              "max_files": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "description": "The number of files given when none is chosen, and the most that users other than administrators may choose (requests.max_files)."
+              },
+              "max_file_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "description": "The size per file given when none is chosen, and the most that users other than administrators may choose (requests.max_file_bytes)."
+              },
+              "require_password": {
+                "type": "boolean",
+                "description": "Every link needs an access password (requests.require_password)."
+              }
+            },
+            "required": [
+              "default_expiry_days",
+              "allow_no_expiry",
+              "max_files",
+              "max_file_bytes",
+              "require_password"
+            ],
+            "additionalProperties": true
+          },
           "encryption": {
             "type": "object",
             "properties": {
@@ -16061,6 +16106,7 @@
           "footer_links",
           "login_notice",
           "limits",
+          "requests",
           "encryption",
           "features",
           "mail_available",
@@ -16997,6 +17043,10 @@
           "title": {
             "type": "string"
           },
+          "owner_name": {
+            "type": "string",
+            "description": "The display name of the owner user, the name of the owner group, or the site name for a shared link."
+          },
           "note": {
             "type": "string"
           },
@@ -17062,6 +17112,7 @@
           "password_required",
           "site_name",
           "title",
+          "owner_name",
           "note",
           "expires_at",
           "remaining_files",

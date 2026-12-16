@@ -23,7 +23,7 @@ export function keysForEvent(kind: string): string[] | 'all' {
         case 'file.changed':
             return ['files'];
         case 'request.changed':
-            return ['requests'];
+            return ['requests', 'me'];
         case 'resync':
             return 'all';
     }

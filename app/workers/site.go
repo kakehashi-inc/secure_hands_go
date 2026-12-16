@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+
+	"secure_hands/app/modules/services"
 )
 
 // site holds the values that the public URL saved at start decides for the
@@ -44,13 +46,36 @@ func (s site) path(p string) string {
 // __Host-sh_session for HTTPS at the root, __Secure-sh_session for HTTPS
 // under a base path and sh_session for plain HTTP.
 func (s site) sessionCookieName() string {
+	return s.cookiePrefix() + "sh_session"
+}
+
+// cookiePrefix returns the prefix of the names of the cookies of the site:
+// __Host- over HTTPS at the root, __Secure- over HTTPS under a base path,
+// none over HTTP.
+func (s site) cookiePrefix() string {
 	switch {
 	case s.https && s.basePath == "":
-		return "__Host-sh_session"
+		return "__Host-"
 	case s.https:
-		return "__Secure-sh_session"
+		return "__Secure-"
 	}
-	return "sh_session"
+	return ""
+}
+
+// uploaderCookieName returns the name of the uploader cookie of the file
+// request link with the URL token.
+func (s site) uploaderCookieName(token string) string {
+	return s.cookiePrefix() + services.UploaderCookieName(token)
+}
+
+// uploaderCookie returns the uploader cookie of the link with the URL token
+// holding value: HttpOnly, SameSite=Strict, without Domain, on the base
+// path, Secure over HTTPS, kept services.UploaderCookieSeconds.
+func (s site) uploaderCookie(token, value string) *http.Cookie {
+	return &http.Cookie{
+		Name: s.uploaderCookieName(token), Value: value, Path: s.basePath + "/",
+		MaxAge: services.UploaderCookieSeconds, Secure: s.https, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+	}
 }
 
 // sessionCookie returns the session cookie holding value for maxAge

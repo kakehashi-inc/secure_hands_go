@@ -17,6 +17,10 @@ func TestNewSystemConfig(t *testing.T) {
 		cfg.Limits.ChunkSize != snap.Int(settings.UploadChunkBytes) || cfg.Limits.Parallel != 3 || cfg.Limits.MaxExpiryDays != 0 {
 		t.Errorf("limits = %+v", cfg.Limits)
 	}
+	if want := (SystemRequests{DefaultExpiryDays: 14, MaxFiles: 100,
+		MaxFileBytes: snap.Int(settings.RequestsMaxFileBytes)}); cfg.Requests != want {
+		t.Errorf("requests = %+v, want %+v", cfg.Requests, want)
+	}
 	if cfg.Encryption.Server != settings.PolicyOptionalOn || cfg.Encryption.E2E != "optional" || !cfg.Features.E2EAvailable ||
 		!cfg.Features.ServiceWorkerDownloads || cfg.MailAvailable || cfg.PasswordResetAvailable {
 		t.Errorf("https = %+v %+v", cfg.Encryption, cfg.Features)

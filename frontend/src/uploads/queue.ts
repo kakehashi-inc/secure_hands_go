@@ -3,8 +3,8 @@
 // queue, retries passing failures, and cancels the sessions it leaves
 // behind. It does not touch the DOM; the transport and the timers are given,
 // so that tests can drive it.
-import type { FileItem, UploadCreate, UploadCreated, UploadSession } from '../api/types';
-import type { ApiError } from '../api/client';
+import type { FileItem, PublicUploadCreate, UploadCreate, UploadCreated, UploadSession } from '../api/types';
+import { isApiError, type ApiError } from '../api/client';
 import type { PendingStore } from './pending';
 import { MAX_RETRIES, classifyFailure, retryDelayMs, type FailureKind } from './retry';
 
@@ -14,22 +14,27 @@ export const FINALIZING_POLL_MS = 2_000;
 export const FINALIZING_LIMIT_MS = 130_000;
 /** How long the queue waits before it asks again for an upload session that the limit refused. */
 export const LIMITED_WAIT_MS = 15_000;
+/** How long the queue waits after a refused rate of new sessions without Retry-After, in milliseconds. */
+export const RATE_LIMITED_WAIT_MS = 60_000;
 /** How long speeds are averaged over, in milliseconds. */
 const SPEED_WINDOW_MS = 10_000;
 
-/** The requests of the upload API. */
-export interface UploadTransport {
-    create(body: UploadCreate): Promise<UploadCreated>;
+/** The body that creates an upload session; comment is for the uploads through a file request link. */
+export type CreateBody = UploadCreate & Pick<PublicUploadCreate, 'comment'>;
+
+/** The requests of the upload API; F is what the completion returns. */
+export interface UploadTransport<F = FileItem> {
+    create(body: CreateBody): Promise<UploadCreated>;
     putChunk(id: string, index: number, body: ArrayBuffer, signal: AbortSignal): Promise<void>;
-    complete(id: string): Promise<FileItem>;
+    complete(id: string): Promise<F>;
     get(id: string): Promise<UploadSession>;
     /** Cancels the session; keepalive lets the request outlive the page. */
     abort(id: string, keepalive: boolean): Promise<void>;
 }
 
 /** What the queue needs from its surroundings. */
-export interface QueueEnv {
-    transport: UploadTransport;
+export interface QueueEnv<F = FileItem> {
+    transport: UploadTransport<F>;
     pending: PendingStore;
     /** The number of chunks sent at once across the queue. */
     parallel(): number;
@@ -38,7 +43,7 @@ export interface QueueEnv {
     setTimeout(fn: () => void, ms: number): number;
     clearTimeout(id: number): void;
     /** Called when a file was uploaded. */
-    fileDone?(file: FileItem): void;
+    fileDone?(file: F): void;
 }
 
 export type RowState = 'waiting' | 'uploading' | 'paused' | 'completing' | 'done' | 'failed' | 'cancelled';
@@ -52,10 +57,10 @@ export type RowError =
     | { kind: 'gone'; error: ApiError };
 
 /** The fields of the create body that one drop or selection fixes for its files. */
-export type BatchFields = Omit<UploadCreate, 'name' | 'size' | 'content_type'>;
+export type BatchFields = Omit<CreateBody, 'name' | 'size' | 'content_type'>;
 
 /** A row of the queue as the screens show it. */
-export interface RowView {
+export interface RowView<F = FileItem> {
     id: number;
     name: string;
     size: number;
@@ -67,23 +72,28 @@ export interface RowView {
     speed: number | null;
     /** Seconds left at the current speed, or null when unknown. */
     remaining: number | null;
-    /** The row waits because the user has too many uploads open. */
+    /** The row waits because too many uploads are open or too many were started. */
     limited: boolean;
     error: RowError | null;
-    file: FileItem | null;
+    file: F | null;
     /** The file that the upload replaces. */
     replaceFileId: number | null;
 }
 
 /** The whole queue as the screens show it. */
-export interface QueueView {
-    rows: readonly RowView[];
+export interface QueueView<F = FileItem> {
+    rows: readonly RowView<F>[];
     done: number;
     total: number;
     /** Seconds left for every unfinished row at the current speed, or null. */
     remaining: number | null;
     /** Some row is not finished, so leaving the page cancels uploads. */
     active: boolean;
+    /**
+     * The time (milliseconds since the epoch) until which no new upload
+     * starts because the server refused the rate of new sessions, or null.
+     */
+    rateLimitedUntil: number | null;
 }
 
 const PENDING = 0;
@@ -97,7 +107,7 @@ interface Session {
     count: number;
 }
 
-interface Row {
+interface Row<F> {
     id: number;
     blob: Blob;
     name: string;
@@ -122,7 +132,7 @@ interface Row {
     /** The hold is the limit of open uploads. */
     limited: boolean;
     error: RowError | null;
-    file: FileItem | null;
+    file: F | null;
     /** Changes on every reset; answers of an older attempt are ignored. */
     epoch: number;
 }
@@ -131,15 +141,18 @@ function isFinal(state: RowState): boolean {
     return state === 'done' || state === 'failed' || state === 'cancelled';
 }
 
-/** The upload queue of the tab. */
-export class UploadQueue {
-    private rows: Row[] = [];
+/** An upload queue; F is what the completion of an upload returns. */
+export class UploadQueue<F = FileItem> {
+    private rows: Row<F>[] = [];
     private nextId = 1;
     private creating = false;
+    /** No session is created before this time; the server refused the rate of new sessions. */
+    private rateHeldUntil: number | null = null;
+    private rateTimer: number | null = null;
     private listeners = new Set<() => void>();
-    private view: QueueView | null = null;
+    private view: QueueView<F> | null = null;
 
-    constructor(private env: QueueEnv) {}
+    constructor(private env: QueueEnv<F>) {}
 
     /** Adds files with the fields of their drop or selection; they start in turn. */
     add(files: readonly File[], fields: BatchFields): void {
@@ -181,7 +194,7 @@ export class UploadQueue {
     }
 
     /** Returns the queue as the screens show it; the same object until it changes. */
-    snapshot(): QueueView {
+    snapshot(): QueueView<F> {
         if (this.view === null) {
             this.view = this.buildView();
         }
@@ -350,7 +363,7 @@ export class UploadQueue {
         this.changed();
     }
 
-    private find(id: number): Row | undefined {
+    private find(id: number): Row<F> | undefined {
         return this.rows.find(r => r.id === id);
     }
 
@@ -362,7 +375,7 @@ export class UploadQueue {
     }
 
     /** Aborts the requests and timers of the row and ignores their answers. */
-    private stop(row: Row): void {
+    private stop(row: Row<F>): void {
         row.epoch++;
         for (const c of row.controllers) {
             c.abort();
@@ -374,7 +387,7 @@ export class UploadQueue {
         row.timers.clear();
     }
 
-    private later(row: Row, ms: number, fn: () => void): void {
+    private later(row: Row<F>, ms: number, fn: () => void): void {
         const id = this.env.setTimeout(() => {
             row.timers.delete(id);
             fn();
@@ -419,18 +432,21 @@ export class UploadQueue {
             return;
         }
         const now = this.env.now();
+        if (this.rateHeldUntil !== null && now < this.rateHeldUntil) {
+            return;
+        }
         const next = this.rows.find(r => r.state === 'waiting' && (r.heldUntil === null || r.heldUntil <= now));
         if (next !== undefined) {
             this.startCreate(next);
         }
     }
 
-    private startCreate(row: Row): void {
+    private startCreate(row: Row<F>): void {
         this.creating = true;
         row.heldUntil = null;
         row.limited = false;
         const epoch = row.epoch;
-        const body: UploadCreate = {
+        const body: CreateBody = {
             ...row.fields,
             name: row.name,
             size: row.size,
@@ -461,7 +477,9 @@ export class UploadQueue {
                         return;
                     }
                     const kind = classifyFailure(err);
-                    if (kind === 'limited') {
+                    if (isApiError(err, 'rate_limited')) {
+                        this.holdRate(err.retryAfter === null ? RATE_LIMITED_WAIT_MS : err.retryAfter * 1000);
+                    } else if (kind === 'limited') {
                         this.hold(row, LIMITED_WAIT_MS, true);
                     } else if (kind === 'retry' && row.createAttempts < MAX_RETRIES) {
                         row.createAttempts++;
@@ -474,7 +492,7 @@ export class UploadQueue {
             .finally(() => this.pump());
     }
 
-    private startChunk(row: Row, index: number): void {
+    private startChunk(row: Row<F>, index: number): void {
         const session = row.session as Session;
         row.chunks[index] = IN_FLIGHT;
         const controller = new AbortController();
@@ -522,7 +540,7 @@ export class UploadQueue {
             });
     }
 
-    private startComplete(row: Row): void {
+    private startComplete(row: Row<F>): void {
         if (row.state === 'completing') {
             return;
         }
@@ -576,7 +594,7 @@ export class UploadQueue {
     }
 
     /** Checks the state of a completing upload every 2 seconds for up to 130 seconds. */
-    private pollFinalizing(row: Row): void {
+    private pollFinalizing(row: Row<F>): void {
         const session = row.session as Session;
         const epoch = row.epoch;
         this.later(row, FINALIZING_POLL_MS, () => {
@@ -615,7 +633,7 @@ export class UploadQueue {
     }
 
     /** Keeps a waiting row from starting for ms; limited marks the limit of open uploads as the reason. */
-    private hold(row: Row, ms: number, limited: boolean): void {
+    private hold(row: Row<F>, ms: number, limited: boolean): void {
         row.heldUntil = this.env.now() + ms;
         row.limited = limited;
         this.later(row, ms, () => {
@@ -627,8 +645,26 @@ export class UploadQueue {
         this.changed();
     }
 
+    /**
+     * Keeps every waiting row from creating its session for ms, after the
+     * server refused the rate of new sessions.
+     */
+    private holdRate(ms: number): void {
+        this.rateHeldUntil = this.env.now() + ms;
+        if (this.rateTimer !== null) {
+            this.env.clearTimeout(this.rateTimer);
+        }
+        this.rateTimer = this.env.setTimeout(() => {
+            this.rateTimer = null;
+            this.rateHeldUntil = null;
+            this.changed();
+            this.pump();
+        }, ms);
+        this.changed();
+    }
+
     /** Starts the row again with a new session. */
-    private restartSession(row: Row): void {
+    private restartSession(row: Row<F>): void {
         if (row.session !== null) {
             this.env.pending.remove(row.session.id);
         }
@@ -641,7 +677,7 @@ export class UploadQueue {
         this.pump();
     }
 
-    private markReceived(row: Row, received: readonly number[]): void {
+    private markReceived(row: Row<F>, received: readonly number[]): void {
         const session = row.session as Session;
         const have = new Set(received);
         row.sent = 0;
@@ -655,7 +691,7 @@ export class UploadQueue {
         }
     }
 
-    private finish(row: Row, file: FileItem): void {
+    private finish(row: Row<F>, file: F): void {
         this.stop(row);
         row.state = 'done';
         row.file = file;
@@ -669,7 +705,7 @@ export class UploadQueue {
         this.pump();
     }
 
-    private fail(row: Row, error: RowError): void {
+    private fail(row: Row<F>, error: RowError): void {
         this.stop(row);
         row.state = 'failed';
         row.error = error;
@@ -713,7 +749,7 @@ export class UploadQueue {
         return { kind: 'network' };
     }
 
-    private sample(row: Row): void {
+    private sample(row: Row<F>): void {
         const now = this.env.now();
         row.samples.push({ at: now, sent: row.sent });
         while (row.samples.length > 2 && now - row.samples[1].at > SPEED_WINDOW_MS) {
@@ -721,7 +757,7 @@ export class UploadQueue {
         }
     }
 
-    private speedOf(row: Row): number | null {
+    private speedOf(row: Row<F>): number | null {
         if (row.samples.length < 2) {
             return null;
         }
@@ -731,12 +767,13 @@ export class UploadQueue {
         return seconds > 0 ? (last.sent - first.sent) / seconds : null;
     }
 
-    private buildView(): QueueView {
+    private buildView(): QueueView<F> {
         let done = 0;
         let left = 0;
         let speed = 0;
         let known = false;
-        const rows = this.rows.map((row): RowView => {
+        const rateHeld = this.rateHeldUntil !== null;
+        const rows = this.rows.map((row): RowView<F> => {
             const rowSpeed = row.state === 'uploading' ? this.speedOf(row) : null;
             if (row.state === 'done') {
                 done++;
@@ -757,7 +794,7 @@ export class UploadQueue {
                 sent: row.sent,
                 speed: rowSpeed,
                 remaining: rowSpeed !== null && rowSpeed > 0 ? (row.size - row.sent) / rowSpeed : null,
-                limited: row.state === 'waiting' && row.limited,
+                limited: row.state === 'waiting' && (row.limited || (rateHeld && row.session === null)),
                 error: row.error,
                 file: row.file,
                 replaceFileId: row.fields.replace_file_id ?? null,
@@ -769,6 +806,7 @@ export class UploadQueue {
             total: rows.length,
             remaining: known && speed > 0 ? left / speed : null,
             active: rows.some(r => !isFinal(r.state)),
+            rateLimitedUntil: this.rateHeldUntil,
         };
     }
 }

@@ -14,7 +14,9 @@
         "apiKeys": "API 金鑰",
         "users": "使用者",
         "groups": "群組",
-        "forbidden": "您沒有檢視此頁面的權限"
+        "forbidden": "您沒有檢視此頁面的權限",
+        "requests": "檔案請求",
+        "requestUpload": "傳送檔案"
     },
     "notFound": {
         "description": "請檢查 URL。",
@@ -66,7 +68,8 @@
         "users": "使用者",
         "groups": "群組",
         "version": "版本 {{version}}",
-        "apiSpec": "API 規格"
+        "apiSpec": "API 規格",
+        "requests": "檔案請求"
     },
     "footer": {
         "label": "網站連結",
@@ -294,7 +297,13 @@
         "transferGroup": "群組",
         "transferUserEmail": "接收使用者的電子郵件地址",
         "transferGroupName": "接收群組的名稱",
-        "typeToConfirm": "輸入「{{text}}」以確認"
+        "typeToConfirm": "輸入「{{text}}」以確認",
+        "received": "檔案請求的收到的檔案",
+        "receivedDelete": "與連結一起刪除",
+        "receivedMove": "轉給執行刪除的我",
+        "receivedHelp": "僅在要刪除的連結有收到的檔案時使用。轉給您的檔案會作為沒有連結的收到的檔案保留。",
+        "receivedRequired": "要刪除的連結有收到的檔案。請選擇如何處理。",
+        "receivedToExecutor": "沒有連結的收到的檔案會轉給執行刪除的您。"
     },
     "users": {
         "search": "依電子郵件地址或顯示名稱搜尋",
@@ -475,7 +484,12 @@
         "mailUnavailable": "由於無法寄送電子郵件，此操作無法使用。",
         "stateConflict": "目前的狀態無法執行此操作。請稍後再試。",
         "generic": "操作失敗（{{code}}）。",
-        "loadFailed": "無法載入。"
+        "loadFailed": "無法載入。",
+        "featureDisabled": "此功能已在網站設定中關閉。",
+        "ownerCannotBeMember": "擁有者使用者和擁有者群組不能成為成員。",
+        "requestFull": "此連結已達到可接收的檔案數上限。",
+        "requestPasswordRequired": "依網站設定，檔案請求需要存取密碼。",
+        "uploadFinalizing": "正在完成對某個連結的上傳。請稍後再試。"
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,243 @@
     "replace": {
         "keepsEncryption": "加密方式將與所選檔案相同。",
         "sourceDescription": "{{size}}，加密：{{encryption}}"
+    },
+    "received": {
+        "badge": "收到",
+        "badgeTitle": "透過檔案請求收到的檔案",
+        "caption": "收到的檔案",
+        "caution": "此檔案來自檔案請求。開啟前請確認其內容。",
+        "downloadTitle": "下載收到的檔案",
+        "downloadOf": "下載 {{name}}",
+        "columns": {
+            "comment": "備註",
+            "link": "連結",
+            "received": "收到時間"
+        },
+        "toggle": "在已傳送和收到的檔案之間切換",
+        "sent": "已傳送",
+        "received": "收到",
+        "search": "搜尋收到的檔案",
+        "linkFilter": "依連結篩選",
+        "allLinks": "所有連結",
+        "noLink": "無連結",
+        "linkId": "連結 #{{id}}",
+        "noComment": "沒有備註。",
+        "empty": "沒有收到的檔案。",
+        "copyLink": "複製此連結的 URL",
+        "openRequests": "開啟檔案請求",
+        "sort": {
+            "uploaded": {
+                "desc": "收到時間（新的在前）",
+                "asc": "收到時間（舊的在前）"
+            },
+            "name": {
+                "asc": "名稱（遞增）",
+                "desc": "名稱（遞減）"
+            },
+            "size": {
+                "desc": "大小（大的在前）",
+                "asc": "大小（小的在前）"
+            }
+        }
+    },
+    "requests": {
+        "description": "知道 URL 的人都可以透過這些連結傳送檔案。收到的檔案由擁有者和成員處理。",
+        "create": "建立連結",
+        "disabled": "檔案請求已在網站設定中關閉。現有的連結和收到的檔案仍可檢視、下載和刪除。",
+        "scopeLabel": "要顯示的連結",
+        "scopes": {
+            "all": "全部",
+            "mine": "我的",
+            "group": "群組",
+            "member": "成員",
+            "shared": "公用",
+            "others": "他人"
+        },
+        "sort": {
+            "created": {
+                "desc": "建立時間（新的在前）",
+                "asc": "建立時間（舊的在前）"
+            },
+            "expires": {
+                "asc": "有效期限（近的在前）",
+                "desc": "有效期限（遠的在前）"
+            },
+            "title": {
+                "asc": "標題（遞增）",
+                "desc": "標題（遞減）"
+            }
+        },
+        "caption": "檔案請求",
+        "columns": {
+            "title": "標題",
+            "received": "收到數量",
+            "status": "狀態"
+        },
+        "status": {
+            "accepting": "接收中",
+            "stopped": "已停止",
+            "expired": "已過期"
+        },
+        "noPassword": "無密碼",
+        "noPasswordNote": "此連結沒有存取密碼。知道 URL 的任何人都可以傳送檔案。",
+        "rekeySuggested": "建議重新產生金鑰",
+        "receivedCount_other": "{{value}} 個",
+        "files_other": "{{value}} 個檔案",
+        "copyUrl": "複製 URL",
+        "copyUrlOf": "複製 {{title}} 的 URL",
+        "detailsOf": "{{title}} 的詳細資料",
+        "copied": "已複製 URL。",
+        "empty": "還沒有檔案請求。",
+        "emptyFiltered": "沒有符合條件的連結。",
+        "created": "已建立 {{title}}。",
+        "saved": "設定已儲存。",
+        "deleted": "已刪除 {{title}}。",
+        "deletedMoved": "已刪除 {{title}}，收到的檔案已轉給您。",
+        "restored": "已還原 {{title}}。",
+        "regenerated": "已重新核發 URL。原來的 URL 已無法使用。",
+        "movedToShared": "已將 {{title}} 移到公用。",
+        "returned": "{{title}} 已重新成為您的連結。",
+        "form": {
+            "newTitle": "建立檔案請求",
+            "editTitle": "變更連結設定",
+            "create": "建立",
+            "title": "標題",
+            "titleHelp": "顯示為傳送檔案頁面的標題。",
+            "titleInvalid": "請輸入 1 到 {{limit}} 個字元的標題。",
+            "note": "說明",
+            "noteHelp": "原樣顯示在傳送檔案的頁面上（不能使用 HTML 或 Markdown）。{{length}} / {{limit}} 個字元",
+            "siteDefault": "網站預設值（{{value}}）",
+            "keepExpiry": "維持不變（至 {{at}}）",
+            "keepNoExpiry": "維持不變（無期限）",
+            "keepValue": "維持不變（{{value}}）",
+            "keepUnlimited": "維持不變（無限制）",
+            "maxFiles": "最大檔案數",
+            "maxFileBytes": "單一檔案上限",
+            "filesValue": "指定數量",
+            "filesAmount": "最大檔案數",
+            "filesUnit": "個",
+            "filesInvalid": "請輸入 1 以上的整數。",
+            "filesAtMost": "請輸入不超過 {{limit}} 的值。",
+            "bytesValue": "指定大小",
+            "bytesAmount": "單一檔案的大小上限",
+            "bytesUnit": "單位",
+            "bytesInvalid": "請輸入大於 0 的數。",
+            "bytesAtMost": "請輸入不超過 {{limit}} 的值。",
+            "limitsNote": "只有管理員可以指定超過網站上限的值或無限制。",
+            "encryption": "加密",
+            "encryptionLater": "變更只會套用到今後收到的檔案。",
+            "password": "存取密碼",
+            "passwordOn": "設定存取密碼",
+            "newPassword": "新的存取密碼",
+            "passwordHelp": "請透過與 URL 不同的方式告知傳送檔案的人。",
+            "noPasswordWarning": "沒有存取密碼的連結，知道 URL 的任何人都可以傳送檔案。"
+        },
+        "members": {
+            "title": "成員",
+            "help": "成員使用者和成員群組的群組成員可以處理收到的檔案並變更連結設定。使用者和群組合計最多 50 個。",
+            "none": "沒有成員。",
+            "addUser": "新增使用者",
+            "addGroup": "新增群組",
+            "searchUsers": "搜尋使用者",
+            "searchGroups": "搜尋群組",
+            "noMatch": "沒有符合的項目。",
+            "email": "使用者的電子郵件地址",
+            "lookUp": "查詢",
+            "userNotFound": "找不到使用此電子郵件地址的使用者。",
+            "myGroups": "所屬群組",
+            "groupName": "群組名稱",
+            "lookUpAndAdd": "查詢並新增",
+            "groupNotFound": "找不到此名稱的群組。",
+            "groupCount_other": "（群組成員 {{count}} 人）",
+            "remove": "移除",
+            "added": "已將 {{name}} 新增為成員。",
+            "removed": "已將 {{name}} 從成員中移除。",
+            "tooMany": "一個連結最多可有 {{limit}} 個成員（使用者和群組合計）。"
+        },
+        "detail": {
+            "back": "返回檔案請求清單",
+            "edit": "變更設定",
+            "stopped": "此連結目前不接收檔案。請確認是否符合網站設定（檔案請求功能、必須設定存取密碼、加密）。",
+            "url": "URL",
+            "urlHelp": "知道此 URL 的任何人都可以向此連結傳送檔案。",
+            "urlLabel": "檔案請求連結",
+            "regenerate": "重新核發 URL",
+            "regenerateTitle": "重新核發 URL",
+            "regenerateBody": "將建立新的 URL。目前的 URL 將無法使用，正在開啟頁面的人也將無法傳送檔案。",
+            "settings": "設定",
+            "createdBy": "建立者",
+            "sharedBy": "移到公用的人",
+            "passwordSet": "已設定",
+            "e2e": "端對端加密（E2E）",
+            "on": "開",
+            "off": "關",
+            "created": "建立時間",
+            "updated": "更新時間",
+            "noNote": "沒有說明。",
+            "files": "收到的檔案",
+            "filesHidden": "只有擁有者、成員和管理員可以檢視此連結收到的檔案。",
+            "noFiles": "此連結還沒有收到檔案。",
+            "zipAll": "全部下載為 ZIP",
+            "owner": "擁有者",
+            "ownerHelp": "變更連結的擁有者。收到的檔案會隨連結一起移動。",
+            "moveToShared": "移到公用",
+            "moveToSharedTitle": "將連結移到公用",
+            "moveToSharedBody": "此連結將移到公用。收到的檔案會隨連結一起移動。"
+        },
+        "delete": {
+            "title": "刪除 {{title}}",
+            "body": "刪除連結後，其 URL 將無法使用。10 秒內可以復原。",
+            "summary_other": "有 {{value}} 個收到的檔案（共 {{size}}）。",
+            "summaryUnknown": "有收到的檔案（共 {{size}}）。",
+            "sizeReading": "計算中",
+            "sizeUnknown": "不明",
+            "handling": "收到的檔案的處理",
+            "withFiles": "與連結一起刪除",
+            "withFilesHelp": "復原刪除時，它們也會還原。",
+            "moveToMe": "轉給我",
+            "moveToMeHelp": "作為沒有連結的收到的檔案歸您所有。復原刪除也不會回到連結。",
+            "choose": "請選擇如何處理收到的檔案。",
+            "arrived": "有檔案送達。請選擇如何處理收到的檔案。"
+        }
+    },
+    "requestUpload": {
+        "locked": "此連結受存取密碼保護。",
+        "relocked": "連結的設定已變更。請重新輸入存取密碼。",
+        "unavailable": "此連結目前不接收檔案。請確認 URL，或向此連結的擁有者確認。",
+        "owner": "擁有者",
+        "full": "此連結已達到可接收的檔案數上限。刪除您傳送的檔案後可以再傳送相應數量。",
+        "until": "接收截止",
+        "maxFileBytes": "單一檔案上限",
+        "remaining": "剩餘",
+        "encrypted": "傳送的檔案會加密儲存。",
+        "noFolders": "無法傳送資料夾。可以選擇多個檔案。",
+        "tooLargeSkipped_other": "已排除超過單一檔案上限（{{limit}}）的 {{count}} 個檔案。",
+        "staged_other": "要傳送的檔案（{{value}} 個）",
+        "sameComment": "所有檔案使用相同備註",
+        "applyToAll": "套用到所有檔案",
+        "commentOf": "{{name}} 的備註",
+        "commentCount": "{{length}} / {{limit}} 個字元",
+        "removeStaged": "移除 {{name}}",
+        "overSlots_other": "此連結還可以接收 {{value}} 個檔案。請減少檔案。",
+        "send_other": "傳送 {{count}} 個",
+        "clearStaged": "全部移除",
+        "queue": "正在傳送的檔案",
+        "rateLimited": "傳送次數已達上限。將在 {{duration}}後自動繼續。",
+        "sent_other": "已傳送 {{value}} 個檔案。",
+        "sendMore": "繼續傳送",
+        "keepOpen": "請在傳送完成前保持此頁面開啟。重新載入或關閉分頁會取消正在傳送的檔案。",
+        "myFiles": "我傳送的檔案",
+        "myFilesHelp": "在此連結接收檔案期間，您可以變更已傳送檔案的名稱和備註，或刪除它們。",
+        "downloadOf": "下載 {{name}}",
+        "rename": "變更名稱",
+        "renameOf": "變更名稱：{{name}}",
+        "renamed": "名稱已變更。",
+        "editComment": "編輯備註",
+        "editCommentOf": "編輯備註：{{name}}",
+        "commentSaved": "備註已儲存。",
+        "deleteOf": "刪除 {{name}}",
+        "deleted": "已刪除 {{name}}。",
+        "restored": "已還原 {{name}}。"
     }
 }

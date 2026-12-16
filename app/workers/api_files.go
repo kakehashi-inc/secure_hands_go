@@ -415,20 +415,26 @@ func (c *core) handleDeleteSavedFilter(w http.ResponseWriter, r *http.Request) {
 	writeNoContent(w, r, err)
 }
 
-// publicRequest returns the public request of r for the link token.
+// publicRequest returns the public request of r for the link token: the
+// uploader token is the X-SH-Uploader header, else the uploader cookie of
+// the token.
 func (c *core) publicRequest(r *http.Request, token string) services.PublicRequest {
 	rec := recordOf(r)
+	cookie := func(name string) string {
+		if ck, err := r.Cookie(name); err == nil {
+			return ck.Value
+		}
+		return ""
+	}
+	uploader := r.Header.Get(headerUploader)
+	if uploader == "" && token != "" {
+		uploader = cookie(c.site.uploaderCookieName(token))
+	}
 	return services.PublicRequest{
 		Token: token, IP: rec.ip, UserAgent: r.UserAgent(), Unlock: r.Header.Get(headerUnlock),
-		Resume: r.Header.Get(headerResume), Browser: acceptsHTML(r), Head: r.Method == http.MethodHead,
-		Range: r.Header.Get("Range"), IfRange: r.Header.Get("If-Range"),
-		Cookie: func(name string) string {
-			if ck, err := r.Cookie(name); err == nil {
-				return ck.Value
-			}
-			return ""
-		},
-		Outcome: &rec.outcome,
+		Resume: r.Header.Get(headerResume), Acceptance: r.Header.Get(headerAcceptance), Uploader: uploader,
+		Browser: acceptsHTML(r), Head: r.Method == http.MethodHead,
+		Range: r.Header.Get("Range"), IfRange: r.Header.Get("If-Range"), Cookie: cookie, Outcome: &rec.outcome,
 	}
 }
 

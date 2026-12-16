@@ -660,7 +660,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a deleted file
-         * @description 409 state_conflict (reason parent_deleted or owner_deleted).
+         * @description 409 state_conflict (reason parent_deleted or owner_deleted), or 409 request_full for a received file whose link already holds as many files as it accepts.
          */
         post: operations["restoreFile"];
         delete?: never;
@@ -2201,7 +2201,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore a file the caller deleted */
+        /**
+         * Restore a file the caller deleted
+         * @description Only a file that the caller deleted (404 not_found otherwise); 409 request_full while the link already holds as many files as it accepts.
+         */
         post: operations["restoreMyFile"];
         delete?: never;
         options?: never;
@@ -3675,6 +3678,30 @@ export interface components {
             } & {
                 [key: string]: unknown;
             };
+            /** @description Values of new file request links. */
+            requests: {
+                /**
+                 * Format: int64
+                 * @description The expiry given when none is chosen (requests.default_expiry_days). 0 is no expiry.
+                 */
+                default_expiry_days: number;
+                /** @description A link may have no expiry (requests.allow_no_expiry). */
+                allow_no_expiry: boolean;
+                /**
+                 * Format: int64
+                 * @description The number of files given when none is chosen, and the most that users other than administrators may choose (requests.max_files).
+                 */
+                max_files: number;
+                /**
+                 * Format: int64
+                 * @description The size per file given when none is chosen, and the most that users other than administrators may choose (requests.max_file_bytes).
+                 */
+                max_file_bytes: number;
+                /** @description Every link needs an access password (requests.require_password). */
+                require_password: boolean;
+            } & {
+                [key: string]: unknown;
+            };
             encryption: {
                 /** @enum {string} */
                 server: "unavailable" | "optional_off" | "optional_on" | "required";
@@ -3971,6 +3998,8 @@ export interface components {
             password_required: false;
             site_name: string;
             title: string;
+            /** @description The display name of the owner user, the name of the owner group, or the site name for a shared link. */
+            owner_name: string;
             note: string;
             expires_at: components["schemas"]["UTCTime"] | null;
             /** Format: int64 */
@@ -9143,6 +9172,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
             default: components["responses"]["Error"];

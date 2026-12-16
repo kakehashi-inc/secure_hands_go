@@ -18,7 +18,11 @@ import { FilesPage } from './pages/files/FilesPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/notfound/NotFoundPage';
 import { PasswordChangePage } from './pages/password/PasswordChangePage';
+import { RequestDetailPage } from './pages/requests/RequestDetailPage';
+import { EditRequestDialog, NewRequestDialog } from './pages/requests/RequestFormDialog';
+import { RequestsPage } from './pages/requests/RequestsPage';
 import { SharePage } from './pages/share/SharePage';
+import { RequestUploadPage } from './pages/upload/RequestUploadPage';
 import { RequireAdmin } from './session/RequireAdmin';
 import { SessionGate } from './session/SessionGate';
 import { SIGNED_IN } from './site';
@@ -36,6 +40,7 @@ export default function App() {
                     <Route element={<PublicShell />}>
                         <Route path='login' element={<LoginPage />} />
                         <Route path='s/:token' element={<SharePage />} />
+                        <Route path='r/:token' element={<RequestUploadPage />} />
                     </Route>
                     <Route element={<SessionGate />}>
                         <Route path='password/change' element={<PasswordChangePage />} />
@@ -43,6 +48,12 @@ export default function App() {
                             <Route index element={<Navigate to='/files' replace />} />
                             <Route path='files' element={<FilesPage />}>
                                 <Route path=':fileId' element={<FileDetailDialog />} />
+                            </Route>
+                            <Route path='requests' element={<RequestsPage />}>
+                                <Route path='new' element={<NewRequestDialog />} />
+                            </Route>
+                            <Route path='requests/:requestId' element={<RequestDetailPage />}>
+                                <Route path='edit' element={<EditRequestDialog />} />
                             </Route>
                             <Route path='api-keys' element={<ApiKeysPage />} />
                             <Route path='account' element={<AccountLayout />}>

@@ -55,7 +55,7 @@ describe('apiPath', () => {
 describe('apiFetch', () => {
     it('returns the body and the ETag', async () => {
         answers.push(json(200, { id: 1 }, { ETag: '"3"' }));
-        expect(await apiFetch('/users/1')).toEqual({ data: { id: 1 }, etag: '"3"' });
+        expect(await apiFetch('/users/1')).toMatchObject({ data: { id: 1 }, etag: '"3"' });
         expect(sent[0].url).toBe('/api/v1/users/1');
         expect(sent[0].method).toBe('GET');
     });

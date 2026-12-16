@@ -91,8 +91,8 @@ type requestRecord struct {
 	// session.
 	actor   *services.Actor
 	session *services.SessionAuth
-	// outcome is the file and the event of a public route for the access
-	// log.
+	// outcome is the file, the file request link and the event of a
+	// public route for the access log.
 	outcome services.PublicOutcome
 }
 
@@ -311,6 +311,9 @@ func (c *core) writeAccess(r *http.Request, rec *requestRecord, start time.Time)
 	}
 	if rec.outcome.Event != "" {
 		line.Event = &rec.outcome.Event
+	}
+	if rec.outcome.FileRequestID != 0 {
+		line.FileRequestID = &rec.outcome.FileRequestID
 	}
 	if rec.outcome.FileID != 0 {
 		line.FileID = &rec.outcome.FileID

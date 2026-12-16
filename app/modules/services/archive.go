@@ -185,6 +185,13 @@ func (s *Files) CreateArchive(ctx context.Context, actor *Actor, in ArchiveReque
 	if err != nil {
 		return ArchiveTicket{}, err
 	}
+	return s.issueArchive(actor, ids, files, size)
+}
+
+// issueArchive issues to actor a ticket for the ZIP archive of the files
+// ids, checked before: files are those the archive holds and size their
+// total size.
+func (s *Files) issueArchive(actor *Actor, ids []int64, files []models.File, size int64) (ArchiveTicket, error) {
 	token, err := security.NewLinkToken()
 	if err != nil {
 		return ArchiveTicket{}, err

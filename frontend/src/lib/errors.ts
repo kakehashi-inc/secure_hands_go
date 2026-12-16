@@ -62,6 +62,8 @@ function policyMessage(t: TFunction, err: ApiError): string {
             return t('upload.error.serverEncryptionUnavailable');
         case 'unlimited_not_allowed':
             return t('upload.error.unlimitedNotAllowed');
+        case 'password_required':
+            return t('errors.requestPasswordRequired');
     }
     return t('upload.error.policy');
 }
@@ -92,6 +94,9 @@ export function errorMessage(t: TFunction, err: unknown): string {
             }
             if (err.params.reason === 'not_group_member') {
                 return t('errors.notGroupMember');
+            }
+            if (err.params.reason === 'feature_disabled') {
+                return t('errors.featureDisabled');
             }
             return t('errors.forbidden');
         case 'insufficient_scope':
@@ -127,8 +132,14 @@ export function errorMessage(t: TFunction, err: unknown): string {
                     return t('errors.parentDeleted');
                 case 'hotlink_not_allowed':
                     return t('errors.hotlinkNotAllowed');
+                case 'owner_cannot_be_member':
+                    return t('errors.ownerCannotBeMember');
+                case 'upload_finalizing':
+                    return t('errors.uploadFinalizing');
             }
             return t('errors.stateConflict');
+        case 'request_full':
+            return t('errors.requestFull');
         case 'password_incorrect':
             return t('errors.passwordIncorrect');
         case 'policy_violation':

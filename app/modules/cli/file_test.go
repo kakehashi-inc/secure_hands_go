@@ -129,7 +129,7 @@ func transportFailure() error {
 }
 
 // sendText sends text through s and returns the result.
-func sendText(ctx context.Context, s *chunkSender, text string) (services.File, error) {
+func sendText(ctx context.Context, s *chunkSender[services.File], text string) (services.File, error) {
 	in := services.UploadCreate{Size: services.Value(int64(len(text)))}
 	return s.send(ctx, in, strings.NewReader(text), int64(len(text)))
 }
@@ -146,7 +146,7 @@ func TestChunkSenderSendsEveryChunk(t *testing.T) {
 		}
 		return nil
 	}
-	f, err := sendText(context.Background(), &chunkSender{b: fake, parallel: 3}, "0123456789abcdefg")
+	f, err := sendText(context.Background(), &chunkSender[services.File]{b: fake, parallel: 3}, "0123456789abcdefg")
 	if err != nil || f.ID != 7 {
 		t.Fatalf("send = %+v, %v", f, err)
 	}
@@ -157,7 +157,7 @@ func TestChunkSenderSendsEveryChunk(t *testing.T) {
 		t.Errorf("sends of the chunks = %v", fake.puts)
 	}
 	empty := newFakeUploads(4)
-	if _, err := sendText(context.Background(), &chunkSender{b: empty, parallel: 2}, ""); err != nil || empty.puts[0] != 1 {
+	if _, err := sendText(context.Background(), &chunkSender[services.File]{b: empty, parallel: 2}, ""); err != nil || empty.puts[0] != 1 {
 		t.Errorf("an empty file = %v, sends %v", err, empty.puts)
 	}
 }
@@ -212,7 +212,7 @@ func TestChunkSenderStops(t *testing.T) {
 			if tc.put == nil {
 				r = failingReader{}
 			}
-			_, err := (&chunkSender{b: fake, parallel: 2}).send(ctx, services.UploadCreate{Size: services.Value(int64(10))}, r, 10)
+			_, err := (&chunkSender[services.File]{b: fake, parallel: 2}).send(ctx, services.UploadCreate{Size: services.Value(int64(10))}, r, 10)
 			err = client.ExitErrorOf(err)
 			if modules.ExitCodeOf(err) != tc.code || (tc.message != "" && err.Error() != tc.message) {
 				t.Errorf("send = exit %d %v", modules.ExitCodeOf(err), err)
@@ -238,12 +238,12 @@ func TestChunkSenderCreation(t *testing.T) {
 		}
 		return nil
 	}
-	if _, err := sendText(context.Background(), &chunkSender{b: fake, parallel: 1}, "abc"); err != nil || fake.creates != 3 {
+	if _, err := sendText(context.Background(), &chunkSender[services.File]{b: fake, parallel: 1}, "abc"); err != nil || fake.creates != 3 {
 		t.Errorf("send after busy answers = %v, %d creations", err, fake.creates)
 	}
 	limited := newFakeUploads(4)
 	limited.create = func(int) error { return services.RateLimited(120) }
-	_, err := sendText(context.Background(), &chunkSender{b: limited, parallel: 1}, "abc")
+	_, err := sendText(context.Background(), &chunkSender[services.File]{b: limited, parallel: 1}, "abc")
 	if code, _, _, _, _ := failureOf(err); code != 429 || limited.creates != 1 || len(limited.aborted) != 0 {
 		t.Errorf("a long rate limit = %v after %d creations", err, limited.creates)
 	}
@@ -265,7 +265,7 @@ func TestChunkSenderFinalizing(t *testing.T) {
 		}
 		return services.UploadSession{Status: models.UploadCompleted}, nil
 	}
-	f, err := sendText(context.Background(), &chunkSender{b: fake, parallel: 1}, "abc")
+	f, err := sendText(context.Background(), &chunkSender[services.File]{b: fake, parallel: 1}, "abc")
 	if err != nil || f.ID != 9 || fake.gets != 3 || fake.completes != 2 {
 		t.Errorf("send = %+v, %v after %d checks and %d completions", f, err, fake.gets, fake.completes)
 	}
@@ -276,7 +276,7 @@ func TestChunkSenderFinalizing(t *testing.T) {
 	failed.get = func(int) (services.UploadSession, error) {
 		return services.UploadSession{Status: models.UploadFailed, ErrorCode: &code}, nil
 	}
-	_, err = sendText(context.Background(), &chunkSender{b: failed, parallel: 1}, "abc")
+	_, err = sendText(context.Background(), &chunkSender[services.File]{b: failed, parallel: 1}, "abc")
 	if modules.ErrorCodeOf(err) != code || len(failed.aborted) != 1 {
 		t.Errorf("a failed completion = %v, aborted %v", err, failed.aborted)
 	}

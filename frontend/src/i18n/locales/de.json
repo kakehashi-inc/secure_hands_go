@@ -14,7 +14,9 @@
         "apiKeys": "API-Schlüssel",
         "users": "Benutzer",
         "groups": "Gruppen",
-        "forbidden": "Sie haben keine Berechtigung, diese Seite anzuzeigen"
+        "forbidden": "Sie haben keine Berechtigung, diese Seite anzuzeigen",
+        "requests": "Dateianfragen",
+        "requestUpload": "Dateien senden"
     },
     "notFound": {
         "description": "Bitte prüfen Sie die URL.",
@@ -66,7 +68,8 @@
         "users": "Benutzer",
         "groups": "Gruppen",
         "version": "Version {{version}}",
-        "apiSpec": "API-Spezifikation"
+        "apiSpec": "API-Spezifikation",
+        "requests": "Dateianfragen"
     },
     "footer": {
         "label": "Links der Website",
@@ -294,7 +297,13 @@
         "transferGroup": "Gruppe",
         "transferUserEmail": "E-Mail-Adresse des empfangenden Benutzers",
         "transferGroupName": "Name der empfangenden Gruppe",
-        "typeToConfirm": "Geben Sie zur Bestätigung „{{text}}“ ein"
+        "typeToConfirm": "Geben Sie zur Bestätigung „{{text}}“ ein",
+        "received": "Empfangene Dateien der Dateianfragen",
+        "receivedDelete": "Mit den Links löschen",
+        "receivedMove": "Mir (der löschenden Person) übertragen",
+        "receivedHelp": "Wird nur verwendet, wenn ein zu löschender Link empfangene Dateien hat. Ihnen übertragene Dateien bleiben als empfangene Dateien ohne Link erhalten.",
+        "receivedRequired": "Ein zu löschender Link hat empfangene Dateien. Wählen Sie, was mit ihnen geschieht.",
+        "receivedToExecutor": "Empfangene Dateien ohne Link werden Ihnen als löschender Person übertragen."
     },
     "users": {
         "search": "Nach E-Mail-Adresse oder Anzeigename suchen",
@@ -475,7 +484,12 @@
         "mailUnavailable": "Dieser Vorgang ist nicht verfügbar, weil keine E-Mails gesendet werden können.",
         "stateConflict": "Dieser Vorgang ist im aktuellen Zustand nicht möglich. Versuchen Sie es später erneut.",
         "generic": "Der Vorgang ist fehlgeschlagen ({{code}}).",
-        "loadFailed": "Laden nicht möglich."
+        "loadFailed": "Laden nicht möglich.",
+        "featureDisabled": "Diese Funktion ist in den Einstellungen der Website deaktiviert.",
+        "ownerCannotBeMember": "Der besitzende Benutzer und die besitzende Gruppe können keine Mitglieder sein.",
+        "requestFull": "Dieser Link hat die Anzahl der Dateien erreicht, die er annimmt.",
+        "requestPasswordRequired": "Laut den Einstellungen der Website brauchen Dateianfragen ein Zugangspasswort.",
+        "uploadFinalizing": "Ein Upload zu einem Link wird gerade abgeschlossen. Versuchen Sie es gleich noch einmal."
     },
     "upload": {
         "adjusted": {
@@ -496,5 +510,252 @@
     "replace": {
         "keepsEncryption": "Die Verschlüsselung entspricht der der gewählten Datei.",
         "sourceDescription": "{{size}}, Verschlüsselung: {{encryption}}"
+    },
+    "received": {
+        "badge": "Empfangen",
+        "badgeTitle": "Über eine Dateianfrage empfangene Datei",
+        "caption": "Empfangene Dateien",
+        "caution": "Diese Datei kam über eine Dateianfrage. Prüfen Sie den Inhalt, bevor Sie sie öffnen.",
+        "downloadTitle": "Empfangene Dateien herunterladen",
+        "downloadOf": "{{name}} herunterladen",
+        "columns": {
+            "comment": "Kommentar",
+            "link": "Link",
+            "received": "Empfangen"
+        },
+        "toggle": "Zwischen gesendeten und empfangenen Dateien wechseln",
+        "sent": "Gesendet",
+        "received": "Empfangen",
+        "search": "Empfangene Dateien durchsuchen",
+        "linkFilter": "Nach Link filtern",
+        "allLinks": "Alle Links",
+        "noLink": "Kein Link",
+        "linkId": "Link #{{id}}",
+        "noComment": "Kein Kommentar.",
+        "empty": "Es gibt keine empfangenen Dateien.",
+        "copyLink": "URL dieses Links kopieren",
+        "openRequests": "Dateianfragen öffnen",
+        "sort": {
+            "uploaded": {
+                "desc": "Empfangen (neueste zuerst)",
+                "asc": "Empfangen (älteste zuerst)"
+            },
+            "name": {
+                "asc": "Name (A bis Z)",
+                "desc": "Name (Z bis A)"
+            },
+            "size": {
+                "desc": "Größe (größte zuerst)",
+                "asc": "Größe (kleinste zuerst)"
+            }
+        }
+    },
+    "requests": {
+        "description": "Links, über die jeder, der die URL kennt, Dateien senden kann. Eigentümer und Mitglieder bearbeiten die eingehenden Dateien.",
+        "create": "Link erstellen",
+        "disabled": "Dateianfragen sind in den Einstellungen der Website deaktiviert. Vorhandene Links und empfangene Dateien können weiterhin angesehen, heruntergeladen und gelöscht werden.",
+        "scopeLabel": "Anzuzeigende Links",
+        "scopes": {
+            "all": "Alle",
+            "mine": "Meine",
+            "group": "Gruppen",
+            "member": "Mitglied",
+            "shared": "Gemeinsam",
+            "others": "Andere"
+        },
+        "sort": {
+            "created": {
+                "desc": "Erstellt (neueste zuerst)",
+                "asc": "Erstellt (älteste zuerst)"
+            },
+            "expires": {
+                "asc": "Ablauf (früheste zuerst)",
+                "desc": "Ablauf (späteste zuerst)"
+            },
+            "title": {
+                "asc": "Titel (A bis Z)",
+                "desc": "Titel (Z bis A)"
+            }
+        },
+        "caption": "Dateianfragen",
+        "columns": {
+            "title": "Titel",
+            "received": "Empfangen",
+            "status": "Status"
+        },
+        "status": {
+            "accepting": "Nimmt an",
+            "stopped": "Angehalten",
+            "expired": "Abgelaufen"
+        },
+        "noPassword": "Kein Passwort",
+        "noPasswordNote": "Dieser Link hat kein Zugangspasswort. Jeder, der die URL kennt, kann Dateien senden.",
+        "rekeySuggested": "Neuer Schlüssel empfohlen",
+        "receivedCount_one": "{{value}} Datei",
+        "receivedCount_other": "{{value}} Dateien",
+        "files_one": "{{value}} Datei",
+        "files_other": "{{value}} Dateien",
+        "copyUrl": "URL kopieren",
+        "copyUrlOf": "URL von {{title}} kopieren",
+        "detailsOf": "Details zu {{title}}",
+        "copied": "URL kopiert.",
+        "empty": "Es gibt noch keine Dateianfragen.",
+        "emptyFiltered": "Keine Links entsprechen den Bedingungen.",
+        "created": "{{title}} wurde erstellt.",
+        "saved": "Einstellungen gespeichert.",
+        "deleted": "{{title}} wurde gelöscht.",
+        "deletedMoved": "{{title}} wurde gelöscht. Die empfangenen Dateien gehören jetzt Ihnen.",
+        "restored": "{{title}} wurde wiederhergestellt.",
+        "regenerated": "Neue URL ausgegeben. Die bisherige URL funktioniert nicht mehr.",
+        "movedToShared": "{{title}} wurde nach „Gemeinsam“ verschoben.",
+        "returned": "{{title}} ist wieder Ihr Link.",
+        "form": {
+            "newTitle": "Dateianfrage erstellen",
+            "editTitle": "Link-Einstellungen ändern",
+            "create": "Erstellen",
+            "title": "Titel",
+            "titleHelp": "Wird als Überschrift der Seite angezeigt, auf der Dateien gesendet werden.",
+            "titleInvalid": "Geben Sie einen Titel mit 1 bis {{limit}} Zeichen ein.",
+            "note": "Notiz",
+            "noteHelp": "Wird unverändert auf der Seite zum Senden angezeigt (kein HTML oder Markdown). {{length}} / {{limit}} Zeichen",
+            "siteDefault": "Standard der Website ({{value}})",
+            "keepExpiry": "Beibehalten (bis {{at}})",
+            "keepNoExpiry": "Beibehalten (kein Ablauf)",
+            "keepValue": "Beibehalten ({{value}})",
+            "keepUnlimited": "Beibehalten (unbegrenzt)",
+            "maxFiles": "Maximale Anzahl Dateien",
+            "maxFileBytes": "Grenze pro Datei",
+            "filesValue": "Anzahl festlegen",
+            "filesAmount": "Maximale Anzahl Dateien",
+            "filesUnit": "Dateien",
+            "filesInvalid": "Geben Sie eine ganze Zahl ab 1 ein.",
+            "filesAtMost": "Geben Sie höchstens {{limit}} ein.",
+            "bytesValue": "Größe festlegen",
+            "bytesAmount": "Größengrenze pro Datei",
+            "bytesUnit": "Einheit",
+            "bytesInvalid": "Geben Sie eine Zahl größer als 0 ein.",
+            "bytesAtMost": "Geben Sie höchstens {{limit}} ein.",
+            "limitsNote": "Nur Administratoren können Werte über den Grenzen der Website oder unbegrenzt festlegen.",
+            "encryption": "Verschlüsselung",
+            "encryptionLater": "Eine Änderung gilt nur für Dateien, die ab jetzt empfangen werden.",
+            "password": "Zugangspasswort",
+            "passwordOn": "Zugangspasswort festlegen",
+            "newPassword": "Neues Zugangspasswort",
+            "passwordHelp": "Teilen Sie es den Sendenden auf einem anderen Weg als die URL mit.",
+            "noPasswordWarning": "An einen Link ohne Zugangspasswort kann jeder, der die URL kennt, Dateien senden."
+        },
+        "members": {
+            "title": "Mitglieder",
+            "help": "Benutzer, die Mitglied sind, und die Gruppenmitglieder von Mitgliedsgruppen können die empfangenen Dateien bearbeiten und die Link-Einstellungen ändern. Insgesamt bis zu 50 Benutzer und Gruppen.",
+            "none": "Es gibt keine Mitglieder.",
+            "addUser": "Benutzer hinzufügen",
+            "addGroup": "Gruppe hinzufügen",
+            "searchUsers": "Benutzer suchen",
+            "searchGroups": "Gruppen suchen",
+            "noMatch": "Keine Treffer.",
+            "email": "E-Mail-Adresse des Benutzers",
+            "lookUp": "Nachschlagen",
+            "userNotFound": "Kein Benutzer hat diese E-Mail-Adresse.",
+            "myGroups": "Ihre Gruppen",
+            "groupName": "Gruppenname",
+            "lookUpAndAdd": "Nachschlagen und hinzufügen",
+            "groupNotFound": "Keine Gruppe hat diesen Namen.",
+            "groupCount_one": "({{count}} Gruppenmitglied)",
+            "groupCount_other": "({{count}} Gruppenmitglieder)",
+            "remove": "Entfernen",
+            "added": "{{name}} wurde als Mitglied hinzugefügt.",
+            "removed": "{{name}} wurde aus den Mitgliedern entfernt.",
+            "tooMany": "Ein Link kann bis zu {{limit}} Mitglieder haben, Benutzer und Gruppen zusammen."
+        },
+        "detail": {
+            "back": "Zurück zu den Dateianfragen",
+            "edit": "Einstellungen ändern",
+            "stopped": "Dieser Link nimmt derzeit keine Dateien an. Prüfen Sie, ob er zu den Einstellungen der Website passt (Dateianfragen, erforderliche Zugangspasswörter und Verschlüsselung).",
+            "url": "URL",
+            "urlHelp": "Jeder, der diese URL kennt, kann Dateien an diesen Link senden.",
+            "urlLabel": "Link der Dateianfrage",
+            "regenerate": "Neue URL ausgeben",
+            "regenerateTitle": "Neue URL ausgeben",
+            "regenerateBody": "Eine neue URL wird erstellt. Die aktuelle URL funktioniert nicht mehr, und wer die Seite geöffnet hat, kann keine Dateien mehr senden.",
+            "settings": "Einstellungen",
+            "createdBy": "Erstellt von",
+            "sharedBy": "Nach „Gemeinsam“ verschoben von",
+            "passwordSet": "Festgelegt",
+            "e2e": "Ende-zu-Ende-Verschlüsselung (E2E)",
+            "on": "Ein",
+            "off": "Aus",
+            "created": "Erstellt",
+            "updated": "Aktualisiert",
+            "noNote": "Keine Notiz.",
+            "files": "Empfangene Dateien",
+            "filesHidden": "Nur der Eigentümer, die Mitglieder und Administratoren können die empfangenen Dateien dieses Links sehen.",
+            "noFiles": "An diesem Link sind noch keine Dateien eingegangen.",
+            "zipAll": "Alle als ZIP herunterladen",
+            "owner": "Eigentümer",
+            "ownerHelp": "Ändern Sie den Eigentümer des Links. Die empfangenen Dateien wandern mit.",
+            "moveToShared": "Nach „Gemeinsam“ verschieben",
+            "moveToSharedTitle": "Link nach „Gemeinsam“ verschieben",
+            "moveToSharedBody": "Dieser Link wird nach „Gemeinsam“ verschoben. Die empfangenen Dateien wandern mit."
+        },
+        "delete": {
+            "title": "{{title}} löschen",
+            "body": "Nach dem Löschen funktioniert die URL des Links nicht mehr. Sie können es 10 Sekunden lang rückgängig machen.",
+            "summary_one": "Er hat {{value}} empfangene Datei (insgesamt {{size}}).",
+            "summary_other": "Er hat {{value}} empfangene Dateien (insgesamt {{size}}).",
+            "summaryUnknown": "Er hat empfangene Dateien (insgesamt {{size}}).",
+            "sizeReading": "wird berechnet",
+            "sizeUnknown": "unbekannt",
+            "handling": "Was mit den empfangenen Dateien geschieht",
+            "withFiles": "Mit dem Link löschen",
+            "withFilesHelp": "Beim Rückgängigmachen kommen sie ebenfalls zurück.",
+            "moveToMe": "Mir übertragen",
+            "moveToMeHelp": "Sie gehören dann Ihnen als empfangene Dateien ohne Link. Beim Rückgängigmachen kommen sie nicht zum Link zurück.",
+            "choose": "Wählen Sie, was mit den empfangenen Dateien geschieht.",
+            "arrived": "Es sind Dateien eingegangen. Wählen Sie, was mit den empfangenen Dateien geschieht."
+        }
+    },
+    "requestUpload": {
+        "locked": "Dieser Link ist durch ein Zugangspasswort geschützt.",
+        "relocked": "Die Einstellungen des Links haben sich geändert. Geben Sie das Zugangspasswort erneut ein.",
+        "unavailable": "Dieser Link nimmt derzeit keine Dateien an. Prüfen Sie die URL oder fragen Sie den Eigentümer dieses Links.",
+        "owner": "Eigentümer",
+        "full": "Dieser Link hat die Anzahl der Dateien erreicht, die er annimmt. Wenn Sie eine gesendete Datei löschen, wird Platz für eine weitere frei.",
+        "until": "Nimmt Dateien an bis",
+        "maxFileBytes": "Grenze pro Datei",
+        "remaining": "Verbleibende Dateien",
+        "encrypted": "Die gesendeten Dateien werden verschlüsselt gespeichert.",
+        "noFolders": "Ordner können nicht gesendet werden. Sie können mehrere Dateien auswählen.",
+        "tooLargeSkipped_one": "{{count}} Datei über der Grenze pro Datei ({{limit}}) wurde ausgelassen.",
+        "tooLargeSkipped_other": "{{count}} Dateien über der Grenze pro Datei ({{limit}}) wurden ausgelassen.",
+        "staged_one": "Zu sendende Datei ({{value}})",
+        "staged_other": "Zu sendende Dateien ({{value}})",
+        "sameComment": "Gleicher Kommentar für alle Dateien",
+        "applyToAll": "Auf alle Dateien anwenden",
+        "commentOf": "Kommentar zu {{name}}",
+        "commentCount": "{{length}} / {{limit}} Zeichen",
+        "removeStaged": "{{name}} entfernen",
+        "overSlots_one": "Dieser Link nimmt noch {{value}} Datei an. Entfernen Sie einige Dateien.",
+        "overSlots_other": "Dieser Link nimmt noch {{value}} Dateien an. Entfernen Sie einige Dateien.",
+        "send_one": "{{count}} Datei senden",
+        "send_other": "{{count}} Dateien senden",
+        "clearStaged": "Alle entfernen",
+        "queue": "Wird gesendet",
+        "rateLimited": "Zu viele Uploads gestartet. Das Senden wird in {{duration}} automatisch fortgesetzt.",
+        "sent_one": "{{value}} Datei gesendet.",
+        "sent_other": "{{value}} Dateien gesendet.",
+        "sendMore": "Weitere senden",
+        "keepOpen": "Lassen Sie diese Seite geöffnet, bis das Senden beendet ist. Neuladen oder Schließen des Tabs bricht die laufenden Sendungen ab.",
+        "myFiles": "Von Ihnen gesendete Dateien",
+        "myFilesHelp": "Solange dieser Link Dateien annimmt, können Sie Ihre gesendeten Dateien umbenennen, ihre Kommentare ändern und sie löschen.",
+        "downloadOf": "{{name}} herunterladen",
+        "rename": "Umbenennen",
+        "renameOf": "{{name}} umbenennen",
+        "renamed": "Name geändert.",
+        "editComment": "Kommentar bearbeiten",
+        "editCommentOf": "Kommentar bearbeiten: {{name}}",
+        "commentSaved": "Kommentar gespeichert.",
+        "deleteOf": "{{name}} löschen",
+        "deleted": "{{name}} wurde gelöscht.",
+        "restored": "{{name}} wurde wiederhergestellt."
     }
 }

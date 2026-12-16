@@ -207,19 +207,19 @@ func FilePurgeAt(f *File) (int64, bool) {
 }
 
 // UpdateFile writes the changeable columns of f (links, owner, uploader,
-// content, name, limits, password and deletion) at updatedAt when the row
+// content, name, comment, limits, password and deletion) at updatedAt when the row
 // is still at f.RowVersion, and then advances f.RowVersion. It reports
 // whether the row was written.
 func UpdateFile(ctx context.Context, q Querier, f *File, updatedAt int64) (bool, error) {
 	n, err := execAffected(ctx, q,
 		`UPDATE files SET share_token = ?, hotlink_token = ?, owner_user_id = ?, owner_group_id = ?,
 		     shared_by_user_id = ?, uploaded_by_user_id = ?, deleted_by_user_id = ?, blob_id = ?,
-		     name = ?, name_fold = ?, content_type = ?, type_category = ?, size_bytes = ?,
+		     name = ?, name_fold = ?, comment = ?, content_type = ?, type_category = ?, size_bytes = ?,
 		     password_hash = ?, password_version = ?, expires_at = ?, downloads_remaining = ?,
 		     deleted_at = ?, deleted_by_uploader = ?, updated_at = ?, row_version = row_version + 1
 		  WHERE id = ? AND row_version = ?`,
 		f.ShareToken, f.HotlinkToken, f.OwnerUserID, f.OwnerGroupID, f.SharedByUserID,
-		f.UploadedByUserID, f.DeletedByUserID, f.BlobID, f.Name, f.NameFold, f.ContentType,
+		f.UploadedByUserID, f.DeletedByUserID, f.BlobID, f.Name, f.NameFold, f.Comment, f.ContentType,
 		f.TypeCategory, f.SizeBytes, f.PasswordHash, f.PasswordVersion, f.ExpiresAt,
 		f.DownloadsRemaining, f.DeletedAt, f.DeletedByUploader, updatedAt, f.ID, f.RowVersion)
 	if err != nil || n == 0 {
@@ -751,4 +751,329 @@ func CountDeletedGroupFiles(ctx context.Context, q Querier) (int64, error) {
 		`SELECT COUNT(*) FROM files f JOIN groups g ON g.id = f.owner_group_id
 		  WHERE f.deleted_at IS NULL AND g.deleted_at IS NOT NULL`).Scan(&n)
 	return n, err
+}
+
+// ReceivedFilter is the condition of a received-file list. Viewer is who
+// lists them: the files of the links that the viewer owns, directly or
+// through a group, or is a member of, and the files without a link of the
+// viewer or of the viewer's groups; OthersView adds the files without a
+// link of others, and Unrestricted sees every received file. Nil and zero
+// members do not filter.
+type ReceivedFilter struct {
+	Viewer FileViewer
+	// FileRequestID selects the files of one link, whose access was
+	// checked before: the viewer condition is left out.
+	FileRequestID int64
+	// Unlinked selects the files without a link.
+	Unlinked bool
+	// OwnerGroupID selects the files whose effective owner is the group:
+	// the files of the links it owns and the files without a link it owns.
+	OwnerGroupID     int64
+	Encryption       []string
+	Types            []string
+	SizeMin, SizeMax *int64
+	// UploadedFrom and UploadedTo bound created_at: from inclusive, to
+	// exclusive.
+	UploadedFrom, UploadedTo *int64
+	// Words are folded keywords that the folded name must all contain.
+	Words []string
+}
+
+// receivedFilesSQL is the condition of the received files that are not
+// deleted.
+const receivedFilesSQL = `received = 1 AND deleted_at IS NULL`
+
+// where returns the conditions of f, without the owner group: the
+// statements of an owner group add the condition of each of their parts.
+func (f ReceivedFilter) where() sqlWhere {
+	var w sqlWhere
+	w.add(receivedFilesSQL)
+	v := f.Viewer
+	switch {
+	case f.FileRequestID != 0:
+		w.add(`file_request_id = ?`, f.FileRequestID)
+	case f.Unlinked:
+		w.add(`file_request_id IS NULL`)
+		if !v.Unrestricted && !v.OthersView {
+			w.add(`(owner_user_id = ? OR owner_group_id IN `+viewerGroupsSQL+`)`, v.UserID, int64sJSON(v.GroupIDs))
+		}
+	case !v.Unrestricted:
+		groups := int64sJSON(v.GroupIDs)
+		unlinked := `(file_request_id IS NULL AND (owner_user_id = ? OR owner_group_id IN ` + viewerGroupsSQL + `))`
+		args := []any{v.UserID, groups, v.UserID, groups, v.UserID, groups}
+		if v.OthersView {
+			unlinked, args = `file_request_id IS NULL`, args[:4]
+		}
+		w.add(`(file_request_id IN (SELECT id FROM file_requests WHERE deleted_at IS NULL
+		                         AND (owner_user_id = ? OR owner_group_id IN `+viewerGroupsSQL+`))
+		     OR file_request_id IN (SELECT file_request_id FROM file_request_members WHERE user_id = ?)
+		     OR file_request_id IN (SELECT file_request_id FROM file_request_member_groups
+		                             WHERE group_id IN `+viewerGroupsSQL+`)
+		     OR `+unlinked+`)`, args...)
+	}
+	filter := FileFilter{Viewer: FileViewer{Unrestricted: true}, Encryption: f.Encryption, Types: f.Types,
+		SizeMin: f.SizeMin, SizeMax: f.SizeMax, UploadedFrom: f.UploadedFrom, UploadedTo: f.UploadedTo,
+		Words: f.Words}
+	extra, _ := filter.where()
+	w.conds = append(w.conds, extra.conds[1:]...)
+	w.args = append(w.args, extra.args...)
+	return w
+}
+
+// parts returns the conditions of the statements of f: one, or for an
+// owner group the files of the links the group owns and the files without
+// a link the group owns.
+func (f ReceivedFilter) parts() []sqlWhere {
+	base := f.where()
+	if f.OwnerGroupID == 0 {
+		return []sqlWhere{base}
+	}
+	linked, unlinked := base, base
+	linked.conds = append(slices.Clone(base.conds),
+		`file_request_id IN (SELECT id FROM file_requests WHERE owner_group_id = ?)`)
+	linked.args = append(slices.Clone(base.args), f.OwnerGroupID)
+	unlinked.conds = append(slices.Clone(base.conds), `file_request_id IS NULL AND owner_group_id = ?`)
+	unlinked.args = append(slices.Clone(base.args), f.OwnerGroupID)
+	return []sqlWhere{linked, unlinked}
+}
+
+// fileBefore reports whether a comes before b in the order sort (desc for
+// the descending order) of the file lists.
+func fileBefore(a, b *File, sort string, desc bool) bool {
+	ca, cb := FileCursorOf(a, sort), FileCursorOf(b, sort)
+	if ca.Part != cb.Part {
+		return ca.Part < cb.Part
+	}
+	if ca.Part == 0 {
+		var c int
+		switch x := ca.Value.(type) {
+		case int64:
+			c = cmpOrdered(x, cb.Value.(int64))
+		case string:
+			c = cmpOrdered(x, cb.Value.(string))
+		}
+		if desc {
+			c = -c
+		}
+		if c != 0 {
+			return c < 0
+		}
+	}
+	return ca.ID > cb.ID
+}
+
+// cmpOrdered returns -1, 0 or 1 as a is less than, equal to or greater than
+// b.
+func cmpOrdered[T int64 | string](a, b T) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+// ListReceivedFiles returns one page of the received files that match f in
+// the order of page (the uploaded, name and size orders of the files).
+func ListReceivedFiles(ctx context.Context, q Querier, f ReceivedFilter, page FilePage) ([]File, error) {
+	if page.Limit <= 0 {
+		return nil, nil
+	}
+	var out []File
+	for _, where := range f.parts() {
+		var part []File
+		for _, query := range pageQueries(fileColumns, where, page) {
+			rows, err := queryRows(ctx, q, scanFile, query.sql, query.args...)
+			if err != nil {
+				return nil, err
+			}
+			part = append(part, rows...)
+			if len(part) >= page.Limit {
+				part = part[:page.Limit]
+				break
+			}
+		}
+		out = append(out, part...)
+	}
+	slices.SortStableFunc(out, func(a, b File) int {
+		switch {
+		case fileBefore(&a, &b, page.Sort, page.Desc):
+			return -1
+		case fileBefore(&b, &a, page.Sort, page.Desc):
+			return 1
+		}
+		return 0
+	})
+	if len(out) > page.Limit {
+		out = out[:page.Limit]
+	}
+	return out, nil
+}
+
+// CountReceivedFiles returns the number of received files that match f.
+func CountReceivedFiles(ctx context.Context, q Querier, f ReceivedFilter) (int64, error) {
+	var total int64
+	for _, where := range f.parts() {
+		var n int64
+		if err := q.QueryRowContext(ctx, `SELECT count(*) FROM files WHERE `+where.String(), where.args...).Scan(&n); err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
+}
+
+// CountRequestsReceivedFiles returns, for each of the links ids that has
+// any, the number of its received files that are not deleted.
+func CountRequestsReceivedFiles(ctx context.Context, q Querier, ids []int64) (map[int64]int64, error) {
+	if len(ids) == 0 {
+		return map[int64]int64{}, nil
+	}
+	return queryCounts(ctx, q,
+		`SELECT file_request_id, count(*) FROM files
+		  WHERE file_request_id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL
+		  GROUP BY file_request_id`, int64sJSON(ids))
+}
+
+// SumRequestsReceivedFiles returns the number and the total size of the
+// received files of the links ids that are not deleted.
+func SumRequestsReceivedFiles(ctx context.Context, q Querier, ids []int64) (count, size int64, err error) {
+	if len(ids) == 0 {
+		return 0, 0, nil
+	}
+	err = q.QueryRowContext(ctx,
+		`SELECT count(*), coalesce(sum(size_bytes), 0) FROM files
+		  WHERE file_request_id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL`,
+		int64sJSON(ids)).Scan(&count, &size)
+	return count, size, err
+}
+
+// ListRequestFileIDs returns the ids of the received files of the link
+// that are not deleted, at most limit of them in id order.
+func ListRequestFileIDs(ctx context.Context, q Querier, fileRequestID int64, limit int) ([]int64, error) {
+	return queryIDs(ctx, q,
+		`SELECT id FROM files WHERE file_request_id = ? AND deleted_at IS NULL ORDER BY id LIMIT ?`,
+		fileRequestID, limit)
+}
+
+// ListRequestFiles returns at most limit files of the link in any state.
+func ListRequestFiles(ctx context.Context, q Querier, fileRequestID int64, limit int) ([]File, error) {
+	return queryRows(ctx, q, scanFile,
+		`SELECT `+fileColumns+` FROM files WHERE file_request_id = ? ORDER BY id LIMIT ?`, fileRequestID, limit)
+}
+
+// DeleteRequestFiles sets deleted_at to at and deleted_by_user_id to by on
+// the received files of the links ids that are not deleted, and returns
+// how many it changed.
+func DeleteRequestFiles(ctx context.Context, q Querier, ids []int64, by *int64, at int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	return execAffected(ctx, q,
+		`UPDATE files SET deleted_at = ?1, deleted_by_user_id = ?2, updated_at = ?1, row_version = row_version + 1
+		  WHERE file_request_id IN (SELECT value FROM json_each(?3)) AND deleted_at IS NULL`,
+		at, by, int64sJSON(ids))
+}
+
+// RestoreRequestFiles clears the deletion of the received files of the
+// link deleted at deletedAt by others than their uploader, at at, and
+// returns how many it changed.
+func RestoreRequestFiles(ctx context.Context, q Querier, fileRequestID, deletedAt, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE files SET deleted_at = NULL, deleted_by_user_id = NULL, updated_at = ?, row_version = row_version + 1
+		  WHERE file_request_id = ? AND deleted_at = ? AND deleted_by_uploader = 0`, at, fileRequestID, deletedAt)
+}
+
+// MoveRequestFiles turns the received files of the links ids that are not
+// deleted into received files without a link owned by the user toUserID,
+// at at, cutting them from their uploader, and returns how many it
+// changed.
+func MoveRequestFiles(ctx context.Context, q Querier, ids []int64, toUserID, at int64) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	return execAffected(ctx, q,
+		`UPDATE files SET file_request_id = NULL, uploader_token_hash = NULL, owner_user_id = ?1, updated_at = ?2,
+		        row_version = row_version + 1
+		  WHERE file_request_id IN (SELECT value FROM json_each(?3)) AND deleted_at IS NULL`,
+		toUserID, at, int64sJSON(ids))
+}
+
+// myFilesSQL is the condition of the files of the link ?1 that the
+// uploader with the token hash ?2 sees: those not deleted and those the
+// uploader deleted, in their grace period.
+const myFilesSQL = `file_request_id = ? AND uploader_token_hash = ?
+	AND (deleted_at IS NULL OR deleted_by_uploader = 1)`
+
+// ListUploaderFiles returns at most limit files of the link that the
+// uploader with the token hash sees, the newest first, after the cursor
+// (created_at and id) when it is set.
+func ListUploaderFiles(ctx context.Context, q Querier, fileRequestID int64, tokenHash string, after *FileCursor,
+	limit int) ([]File, error) {
+	s := `SELECT ` + fileColumns + ` FROM files WHERE ` + myFilesSQL
+	args := []any{fileRequestID, tokenHash}
+	if after != nil {
+		s += ` AND created_at <= ? AND (created_at < ? OR id < ?)`
+		args = append(args, after.Value, after.Value, after.ID)
+	}
+	return queryRows(ctx, q, scanFile, s+` ORDER BY created_at DESC, id DESC LIMIT ?`, append(args, limit)...)
+}
+
+// HasUploaderFiles reports whether the uploader with the token hash sees
+// any file of the link.
+func HasUploaderFiles(ctx context.Context, q Querier, fileRequestID int64, tokenHash string) (bool, error) {
+	var ok bool
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM files WHERE `+myFilesSQL+`)`,
+		fileRequestID, tokenHash).Scan(&ok)
+	return ok, err
+}
+
+// OldestReceivedFileAt returns the earliest created_at of the received
+// files, or nil when there are none.
+func OldestReceivedFileAt(ctx context.Context, q Querier) (*int64, error) {
+	return oldestAt(ctx, q, `SELECT created_at FROM files WHERE received = 1 ORDER BY created_at LIMIT 1`)
+}
+
+// ListReceivedFilesBefore returns at most limit received files in any
+// state created before cutoff, the earliest first.
+func ListReceivedFilesBefore(ctx context.Context, q Querier, cutoff int64, limit int) ([]File, error) {
+	return queryRows(ctx, q, scanFile,
+		`SELECT `+fileColumns+` FROM files WHERE received = 1 AND created_at < ? ORDER BY created_at LIMIT ?`,
+		cutoff, limit)
+}
+
+// CountOwnedFiles returns the number of the files of the owner that are
+// not deleted: the sent files and the received files without a link.
+func CountOwnedFiles(ctx context.Context, q Querier, owner ItemOwner) (int64, error) {
+	col, id := owner.column()
+	var n int64
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM files WHERE `+col+` = ? AND deleted_at IS NULL`, id).Scan(&n)
+	return n, err
+}
+
+// DeleteOwnedFiles sets deleted_at to at and deleted_by_user_id to by on
+// the files of the owner that are not deleted, and returns how many it
+// changed.
+func DeleteOwnedFiles(ctx context.Context, q Querier, owner ItemOwner, by *int64, at int64) (int64, error) {
+	col, id := owner.column()
+	return execAffected(ctx, q,
+		`UPDATE files SET deleted_at = ?1, deleted_by_user_id = ?2, updated_at = ?1, row_version = row_version + 1
+		  WHERE `+col+` = ?3 AND deleted_at IS NULL`, at, by, id)
+}
+
+// MoveOwnedFiles gives the files of the owner that are not deleted, the
+// sent files (received false) or the received files without a link
+// (received true), to the user toUserID or the group toGroupID (0 for
+// neither, the shared area for sent files, recording sharedBy as the user
+// who moved them there) at at, and returns how many it changed.
+func MoveOwnedFiles(ctx context.Context, q Querier, owner ItemOwner, received bool, toUserID, toGroupID int64,
+	sharedBy *int64, at int64) (int64, error) {
+	col, id := owner.column()
+	return execAffected(ctx, q,
+		`UPDATE files SET owner_user_id = nullif(?1, 0), owner_group_id = nullif(?2, 0),
+		        shared_by_user_id = CASE WHEN ?1 = 0 AND ?2 = 0 THEN ?3 END, updated_at = ?4,
+		        row_version = row_version + 1
+		  WHERE `+col+` = ?5 AND received = ?6 AND deleted_at IS NULL`,
+		toUserID, toGroupID, sharedBy, at, id, received)
 }

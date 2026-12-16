@@ -364,7 +364,7 @@ func (e *Events) deliver(ev Event, members []int64) {
 				slices.Contains(u.access.groups, ev.ID) || slices.Contains(ev.Users, s.userID)
 		case EventAPIKeyChanged:
 			to = u.access.admin || slices.Contains(ev.Users, s.userID)
-		case EventFileChanged:
+		case EventFileChanged, EventRequestChanged:
 			to = u.access.admin || slices.Contains(ev.Users, s.userID) ||
 				slices.ContainsFunc(ev.Groups, func(g int64) bool { return slices.Contains(u.access.groups, g) }) ||
 				(ev.Shared && slices.Contains(u.access.permissions, models.PermissionSharedView)) ||

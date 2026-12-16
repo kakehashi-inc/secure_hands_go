@@ -64,6 +64,7 @@ func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, fi
 	c.files.AuthLog = c.authLog
 	c.storages = services.NewStorage(c.files)
 	c.users.UploadsAborted = c.files.RequestSweep
+	c.users.ItemsChanged = c.files.Reschedule
 	c.settings.OnChange(func() {
 		c.events.Publish(context.Background(), services.Event{Kind: services.EventSettingsChanged})
 	})

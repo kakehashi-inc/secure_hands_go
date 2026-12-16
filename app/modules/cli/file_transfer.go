@@ -135,7 +135,7 @@ func spoolStdin(ctx context.Context, env *Env, sources []uploadSource) (func(), 
 // takes limits.parallel of the site values of b (the setting
 // upload.parallel), or the default of the setting when the site gives a
 // number out of 1 to maxParallel.
-func newChunkSender(ctx context.Context, b Backend, parallel int) (*chunkSender, error) {
+func newChunkSender(ctx context.Context, b Backend, parallel int) (*chunkSender[services.File], error) {
 	if parallel < 0 || parallel > maxParallel {
 		return nil, argumentErrorf("--parallel must be 1 to %d", maxParallel)
 	}
@@ -149,20 +149,21 @@ func newChunkSender(ctx context.Context, b Backend, parallel int) (*chunkSender,
 			parallel = int(settings.Defaults().Int(settings.UploadParallel))
 		}
 	}
-	return &chunkSender{b: b, parallel: parallel}, nil
+	return &chunkSender[services.File]{b: b, parallel: parallel}, nil
 }
 
 // sendSource sends the file of src with the options of in, named src.name
 // unless in has a name, with the content type of its extension.
-func sendSource(ctx context.Context, s *chunkSender, src uploadSource, in services.UploadCreate) (services.File, error) {
+func sendSource[T any](ctx context.Context, s *chunkSender[T], src uploadSource, in services.UploadCreate) (T, error) {
+	var zero T
 	f, err := os.Open(src.path)
 	if err != nil {
-		return services.File{}, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
+		return zero, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
 	}
 	defer f.Close()
 	info, err := f.Stat()
 	if err != nil {
-		return services.File{}, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
+		return zero, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
 	}
 	if !in.Name.Present() {
 		in.Name = services.Value(src.name)
@@ -183,22 +184,40 @@ type FileUploadCmd struct {
 	PasswordFile     *string        `name:"password-file" placeholder:"FILE|-" help:"File with the download password on its first line"`
 	ServerEncryption *bool          `name:"server-encryption" negatable:"" help:"Encrypt the files on the server, or not (default: the policy of the site)"`
 	Parallel         int            `placeholder:"N" help:"Chunks sent at once: 1 to 4 (default: the setting upload.parallel)"`
+	Request          ToRequestFlags `embed:""`
 }
 
 func (c *FileUploadCmd) stdinArgs() []*string {
-	out := []*string{c.PasswordFile}
+	out := []*string{c.PasswordFile, c.Request.RequestPasswordFile, c.Request.CommentFile}
 	for i := range c.Paths {
 		out = append(out, &c.Paths[i])
 	}
 	return out
 }
 
+// modeRule makes the upload to a file request link a public operation,
+// which needs neither --remote nor an API key; the other uploads run in
+// both modes.
+func (c *FileUploadCmd) modeRule() modeRule {
+	if c.Request.ToRequest != nil {
+		return publicOperation
+	}
+	return bothModes
+}
+
 // Run sends the files one after the other, each in chunks, and prints the
 // download link of each as it completes (--json: every file at the end).
 // The expiration and the download limit are required. An interrupted
-// upload is cancelled and ends the command.
+// upload is cancelled and ends the command. With --to-request the files
+// go to the link instead (sendToRequest).
 func (c *FileUploadCmd) Run(env *Env) error {
 	ctx := context.Background()
+	if c.Request.ToRequest != nil {
+		return c.sendToRequest(ctx, env)
+	}
+	if err := c.Request.checkUnused(); err != nil {
+		return err
+	}
 	if err := c.Limits.check(true); err != nil {
 		return err
 	}
@@ -490,8 +509,17 @@ func (c *FileDownloadCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	path := downloadPath(c.Output, name)
-	out, err := createOutput(path, c.Force)
+	return downloadTo(env, name, c.Output, c.Force, open)
+}
+
+// downloadTo writes the content that open returns to the file of output
+// (downloadPath) for a file named name, through a temporary file that
+// replaces it once complete (an existing file needs force), and prints the
+// file written. An interruption (Ctrl+C, SIGTERM, retries that ran out)
+// writes nothing and is an ExitError with ExitExec.
+func downloadTo(env *Env, name string, output *string, force bool, open contentOpener) error {
+	path := downloadPath(output, name)
+	out, err := createOutput(path, force)
 	if err != nil {
 		return err
 	}
@@ -657,18 +685,29 @@ func (c *FileZipCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	out, err := createOutput(c.Output, c.Force)
+	return writeZip(env, c.Output, c.Force, func(ctx context.Context, w io.Writer) (int64, error) {
+		return b.ZipFiles(ctx, ids, w)
+	})
+}
+
+// writeZip writes the archive that zip writes (returning the number of
+// files it holds) to a temporary file that replaces path once complete (an
+// existing path needs force), and prints the file written. An
+// interruption (Ctrl+C, SIGTERM) writes nothing and is an ExitError with
+// ExitExec.
+func writeZip(env *Env, path string, force bool, zip func(context.Context, io.Writer) (int64, error)) error {
+	out, err := createOutput(path, force)
 	if err != nil {
 		return err
 	}
 	sigCtx, stop := interruptContext()
 	defer stop()
 	cw := &countingWriter{w: outputWriter{w: out}}
-	files, err := b.ZipFiles(sigCtx, ids, cw)
+	files, err := zip(sigCtx, cw)
 	if err != nil {
 		out.discard()
 		if werr, ok := errors.AsType[*writeError](err); ok {
-			return modules.NewExitErrorf(modules.ExitFileIO, "cannot write %s: %v", c.Output, werr.err)
+			return modules.NewExitErrorf(modules.ExitFileIO, "cannot write %s: %v", path, werr.err)
 		}
 		if sigCtx.Err() != nil {
 			return modules.NewExitError(modules.ExitExec, downloadStopped)
@@ -678,9 +717,9 @@ func (c *FileZipCmd) Run(env *Env) error {
 	if err := out.commit(); err != nil {
 		return err
 	}
-	env.Text("Wrote %d files (%s) to %s", files, formatBytes(uint64(cw.n)), c.Output)
-	env.Quiet(c.Output)
-	return env.JSON(map[string]any{"files": files, "size": cw.n, "path": c.Output})
+	env.Text("Wrote %d files (%s) to %s", files, formatBytes(uint64(cw.n)), path)
+	env.Quiet(path)
+	return env.JSON(map[string]any{"files": files, "size": cw.n, "path": path})
 }
 
 // countingWriter counts the bytes written through it.

@@ -521,7 +521,7 @@ func TestGroupMembers(t *testing.T) {
 	upload := f.addGroupUpload(t, 1, ann.ID, g.ID)
 	bobUpload := f.addGroupUpload(t, 2, bob.ID, g.ID)
 	f.clearAudit(t)
-	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, bob.ID); err != nil {
+	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, bob.ID, false); err != nil {
 		t.Fatalf("RemoveGroupMember without a share = %v", err)
 	}
 	if f.lastAudit(t) != ActionGroupMemberRemove+` {"key_shares_removed":false,"user_id":`+strconv.FormatInt(bob.ID, 10)+`}` {
@@ -533,7 +533,7 @@ func TestGroupMembers(t *testing.T) {
 	if f.uploadStatus(t, bobUpload) != "aborted:"+CodeUploadRevoked || f.uploadStatus(t, upload) != "open:" {
 		t.Errorf("uploads = %s, %s", f.uploadStatus(t, bobUpload), f.uploadStatus(t, upload))
 	}
-	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, ann.ID); err != nil {
+	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, ann.ID, false); err != nil {
 		t.Fatalf("RemoveGroupMember = %v", err)
 	}
 	if f.lastAudit(t) != ActionGroupMemberRemove+` {"key_shares_removed":true,"user_id":`+strconv.FormatInt(ann.ID, 10)+`}` {
@@ -546,10 +546,10 @@ func TestGroupMembers(t *testing.T) {
 	if f.uploadStatus(t, upload) != "aborted:"+CodeUploadRevoked {
 		t.Errorf("upload of the removed member = %s", f.uploadStatus(t, upload))
 	}
-	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, ann.ID); !errors.Is(err, ErrNotFound) {
+	if err := f.groups.RemoveGroupMember(ctx, admin, g.ID, ann.ID, false); !errors.Is(err, ErrNotFound) {
 		t.Errorf("removing a user who is not a member = %v", err)
 	}
-	if err := f.groups.RemoveGroupMember(ctx, user, g.ID, carl.ID); !errors.Is(err, ErrForbidden) {
+	if err := f.groups.RemoveGroupMember(ctx, user, g.ID, carl.ID, false); !errors.Is(err, ErrForbidden) {
 		t.Errorf("by a user = %v", err)
 	}
 }
@@ -726,7 +726,7 @@ func TestGroupPermissionsTakeEffect(t *testing.T) {
 	if !reflect.DeepEqual(actor.Permissions, orderPermissions(want)) || !reflect.DeepEqual(actor.GroupIDs, []int64{g.ID}) {
 		t.Errorf("access = %v %v", actor.Permissions, actor.GroupIDs)
 	}
-	if err := f.groups.RemoveGroupMember(ctx, LocalActor(), g.ID, ann.ID); err != nil {
+	if err := f.groups.RemoveGroupMember(ctx, LocalActor(), g.ID, ann.ID, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := LoadAccess(ctx, f.db, actor); err != nil || !reflect.DeepEqual(actor.Permissions, []string{models.PermissionRequestsCreate}) || len(actor.GroupIDs) != 0 {

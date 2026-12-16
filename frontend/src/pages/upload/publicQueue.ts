@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { isApiError } from '../../api/client';
 import { invalidate } from '../../api/query';
 import type { MyFile } from '../../api/types';
+import { browserUploaderKeys, keepUploaderKey } from '../../e2e/uploaderKeys';
 import { pendingStore } from '../../uploads/pending';
 import { publicTransport } from '../../uploads/publicTransport';
 import { UploadQueue, type QueueView } from '../../uploads/queue';
@@ -62,7 +63,15 @@ export function publicQueue(token: string): UploadQueue<MyFile> {
             random: Math.random,
             setTimeout: (fn, ms) => window.setTimeout(fn, ms),
             clearTimeout: id => window.clearTimeout(id),
-            fileDone() {
+            fileDone(file, e2e) {
+                // The file key of an end-to-end file stays on this device so that its sender can open it later.
+                const store = e2e === null ? null : browserUploaderKeys();
+                if (e2e !== null && store !== null) {
+                    void keepUploaderKey(store, token, file.id, e2e.fileKey)
+                        .catch(() => undefined)
+                        .then(() => invalidate(publicRequestKey(token)));
+                    return;
+                }
                 invalidate(publicRequestKey(token));
             },
         });

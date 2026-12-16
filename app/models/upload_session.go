@@ -142,10 +142,18 @@ func FinishUploadSession(ctx context.Context, q Querier, id int64, status string
 	return n == 1, err
 }
 
-// DeleteUploadSession removes the session with id and its chunks.
+// DeleteUploadSession removes the session with id and its chunks, with the
+// end-to-end key rows that only the session pointed to (a revoked user key,
+// the generations of a deleted group, a link key without a link).
 func DeleteUploadSession(ctx context.Context, q Querier, id int64) error {
-	_, err := q.ExecContext(ctx, `DELETE FROM upload_sessions WHERE id = ?`, id)
-	return err
+	refs, err := readE2EKeyRefs(ctx, q, "upload_sessions", id)
+	if err != nil {
+		return err
+	}
+	if _, err := q.ExecContext(ctx, `DELETE FROM upload_sessions WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return deleteUnusedE2EKeys(ctx, q, refs)
 }
 
 // ListUploadSessionKEKIDs returns the distinct kek_id values of the upload

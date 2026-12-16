@@ -16,7 +16,8 @@
         "groups": "Nhóm",
         "forbidden": "Bạn không có quyền xem trang này",
         "requests": "Yêu cầu tệp",
-        "requestUpload": "Gửi tệp"
+        "requestUpload": "Gửi tệp",
+        "e2e": "Khóa E2E"
     },
     "notFound": {
         "description": "Vui lòng kiểm tra URL.",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "Người dùng sở hữu và nhóm sở hữu không thể là thành viên.",
         "requestFull": "Liên kết này đã đạt số tệp tối đa có thể nhận.",
         "requestPasswordRequired": "Theo cài đặt của trang, yêu cầu tệp cần mật khẩu truy cập.",
-        "uploadFinalizing": "Một lượt tải lên liên kết đang được hoàn tất. Hãy thử lại sau giây lát."
+        "uploadFinalizing": "Một lượt tải lên liên kết đang được hoàn tất. Hãy thử lại sau giây lát.",
+        "e2eUnavailable": "E2E không khả dụng trên trang này.",
+        "e2eRequired": "Trang này yêu cầu mã hóa E2E.",
+        "e2eKeyUnavailable": "Bạn không giữ khóa E2E cần cho thao tác này.",
+        "e2eRequiresHttps": "Không thể dùng E2E vì trang này không được phục vụ qua https.",
+        "e2eKeyRequired": "Thao tác này cần khóa E2E. Hãy tạo ở mục “Khóa E2E” trong cài đặt cá nhân.",
+        "e2eKeyChanged": "Một khóa E2E đã được thay đổi ở nơi khác. Hãy tải lại trang và thử lại.",
+        "e2eLoss": "Sau thao tác này, một số tệp E2E sẽ không thể giải mã được nữa.",
+        "lastKeyHolder": "Không thể thực hiện vì sẽ loại bỏ người nhận cuối cùng đang giữ khóa của liên kết này. Hãy trao khóa cho những người nhận khác trước."
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "Trang web yêu cầu mã hóa phía máy chủ. Hãy bật tùy chọn này rồi tải tệp lên lại.",
             "serverEncryptionUnavailable": "Không thể dùng mã hóa phía máy chủ trên trang web này. Hãy tắt tùy chọn này rồi tải tệp lên lại.",
             "unlimitedNotAllowed": "Trang web này không cho phép không thời hạn và tải xuống không giới hạn."
-        }
+        },
+        "e2eOnce": "Liên kết của tệp này chỉ sao chép được tại đây. Sau khi gỡ khỏi danh sách sẽ không thể hiển thị lại.",
+        "e2eNoKey": "Bạn chưa có khóa E2E nên liên kết chỉ hiển thị một lần khi tải lên xong.",
+        "e2eUnlock": "Hãy mở khóa E2E để tải lên bằng E2E.",
+        "e2eNoGroupKeyTitle": "Nhóm chưa có khóa",
+        "e2eNoGroupKey": "Vì nhóm chưa có khóa nên các thành viên khác không thể hiển thị lại liên kết của tệp này. Liên kết chỉ hiển thị một lần khi tải lên xong."
     },
     "encryption": {
         "server": "Mã hóa trên máy chủ",
         "serverHelp": "Tệp được lưu ở dạng mã hóa bằng khóa riêng của nó.",
-        "serverRequired": "Trang web yêu cầu bắt buộc mã hóa này."
+        "serverRequired": "Trang web yêu cầu bắt buộc mã hóa này.",
+        "e2e": "Mã hóa đầu cuối (E2E)",
+        "e2eHelp": "Tệp được mã hóa trong trình duyệt này trước khi gửi. Máy chủ không đọc được nội dung lẫn tên tệp. Không có bản xem trước và liên kết ảnh trực tiếp.",
+        "e2eRequired": "Bắt buộc theo cài đặt của trang."
     },
     "replace": {
         "keepsEncryption": "Mã hóa sẽ giống với tệp bạn chọn.",
-        "sourceDescription": "{{size}}, mã hóa: {{encryption}}"
+        "sourceDescription": "{{size}}, mã hóa: {{encryption}}",
+        "e2eNewKey": "Nội dung mới được mã hóa đầu cuối bằng khóa mới, nên phần liên kết sau #k= (khóa) sẽ thay đổi. Hãy gửi lại URL kèm khóa; phần còn lại của URL giữ nguyên.",
+        "e2eToPlain": "Sau khi thay thế, tệp không còn được mã hóa đầu cuối và URL không có khóa cũng đọc được nội dung."
     },
     "received": {
         "badge": "Đã nhận",
@@ -640,7 +659,9 @@
             "passwordOn": "Đặt mật khẩu truy cập",
             "newPassword": "Mật khẩu truy cập mới",
             "passwordHelp": "Hãy báo cho người gửi tệp bằng cách khác với URL.",
-            "noPasswordWarning": "Bất kỳ ai biết URL đều có thể gửi tệp đến liên kết không có mật khẩu truy cập."
+            "noPasswordWarning": "Bất kỳ ai biết URL đều có thể gửi tệp đến liên kết không có mật khẩu truy cập.",
+            "e2eNote": "Trình duyệt của người gửi mã hóa tệp, tên tệp và bình luận. Chỉ những người nhận đã nhận khóa liên kết mới mở được các tệp đã nhận. Việc tạo hoặc bật cần khóa E2E của bạn.",
+            "e2eUnlock": "Hãy mở khóa E2E để tạo khóa cho liên kết E2E."
         },
         "members": {
             "title": "Thành viên",
@@ -708,6 +729,24 @@
             "moveToMeHelp": "Các tệp thuộc về bạn dưới dạng tệp đã nhận không có liên kết. Hoàn tác việc xóa cũng không đưa chúng về liên kết.",
             "choose": "Hãy chọn cách xử lý tệp đã nhận.",
             "arrived": "Có tệp vừa gửi đến. Hãy chọn cách xử lý tệp đã nhận."
+        },
+        "keys": {
+            "title": "Khóa của liên kết E2E",
+            "help": "Chỉ những người nhận đã nhận khóa liên kết mới mở được các tệp đã nhận. Người nhận gồm chủ sở hữu, các thành viên, mọi quản trị viên, nhóm sở hữu và các nhóm thành viên.",
+            "group": "Nhóm “{{name}}”",
+            "hiddenUser": "(người dùng khác)",
+            "rekeySuggested": "Có người đã không còn là người nhận. Nên tạo khóa mới để người đó không mở được các tệp sau này.",
+            "noKey": "Không có khóa hiện tại. Hãy tạo khóa mới.",
+            "rekey": "Tạo khóa liên kết mới",
+            "rekeyText": "Khóa mới bảo vệ các tệp đến từ bây giờ. Những tệp đã nhận vẫn đọc được đối với người nhận hiện tại. Khóa mới được trao cho những người nhận có khóa E2E.",
+            "rekeyed": "Đã tạo lại khóa liên kết.",
+            "source": {
+                "owner": "Chủ sở hữu",
+                "owner_group": "Nhóm sở hữu",
+                "member": "Thành viên",
+                "member_group": "Nhóm thành viên",
+                "admin": "Quản trị viên"
+            }
         }
     },
     "requestUpload": {
@@ -747,6 +786,163 @@
         "commentSaved": "Đã lưu ghi chú.",
         "deleteOf": "Xóa {{name}}",
         "deleted": "Đã xóa {{name}}.",
-        "restored": "Đã khôi phục {{name}}."
+        "restored": "Đã khôi phục {{name}}.",
+        "e2e": "Tệp, tên tệp và bình luận được mã hóa đầu cuối trong trình duyệt này trước khi gửi. Chỉ người nhận của liên kết mới mở được.",
+        "e2eUnsupported": "Liên kết này nhận tệp mã hóa đầu cuối (E2E). Trình duyệt này không mã hóa được (kết nối không phải https hoặc không hỗ trợ mã hóa) nên không thể gửi tệp. Hãy mở URL https bằng trình duyệt mới nhất.",
+        "e2eNoKey": "Khóa của liên kết này chưa được tạo nên hiện chưa thể gửi tệp. Hãy liên hệ người đã gửi liên kết cho bạn.",
+        "e2eNoStorage": "Trình duyệt này không giữ được khóa của các tệp bạn gửi, nên sau đó bạn không thể đổi tên, bình luận hoặc tải chúng xuống tại đây.",
+        "e2eNoDeviceKey": "Thiết bị này không có khóa để giải mã tệp này. Chỉ có thể xóa tệp.",
+        "e2eKeysHelp": "Khóa của các tệp đã mã hóa chỉ được giữ trong trình duyệt đã gửi chúng, ở dạng không thể đọc ra. Trên trình duyệt khác, hoặc sau khi xóa dữ liệu của trình duyệt, tệp không thể đổi tên, bình luận hoặc tải xuống nữa."
+    },
+    "e2e": {
+        "intro": "Với E2E (mã hóa đầu cuối), tệp và tên tệp được mã hóa trong trình duyệt này trước khi gửi. Máy chủ không đọc được nội dung lẫn tên. Khóa E2E của bạn cho phép hiển thị lại liên kết của tệp trên thiết bị khác và nhận khóa của nhóm cũng như khóa của liên kết yêu cầu tệp.",
+        "siteOff": "E2E đang tắt trên trang này. Với khóa hiện có, bạn chỉ có thể đổi cụm mật khẩu hoặc đặt lại khóa.",
+        "httpUnavailable": "Trang này không được phục vụ qua https nên không thể dùng E2E trong trình duyệt này.",
+        "create": {
+            "title": "Tạo khóa E2E",
+            "text": "Chọn một cụm mật khẩu để tạo khóa E2E và khóa khôi phục. Nếu mất cả cụm mật khẩu lẫn khóa khôi phục, các liên kết được khóa này bảo vệ sẽ không thể hiển thị lại.",
+            "submit": "Tạo khóa E2E"
+        },
+        "passphrase": {
+            "label": "Cụm mật khẩu",
+            "new": "Cụm mật khẩu mới",
+            "confirm": "Xác nhận cụm mật khẩu mới",
+            "advice": "Từ {{min}} đến {{max}} ký tự. Nên dùng một câu từ bốn từ trở lên, khác với mật khẩu đăng nhập.",
+            "mismatch": "Các cụm mật khẩu không khớp.",
+            "save": "Lưu cụm mật khẩu",
+            "changed": "Đã đổi cụm mật khẩu.",
+            "changeTitle": "Đổi cụm mật khẩu",
+            "changeText": "Khóa đã mở được bọc lại bằng cụm mật khẩu mới. Liên kết của các tệp vẫn hoạt động."
+        },
+        "unlock": {
+            "title": "Mở khóa E2E",
+            "submit": "Mở khóa",
+            "enterPassphrase": "Nhập cụm mật khẩu của bạn.",
+            "enterRecoveryKey": "Nhập khóa khôi phục của bạn.",
+            "wrongPassphrase": "Cụm mật khẩu không đúng.",
+            "wrongRecoveryKey": "Khóa khôi phục này không mở được khóa.",
+            "noKey": "Bạn chưa có khóa E2E. Hãy tạo ở mục “Khóa E2E” trong cài đặt cá nhân.",
+            "useRecoveryKey": "Mở bằng khóa khôi phục",
+            "usePassphrase": "Mở bằng cụm mật khẩu",
+            "slow": "Việc tính khóa có thể mất vài giây.",
+            "tabOnly": "Khóa đã mở chỉ được giữ trong bộ nhớ của thẻ này. Sau khi tải lại hoặc đóng thẻ, hãy mở khóa lại.",
+            "newPassphraseTitle": "Đặt cụm mật khẩu mới",
+            "newPassphraseText": "Khóa đã được mở bằng khóa khôi phục. Bây giờ hãy đặt cụm mật khẩu mới. Khóa khôi phục vẫn còn hiệu lực."
+        },
+        "recovery": {
+            "label": "Khóa khôi phục",
+            "inputHelp": "Không phân biệt chữ hoa chữ thường, dấu cách và dấu gạch nối.",
+            "title": "Lưu khóa khôi phục",
+            "once": "Khóa khôi phục chỉ hiển thị lúc này. Bạn sẽ cần nó nếu quên cụm mật khẩu. Hãy cất ở nơi an toàn.",
+            "saveText": "Lưu thành tệp văn bản",
+            "print": "In",
+            "copyFailed": "Không sao chép được khóa. Hãy ghi lại khóa khôi phục đang hiển thị hoặc lưu thành tệp văn bản.",
+            "kept": "Tôi đã cất ở nơi an toàn",
+            "tail": "Để xác nhận, hãy nhập 4 ký tự cuối của khóa khôi phục",
+            "tailMismatch": "4 ký tự cuối không khớp.",
+            "done": "Xong",
+            "rotate": "Khóa khôi phục mới",
+            "rotateConfirm": "Cấp khóa mới",
+            "rotateText": "Một khóa khôi phục mới sẽ được tạo. Khóa khôi phục hiện tại ngừng hoạt động ngay lập tức."
+        },
+        "key": {
+            "title": "Khóa E2E của bạn",
+            "fingerprint": "Dấu vân tay",
+            "created": "Ngày tạo",
+            "updated": "Ngày cập nhật",
+            "state": "Trong thẻ này",
+            "unlocked": "Đã mở",
+            "locked": "Đang khóa",
+            "lock": "Khóa lại",
+            "unlockFirst": "Hãy mở khóa E2E trong thẻ này để thực hiện các thao tác này."
+        },
+        "shareKeys": "Phân phát khóa",
+        "shared": "Đã phân phát khóa (khóa nhóm đã tạo: {{keys}}, phong bì: {{shares}}).",
+        "nothingToShare": "Không có khóa nào đang chờ phân phát.",
+        "shareFailed": "Không phân phát được {{n}} khóa. Hãy thử lại sau.",
+        "reset": {
+            "title": "Đặt lại khóa E2E",
+            "text": "Dùng khi bạn đã mất cả cụm mật khẩu lẫn khóa khôi phục.",
+            "button": "Đặt lại",
+            "confirm": "Khóa E2E hiện tại của bạn sẽ bị thu hồi. Liên kết của các tệp do khóa này bảo vệ sẽ không thể hiển thị lại (liên kết đã gửi vẫn hoạt động), và các khóa nhóm cũng như khóa liên kết bạn đã nhận chỉ dùng được khi có người trao lại cho bạn. Sau đó hãy tạo khóa mới."
+        },
+        "groups": {
+            "title": "Khóa nhóm",
+            "text": "Các tệp E2E thuộc một nhóm và khóa của các liên kết yêu cầu tệp dành cho nhóm được bảo vệ bằng khóa nhóm. Mỗi thành viên nhận khóa này bằng khóa E2E của chính mình.",
+            "holders": "Thành viên giữ khóa: {{n}}",
+            "rekeySuggested": "Nên làm mới khóa",
+            "details": "Chi tiết",
+            "generations": "Số thế hệ: {{n}}",
+            "create": "Tạo khóa nhóm",
+            "created": "Đã tạo khóa nhóm.",
+            "rekey": "Làm mới khóa nhóm",
+            "rekeyed": "Đã làm mới khóa nhóm.",
+            "rekeyText": "Một thế hệ mới được tạo và trao cho mọi thành viên có khóa E2E. Chỉ những gì được bọc từ bây giờ mới được thế hệ mới bảo vệ. Thành viên hiện tại vẫn giải mã được các tệp bọc bằng thế hệ cũ. Những gì một cựu thành viên có thể mở bằng khóa đã lưu trước khi rời đi vẫn bị lộ với người đó.",
+            "notHolder": "Bạn chưa nhận được khóa nhóm này. Hãy chờ một thành viên đang giữ khóa phân phát."
+        },
+        "status": {
+            "ready": "Đã trao",
+            "awaiting_share": "Đang chờ khóa",
+            "no_e2e_key": "Chưa có khóa E2E",
+            "no_group_key": "Chưa có khóa nhóm"
+        },
+        "error": {
+            "wrongKey": "Khóa không khớp nên không giải mã được tệp. Hãy mở toàn bộ liên kết đúng như bạn đã nhận.",
+            "damaged": "Tệp bị hỏng hoặc bị cắt nên đã dừng giải mã.",
+            "passphraseLength": "Hãy nhập cụm mật khẩu từ {{min}} đến {{max}} ký tự.",
+            "recoveryKeyTypo": "Khóa khôi phục bị gõ sai.",
+            "linkKey": "Có thể thiếu phần cuối của liên kết. Hãy mở toàn bộ liên kết đúng như bạn đã nhận.",
+            "tooLong": "Tên hoặc loại tệp quá dài để mã hóa bằng E2E.",
+            "openFailed": "Không mở được khóa. Có thể khóa đã được làm mới.",
+            "generic": "Mã hóa đầu cuối thất bại ({{kind}})."
+        },
+        "file": {
+            "locked": "Hãy mở khóa E2E trong thẻ này để xem tên và nội dung của tệp này.",
+            "unlock": "Mở khóa E2E",
+            "noEnvelope": "Khóa của tệp này chỉ nằm trong liên kết hiển thị khi tải lên. Không thể mở tệp tại đây và không thể hiển thị lại liên kết. Liên kết đã gửi vẫn hoạt động.",
+            "oldKey": "Tệp này được bảo vệ bằng khóa E2E trước đây nên không thể mở tại đây. Liên kết đã gửi vẫn hoạt động.",
+            "unavailable": "Bạn chưa nhận được khóa mở tệp này (khóa của nhóm hoặc của liên kết yêu cầu tệp). Hãy chờ người đang giữ khóa phân phát.",
+            "noLink": "Chỉ có thể hiển thị liên kết của tệp E2E khi khóa tệp đang mở.",
+            "encryptedComment": "(Bình luận đã mã hóa)"
+        }
+    },
+    "share": {
+        "e2eKey": "Phần cuối của liên kết này (sau #k=) chứa khóa giải mã. Bất kỳ ai biết toàn bộ liên kết đều có thể giải mã tệp.",
+        "e2eOnce": "Liên kết này chỉ hiển thị lúc này. Sau khi đóng sẽ không thể hiển thị lại."
+    },
+    "download": {
+        "e2eButton": "Giải mã và tải xuống",
+        "e2eProgress": "Tiến độ giải mã",
+        "e2eSaved": "Đã lưu tệp đã giải mã.",
+        "e2eTooLarge": "Trình duyệt này không lưu được tệp lớn hơn {{limit}}. Hãy mở liên kết bằng Chrome hoặc Edge trên máy tính.",
+        "e2eAppleNote": "Trên iPhone và iPad có thể lưu tệp tối đa {{limit}}.",
+        "e2eHttp": "Trang này không được phục vụ qua https nên không thể giải mã tệp mã hóa đầu cuối trong trình duyệt này. Hãy liên hệ quản trị viên của trang.",
+        "e2eNote": "Tệp này được mã hóa đầu cuối. Tên và nội dung được giải mã trong trình duyệt này bằng khóa trong liên kết.",
+        "e2eLimitsTitle": "Những gì E2E không bảo vệ được",
+        "e2eLimitHistory": "Liên kết kèm khóa có thể còn lại trong lịch sử trình duyệt, dữ liệu đồng bộ và các tin nhắn hoặc email đã gửi nó. Bất kỳ ai biết liên kết đều có thể giải mã tệp.",
+        "e2eLimitDevice": "Việc giải mã diễn ra trên thiết bị này. Nó không bảo vệ trước thiết bị hoặc trình duyệt không đáng tin cậy. Tệp đã lưu không được mã hóa.",
+        "e2eLimitServer": "Máy chủ quản lý kích thước, thời gian và số lượt tải xuống của tệp, đồng thời cung cấp chương trình của trang này. Chương trình bị sửa đổi do máy chủ cung cấp sẽ vô hiệu hóa sự bảo vệ."
+    },
+    "detail": {
+        "sections": {
+            "e2e": "Mã hóa đầu cuối (E2E)"
+        }
+    },
+    "e2eLoss": {
+        "title": "Các tệp E2E sẽ không mở được nữa",
+        "body": "Sau thao tác này, không ai có thể giải mã {{files}} tệp đã gửi và {{received}} tệp đã nhận. Không thể hoàn tác. Tiếp tục?",
+        "confirm": "Tiếp tục"
+    },
+    "transfer": {
+        "e2eKeep": "Sau khi chuyển, chỉ những ai mở được phong bì hiện tại ({{who}}) mới hiển thị lại được liên kết. Liên kết đã chia sẻ vẫn hoạt động.",
+        "e2eGroupMembers": "thành viên của nhóm “{{name}}”",
+        "e2eUploader": "người đã tải tệp lên"
+    },
+    "e2eSearch": {
+        "title": "Các tệp E2E phù hợp",
+        "locked": "Máy chủ không tìm được trong tên tệp E2E. Hãy mở khóa E2E trong thẻ này để tìm cả các tệp đó.",
+        "none": "Không có tên tệp E2E nào phù hợp.",
+        "truncated": "Có hơn 5.000 tệp E2E khớp điều kiện nên chỉ tìm trong 5.000 tệp mới nhất. Hãy thu hẹp điều kiện.",
+        "unopened": "Không tìm được trong {{n}} tệp E2E vì thẻ này không mở được khóa của chúng."
     }
 }

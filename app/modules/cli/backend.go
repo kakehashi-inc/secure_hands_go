@@ -538,8 +538,8 @@ func (b *LocalBackend) AddGroupMember(ctx context.Context, id int64, in services
 	return m, b.wrote(err)
 }
 
-func (b *LocalBackend) RemoveGroupMember(ctx context.Context, id, userID int64, _ bool) error {
-	return b.wrote(b.group.RemoveGroupMember(ctx, b.actor, id, userID))
+func (b *LocalBackend) RemoveGroupMember(ctx context.Context, id, userID int64, acceptE2ELoss bool) error {
+	return b.wrote(b.group.RemoveGroupMember(ctx, b.actor, id, userID, acceptE2ELoss))
 }
 
 func (b *LocalBackend) DeleteGroup(ctx context.Context, id int64, in services.GroupDelete) error {

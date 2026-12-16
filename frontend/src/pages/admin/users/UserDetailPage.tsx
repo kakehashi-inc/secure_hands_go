@@ -8,6 +8,7 @@ import type { AdminUserDetail } from '../../../api/types';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { LoadError, Skeleton } from '../../../components/Loading';
+import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { PageHeader, Section } from '../../../components/PageHeader';
 import { TEXT_LINK } from '../../../components/styles';
 import { useToast } from '../../../components/Toast';
@@ -81,6 +82,7 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
     const navigate = useNavigate();
     const [deleting, setDeleting] = useState(false);
     // True from the start of the deletion: the sessions of a deleted user
@@ -148,7 +150,17 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
                 onDelete={async query => {
                     flushSync(() => setRemoving(true));
                     try {
-                        await api(`/users/${user.id}`, { method: 'DELETE', query, ifMatch: etag });
+                        const done = await loss.run(accept =>
+                            api(`/users/${user.id}`, {
+                                method: 'DELETE',
+                                query: { ...query, accept_e2e_loss: accept || undefined },
+                                ifMatch: etag,
+                            })
+                        );
+                        if (!done) {
+                            setRemoving(false);
+                            return;
+                        }
                     } catch (e) {
                         setRemoving(false);
                         throw e;
@@ -160,6 +172,7 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
             >
                 {t('users.deleteWarning')}
             </DeleteOwnerDialog>
+            {loss.dialog}
         </>
     );
 }

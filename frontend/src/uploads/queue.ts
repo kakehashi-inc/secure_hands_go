@@ -5,6 +5,7 @@
 // so that tests can drive it.
 import type { FileItem, PublicUploadCreate, UploadCreate, UploadCreated, UploadSession } from '../api/types';
 import { isApiError, type ApiError } from '../api/client';
+import type { PreparedE2E } from '../e2e/upload';
 import type { PendingStore } from './pending';
 import { MAX_RETRIES, classifyFailure, retryDelayMs, type FailureKind } from './retry';
 
@@ -42,9 +43,15 @@ export interface QueueEnv<F = FileItem> {
     random(): number;
     setTimeout(fn: () => void, ms: number): number;
     clearTimeout(id: number): void;
-    /** Called when a file was uploaded. */
-    fileDone?(file: F): void;
+    /** Called when a file was uploaded; e2e is its end-to-end form for an end-to-end upload. */
+    fileDone?(file: F, e2e: PreparedE2E | null): void;
 }
+
+/**
+ * Prepares a file of a batch for an end-to-end upload, with the comment of
+ * the batch for an upload through a link.
+ */
+export type E2EPrepare = (file: File, comment: string | undefined) => Promise<PreparedE2E>;
 
 export type RowState = 'waiting' | 'uploading' | 'paused' | 'completing' | 'done' | 'failed' | 'cancelled';
 
@@ -54,7 +61,8 @@ export type RowError =
     | { kind: 'network' }
     | { kind: 'unreadable' }
     | { kind: 'proxyTooLarge' }
-    | { kind: 'gone'; error: ApiError };
+    | { kind: 'gone'; error: ApiError }
+    | { kind: 'e2e'; error: unknown };
 
 /** The fields of the create body that one drop or selection fixes for its files. */
 export type BatchFields = Omit<CreateBody, 'name' | 'size' | 'content_type'>;
@@ -78,6 +86,10 @@ export interface RowView<F = FileItem> {
     file: F | null;
     /** The file that the upload replaces. */
     replaceFileId: number | null;
+    /** The end-to-end form of an end-to-end upload once it is prepared, or null. */
+    e2e: PreparedE2E | null;
+    /** The row is an end-to-end upload. */
+    encrypted: boolean;
 }
 
 /** The whole queue as the screens show it. */
@@ -109,7 +121,7 @@ interface Session {
 
 interface Row<F> {
     id: number;
-    blob: Blob;
+    blob: File;
     name: string;
     size: number;
     type: string;
@@ -135,6 +147,18 @@ interface Row<F> {
     file: F | null;
     /** Changes on every reset; answers of an older attempt are ignored. */
     epoch: number;
+    /** Prepares the end-to-end form of an end-to-end upload, or null. */
+    prepare: E2EPrepare | null;
+    /** The end-to-end form, kept for a new session of the same row. */
+    prepared: PreparedE2E | null;
+}
+
+/** A failure to prepare the end-to-end form of a file. */
+class E2EPrepareError extends Error {
+    constructor(readonly cause: unknown) {
+        super('the file could not be prepared for end-to-end encryption');
+        this.name = 'E2EPrepareError';
+    }
 }
 
 function isFinal(state: RowState): boolean {
@@ -154,8 +178,11 @@ export class UploadQueue<F = FileItem> {
 
     constructor(private env: QueueEnv<F>) {}
 
-    /** Adds files with the fields of their drop or selection; they start in turn. */
-    add(files: readonly File[], fields: BatchFields): void {
+    /**
+     * Adds files with the fields of their drop or selection; they start in
+     * turn. With prepare, they are sent with end-to-end encryption.
+     */
+    add(files: readonly File[], fields: BatchFields, prepare: E2EPrepare | null = null): void {
         for (const file of files) {
             this.rows.push({
                 id: this.nextId++,
@@ -181,6 +208,8 @@ export class UploadQueue<F = FileItem> {
                 error: null,
                 file: null,
                 epoch: 0,
+                prepare,
+                prepared: null,
             });
         }
         this.changed();
@@ -446,14 +475,9 @@ export class UploadQueue<F = FileItem> {
         row.heldUntil = null;
         row.limited = false;
         const epoch = row.epoch;
-        const body: CreateBody = {
-            ...row.fields,
-            name: row.name,
-            size: row.size,
-            content_type: row.type.length >= 3 ? row.type : 'application/octet-stream',
-        };
         const read = row.size === 0 ? Promise.resolve() : row.blob.slice(0, 1).arrayBuffer();
-        read.then(() => this.env.transport.create(body))
+        read.then(() => this.prepareRow(row))
+            .then(() => this.env.transport.create(this.createBody(row)))
             .then(
                 created => {
                     this.creating = false;
@@ -476,6 +500,10 @@ export class UploadQueue<F = FileItem> {
                     if (row.epoch !== epoch || row.state === 'cancelled') {
                         return;
                     }
+                    if (err instanceof E2EPrepareError) {
+                        this.fail(row, { kind: 'e2e', error: err.cause });
+                        return;
+                    }
                     const kind = classifyFailure(err);
                     if (isApiError(err, 'rate_limited')) {
                         this.holdRate(err.retryAfter === null ? RATE_LIMITED_WAIT_MS : err.retryAfter * 1000);
@@ -492,6 +520,46 @@ export class UploadQueue<F = FileItem> {
             .finally(() => this.pump());
     }
 
+    /** Prepares the end-to-end form of an end-to-end row once. */
+    private async prepareRow(row: Row<F>): Promise<void> {
+        if (row.prepare === null || row.prepared !== null) {
+            return;
+        }
+        try {
+            row.prepared = await row.prepare(row.blob, row.fields.comment);
+        } catch (e) {
+            throw new E2EPrepareError(e);
+        }
+    }
+
+    /**
+     * Returns the body that creates the session of row. An end-to-end upload
+     * sends the size of its ciphertext and its envelopes, and no name, type
+     * or plain comment.
+     */
+    private createBody(row: Row<F>): CreateBody {
+        if (row.prepared !== null) {
+            const fields: BatchFields = { ...row.fields };
+            delete fields.comment;
+            return { ...fields, name: '', size: row.prepared.cipherSize, e2e: row.prepared.fields };
+        }
+        return {
+            ...row.fields,
+            name: row.name,
+            size: row.size,
+            content_type: row.type.length >= 3 ? row.type : 'application/octet-stream',
+        };
+    }
+
+    /** Returns the body of the chunk index: the plain slice, encrypted for an end-to-end row. */
+    private async chunkBody(row: Row<F>, start: number, end: number): Promise<ArrayBuffer> {
+        const plain = await row.blob.slice(start, end).arrayBuffer();
+        if (row.prepared === null) {
+            return plain;
+        }
+        return row.prepared.encryptPart(new Uint8Array(plain), start);
+    }
+
     private startChunk(row: Row<F>, index: number): void {
         const session = row.session as Session;
         row.chunks[index] = IN_FLIGHT;
@@ -500,9 +568,7 @@ export class UploadQueue<F = FileItem> {
         const epoch = row.epoch;
         const start = index * session.chunkSize;
         const end = Math.min(row.size, start + session.chunkSize);
-        row.blob
-            .slice(start, end)
-            .arrayBuffer()
+        this.chunkBody(row, start, end)
             .then(body => this.env.transport.putChunk(session.id, index, body, controller.signal))
             .then(
                 () => {
@@ -701,7 +767,7 @@ export class UploadQueue<F = FileItem> {
         }
         this.releaseLimited();
         this.changed();
-        this.env.fileDone?.(file);
+        this.env.fileDone?.(file, row.prepared);
         this.pump();
     }
 
@@ -798,6 +864,8 @@ export class UploadQueue<F = FileItem> {
                 error: row.error,
                 file: row.file,
                 replaceFileId: row.fields.replace_file_id ?? null,
+                e2e: row.prepared,
+                encrypted: row.prepare !== null,
             };
         });
         return {

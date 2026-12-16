@@ -296,7 +296,7 @@ func TestPublicRequestFlow(t *testing.T) {
 	// so; anyone else gets not_found.
 	view, err := f.files.GetPublicRequest(ctx, req)
 	if v, ok := view.(PublicRequestView); err != nil || !ok || v.RemainingFiles == nil || *v.RemainingFiles != 0 || !v.HasMyFiles ||
-		v.OwnerName != owner.DisplayName {
+		v.OwnerName != owner.DisplayName || v.E2EBlobMaxBytes != 500<<20 {
 		t.Errorf("full link for its uploader = %#v %v", view, err)
 	}
 	if _, _, err := f.files.CreatePublicUpload(ctx, req, PublicUploadCreate{Name: set("c.txt"), Size: set[int64](1)}); errCode(err) != CodeRequestFull {
@@ -460,7 +460,7 @@ func TestFileRequestOwnerChanges(t *testing.T) {
 		t.Errorf("audit of the move to the shared area = %v", got)
 	}
 
-	if err := f.groups.RemoveGroupMember(ctx, LocalActor(), sharing.ID, mover.ID); err != nil {
+	if err := f.groups.RemoveGroupMember(ctx, LocalActor(), sharing.ID, mover.ID, false); err != nil {
 		t.Fatal(err)
 	}
 	f.clearAudit(t)

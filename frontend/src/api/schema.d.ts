@@ -423,7 +423,7 @@ export interface paths {
         };
         /**
          * Get the caller's E2E key
-         * @description 404 not_found when the caller has no E2E key.
+         * @description null when the caller has no E2E key.
          */
         get: operations["getMyE2EKey"];
         /**
@@ -438,7 +438,7 @@ export interface paths {
         head?: never;
         /**
          * Change the passphrase or the recovery key
-         * @description A new recovery key (umk_by_recovery) is an important operation; a passphrase change is not.
+         * @description A new recovery key (umk_by_recovery) is an important operation; a passphrase change is not. 409 state_conflict (reason e2e_key_version_mismatch) when version is not the current one.
          */
         patch: operations["updateMyE2EKey"];
         trace?: never;
@@ -2598,6 +2598,11 @@ export interface components {
             ecdh_public_key: string;
         };
         UserE2EKeyUpdate: {
+            /**
+             * Format: int64
+             * @description The version of the key that the client read; another version is 409 state_conflict (reason e2e_key_version_mismatch).
+             */
+            version: number;
             passphrase_kdf?: string;
             /** @description New passphrase: passphrase_kdf and umk_by_passphrase together. */
             umk_by_passphrase?: components["schemas"]["Base64URL"];
@@ -2768,10 +2773,12 @@ export interface components {
             /** @description More than 5,000 files matched; the newest 5,000 are returned. */
             truncated: boolean;
         };
-        /** @description A wrap of the detached link key for the caller (user_id) or for a group of the caller (group_id with group_key_id). */
+        /** @description A wrap of the detached link key for the caller (user_id) or for a group of the caller (group_id with group_key_id), with the public key of the link key. */
         DetachedRequestKey: {
             /** Format: int64 */
             request_key_id: number;
+            /** @description The public key of the link key, 65 bytes, base64url without padding. */
+            public_key: string;
             /** Format: int64 */
             user_id?: number;
             /** Format: int64 */
@@ -2844,6 +2851,11 @@ export interface components {
             /** @description 1069 bytes, base64url without padding. */
             e2e_meta: string | null;
             e2e_envelope: components["schemas"]["E2EEnvelope"] | null;
+            /**
+             * @description The key that the owner envelope of an end-to-end encrypted file is wrapped with: the user key of a user, a generation of the key of its owner group, or the key of a link. Given also when e2e_envelope is null because the caller cannot use the envelope; null for a file without an owner envelope (its link was shown once) and for a file without end-to-end encryption.
+             * @enum {string|null}
+             */
+            e2e_envelope_kind: "user" | "group" | "request" | null;
             has_password: boolean;
             expires_at: components["schemas"]["UTCTime"] | null;
             /** Format: int64 */
@@ -3986,6 +3998,11 @@ export interface components {
             e2e_meta: string | null;
             /** @description /dl/{token}. */
             download_url: string;
+            /**
+             * Format: int64
+             * @description The largest end-to-end file in bytes that a browser saving through a Blob may download (setting e2e.blob_fallback_max_bytes).
+             */
+            e2e_blob_max_bytes: number;
         };
         PublicRequestLocked: {
             /** @constant */
@@ -4016,6 +4033,11 @@ export interface components {
             } | null;
             /** @description The uploader token of the caller matches one or more files of the link. */
             has_my_files: boolean;
+            /**
+             * Format: int64
+             * @description The largest end-to-end file in bytes that a browser saving through a Blob may download (setting e2e.blob_fallback_max_bytes).
+             */
+            e2e_blob_max_bytes: number;
         };
         UnlockInput: {
             password: string;
@@ -5106,7 +5128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserE2EKey"];
+                    "application/json": components["schemas"]["UserE2EKey"] | null;
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -5198,6 +5220,8 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             503: components["responses"]["ServiceUnavailable"];

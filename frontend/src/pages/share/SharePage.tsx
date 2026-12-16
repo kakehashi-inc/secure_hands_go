@@ -16,6 +16,7 @@ import { browserTimeZone, formatBytes, formatNumber } from '../../i18n/format';
 import { errorMessage } from '../../lib/errors';
 import { typeIcon, mimeCategory } from '../../lib/fileState';
 import { SwProbe } from '../../sw/SwProbe';
+import { E2EShareDetails } from './E2EShareDetails';
 
 /** The password form of a locked file. */
 function UnlockForm({ token, onUnlocked }: { token: string; onUnlocked: () => void }) {
@@ -72,22 +73,13 @@ function UnlockForm({ token, onUnlocked }: { token: string; onUnlocked: () => vo
     );
 }
 
-/** The name, size, expiry and downloads left of a file, with the download button. */
-function ShareDetails({ share }: { share: PublicShare }) {
+/** The expiry and the downloads left of a file, with a warning before the last download. */
+function ShareLimits({ share }: { share: PublicShare }) {
     const { t, i18n } = useTranslation();
     const zone = browserTimeZone() ?? 'UTC';
     const remaining = share.downloads_remaining;
     return (
-        <div className='space-y-5'>
-            <div className='flex items-start gap-3'>
-                <Icon name={typeIcon(mimeCategory(share.content_type))} className='text-4xl text-muted' />
-                <div className='min-w-0'>
-                    <p className='text-lg font-semibold break-all' dir='auto'>
-                        {share.name === '' ? t('files.encryptedName') : share.name}
-                    </p>
-                    <p className='text-sm text-muted'>{formatBytes(share.size, i18n.language)}</p>
-                </div>
-            </div>
+        <>
             <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm'>
                 <dt className='text-muted'>{t('download.expiry')}</dt>
                 <dd>
@@ -113,6 +105,34 @@ function ShareDetails({ share }: { share: PublicShare }) {
                 </dd>
             </dl>
             {remaining === 1 && <InlineAlert tone='warning'>{t('download.lastOne')}</InlineAlert>}
+        </>
+    );
+}
+
+/** The name, size, expiry and downloads left of a file, with the download button. */
+function ShareDetails({ share, onSaved }: { share: PublicShare; onSaved: () => void }) {
+    const { t, i18n } = useTranslation();
+    const zone = browserTimeZone() ?? 'UTC';
+    if (share.e2e) {
+        return (
+            <E2EShareDetails share={share} onSaved={onSaved}>
+                <ShareLimits share={share} />
+                <p className='text-xs text-muted'>{t('download.timeZoneNote', { zone })}</p>
+            </E2EShareDetails>
+        );
+    }
+    return (
+        <div className='space-y-5'>
+            <div className='flex items-start gap-3'>
+                <Icon name={typeIcon(mimeCategory(share.content_type))} className='text-4xl text-muted' />
+                <div className='min-w-0'>
+                    <p className='text-lg font-semibold break-all' dir='auto'>
+                        {share.name}
+                    </p>
+                    <p className='text-sm text-muted'>{formatBytes(share.size, i18n.language)}</p>
+                </div>
+            </div>
+            <ShareLimits share={share} />
             <a href={share.download_url} className={`${buttonClass('primary')} w-full sm:w-auto`} download>
                 <Icon name='download' className='text-lg' />
                 {t('download.button')}
@@ -149,7 +169,7 @@ export function SharePage() {
     } else if (data.password_required) {
         body = <UnlockForm token={token} onUnlocked={refetch} />;
     } else {
-        body = <ShareDetails share={data} />;
+        body = <ShareDetails share={data} onSaved={refetch} />;
     }
     return (
         <>

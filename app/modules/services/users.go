@@ -690,6 +690,11 @@ func (u *Users) UpdateUser(ctx context.Context, actor *Actor, id int64, in UserU
 			}
 		}
 		if roleChanged {
+			if user.Role == models.RoleUser {
+				if err := demoteKeys(ctx, tx, id, in.AcceptE2ELoss.Value, u.now().Unix()); err != nil {
+					return err
+				}
+			}
 			if err := u.changeRole(ctx, tx, audit, actor, &user, before.Role); err != nil {
 				return err
 			}
@@ -734,6 +739,25 @@ func (u *Users) saveUser(ctx context.Context, tx *sql.Tx, user *models.User) err
 		return ErrNotFound
 	}
 	return nil
+}
+
+// demoteKeys removes, at now, the shares of link keys for the user with
+// id on the links the user receives as an administrator only (neither
+// owner nor member) and marks those links for a new key. End-to-end
+// encrypted files that nobody can decrypt any more need accepted
+// (state_conflict e2e_loss_not_accepted).
+func demoteKeys(ctx context.Context, tx *sql.Tx, id int64, accepted bool, now int64) error {
+	loss, err := startE2ELoss(ctx, tx, models.E2EScope{UserIDs: []int64{id}})
+	if err != nil {
+		return err
+	}
+	if _, err := models.SuggestRekeyOfNonRecipientLinks(ctx, tx, id, now); err != nil {
+		return err
+	}
+	if _, err := models.DeleteNonRecipientUserShares(ctx, tx, id); err != nil {
+		return err
+	}
+	return loss.confirm(ctx, tx, accepted)
 }
 
 // changeRole applies the permission rows of the new role of user, whose
@@ -1047,7 +1071,8 @@ func (u *Users) RevokeAllSessions(ctx context.Context, actor *Actor) (int, error
 // the same transaction, before deleted_at is set, the active end-to-end key
 // of the user is revoked (its wrapped columns dropped), the saved filters
 // are deleted, the open uploads are aborted, every session is removed and
-// the groups whose key the user holds a share of are marked for a new key;
+// the groups whose key the user holds a share of and the links whose key is
+// wrapped for the user are marked for a new key;
 // the schema triggers then revoke the API keys and remove the group and link
 // memberships, the key shares, the pending password reset and the pending
 // email change. An administrator cannot delete the own account
@@ -1056,7 +1081,9 @@ func (u *Users) RevokeAllSessions(ctx context.Context, actor *Actor) (int, error
 // The query names how to handle the files and the links that the user
 // owns (disposeOwned, in the same transaction before deleted_at is set);
 // it is required when there are any and recorded in user.delete, with the
-// user that received files moved to as to.
+// user that received files moved to as to. End-to-end encrypted files that
+// nobody can decrypt after the deletion need in.AcceptE2ELoss
+// (state_conflict e2e_loss_not_accepted).
 func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserDelete, ifMatch string) error {
 	if err := RequireAdmin(actor); err != nil {
 		return err
@@ -1088,10 +1115,17 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 			return err
 		}
 		now := u.now().Unix()
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{UserIDs: []int64{id}})
+		if err != nil {
+			return err
+		}
 		if _, err := revokeSessions(ctx, tx, audit, actor, id, 0, RevokeUserDeleted); err != nil {
 			return err
 		}
 		if err := models.RevokeUserE2EKeys(ctx, tx, id, now); err != nil {
+			return err
+		}
+		if err := models.DeleteUnusedRevokedUserE2EKeys(ctx, tx, id); err != nil {
 			return err
 		}
 		if err := models.DeleteUserSavedFilters(ctx, tx, id); err != nil {
@@ -1115,10 +1149,16 @@ func (u *Users) DeleteUser(ctx context.Context, actor *Actor, id int64, in UserD
 		if _, err := models.SuggestRekeyOfMemberGroups(ctx, tx, id, 0, now); err != nil {
 			return err
 		}
+		if _, err := models.SuggestRekeyOfUserRecipientLinks(ctx, tx, id, now); err != nil {
+			return err
+		}
 		if err := models.MarkUserDeleted(ctx, tx, id, now); err != nil {
 			if models.TriggerReason(err) == models.ReasonLastActiveAdmin {
 				return ErrLastAdmin
 			}
+			return err
+		}
+		if err := loss.confirm(ctx, tx, in.AcceptE2ELoss); err != nil {
 			return err
 		}
 		return audit.add(ctx, tx, actor, AuditEvent{Action: ActionUserDelete, TargetType: TargetUser, TargetID: id, Details: details})

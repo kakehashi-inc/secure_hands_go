@@ -175,12 +175,12 @@ func (c *core) handleRemoveGroupMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := newQueryParams(r)
-	q.flag("accept_e2e_loss")
+	accept := q.flag("accept_e2e_loss")
 	if err := q.err(); err != nil {
 		writeServiceError(w, r, err)
 		return
 	}
-	writeNoContent(w, r, c.groups.RemoveGroupMember(r.Context(), actorOf(r), id, userID))
+	writeNoContent(w, r, c.groups.RemoveGroupMember(r.Context(), actorOf(r), id, userID, accept))
 }
 
 // groupMemberPath returns the group id and the user id of the path of r.

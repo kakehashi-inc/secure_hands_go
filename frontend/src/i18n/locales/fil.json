@@ -16,7 +16,8 @@
         "groups": "Mga grupo",
         "forbidden": "Wala kang pahintulot na tingnan ang pahinang ito",
         "requests": "Mga kahilingan ng file",
-        "requestUpload": "Magpadala ng mga file"
+        "requestUpload": "Magpadala ng mga file",
+        "e2e": "E2E key"
     },
     "notFound": {
         "description": "Pakisuri ang URL.",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "Hindi maaaring maging miyembro ang user na may-ari at ang grupong may-ari.",
         "requestFull": "Naabot na ng link na ito ang bilang ng file na tinatanggap nito.",
         "requestPasswordRequired": "Ayon sa mga setting ng site, kailangan ng password sa pag-access ang mga kahilingan ng file.",
-        "uploadFinalizing": "Tinatapos pa ang isang pag-upload sa isang link. Subukang muli maya-maya."
+        "uploadFinalizing": "Tinatapos pa ang isang pag-upload sa isang link. Subukang muli maya-maya.",
+        "e2eUnavailable": "Hindi available ang E2E sa site na ito.",
+        "e2eRequired": "Kinakailangan ng site na ito ang E2E encryption.",
+        "e2eKeyUnavailable": "Wala sa iyo ang E2E key na kailangan ng operasyong ito.",
+        "e2eRequiresHttps": "Hindi magagamit ang E2E dahil hindi naka-https ang site na ito.",
+        "e2eKeyRequired": "Kailangan ng operasyong ito ng E2E key. Gumawa ng isa sa “E2E key” sa iyong personal na settings.",
+        "e2eKeyChanged": "May E2E key na binago sa ibang lugar. I-reload ang pahina at subukang muli.",
+        "e2eLoss": "May mga E2E file na hindi na ma-decrypt pagkatapos ng operasyong ito.",
+        "lastKeyHolder": "Hindi ito magagawa dahil maaalis ang huling recipient na may hawak ng key ng link na ito. Ibigay muna ang key sa ibang recipient."
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "Kinakailangan ng site ang server-side encryption. I-upload muli ang file nang naka-on ito.",
             "serverEncryptionUnavailable": "Hindi magagamit ang server-side encryption sa site na ito. I-upload muli ang file nang naka-off ito.",
             "unlimitedNotAllowed": "Hindi pinapayagan sa site na ito ang walang expiry at walang limitasyong pag-download."
-        }
+        },
+        "e2eOnce": "Dito lang makokopya ang link ng file na ito. Kapag inalis sa listahan, hindi na ito maipapakita muli.",
+        "e2eNoKey": "Wala kang E2E key, kaya isang beses lang ipapakita ang link, kapag natapos ang upload.",
+        "e2eUnlock": "I-unlock ang iyong E2E key para mag-upload gamit ang E2E.",
+        "e2eNoGroupKeyTitle": "Wala pang key ang grupo",
+        "e2eNoGroupKey": "Dahil wala pang key ang grupo, hindi maipapakita muli ng ibang miyembro ang link ng file na ito. Isang beses lang ipapakita ang link, kapag natapos ang upload."
     },
     "encryption": {
         "server": "I-encrypt sa server",
         "serverHelp": "Iniimbak ang file nang naka-encrypt gamit ang sarili nitong key.",
-        "serverRequired": "Kinakailangan ng site ang encryption na ito."
+        "serverRequired": "Kinakailangan ng site ang encryption na ito.",
+        "e2e": "I-encrypt end to end (E2E)",
+        "e2eHelp": "Ine-encrypt ang file sa browser na ito bago ipadala. Hindi mababasa ng server ang nilalaman o ang pangalan nito. Walang preview at direktang link ng larawan.",
+        "e2eRequired": "Kinakailangan ayon sa settings ng site."
     },
     "replace": {
         "keepsEncryption": "Magiging kapareho ng napiling file ang encryption.",
-        "sourceDescription": "{{size}}, encryption: {{encryption}}"
+        "sourceDescription": "{{size}}, encryption: {{encryption}}",
+        "e2eNewKey": "Ine-encrypt end to end ang bagong nilalaman gamit ang bagong key, kaya magbabago ang bahagi ng link pagkatapos ng #k= (ang key). Ipadala muli ang URL na may key; walang pagbabago sa natitirang bahagi ng URL.",
+        "e2eToPlain": "Pagkatapos palitan, hindi na naka-encrypt end to end ang file, at mababasa na ang nilalaman gamit ang URL na walang key."
     },
     "received": {
         "badge": "Natanggap",
@@ -642,7 +661,9 @@
             "passwordOn": "Magtakda ng password sa pag-access",
             "newPassword": "Bagong password sa pag-access",
             "passwordHelp": "Ipaalam ito sa mga nagpapadala ng file sa paraang iba sa URL.",
-            "noPasswordWarning": "Makakapagpadala ng file ang sinumang nakakaalam ng URL sa link na walang password sa pag-access."
+            "noPasswordWarning": "Makakapagpadala ng file ang sinumang nakakaalam ng URL sa link na walang password sa pag-access.",
+            "e2eNote": "Ine-encrypt ng browser ng nagpapadala ang mga file, ang mga pangalan at komento nito. Ang mga recipient lang na nakatanggap ng link key ang makakabukas ng mga natanggap na file. Kailangan ang iyong E2E key para gawin o i-on ito.",
+            "e2eUnlock": "I-unlock ang iyong E2E key para gawin ang key ng E2E link."
         },
         "members": {
             "title": "Mga miyembro",
@@ -712,6 +733,24 @@
             "moveToMeHelp": "Magiging iyo ang mga ito bilang natanggap na file na walang link. Hindi sila babalik sa link kapag in-undo ang pagbura.",
             "choose": "Piliin kung ano ang mangyayari sa mga natanggap na file.",
             "arrived": "May dumating na file. Piliin kung ano ang mangyayari sa mga natanggap na file."
+        },
+        "keys": {
+            "title": "Key ng E2E link",
+            "help": "Ang mga recipient lang na nakatanggap ng link key ang makakabukas ng mga natanggap na file. Ang mga recipient ay ang may-ari, ang mga miyembro, lahat ng admin, ang may-aring grupo at ang mga miyembrong grupo.",
+            "group": "Grupong “{{name}}”",
+            "hiddenUser": "(ibang user)",
+            "rekeySuggested": "May umalis sa mga recipient. Inirerekomendang gumawa ng bagong key para hindi niya mabuksan ang mga susunod na file.",
+            "noKey": "Walang kasalukuyang key. Gumawa ng bagong key.",
+            "rekey": "Gumawa ng bagong link key",
+            "rekeyText": "Pinoprotektahan ng bagong key ang mga file na darating mula ngayon. Nababasa pa rin ng mga kasalukuyang recipient ang mga natanggap nang file. Ibinibigay ang bagong key sa mga recipient na may E2E key.",
+            "rekeyed": "Ginawang muli ang link key.",
+            "source": {
+                "owner": "May-ari",
+                "owner_group": "May-aring grupo",
+                "member": "Miyembro",
+                "member_group": "Miyembrong grupo",
+                "admin": "Admin"
+            }
         }
     },
     "requestUpload": {
@@ -756,6 +795,163 @@
         "commentSaved": "Nai-save ang komento.",
         "deleteOf": "Burahin ang {{name}}",
         "deleted": "Nabura ang {{name}}.",
-        "restored": "Naibalik ang {{name}}."
+        "restored": "Naibalik ang {{name}}.",
+        "e2e": "Ine-encrypt end to end sa browser na ito ang mga file, ang mga pangalan at komento nito bago ipadala. Ang mga recipient lang ng link ang makakabukas ng mga ito.",
+        "e2eUnsupported": "Tumatanggap ang link na ito ng mga file na naka-encrypt end to end (E2E). Hindi kayang i-encrypt ng browser na ito ang mga ito (hindi https ang koneksyon o hindi suportado ang encryption), kaya hindi makakapagpadala ng file. Buksan ang https URL sa updated na browser.",
+        "e2eNoKey": "Hindi pa nagagawa ang key ng link na ito, kaya hindi pa makakapagpadala ng file. Makipag-ugnayan sa taong nagpadala sa iyo ng link.",
+        "e2eNoStorage": "Hindi kayang itago ng browser na ito ang mga key ng mga file na ipinapadala mo, kaya hindi mo na mapapalitan ang pangalan, makokomentohan o mada-download ang mga ito rito pagkatapos.",
+        "e2eNoDeviceKey": "Walang key ang device na ito para i-decrypt ang file na ito. Puwede lang itong burahin.",
+        "e2eKeysHelp": "Itinatago lang ang mga key ng mga naka-encrypt na file sa browser na nagpadala ng mga ito, sa anyong hindi mababasa. Sa ibang browser, o pagkatapos burahin ang data nito, hindi na mapapalitan ang pangalan, makokomentohan o mada-download ang mga file."
+    },
+    "e2e": {
+        "intro": "Sa E2E (end-to-end encryption), ine-encrypt ang mga file at ang mga pangalan nito sa browser na ito bago ipadala. Hindi mababasa ng server ang nilalaman o ang mga pangalan. Sa iyong E2E key, maipapakita mong muli ang mga link ng iyong mga file sa ibang device at matatanggap mo ang mga key ng mga grupo at ng mga link ng file request.",
+        "siteOff": "Naka-off ang E2E sa site na ito. Sa umiiral na key, puwede lang palitan ang passphrase o i-reset ang key.",
+        "httpUnavailable": "Hindi naka-https ang site na ito, kaya hindi magagamit ang E2E sa browser na ito.",
+        "create": {
+            "title": "Gumawa ng E2E key",
+            "text": "Pumili ng passphrase para gawin ang iyong E2E key at isang recovery key. Kung mawala mo ang passphrase at ang recovery key, hindi na maipapakita muli ang mga link na pinoprotektahan ng key na ito.",
+            "submit": "Gumawa ng E2E key"
+        },
+        "passphrase": {
+            "label": "Passphrase",
+            "new": "Bagong passphrase",
+            "confirm": "Kumpirmahin ang bagong passphrase",
+            "advice": "{{min}} hanggang {{max}} na character. Inirerekomenda ang pangungusap na may apat o higit pang salita na iba sa iyong login password.",
+            "mismatch": "Hindi magkatugma ang mga passphrase.",
+            "save": "I-save ang passphrase",
+            "changed": "Napalitan na ang passphrase.",
+            "changeTitle": "Palitan ang passphrase",
+            "changeText": "Ibinabalot muli ang naka-unlock na key gamit ang bagong passphrase. Patuloy na gagana ang mga link ng iyong mga file."
+        },
+        "unlock": {
+            "title": "I-unlock ang E2E key",
+            "submit": "I-unlock",
+            "enterPassphrase": "Ilagay ang iyong passphrase.",
+            "enterRecoveryKey": "Ilagay ang iyong recovery key.",
+            "wrongPassphrase": "Mali ang passphrase.",
+            "wrongRecoveryKey": "Hindi kayang i-unlock ng recovery key na ito ang key.",
+            "noKey": "Wala kang E2E key. Gumawa ng isa sa “E2E key” sa iyong personal na settings.",
+            "useRecoveryKey": "I-unlock gamit ang recovery key",
+            "usePassphrase": "I-unlock gamit ang passphrase",
+            "slow": "Maaaring tumagal nang ilang segundo ang pagkuwenta ng key.",
+            "tabOnly": "Nasa memory lang ng tab na ito ang naka-unlock na key. Pagkatapos i-reload o isara ang tab, i-unlock itong muli.",
+            "newPassphraseTitle": "Magtakda ng bagong passphrase",
+            "newPassphraseText": "Na-unlock ang key gamit ang recovery key. Magtakda na ngayon ng bagong passphrase. Valid pa rin ang recovery key."
+        },
+        "recovery": {
+            "label": "Recovery key",
+            "inputHelp": "Hindi mahalaga ang malaki o maliit na titik, mga espasyo at gitling.",
+            "title": "I-save ang iyong recovery key",
+            "once": "Ngayon lang ipapakita ang recovery key. Kakailanganin mo ito kung makalimutan mo ang passphrase. Itago ito sa ligtas na lugar.",
+            "saveText": "I-save bilang text file",
+            "print": "I-print",
+            "copyFailed": "Hindi makopya ang key. Isulat ang ipinakitang recovery key o i-save ito bilang text file.",
+            "kept": "Naitago ko na ito sa ligtas na lugar",
+            "tail": "Para kumpirmahin, i-type ang huling 4 na character ng recovery key",
+            "tailMismatch": "Hindi tugma ang huling 4 na character.",
+            "done": "Tapos na",
+            "rotate": "Bagong recovery key",
+            "rotateConfirm": "Maglabas ng bagong key",
+            "rotateText": "Gagawa ng bagong recovery key. Agad na hihinto sa paggana ang kasalukuyang recovery key."
+        },
+        "key": {
+            "title": "Ang iyong E2E key",
+            "fingerprint": "Fingerprint",
+            "created": "Ginawa",
+            "updated": "Na-update",
+            "state": "Sa tab na ito",
+            "unlocked": "Naka-unlock",
+            "locked": "Naka-lock",
+            "lock": "I-lock",
+            "unlockFirst": "I-unlock ang iyong E2E key sa tab na ito para sa mga operasyong ito."
+        },
+        "shareKeys": "Ipamahagi ang mga key",
+        "shared": "Naipamahagi ang mga key (mga group key na ginawa: {{keys}}, mga sobre: {{shares}}).",
+        "nothingToShare": "Walang key na naghihintay na maipamahagi.",
+        "shareFailed": "Hindi naipamahagi ang {{n}} na key. Subukang muli mamaya.",
+        "reset": {
+            "title": "I-reset ang E2E key",
+            "text": "Gamitin ito kapag nawala mo ang passphrase at ang recovery key.",
+            "button": "I-reset",
+            "confirm": "Babawiin ang kasalukuyan mong E2E key. Hindi na maipapakita muli ang mga link ng mga file na pinoprotektahan nito (patuloy na gagana ang mga naipadala nang link), at hindi magagamit ang mga natanggap mong group key at link key hangga't walang muling nagbibigay nito sa iyo. Pagkatapos, gumawa ng bagong key."
+        },
+        "groups": {
+            "title": "Mga group key",
+            "text": "Pinoprotektahan ng group key ang mga E2E file na pag-aari ng grupo at ang mga key ng mga link ng file request para sa grupo. Natatanggap ito ng bawat miyembro gamit ang sarili niyang E2E key.",
+            "holders": "Mga miyembrong may hawak ng key: {{n}}",
+            "rekeySuggested": "Inirerekomendang i-renew",
+            "details": "Mga detalye",
+            "generations": "Mga henerasyon: {{n}}",
+            "create": "Gumawa ng group key",
+            "created": "Nagawa na ang group key.",
+            "rekey": "I-renew ang group key",
+            "rekeyed": "Na-renew na ang group key.",
+            "rekeyText": "Gagawa ng bagong henerasyon at ibibigay ito sa bawat miyembrong may E2E key. Ang mga ibabalot lang mula ngayon ang mapoprotektahan ng bagong henerasyon. Kaya pa ring i-decrypt ng mga kasalukuyang miyembro ang mga file na ibinalot gamit ang mas lumang henerasyon. Ang mabubuksan ng dating miyembro gamit ang mga key na na-save bago siya umalis ay nananatiling bukas sa taong iyon.",
+            "notHolder": "Hindi mo pa natatanggap ang group key na ito. Hintaying ipamahagi ito ng miyembrong may hawak nito."
+        },
+        "status": {
+            "ready": "Naibigay na",
+            "awaiting_share": "Naghihintay ng key",
+            "no_e2e_key": "Walang E2E key",
+            "no_group_key": "Walang group key"
+        },
+        "error": {
+            "wrongKey": "Hindi tugma ang key, kaya hindi ma-decrypt ang file. Buksan ang buong link nang eksakto kung paano mo ito natanggap.",
+            "damaged": "Sira o putol ang file, kaya itinigil ang pag-decrypt.",
+            "passphraseLength": "Maglagay ng passphrase na {{min}} hanggang {{max}} na character.",
+            "recoveryKeyTypo": "May mali sa pagkaka-type ng recovery key.",
+            "linkKey": "Maaaring kulang ang dulo ng link. Buksan ang buong link nang eksakto kung paano mo ito natanggap.",
+            "tooLong": "Masyadong mahaba ang pangalan o uri ng file para i-encrypt gamit ang E2E.",
+            "openFailed": "Hindi mabuksan ang key. Maaaring na-renew na ito.",
+            "generic": "Nabigo ang end-to-end encryption ({{kind}})."
+        },
+        "file": {
+            "locked": "I-unlock ang iyong E2E key sa tab na ito para makita ang pangalan at nilalaman ng file na ito.",
+            "unlock": "I-unlock ang E2E key",
+            "noEnvelope": "Nasa link lang na ipinakita noong in-upload ang key ng file na ito. Hindi ito mabubuksan dito at hindi na maipapakita muli ang link nito. Patuloy na gagana ang mga naipadala nang link.",
+            "oldKey": "Pinoprotektahan ang file na ito ng naunang E2E key, kaya hindi ito mabubuksan dito. Patuloy na gagana ang mga naipadala nang link.",
+            "unavailable": "Hindi mo pa natatanggap ang key na nagbubukas sa file na ito (ang key ng grupo nito o ng link ng file request nito). Hintaying ipamahagi ito ng may hawak nito.",
+            "noLink": "Maipapakita lang ang link ng E2E file kapag bukas ang file key nito.",
+            "encryptedComment": "(Naka-encrypt na komento)"
+        }
+    },
+    "share": {
+        "e2eKey": "Nasa dulo ng link na ito (pagkatapos ng #k=) ang decryption key. Maaaring i-decrypt ng sinumang nakakaalam ng buong link ang file.",
+        "e2eOnce": "Ngayon lang ipapakita ang link na ito. Kapag isinara, hindi na ito maipapakita muli."
+    },
+    "download": {
+        "e2eButton": "I-decrypt at i-download",
+        "e2eProgress": "Progreso ng pag-decrypt",
+        "e2eSaved": "Na-save ang na-decrypt na file.",
+        "e2eTooLarge": "Hindi kayang mag-save ng browser na ito ng file na mas malaki sa {{limit}}. Buksan ang link sa Chrome o Edge sa computer.",
+        "e2eAppleNote": "Sa iPhone at iPad, maaaring mag-save ng file hanggang {{limit}}.",
+        "e2eHttp": "Hindi naka-https ang site na ito, kaya hindi ma-decrypt sa browser na ito ang mga file na naka-encrypt end to end. Makipag-ugnayan sa administrator ng site.",
+        "e2eNote": "Naka-encrypt end to end ang file na ito. Dine-decrypt ang pangalan at nilalaman nito sa browser na ito gamit ang key sa link.",
+        "e2eLimitsTitle": "Ang hindi kayang protektahan ng E2E",
+        "e2eLimitHistory": "Maaaring maiwan ang link na may key sa history ng browser, sa naka-sync na data at sa mga mensahe o email na pinagpadalhan nito. Maaaring i-decrypt ng sinumang nakakaalam ng link ang file.",
+        "e2eLimitDevice": "Nangyayari ang pag-decrypt sa device na ito. Hindi ito nagpoprotekta laban sa hindi mapagkakatiwalaang device o browser. Hindi naka-encrypt ang mga na-save na file.",
+        "e2eLimitServer": "Hawak ng server ang laki, mga oras at bilang ng download ng file, at ito ang nagbibigay ng programa ng pahinang ito. Nawawalan ng bisa ang proteksyon kapag binago ang programang ibinibigay ng server."
+    },
+    "detail": {
+        "sections": {
+            "e2e": "End-to-end encryption (E2E)"
+        }
+    },
+    "e2eLoss": {
+        "title": "Hindi na mabubuksan ang mga E2E file",
+        "body": "Pagkatapos ng operasyong ito, wala nang makakapag-decrypt ng {{files}} na ipinadalang file at {{received}} na natanggap na file. Hindi ito maaaring bawiin. Magpatuloy?",
+        "confirm": "Magpatuloy"
+    },
+    "transfer": {
+        "e2eKeep": "Pagkatapos ilipat, ang mga makakabukas lang ng kasalukuyang sobre ({{who}}) ang makakapagpakita muli ng link. Patuloy na gagana ang mga naibahagi nang link.",
+        "e2eGroupMembers": "ang mga miyembro ng grupong “{{name}}”",
+        "e2eUploader": "ang nag-upload ng file"
+    },
+    "e2eSearch": {
+        "title": "Mga tugmang E2E file",
+        "locked": "Hindi kayang hanapin ng server ang mga pangalan ng E2E file. I-unlock ang iyong E2E key sa tab na ito para mahanap din ang mga iyon.",
+        "none": "Walang tugmang pangalan ng E2E file.",
+        "truncated": "Mahigit 5,000 E2E file ang tumutugma sa mga kondisyon, kaya ang pinakabagong 5,000 lang ang hinanap. Paliitin ang mga kondisyon.",
+        "unopened": "Hindi mahanap ang {{n}} na E2E file dahil hindi mabuksan ng tab na ito ang mga key nila."
     }
 }

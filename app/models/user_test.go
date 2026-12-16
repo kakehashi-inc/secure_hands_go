@@ -363,7 +363,10 @@ func TestUserE2EKeys(t *testing.T) {
 	if _, err := models.GetActiveUserE2EKey(ctx, db, u); !errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("GetActiveUserE2EKey after revoking = %v", err)
 	}
-	if err := models.DeleteUserE2EKey(ctx, db, k.ID); err != nil {
+	if err := models.DeleteUnusedRevokedUserE2EKeys(ctx, db, u); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := models.GetUserE2EKey(ctx, db, k.ID); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("revoked key that nothing points to after the cleanup = %v", err)
 	}
 }

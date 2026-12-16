@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useParams } from 'react-router';
@@ -13,6 +13,8 @@ import { LoadError, Skeleton } from '../../components/Loading';
 import { ProgressBar } from '../../components/ProgressBar';
 import { CARD, FOCUS_RING } from '../../components/styles';
 import { DetailTime, RelativeTime } from '../../components/TimeText';
+import { e2eCryptoAvailable } from '../../e2e/save';
+import { browserUploaderKeys, pruneUploaderKeys } from '../../e2e/uploaderKeys';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useNow } from '../../hooks/useNow';
 import { browserTimeZone, formatBytes, formatDuration, formatNumber } from '../../i18n/format';
@@ -231,9 +233,8 @@ function OpenRequest({ request, token, access }: { request: PublicRequest; token
     // After a batch is sent the summary replaces the form until "Send more" clears it.
     const sentAll = !view.active && view.rows.some(r => r.state === 'done');
 
-    if (request.e2e) {
-        return <InlineAlert tone='warning'>{t('requestUpload.unavailable')}</InlineAlert>;
-    }
+    const e2eReady = request.e2e && request.e2e_key !== null && e2eCryptoAvailable();
+    const canSend = !request.e2e || e2eReady;
     return (
         <div className='space-y-6'>
             {request.note !== '' && (
@@ -281,10 +282,26 @@ function OpenRequest({ request, token, access }: { request: PublicRequest; token
                     {t('requestUpload.encrypted')}
                 </p>
             )}
+            {request.e2e &&
+                (!e2eCryptoAvailable() ? (
+                    <InlineAlert tone='warning'>{t('requestUpload.e2eUnsupported')}</InlineAlert>
+                ) : request.e2e_key === null ? (
+                    <InlineAlert tone='warning'>{t('requestUpload.e2eNoKey')}</InlineAlert>
+                ) : (
+                    <div className='space-y-1'>
+                        <p className='flex items-center gap-2 text-sm text-muted'>
+                            <Icon name='enhanced_encryption' className='text-base' />
+                            {t('requestUpload.e2e')}
+                        </p>
+                        {browserUploaderKeys() === null && (
+                            <p className='text-xs text-warning'>{t('requestUpload.e2eNoStorage')}</p>
+                        )}
+                    </div>
+                ))}
             {request.remaining_files === 0 ? (
                 <InlineAlert tone='info'>{t('requestUpload.full')}</InlineAlert>
             ) : (
-                !sentAll && <SendForm request={request} queue={publicQueue(token)} slots={slots} />
+                canSend && !sentAll && <SendForm request={request} queue={publicQueue(token)} slots={slots} />
             )}
             <QueueSection
                 view={view}
@@ -292,7 +309,15 @@ function OpenRequest({ request, token, access }: { request: PublicRequest; token
                 onMore={request.remaining_files !== 0 ? () => publicQueue(token).clearDone() : null}
             />
             {/* Asking for the files of a visitor without any counts as a guess on the server. */}
-            {request.has_my_files && <MyFilesSection token={token} access={access} zone={zone} />}
+            {request.has_my_files && (
+                <MyFilesSection
+                    token={token}
+                    access={access}
+                    zone={zone}
+                    e2e={request.e2e}
+                    blobMax={request.e2e_blob_max_bytes}
+                />
+            )}
             <p className='text-xs text-muted'>{t('download.timeZoneNote', { zone })}</p>
         </div>
     );
@@ -325,6 +350,14 @@ export function RequestUploadPage() {
         }
     );
     useDocumentTitle(data?.title ?? t('page.requestUpload'));
+    // The file keys kept for a link that is gone are of no use any more.
+    const gone = error !== undefined && isApiError(error, 'not_found');
+    useEffect(() => {
+        const store = gone ? browserUploaderKeys() : null;
+        if (store !== null) {
+            void pruneUploaderKeys(store, token, null).catch(() => undefined);
+        }
+    }, [gone, token]);
 
     let body;
     if (error !== undefined && data === undefined) {

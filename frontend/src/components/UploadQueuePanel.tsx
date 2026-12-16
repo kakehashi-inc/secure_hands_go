@@ -5,6 +5,8 @@ import type { FileItem } from '../api/types';
 import { formatBytes, formatDuration } from '../i18n/format';
 import { uploadErrorMessage } from '../lib/errors';
 import { mimeCategory, typeIcon } from '../lib/fileState';
+import { encodeLinkKey } from '../crypto/envelope';
+import { linkWithKey } from '../e2e/linkKey';
 import { joinLinks } from '../lib/share';
 import { isAdmin, useMe } from '../session/session';
 import type { RowView } from '../uploads/queue';
@@ -18,13 +20,30 @@ import {
 } from '../uploads/uploadQueue';
 import { Icon } from './Icon';
 import { ProgressBar } from './ProgressBar';
-import { ShareDialog } from './ShareDialog';
+import { ShareDialog, type ShareE2E } from './ShareDialog';
 import { FOCUS_RING } from './styles';
 import { useToast, useToastDock } from './Toast';
 
 const ICON_BUTTON = `rounded p-1 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`;
 
-function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem) => void }) {
+/** Returns the link of an uploaded row: with the file key in #k= for an end-to-end upload. */
+export function rowLink(row: RowView): string | null {
+    const url = row.file?.share_url ?? null;
+    if (url === null || row.e2e === null) {
+        return url;
+    }
+    return linkWithKey(url, encodeLinkKey(row.e2e.fileKey));
+}
+
+/** Returns what the share dialog of an end-to-end row needs, or undefined. */
+function rowShare(row: RowView): ShareE2E | undefined {
+    if (row.e2e === null) {
+        return undefined;
+    }
+    return { name: row.name, linkKey: encodeLinkKey(row.e2e.fileKey), once: !row.e2e.hasEnvelope };
+}
+
+function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem, e2e?: ShareE2E) => void }) {
     const { t, i18n } = useTranslation();
     const me = useMe();
     const toast = useToast();
@@ -106,7 +125,7 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem) => vo
                                 type='button'
                                 className={ICON_BUTTON}
                                 aria-label={t('upload.copyLink', { name: row.name })}
-                                onClick={() => copy(row.file?.share_url ?? '')}
+                                onClick={() => copy(rowLink(row) ?? '')}
                             >
                                 <Icon name='content_copy' className='text-lg' />
                             </button>
@@ -114,7 +133,7 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem) => vo
                                 type='button'
                                 className={ICON_BUTTON}
                                 aria-label={t('upload.shareFile', { name: row.name })}
-                                onClick={() => row.file && onShare(row.file)}
+                                onClick={() => row.file && onShare(row.file, rowShare(row))}
                             >
                                 <Icon name='share' className='text-lg' />
                             </button>
@@ -149,6 +168,9 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem) => vo
                 <p className='text-xs text-danger'>{uploadErrorMessage(t, row.error, isAdmin(me))}</p>
             )}
             {row.limited && <p className='text-xs text-muted'>{t('upload.limitedNote')}</p>}
+            {row.state === 'done' && row.e2e !== null && !row.e2e.hasEnvelope && (
+                <p className='text-xs text-warning'>{t('upload.e2eOnce')}</p>
+            )}
         </li>
     );
 }
@@ -167,17 +189,17 @@ export function UploadQueuePanel() {
     const dock = useToastDock();
     const view = useUploadQueue();
     const open = useQueuePanelOpen();
-    const [share, setShare] = useState<FileItem | null>(null);
+    const [share, setShare] = useState<{ file: FileItem; e2e?: ShareE2E } | null>(null);
 
     useEffect(startUploadPageHooks, []);
     useUploadParallel();
 
     if (dock === null || view.total === 0) {
-        return share === null ? null : <ShareDialog file={share} onClose={() => setShare(null)} />;
+        return share === null ? null : <ShareDialog file={share.file} e2e={share.e2e} onClose={() => setShare(null)} />;
     }
     const paused = view.rows.some(r => r.state === 'paused');
     const running = view.rows.some(r => r.state === 'waiting' || r.state === 'uploading');
-    const doneLinks = view.rows.filter(r => r.state === 'done').map(r => r.file?.share_url ?? null);
+    const doneLinks = view.rows.filter(r => r.state === 'done').map(rowLink);
     const summary =
         view.remaining !== null && view.active
             ? t('upload.summaryRemaining', {
@@ -257,7 +279,7 @@ export function UploadQueuePanel() {
                     </div>
                     <ul className='max-h-72 divide-y divide-line overflow-y-auto'>
                         {view.rows.map(row => (
-                            <QueueRow key={row.id} row={row} onShare={setShare} />
+                            <QueueRow key={row.id} row={row} onShare={(file, e2e) => setShare({ file, e2e })} />
                         ))}
                     </ul>
                     {view.active && (
@@ -272,7 +294,7 @@ export function UploadQueuePanel() {
     return (
         <>
             {createPortal(panel, dock)}
-            {share !== null && <ShareDialog file={share} onClose={() => setShare(null)} />}
+            {share !== null && <ShareDialog file={share.file} e2e={share.e2e} onClose={() => setShare(null)} />}
         </>
     );
 }

@@ -1,16 +1,24 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { invalidate, useQuery } from '../../api/query';
 import { useSystemConfig } from '../../api/system';
-import type { FileItem, FilePage, SystemConfig } from '../../api/types';
+import type { E2EEnvelope, FileItem, FilePage, SystemConfig } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
+import { useE2ELossConfirm } from '../../components/E2ELossConfirm';
+import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
 import { EMAIL_INPUT, RadioGroup, SelectField, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Loading';
 import { useToast } from '../../components/Toast';
+import { E2EError } from '../../crypto/envelope';
+import { openFileKey } from '../../e2e/fileKeys';
+import { getUnlocked, useUnlocked } from '../../e2e/keyState';
+import { useOpenedFile, type OpenableFile } from '../../e2e/openedFile';
+import { ownerEnvelope, type EnvelopeOwner } from '../../e2e/ownerEnvelope';
 import { useNow } from '../../hooks/useNow';
 import { formatBytes, formatNumber } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
@@ -39,7 +47,9 @@ const KEEP = 'keep';
  * Asks for the expiry, download limit and owner of a copy of a file and
  * makes it. The values of the source are kept unless the source has none
  * left (a received file, an expired one, one without downloads left), in
- * which case they must be chosen.
+ * which case they must be chosen. The copy of an end-to-end file gets an
+ * owner envelope made in the browser for its owner (asking to unlock the
+ * E2E key when needed).
  */
 export function DuplicateDialog({ file, onClose }: { file: FileItem; onClose: () => void }) {
     const config = useSystemConfig();
@@ -78,6 +88,9 @@ function DuplicateForm({ file, config, onClose }: { file: FileItem; config: Syst
     const [destination, setDestination] = useState<Destination>({ kind: 'mine' });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
+    const unlock = useUnlockPrompt();
+    const opened = useOpenedFile(file.e2e ? file : null);
+    const displayName = file.e2e ? (opened.status === 'open' ? opened.meta.name : t('files.encryptedName')) : file.name;
 
     const customAt = expiry === 'custom' ? readDateTime(custom, me.timezone) : null;
     const problem = customAt instanceof Date ? expiryDateProblem(customAt, policy, clock) : null;
@@ -90,6 +103,31 @@ function DuplicateForm({ file, config, onClose }: { file: FileItem; config: Syst
         downloads === KEEP ||
         (downloadsChoice !== null &&
             (downloadsChoice.kind === 'unlimited' || validDownloadCount(downloadsChoice.count, policy)));
+
+    // The owner envelope of the copy of an end-to-end file; null when it cannot be made (the reason is set).
+    const copyEnvelope = async (): Promise<E2EEnvelope | null> => {
+        if (getUnlocked() === null && (await unlock.ask()) === null) {
+            return null;
+        }
+        const r = await openFileKey(file);
+        if ('problem' in r) {
+            setError(new E2EError('key_mismatch'));
+            return null;
+        }
+        const owner: EnvelopeOwner =
+            destination.kind === 'group'
+                ? {
+                      kind: 'group',
+                      groupId: destination.groupId,
+                      member: me.groups.some(g => g.id === destination.groupId),
+                  }
+                : { kind: 'user' };
+        const envelope = await ownerEnvelope(r.key, owner, true);
+        if (envelope === null) {
+            setError(new ApiError(409, 'state_conflict', { reason: 'e2e_key_required' }));
+        }
+        return envelope;
+    };
 
     const submit = async () => {
         if (!expiryOk || !downloadsOk) {
@@ -105,10 +143,17 @@ function DuplicateForm({ file, config, onClose }: { file: FileItem; config: Syst
                 ...(downloadsChoice !== null && downloads !== KEEP ? downloadsFields(downloadsChoice) : {}),
                 ...destinationFields(destination),
             };
-            const copy = await api<FileItem>(`/files/${file.id}/duplicate`, { method: 'POST', body });
+            const e2e = file.e2e ? await copyEnvelope() : undefined;
+            if (e2e === null) {
+                return;
+            }
+            const copy = await api<FileItem>(`/files/${file.id}/duplicate`, {
+                method: 'POST',
+                body: e2e === undefined ? body : { ...body, e2e },
+            });
             invalidate('files');
             invalidate('me');
-            toast.success(t('duplicate.done', { name: copy.name }));
+            toast.success(t('duplicate.done', { name: file.e2e ? displayName : copy.name }));
             onClose();
             navigate({ pathname: `/files/${copy.id}`, search });
         } catch (e) {
@@ -128,70 +173,77 @@ function DuplicateForm({ file, config, onClose }: { file: FileItem; config: Syst
               });
 
     return (
-        <Dialog
-            open
-            title={t('duplicate.title')}
-            onClose={onClose}
-            onSubmit={e => {
-                e.preventDefault();
-                void submit();
-            }}
-            footer={
-                <>
-                    <Button onClick={onClose}>{t('common.cancel')}</Button>
-                    <Button variant='primary' type='submit' busy={busy} disabled={!expiryOk || !downloadsOk}>
-                        {t('duplicate.submit')}
-                    </Button>
-                </>
-            }
-        >
-            <p className='text-sm break-words' dir='auto'>
-                {t('duplicate.description', { name: file.name, size: formatBytes(file.size, i18n.language) })}
-            </p>
-            {(!keepExpiry || !keepDownloads) && <InlineAlert tone='info'>{t('duplicate.required')}</InlineAlert>}
-            {expiryCapped && (
-                <p className='text-xs text-muted'>
-                    {t('duplicate.expiryCapped', { count: Math.floor(maxExpirySeconds(policy) / DAY_SECONDS) })}
+        <>
+            <Dialog
+                open
+                title={t('duplicate.title')}
+                onClose={onClose}
+                onSubmit={e => {
+                    e.preventDefault();
+                    void submit();
+                }}
+                footer={
+                    <>
+                        <Button onClick={onClose}>{t('common.cancel')}</Button>
+                        <Button variant='primary' type='submit' busy={busy} disabled={!expiryOk || !downloadsOk}>
+                            {t('duplicate.submit')}
+                        </Button>
+                    </>
+                }
+            >
+                <p className='text-sm break-words' dir='auto'>
+                    {t('duplicate.description', { name: displayName, size: formatBytes(file.size, i18n.language) })}
                 </p>
-            )}
-            <ExpiryField
-                policy={policy}
-                code={expiry}
-                onCode={setExpiry}
-                custom={custom}
-                onCustom={setCustom}
-                timeZone={me.timezone}
-                extra={keepExpiry ? [{ value: KEEP, label: keepExpiryLabel }] : []}
-                error={
-                    problem === 'tooSoon'
-                        ? t('limits.tooSoon')
-                        : problem === 'tooLate'
-                          ? t('limits.tooLate', { count: Math.floor(maxExpirySeconds(policy) / DAY_SECONDS) })
-                          : null
-                }
-            />
-            {downloadsCapped && (
-                <p className='text-xs text-muted'>{t('duplicate.downloadsCapped', { count: maxDownloads(policy) })}</p>
-            )}
-            <DownloadsField
-                policy={policy}
-                code={downloads}
-                onCode={setDownloads}
-                count={count}
-                onCount={setCount}
-                extra={keepDownloads ? [{ value: KEEP, label: keepDownloadsLabel }] : []}
-                error={
-                    downloads === 'custom' && count !== '' && downloadsChoice === null ? t('limits.countInvalid') : null
-                }
-            />
-            <DestinationField value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
-            {file.has_password && <p className='text-xs text-muted'>{t('duplicate.passwordKept')}</p>}
-            {error !== null && (
-                <InlineAlert tone='danger' live>
-                    {errorMessage(t, error)}
-                </InlineAlert>
-            )}
-        </Dialog>
+                {(!keepExpiry || !keepDownloads) && <InlineAlert tone='info'>{t('duplicate.required')}</InlineAlert>}
+                {expiryCapped && (
+                    <p className='text-xs text-muted'>
+                        {t('duplicate.expiryCapped', { count: Math.floor(maxExpirySeconds(policy) / DAY_SECONDS) })}
+                    </p>
+                )}
+                <ExpiryField
+                    policy={policy}
+                    code={expiry}
+                    onCode={setExpiry}
+                    custom={custom}
+                    onCustom={setCustom}
+                    timeZone={me.timezone}
+                    extra={keepExpiry ? [{ value: KEEP, label: keepExpiryLabel }] : []}
+                    error={
+                        problem === 'tooSoon'
+                            ? t('limits.tooSoon')
+                            : problem === 'tooLate'
+                              ? t('limits.tooLate', { count: Math.floor(maxExpirySeconds(policy) / DAY_SECONDS) })
+                              : null
+                    }
+                />
+                {downloadsCapped && (
+                    <p className='text-xs text-muted'>
+                        {t('duplicate.downloadsCapped', { count: maxDownloads(policy) })}
+                    </p>
+                )}
+                <DownloadsField
+                    policy={policy}
+                    code={downloads}
+                    onCode={setDownloads}
+                    count={count}
+                    onCount={setCount}
+                    extra={keepDownloads ? [{ value: KEEP, label: keepDownloadsLabel }] : []}
+                    error={
+                        downloads === 'custom' && count !== '' && downloadsChoice === null
+                            ? t('limits.countInvalid')
+                            : null
+                    }
+                />
+                <DestinationField value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
+                {file.has_password && <p className='text-xs text-muted'>{t('duplicate.passwordKept')}</p>}
+                {error !== null && (
+                    <InlineAlert tone='danger' live>
+                        {errorMessage(t, error)}
+                    </InlineAlert>
+                )}
+            </Dialog>
+            {unlock.dialog}
+        </>
     );
 }
 
@@ -200,23 +252,34 @@ type TransferTarget = 'me' | 'group' | 'user';
 /**
  * Changes the owner of a file, or of the file request link whose transfer
  * path is given, to one of the owners the user may give it: the user, a
- * group, or (admins) another user by email address.
+ * group, or (admins) another user by email address. An end-to-end file
+ * whose key the user opens gets its owner envelope made again for the
+ * user or for the current generation of the key of the group; otherwise
+ * the dialog says who can still show its link. When the server answers
+ * that end-to-end files would no longer open, it asks before going on.
  */
 export function TransferDialog({
     file,
     path = `/files/${file.id}/transfer`,
+    e2e,
     onClose,
     onDone,
 }: {
     file: RightsFile & { id: number };
     /** The API path of the transfer. */
     path?: string;
+    /** The file, when it is an end-to-end file. */
+    e2e?: OpenableFile;
     onClose: () => void;
     onDone: () => void;
 }) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
+    const unlock = useUnlockPrompt();
+    const unlocked = useUnlocked();
+    const opened = useOpenedFile(e2e ?? null);
     const { groups } = useGroupOptions(me);
     const allowed = transferTargets(me, file, groups);
     const targetGroups = allowed.groups;
@@ -240,13 +303,30 @@ export function TransferDialog({
         setBusy(true);
         setError(null);
         try {
+            const toGroup = groupId || targetGroups[0]?.id;
             const body =
                 target === 'me'
                     ? { owner_user_id: me.id }
                     : target === 'group'
-                      ? { owner_group_id: groupId || targetGroups[0]?.id }
+                      ? { owner_group_id: toGroup }
                       : { owner_email: email.trim() };
-            await api(path, { method: 'POST', body });
+            const rewrap =
+                opened.status !== 'open' || target === 'user' || toGroup === undefined
+                    ? null
+                    : await ownerEnvelope(
+                          opened.key,
+                          target === 'me'
+                              ? { kind: 'user' }
+                              : { kind: 'group', groupId: toGroup, member: me.groups.some(g => g.id === toGroup) },
+                          false
+                      );
+            const sent = rewrap === null ? body : { ...body, e2e_rewrap: rewrap };
+            const done = await loss.run(accept =>
+                api(path, { method: 'POST', body: accept ? { ...sent, accept_e2e_loss: true } : sent })
+            );
+            if (!done) {
+                return;
+            }
             invalidate('files');
             invalidate('requests');
             invalidate('me');
@@ -260,70 +340,100 @@ export function TransferDialog({
     };
 
     return (
-        <Dialog
-            open
-            title={t('transfer.title')}
-            onClose={onClose}
-            onSubmit={e => {
-                e.preventDefault();
-                void submit();
-            }}
-            footer={
-                <>
-                    <Button onClick={onClose}>{t('common.cancel')}</Button>
-                    <Button
-                        variant='primary'
-                        type='submit'
-                        busy={busy}
-                        disabled={options.length === 0 || (target === 'user' && email.trim() === '')}
-                    >
-                        {t('transfer.submit')}
-                    </Button>
-                </>
-            }
-        >
-            {options.length === 0 ? (
-                <p className='text-sm text-muted'>{t('transfer.nothing')}</p>
-            ) : (
-                <>
-                    <RadioGroup<TransferTarget>
-                        legend={t('transfer.target')}
-                        name='transfer-target'
-                        value={target}
-                        options={options}
-                        onChange={setTarget}
-                    />
-                    {target === 'group' && (
-                        <SelectField
-                            label={t('limits.group')}
-                            value={String(groupId)}
-                            onChange={e => setGroupId(Number(e.currentTarget.value))}
+        <>
+            <Dialog
+                open
+                title={t('transfer.title')}
+                onClose={onClose}
+                onSubmit={e => {
+                    e.preventDefault();
+                    void submit();
+                }}
+                footer={
+                    <>
+                        <Button onClick={onClose}>{t('common.cancel')}</Button>
+                        <Button
+                            variant='primary'
+                            type='submit'
+                            busy={busy}
+                            disabled={options.length === 0 || (target === 'user' && email.trim() === '')}
                         >
-                            {targetGroups.map(g => (
-                                <option key={g.id} value={g.id}>
-                                    {g.name}
-                                </option>
-                            ))}
-                        </SelectField>
-                    )}
-                    {target === 'user' && (
-                        <TextField
-                            label={t('transfer.email')}
-                            {...EMAIL_INPUT}
-                            value={email}
-                            onChange={e => setEmail(e.currentTarget.value)}
+                            {t('transfer.submit')}
+                        </Button>
+                    </>
+                }
+            >
+                {options.length === 0 ? (
+                    <p className='text-sm text-muted'>{t('transfer.nothing')}</p>
+                ) : (
+                    <>
+                        <RadioGroup<TransferTarget>
+                            legend={t('transfer.target')}
+                            name='transfer-target'
+                            value={target}
+                            options={options}
+                            onChange={setTarget}
                         />
-                    )}
-                    <p className='text-xs text-muted'>{t('transfer.note')}</p>
-                </>
-            )}
-            {error !== null && (
-                <InlineAlert tone='danger' live>
-                    {errorMessage(t, error)}
-                </InlineAlert>
-            )}
-        </Dialog>
+                        {target === 'group' && (
+                            <SelectField
+                                label={t('limits.group')}
+                                value={String(groupId)}
+                                onChange={e => setGroupId(Number(e.currentTarget.value))}
+                            >
+                                {targetGroups.map(g => (
+                                    <option key={g.id} value={g.id}>
+                                        {g.name}
+                                    </option>
+                                ))}
+                            </SelectField>
+                        )}
+                        {target === 'user' && (
+                            <TextField
+                                label={t('transfer.email')}
+                                {...EMAIL_INPUT}
+                                value={email}
+                                onChange={e => setEmail(e.currentTarget.value)}
+                            />
+                        )}
+                        <p className='text-xs text-muted'>{t('transfer.note')}</p>
+                        {e2e !== undefined &&
+                            (opened.status !== 'open' ||
+                                target === 'user' ||
+                                (target === 'me' && unlocked === null)) && (
+                                <InlineAlert tone='info'>
+                                    {t('transfer.e2eKeep', { who: e2eHolders(t, file) })}
+                                    {opened.status === 'problem' && opened.problem === 'locked' && (
+                                        <Button
+                                            size='sm'
+                                            icon='lock_open'
+                                            className='mt-2'
+                                            onClick={() => void unlock.ask()}
+                                        >
+                                            {t('e2e.file.unlock')}
+                                        </Button>
+                                    )}
+                                </InlineAlert>
+                            )}
+                    </>
+                )}
+                {error !== null && (
+                    <InlineAlert tone='danger' live>
+                        {errorMessage(t, error)}
+                    </InlineAlert>
+                )}
+            </Dialog>
+            {loss.dialog}
+            {unlock.dialog}
+        </>
     );
+}
+
+/** Returns who can open the owner envelope of an end-to-end file: the members of its group, or its owner or uploader. */
+function e2eHolders(t: TFunction, file: RightsFile): string {
+    if (file.owner_group !== null) {
+        return t('transfer.e2eGroupMembers', { name: file.owner_group.name });
+    }
+    return file.owner_user?.display_name ?? t('transfer.e2eUploader');
 }
 
 /**
@@ -435,6 +545,7 @@ export function ReplaceFromFileDialog({
             <p className='text-xs text-muted'>
                 {t('replace.keeps')} {t('replace.keepsEncryption')}
             </p>
+            {file.e2e && <InlineAlert tone='warning'>{t('replace.e2eToPlain')}</InlineAlert>}
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {errorMessage(t, error)}

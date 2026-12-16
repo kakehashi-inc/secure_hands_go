@@ -16,6 +16,7 @@ import { LoadError, Skeleton, useDelayedFlag } from '../../components/Loading';
 import type { MenuItem } from '../../components/Menu';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
+import { E2ESearchResults } from '../../components/E2ESearchResults';
 import { ShareDialog } from '../../components/ShareDialog';
 import { FOCUS_RING, INPUT } from '../../components/styles';
 import { useToast } from '../../components/Toast';
@@ -335,7 +336,11 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
             items.push({
                 label: t('files.download'),
                 icon: 'download',
-                onSelect: () => window.location.assign(apiURL(`/files/${f.id}/content`)),
+                // An end-to-end file is decrypted by the detail, which opens its key.
+                onSelect: () =>
+                    f.e2e
+                        ? navigate({ pathname: `/files/${f.id}`, search: location.search })
+                        : window.location.assign(apiURL(`/files/${f.id}/content`)),
             });
         }
         if (rights.duplicate) {
@@ -678,14 +683,22 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                                 onSelectAll={on => setSelected(on ? new Set(files.map(f => f.id)) : new Set())}
                                 errors={rowErrors}
                                 actions={{
-                                    copy: f => actions.copyLinks([f]),
-                                    share: setSharing,
+                                    // The link of an end-to-end file needs its key, which the detail opens.
+                                    copy: f =>
+                                        f.e2e
+                                            ? navigate({ pathname: `/files/${f.id}`, search: location.search })
+                                            : actions.copyLinks([f]),
+                                    share: f =>
+                                        f.e2e
+                                            ? navigate({ pathname: `/files/${f.id}`, search: location.search })
+                                            : setSharing(f),
                                     menu: menuOf,
                                 }}
                             />
                             <Pager pages={pages} nextCursor={data.next_cursor} />
                         </>
                     ))}
+                <E2ESearchResults path='/files/e2e-index' qs={qs} q={filters.q} detailSearch={location.search} />
             </div>
 
             {filterOpen && (

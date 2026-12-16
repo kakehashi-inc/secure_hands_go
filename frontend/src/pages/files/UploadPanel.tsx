@@ -7,6 +7,8 @@ import { useSystemConfig } from '../../api/system';
 import type { GroupPage, Me, SystemConfig } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
+import { E2EField } from '../../components/E2EField';
 import { TextField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
@@ -31,6 +33,11 @@ import {
     type Destination,
     type UploadPolicy,
 } from '../../lib/uploadSettings';
+import { resolveUploadTarget, type UploadTarget } from '../../e2e/uploadTarget';
+import { prepareE2EUpload } from '../../e2e/upload';
+import { e2eCryptoAvailable } from '../../e2e/save';
+import { useMyKey } from '../../e2e/userKeys';
+import { errorMessage } from '../../lib/errors';
 import { hasPermission, isAdmin, useMe } from '../../session/session';
 import { collectDropped } from '../../uploads/drop';
 import { isBrowserImageName, PasteNamer, pastedImageExtension } from '../../uploads/names';
@@ -160,6 +167,12 @@ function UploadForm({
     const [password, setPassword] = useState('');
     const [destination, setDestination] = useState<Destination>(initial.destination);
     const [serverOn, setServerOn] = useState(initial.serverEncryption);
+    const e2ePolicy = e2eCryptoAvailable() ? config.encryption.e2e : 'unavailable';
+    const [e2eChoice, setE2eChoice] = useState(me.upload_last_values.e2e === true);
+    const e2eOn = e2ePolicy === 'required' || (e2ePolicy === 'optional' && e2eChoice);
+    const myKey = useMyKey();
+    const unlockPrompt = useUnlockPrompt();
+    const [onceAsk, setOnceAsk] = useState<((ok: boolean) => void) | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     if (destination.kind === 'group' && loaded && !groups.some(g => g.id === destination.groupId)) {
         setDestination({ kind: 'mine' });
@@ -207,8 +220,33 @@ function UploadForm({
         };
     };
 
-    const start = (files: File[], batch: BatchFields) => {
-        uploadQueue.add(files, batch);
+    /** Asks before a group upload whose link only this upload shows; resolves with the answer. */
+    const confirmOnce = () => new Promise<boolean>(resolve => setOnceAsk(() => resolve));
+
+    const start = async (files: File[], batch: BatchFields) => {
+        if (!e2eOn) {
+            uploadQueue.add(files, batch);
+            setQueuePanelOpen(true);
+            return;
+        }
+        let target: UploadTarget;
+        try {
+            target = await resolveUploadTarget({
+                me,
+                destination,
+                hasUserKey: myKey.data !== null && myKey.data !== undefined,
+                askUnlock: () => unlockPrompt.ask(t('upload.e2eUnlock')),
+                confirmOnce,
+            });
+        } catch (e) {
+            setMessage(errorMessage(t, e));
+            return;
+        }
+        if (target.kind === 'cancel') {
+            return;
+        }
+        const owner = target.kind === 'envelope' ? target.target : null;
+        uploadQueue.add(files, batch, file => prepareE2EUpload(file, owner));
         setQueuePanelOpen(true);
     };
 
@@ -237,7 +275,7 @@ function UploadForm({
             setPending({ files, fields: batch });
             return;
         }
-        start(files, batch);
+        void start(files, batch);
     };
 
     // The newest addFiles, for the paste listener that is registered once.
@@ -351,6 +389,12 @@ function UploadForm({
                 </div>
                 <DestinationField value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
                 <ServerEncryptionField policy={serverPolicy} checked={serverOn} onChange={setServerOn} />
+                <E2EField
+                    policy={e2ePolicy}
+                    checked={e2eOn}
+                    onChange={setE2eChoice}
+                    note={e2eOn && myKey.data === null ? t('upload.e2eNoKey') : null}
+                />
             </div>
             <div
                 onDragOver={e => {
@@ -402,7 +446,7 @@ function UploadForm({
                 onClose={() => setPending(null)}
                 onConfirm={async () => {
                     if (pending !== null) {
-                        start(pending.files, pending.fields);
+                        void start(pending.files, pending.fields);
                     }
                 }}
             >
@@ -411,6 +455,22 @@ function UploadForm({
                     size: formatBytes(total, lang),
                 })}
             </ConfirmDialog>
+            <ConfirmDialog
+                open={onceAsk !== null}
+                title={t('upload.e2eNoGroupKeyTitle')}
+                confirmLabel={t('upload.confirmStart')}
+                onClose={() => {
+                    onceAsk?.(false);
+                    setOnceAsk(null);
+                }}
+                onConfirm={async () => {
+                    onceAsk?.(true);
+                    setOnceAsk(null);
+                }}
+            >
+                {t('upload.e2eNoGroupKey')}
+            </ConfirmDialog>
+            {unlockPrompt.dialog}
         </div>
     );
 }

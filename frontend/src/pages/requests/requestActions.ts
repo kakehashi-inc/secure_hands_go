@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { api, apiURL } from '../../api/client';
 import { invalidate } from '../../api/query';
 import type { ArchiveTicket, FileItem, FileRequest } from '../../api/types';
+import { useE2ELossConfirm } from '../../components/E2ELossConfirm';
 import { useToast } from '../../components/Toast';
 import { errorMessage } from '../../lib/errors';
 
@@ -46,6 +47,7 @@ function refresh(): void {
 export function useRequestActions() {
     const { t } = useTranslation();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
 
     const restore = async (r: FileRequest) => {
         try {
@@ -62,7 +64,15 @@ export function useRequestActions() {
 
     /** Deletes the link; received is required when it has received files. Errors are thrown. */
     const remove = async (r: FileRequest, received: ReceivedHandling | null) => {
-        await api(`/file-requests/${r.id}`, { method: 'DELETE', query: { received } });
+        const done = await loss.run(accept =>
+            api(`/file-requests/${r.id}`, {
+                method: 'DELETE',
+                query: { received, accept_e2e_loss: accept || undefined },
+            })
+        );
+        if (!done) {
+            return;
+        }
         setHidden(new Set([...hidden, r.id]));
         refresh();
         toast.success(
@@ -106,14 +116,30 @@ export function useRequestActions() {
 
     /** Moves the link to the shared area; errors are thrown. */
     const moveToShared = async (r: FileRequest) => {
-        await api(`/file-requests/${r.id}/move-to-shared`, { method: 'POST', body: {} });
+        const done = await loss.run(accept =>
+            api(`/file-requests/${r.id}/move-to-shared`, {
+                method: 'POST',
+                body: accept ? { accept_e2e_loss: true } : {},
+            })
+        );
+        if (!done) {
+            return;
+        }
         refresh();
         toast.success(t('requests.movedToShared', { title: r.title }));
     };
 
     const returnToMe = async (r: FileRequest, userId: number) => {
         try {
-            await api(`/file-requests/${r.id}/transfer`, { method: 'POST', body: { owner_user_id: userId } });
+            const done = await loss.run(accept =>
+                api(`/file-requests/${r.id}/transfer`, {
+                    method: 'POST',
+                    body: accept ? { owner_user_id: userId, accept_e2e_loss: true } : { owner_user_id: userId },
+                })
+            );
+            if (!done) {
+                return;
+            }
             refresh();
             toast.success(t('requests.returned', { title: r.title }));
         } catch (e) {
@@ -121,5 +147,15 @@ export function useRequestActions() {
         }
     };
 
-    return { remove, restore, copyUrl, regenerate, downloadZip, moveToShared, returnToMe };
+    return {
+        remove,
+        restore,
+        copyUrl,
+        regenerate,
+        downloadZip,
+        moveToShared,
+        returnToMe,
+        /** The confirmation of an operation that end-to-end files would not survive; render it once. */
+        lossDialog: loss.dialog,
+    };
 }

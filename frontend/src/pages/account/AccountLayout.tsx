@@ -28,6 +28,11 @@ export function AccountLayout() {
                             {t('page.security')}
                         </NavLink>
                     </li>
+                    <li>
+                        <NavLink to='/account/e2e' className={tabClass}>
+                            {t('page.e2e')}
+                        </NavLink>
+                    </li>
                 </ul>
             </nav>
             <Outlet />

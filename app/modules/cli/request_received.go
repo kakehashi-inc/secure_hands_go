@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -53,28 +54,42 @@ func commentCell(f services.File) string {
 	return s
 }
 
-// receivedName renders the name of a received file, "(encrypted)" for an
-// end-to-end encrypted one whose name the answer does not give.
-func receivedName(f services.File) string {
-	if f.Name == "" && f.E2E {
-		return "(encrypted)"
+// receivedHeader is the header of a table of received files.
+var receivedHeader = []string{"ID", "NAME", "SIZE", "RECEIVED", "REQUEST", "OWNER", "COMMENT"}
+
+// receivedRow renders a received file in a table: ID, NAME, SIZE,
+// RECEIVED, REQUEST (the title of the link, "-" without one), OWNER (of a
+// file without a link; "-" for a file that follows its link) and COMMENT.
+func receivedRow(f services.File, loc *time.Location) []string {
+	owner := "-"
+	if f.OwnerKind != services.OwnerKindRequest {
+		owner = ownerLabel(f)
 	}
-	return f.Name
+	return []string{idText(f.ID), nameCell(f), formatBytes(uint64(max(0, f.Size))), tableTime(&f.CreatedAt, loc),
+		stringOrDash(f.FileRequestTitle), owner, commentCell(f)}
 }
 
-// printReceived prints a page of received files: ID, NAME, SIZE, RECEIVED,
-// REQUEST (the title of the link, "-" without one), OWNER (of a file
-// without a link; "-" for a file that follows its link) and COMMENT.
-func printReceived(ctx context.Context, env *Env, p page[services.File]) error {
-	return printPage(ctx, env, p, []string{"ID", "NAME", "SIZE", "RECEIVED", "REQUEST", "OWNER", "COMMENT"},
-		func(f services.File, loc *time.Location) []string {
-			owner := "-"
-			if f.OwnerKind != services.OwnerKindRequest {
-				owner = ownerLabel(f)
-			}
-			return []string{idText(f.ID), receivedName(f), formatBytes(uint64(max(0, f.Size))), tableTime(&f.CreatedAt, loc),
-				stringOrDash(f.FileRequestTitle), owner, commentCell(f)}
-		}, func(f services.File) int64 { return f.ID })
+// printReceived prints the received files of p as a table (receivedRow).
+// With --e2e-names (names) the names and comments of the end-to-end
+// encrypted files are opened, and with the keyword q the names of the
+// index that index returns are searched (openListing); the keys of the
+// links of links and of the links of the files of p are opened for that
+// search.
+func printReceived(ctx context.Context, env *Env, b Backend, p page[services.File], names *E2ENamesFlags, q string,
+	links []int64, index func(context.Context, *RemoteBackend) (services.E2EIndex, error)) error {
+	if !names.E2ENames {
+		return printPage(ctx, env, p, receivedHeader, receivedRow, func(f services.File) int64 { return f.ID })
+	}
+	for _, f := range p.Items {
+		if f.E2E && f.FileRequestID != nil && !slices.Contains(links, *f.FileRequestID) {
+			links = append(links, *f.FileRequestID)
+		}
+	}
+	l, err := openListing(ctx, env, b, &names.Unlock, p, q, links, index)
+	if err != nil {
+		return err
+	}
+	return printListing(ctx, env, l, receivedHeader, receivedRow)
 }
 
 // fetchReceived fetches the pages that flags select with the conditions q
@@ -103,24 +118,37 @@ type RequestReceivedCmd struct {
 	OwnerGroup *string             `name:"owner-group" placeholder:"GROUP" help:"Only the received files of this group (of its links, or without a link), a name or ID"`
 	Conditions ReceivedFilterFlags `embed:""`
 	Page       PageFlags           `embed:""`
+	E2E        E2ENamesFlags       `embed:""`
 }
 
-// Run prints the received files that match the conditions.
+func (c *RequestReceivedCmd) stdinArgs() []*string {
+	return c.E2E.Unlock.files()
+}
+
+// Run prints the received files that match the conditions. With
+// --e2e-names the names and comments of the end-to-end encrypted files are
+// opened, and searched with --q through the index of GET
+// /received-files/e2e-index.
 func (c *RequestReceivedCmd) Run(env *Env) error {
 	ctx := context.Background()
 	if c.Request != nil && c.Unlinked {
 		return argumentErrorf("give only one of --request and --unlinked")
 	}
+	if err := c.E2E.check(env.Conn.Remote); err != nil {
+		return err
+	}
 	q, err := c.Conditions.query()
 	if err != nil {
 		return err
 	}
+	var links []int64
 	if c.Request != nil {
 		id, err := requestID(*c.Request)
 		if err != nil {
 			return err
 		}
 		q.Set("file_request_id", strconv.FormatInt(id, 10))
+		links = append(links, id)
 	}
 	if c.Unlinked {
 		q.Set("unlinked", "true")
@@ -142,7 +170,41 @@ func (c *RequestReceivedCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	return printReceived(ctx, env, p)
+	if c.E2E.E2ENames && c.Request == nil && !c.Unlinked && strings.TrimSpace(q.Get("q")) != "" {
+		if links, err = e2eLinks(ctx, b, q.Get("owner_group_id")); err != nil {
+			return err
+		}
+	}
+	return printReceived(ctx, env, b, p, &c.E2E, q.Get("q"), links,
+		func(ctx context.Context, rb *RemoteBackend) (services.E2EIndex, error) {
+			return rb.GetReceivedE2EIndex(ctx, indexQuery(q))
+		})
+}
+
+// e2eLinks returns the IDs of the links with end-to-end encryption that the
+// API key owner sees (GET /file-requests), of the group groupID when it is
+// not empty: the links whose keys may open the received files of a list.
+func e2eLinks(ctx context.Context, b Backend, groupID string) ([]int64, error) {
+	var ids []int64
+	query := url.Values{"limit": {strconv.Itoa(services.MaxPageLimit)}}
+	if groupID != "" {
+		query.Set("owner_group_id", groupID)
+	}
+	for {
+		res, err := b.ListFileRequests(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range res.Items {
+			if r.E2E {
+				ids = append(ids, r.ID)
+			}
+		}
+		if res.NextCursor == nil {
+			return ids, nil
+		}
+		query.Set("cursor", *res.NextCursor)
+	}
 }
 
 // RequestFilesCmd lists the files received through a link.
@@ -150,13 +212,24 @@ type RequestFilesCmd struct {
 	ID         string              `arg:"" placeholder:"ID" help:"ID of the link"`
 	Conditions ReceivedFilterFlags `embed:""`
 	Page       PageFlags           `embed:""`
+	E2E        E2ENamesFlags       `embed:""`
+}
+
+func (c *RequestFilesCmd) stdinArgs() []*string {
+	return c.E2E.Unlock.files()
 }
 
 // Run prints the received files of the link that match the conditions.
+// With --e2e-names the names and comments of the end-to-end encrypted
+// files are opened, and searched with --q through the index of GET
+// /received-files/e2e-index limited to the link.
 func (c *RequestFilesCmd) Run(env *Env) error {
 	ctx := context.Background()
 	id, err := requestID(c.ID)
 	if err != nil {
+		return err
+	}
+	if err := c.E2E.check(env.Conn.Remote); err != nil {
 		return err
 	}
 	q, err := c.Conditions.query()
@@ -173,7 +246,12 @@ func (c *RequestFilesCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	return printReceived(ctx, env, p)
+	return printReceived(ctx, env, b, p, &c.E2E, q.Get("q"), []int64{id},
+		func(ctx context.Context, rb *RemoteBackend) (services.E2EIndex, error) {
+			iq := indexQuery(q)
+			iq.Set("file_request_id", strconv.FormatInt(id, 10))
+			return rb.GetReceivedE2EIndex(ctx, iq)
+		})
 }
 
 // RequestZipCmd downloads received files of a link as one ZIP archive.

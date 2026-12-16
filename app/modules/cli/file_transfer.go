@@ -17,6 +17,7 @@ import (
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/client"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
@@ -24,7 +25,6 @@ import (
 
 // Messages of the transfers.
 const (
-	e2eDownloadMessage   = "end-to-end encrypted files cannot be downloaded with the CLI; open the link in a browser"
 	keyInArgumentMessage = "pass a link that contains a key with --url-file, not as an argument"
 	downloadStopped      = "download interrupted; nothing was written"
 	// spoolInterruptedMessage ends an upload interrupted while the
@@ -184,11 +184,12 @@ type FileUploadCmd struct {
 	PasswordFile     *string        `name:"password-file" placeholder:"FILE|-" help:"File with the download password on its first line"`
 	ServerEncryption *bool          `name:"server-encryption" negatable:"" help:"Encrypt the files on the server, or not (default: the policy of the site)"`
 	Parallel         int            `placeholder:"N" help:"Chunks sent at once: 1 to 4 (default: the setting upload.parallel)"`
+	E2E              E2EUploadFlags `embed:""`
 	Request          ToRequestFlags `embed:""`
 }
 
 func (c *FileUploadCmd) stdinArgs() []*string {
-	out := []*string{c.PasswordFile, c.Request.RequestPasswordFile, c.Request.CommentFile}
+	out := []*string{c.PasswordFile, c.Request.RequestPasswordFile, c.Request.CommentFile, c.E2E.Unlock.PassphraseFile, c.E2E.Unlock.RecoveryKeyFile}
 	for i := range c.Paths {
 		out = append(out, &c.Paths[i])
 	}
@@ -208,11 +209,15 @@ func (c *FileUploadCmd) modeRule() modeRule {
 // Run sends the files one after the other, each in chunks, and prints the
 // download link of each as it completes (--json: every file at the end).
 // The expiration and the download limit are required. An interrupted
-// upload is cancelled and ends the command. With --to-request the files
-// go to the link instead (sendToRequest).
+// upload is cancelled and ends the command. With --e2e the files are
+// encrypted on this device and the links carry their keys (sendE2E). With
+// --to-request the files go to the link instead (sendToRequest).
 func (c *FileUploadCmd) Run(env *Env) error {
 	ctx := context.Background()
 	if c.Request.ToRequest != nil {
+		if c.E2E.E2E || c.E2E.NoOwnerCopy || c.E2E.URLOut != nil || c.E2E.Unlock.given() {
+			return argumentErrorf("--to-request follows the encryption of the link: --e2e and its arguments cannot be used with it")
+		}
 		return c.sendToRequest(ctx, env)
 	}
 	if err := c.Request.checkUnused(); err != nil {
@@ -220,6 +225,12 @@ func (c *FileUploadCmd) Run(env *Env) error {
 	}
 	if err := c.Limits.check(true); err != nil {
 		return err
+	}
+	if err := c.E2E.check(env.Conn.Remote); err != nil {
+		return err
+	}
+	if c.E2E.E2E && c.ServerEncryption != nil {
+		return argumentErrorf("--server-encryption and --no-server-encryption cannot be used with --e2e")
 	}
 	sources, err := collectUploads(c.Paths, c.Name)
 	if err != nil {
@@ -255,6 +266,13 @@ func (c *FileUploadCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
+	if c.E2E.E2E {
+		rb, ok := b.(*RemoteBackend)
+		if !ok {
+			return argumentErrorf("%s", e2eRemoteMessage)
+		}
+		return c.sendE2E(ctx, env, rb, sender, sources, in)
+	}
 	sigCtx, stop := interruptContext()
 	defer stop()
 	cleanup, err := spoolStdin(sigCtx, env, sources)
@@ -274,6 +292,74 @@ func (c *FileUploadCmd) Run(env *Env) error {
 		link := stringOrDash(f.ShareURL)
 		env.Text("Uploaded %s (ID %d): %s", f.Name, f.ID, link)
 		env.Quiet(link)
+	}
+	if env.Mode == modules.OutputJSON && (len(files) > 0 || sendErr == nil) {
+		loc, err := env.Location(ctx)
+		if err != nil {
+			return errors.Join(sendErr, err)
+		}
+		if err := env.JSONAt(files, loc); err != nil {
+			return err
+		}
+	}
+	return sendErr
+}
+
+// sendE2E encrypts and sends the files of sources with the options of in
+// (sendE2ESource) after choosing the owner envelope (ownerCopy), and prints
+// the link with the key of each as it completes, or writes it to
+// --url-out (--json: every file at the end).
+func (c *FileUploadCmd) sendE2E(ctx context.Context, env *Env, b *RemoteBackend, sender *chunkSender[services.File], sources []uploadSource, in services.UploadCreate) error {
+	keys := newE2EKeys(env, b, &c.E2E.Unlock)
+	var groupID *int64
+	if in.OwnerGroupID.Present() {
+		groupID = &in.OwnerGroupID.Value
+	}
+	owner, err := c.E2E.ownerCopy(ctx, keys, groupID)
+	if err != nil {
+		return err
+	}
+	sigCtx, stop := interruptContext()
+	defer stop()
+	cleanup, err := spoolStdin(sigCtx, env, sources)
+	defer cleanup()
+	if err != nil {
+		return err
+	}
+	links := &keyLinks{path: c.E2E.URLOut}
+	files := []e2eUploaded{}
+	var sendErr error
+	for _, src := range sources {
+		f, key, err := sendE2ESource(sigCtx, sender, src, in, owner)
+		if err != nil {
+			sendErr = err
+			break
+		}
+		if f.ShareURL == nil {
+			sendErr = modules.NewExitError(modules.ExitExec, e2eUnreadableAnswer)
+			break
+		}
+		link := keyLink(*f.ShareURL, key)
+		item := e2eUploaded{File: f}
+		label := e2eFileLabel(src.name, f.ID)
+		if c.E2E.URLOut != nil {
+			if err := links.add(link); err != nil {
+				sendErr = err
+				slog.Warn(fmt.Sprintf("the link of %s cannot be written to %s; it is shown instead", label, *c.E2E.URLOut))
+			} else {
+				env.Text("Uploaded %s; its link was written to %s", label, *c.E2E.URLOut)
+				env.Quiet(idText(f.ID))
+				files = append(files, item)
+				continue
+			}
+		}
+		item.KeyURL = &link
+		env.Text("Uploaded %s: %s", label, link)
+		env.Quiet(link)
+		files = append(files, item)
+		if sendErr != nil {
+			break
+		}
 	}
 	if env.Mode == modules.OutputJSON && (len(files) > 0 || sendErr == nil) {
 		loc, err := env.Location(ctx)
@@ -380,15 +466,21 @@ func (o outputWriter) Write(p []byte) (int, error) {
 // are those of the previous answer.
 type contentOpener func(ctx context.Context, offset int64, etag, resume string) (*fileContent, error)
 
-// fetchContent writes the content that open returns to out. After a
+// fetchContent writes the content that open returns to out, through dec
+// when it is end-to-end ciphertext (nil for plain content). After a
 // failure that the retry rule accepts it asks for the rest with a range,
 // and starts again from the beginning when the server sends the whole
 // content; an answer that moved bytes starts the count of the retries
-// again. It returns the size written.
-func fetchContent(ctx context.Context, open contentOpener, out *outputFile) (int64, error) {
+// again. It returns the size written to out.
+func fetchContent(ctx context.Context, open contentOpener, out *outputFile, dec *e2eDecrypter) (int64, error) {
 	var written int64
 	var etag, resume string
 	retries := 0
+	var sink io.Writer = outputWriter{w: out}
+	if dec != nil {
+		dec.out = out
+		sink = dec
+	}
 	for {
 		fc, err := open(ctx, written, etag, resume)
 		if err == nil {
@@ -397,6 +489,9 @@ func fetchContent(ctx context.Context, open contentOpener, out *outputFile) (int
 					fc.Body.Close()
 					return 0, err
 				}
+				if dec != nil {
+					dec.reset()
+				}
 				written = 0
 			}
 			etag = fc.ETag
@@ -404,7 +499,7 @@ func fetchContent(ctx context.Context, open contentOpener, out *outputFile) (int
 				resume = fc.Resume
 			}
 			var n int64
-			n, err = io.Copy(outputWriter{w: out}, fc.Body)
+			n, err = io.Copy(sink, fc.Body)
 			fc.Body.Close()
 			written += n
 			if n > 0 {
@@ -415,6 +510,12 @@ func fetchContent(ctx context.Context, open contentOpener, out *outputFile) (int
 			}
 			if err == nil && fc.Size >= 0 && written != fc.Size {
 				err = &client.TransportError{Exit: modules.NewExitError(modules.ExitExec, "the server ended the content early")}
+			}
+			if err == nil && dec != nil {
+				if err := dec.finish(); err != nil {
+					return 0, err
+				}
+				return dec.written, nil
 			}
 			if err == nil {
 				return written, nil
@@ -467,57 +568,93 @@ func downloadPath(output *string, name string) string {
 // FileDownloadCmd downloads a file.
 type FileDownloadCmd struct {
 	publicCommand
-	Target       *string `arg:"" optional:"" placeholder:"ID|URL" help:"ID of the file (local or remote mode), or its download link (the page or the direct link)"`
-	URLFile      *string `name:"url-file" placeholder:"FILE|-" help:"File with the download link on its first line"`
-	Output       *string `short:"o" placeholder:"PATH" help:"Where to write the file: a path, or an existing directory (default: the name of the file in the current directory)"`
-	PasswordFile *string `name:"password-file" placeholder:"FILE|-" help:"File with the download password on its first line (default: ask on the terminal)"`
-	Force        bool    `help:"Replace an existing file"`
+	Target       *string        `arg:"" optional:"" placeholder:"ID|URL" help:"ID of the file (local or remote mode), or its download link (the page or the direct link); a link with a key (#k=) goes through --url-file or the terminal"`
+	URLFile      *string        `name:"url-file" placeholder:"FILE|-" help:"File with the download link on its first line (default without ID|URL: ask on the terminal)"`
+	Output       *string        `short:"o" placeholder:"PATH" help:"Where to write the file: a path, or an existing directory (default: the name of the file in the current directory)"`
+	PasswordFile *string        `name:"password-file" placeholder:"FILE|-" help:"File with the download password on its first line (default: ask on the terminal)"`
+	Force        bool           `help:"Replace an existing file"`
+	Unlock       E2EUnlockFlags `embed:""`
 }
 
 func (c *FileDownloadCmd) stdinArgs() []*string {
-	return []*string{c.URLFile, c.PasswordFile}
+	return append([]*string{c.URLFile, c.PasswordFile}, c.Unlock.files()...)
+}
+
+// download is a file to download: its name, the opener of its content and
+// the decrypter of end-to-end ciphertext (nil for plain content).
+type download struct {
+	name string
+	open contentOpener
+	dec  *e2eDecrypter
+}
+
+// target returns the ID or the link to download: the argument, the first
+// line of --url-file, or a line asked on the terminal without echo; and
+// whether it came from the argument.
+func (c *FileDownloadCmd) target(env *Env) (string, bool, error) {
+	switch {
+	case c.Target != nil && c.URLFile != nil:
+		return "", false, argumentErrorf("give only one of ID|URL and --url-file")
+	case c.Target != nil:
+		return strings.TrimSpace(*c.Target), true, nil
+	case c.URLFile != nil:
+		line, err := readFirstLine(env, *c.URLFile)
+		return line, false, err
+	case env.Interactive():
+		line, err := env.askSecret("Download link: ")
+		return strings.TrimSpace(line), false, cancelled(err)
+	}
+	return "", false, argumentErrorf("give ID|URL or --url-file, or run on a terminal")
 }
 
 // Run downloads the file of the ID through the backend, or of the link
 // through the public routes of its site, resuming after a broken
-// connection.
+// connection. End-to-end encrypted content is decrypted on this device
+// with the key of the link or, by ID in the remote mode, with the keys of
+// the API key owner.
 func (c *FileDownloadCmd) Run(env *Env) error {
 	ctx := context.Background()
-	if (c.Target == nil) == (c.URLFile == nil) {
-		return argumentErrorf("give exactly one of ID|URL and --url-file")
+	target, fromArg, err := c.target(env)
+	if err != nil {
+		return err
 	}
-	target, fromArg := "", c.Target != nil
-	if fromArg {
-		target = strings.TrimSpace(*c.Target)
-	} else {
-		line, err := readFirstLine(env, *c.URLFile)
-		if err != nil {
-			return err
-		}
-		target = line
-	}
-	var (
-		name string
-		open contentOpener
-		err  error
-	)
+	var d download
 	if id, ok := parseID(target); ok {
-		name, open, err = c.byID(ctx, env, id)
+		d, err = c.byID(ctx, env, id)
 	} else {
-		name, open, err = c.byLink(ctx, env, target, fromArg)
+		if c.Unlock.given() {
+			return argumentErrorf("--passphrase-file and --recovery-key-file apply to a file given by its ID")
+		}
+		d, err = c.byLink(ctx, env, target, fromArg)
 	}
 	if err != nil {
 		return err
 	}
-	return downloadTo(env, name, c.Output, c.Force, open)
+	return downloadTo(env, d.name, c.Output, c.Force, d.open, d.dec)
+}
+
+// e2eDownload returns the name and the decrypter of the end-to-end
+// encrypted file f with the metadata envelope meta (base64url).
+func e2eDownload(f *e2eFile, meta *string) (string, *e2eDecrypter, error) {
+	if meta == nil {
+		return "", nil, modules.NewExitError(modules.ExitExec, e2eUnreadableAnswer)
+	}
+	m, err := f.openMeta(*meta)
+	if err != nil {
+		return "", nil, err
+	}
+	dec, err := f.decrypter(encryption.SHC1StoredSize(m.Size, encryption.SHC1ChunkSize))
+	return m.Name, dec, err
 }
 
 // downloadTo writes the content that open returns to the file of output
 // (downloadPath) for a file named name, through a temporary file that
 // replaces it once complete (an existing file needs force), and prints the
-// file written. An interruption (Ctrl+C, SIGTERM, retries that ran out)
+// file written. End-to-end ciphertext is decrypted with dec (nil for plain
+// content) and the file replaces its path only once every chunk is
+// authenticated. An interruption (Ctrl+C, SIGTERM, retries that ran out)
 // writes nothing and is an ExitError with ExitExec.
-func downloadTo(env *Env, name string, output *string, force bool, open contentOpener) error {
+func downloadTo(env *Env, name string, output *string, force bool, open contentOpener, dec *e2eDecrypter) error {
 	path := downloadPath(output, name)
 	out, err := createOutput(path, force)
 	if err != nil {
@@ -525,7 +662,7 @@ func downloadTo(env *Env, name string, output *string, force bool, open contentO
 	}
 	sigCtx, stop := interruptContext()
 	defer stop()
-	size, err := fetchContent(sigCtx, open, out)
+	size, err := fetchContent(sigCtx, open, out, dec)
 	if err != nil {
 		out.discard()
 		if interrupted(sigCtx, err) {
@@ -545,28 +682,64 @@ func downloadTo(env *Env, name string, output *string, force bool, open contentO
 	return env.JSON(map[string]any{"name": name, "size": size, "path": path})
 }
 
-// byID returns the name and the opener of the file with id.
-func (c *FileDownloadCmd) byID(ctx context.Context, env *Env, id int64) (string, contentOpener, error) {
+// byID returns the download of the file with id. An end-to-end encrypted
+// file is decrypted in the remote mode with a key of the API key owner
+// that opens it; the local mode, which opens no keys, writes its
+// ciphertext as it is, named file-<ID>.e2e by default.
+func (c *FileDownloadCmd) byID(ctx context.Context, env *Env, id int64) (download, error) {
 	if !env.Conn.Remote && (env.Conn.CAFile != nil || env.Conn.AllowHTTP) {
-		return "", nil, argumentErrorf("--ca-file and --allow-http apply to download links; an ID needs --remote for a server")
+		return download{}, argumentErrorf("--ca-file and --allow-http apply to download links; an ID needs --remote for a server")
 	}
 	if c.PasswordFile != nil {
-		return "", nil, argumentErrorf("--password-file applies to download links; a file is downloaded by its ID without its password")
+		return download{}, argumentErrorf("--password-file applies to download links; a file is downloaded by its ID without its password")
 	}
 	b, err := env.Backend(nil)
 	if err != nil {
-		return "", nil, err
+		return download{}, err
 	}
 	f, err := b.GetFile(ctx, id)
 	if err != nil {
-		return "", nil, err
+		return download{}, err
 	}
-	if f.E2E {
-		return "", nil, argumentErrorf("%s", e2eDownloadMessage)
-	}
-	return f.Name, func(ctx context.Context, offset int64, etag, _ string) (*fileContent, error) {
+	d := download{name: f.Name, open: func(ctx context.Context, offset int64, etag, _ string) (*fileContent, error) {
 		return b.OpenFileContent(ctx, id, offset, etag)
-	}, nil
+	}}
+	if !f.E2E {
+		if c.Unlock.given() {
+			return download{}, argumentErrorf("--passphrase-file and --recovery-key-file apply to end-to-end encrypted files")
+		}
+		return d, nil
+	}
+	rb, ok := b.(*RemoteBackend)
+	switch {
+	case !ok && c.Unlock.given():
+		return download{}, argumentErrorf("%s", e2eRemoteMessage)
+	case !ok:
+		slog.Warn(fmt.Sprintf("file %d is end-to-end encrypted: the local mode writes its ciphertext as it is", id))
+		d.name = fmt.Sprintf("file-%d.e2e", id)
+		return d, nil
+	}
+	ef, err := openOwnedFile(ctx, newE2EKeys(env, rb, &c.Unlock), f)
+	if err != nil {
+		return download{}, err
+	}
+	d.name, d.dec, err = e2eDownload(ef, f.E2EMeta)
+	return d, err
+}
+
+// openOwnedFile returns the encryption of the end-to-end encrypted file f
+// with its file key opened by keys.
+func openOwnedFile(ctx context.Context, keys *e2eKeys, f services.File) (*e2eFile, error) {
+	key, err := keys.fileKey(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+	header, err := decodeB64(*f.E2EHeader)
+	if err != nil {
+		return nil, err
+	}
+	ef, err := openE2EFile(key, header)
+	return ef, e2eFailure(fmt.Sprintf("file %d", f.ID), err)
 }
 
 // shareLink reads a download link: the page (/s/TOKEN) or the direct link
@@ -595,39 +768,54 @@ func shareLink(link string) (*url.URL, string, error) {
 	return server, token, nil
 }
 
-// byLink returns the name and the opener of the file of a download link,
-// unlocking it first when it has a password.
-func (c *FileDownloadCmd) byLink(ctx context.Context, env *Env, link string, fromArg bool) (string, contentOpener, error) {
-	server, token, err := shareLink(link)
-	if err != nil {
-		return "", nil, err
-	}
+// byLink returns the download of the file of a download link, unlocking
+// it first when it has a password. The link of an end-to-end encrypted
+// file must carry its key (#k=), which never leaves this device.
+func (c *FileDownloadCmd) byLink(ctx context.Context, env *Env, link string, fromArg bool) (download, error) {
 	if fromArg && strings.Contains(link, "#") {
-		return "", nil, argumentErrorf("%s", keyInArgumentMessage)
+		return download{}, argumentErrorf("%s", keyInArgumentMessage)
+	}
+	base, key, err := splitKeyLink(link)
+	if err != nil {
+		return download{}, err
+	}
+	server, token, err := shareLink(base)
+	if err != nil {
+		return download{}, err
 	}
 	pc, err := OpenPublicClient(env, server)
 	if err != nil {
-		return "", nil, err
+		return download{}, err
 	}
 	sharePath := "/public/shares/" + token
 	var share services.PublicShare
 	if _, err := pc.Do(ctx, client.Request{Method: http.MethodGet, Path: sharePath}, &share); err != nil {
-		return "", nil, err
+		return download{}, err
 	}
 	unlock := ""
 	if share.PasswordRequired && share.DownloadURL == "" {
 		if unlock, err = c.unlock(ctx, env, pc, sharePath); err != nil {
-			return "", nil, err
+			return download{}, err
 		}
 		req := client.Request{Method: http.MethodGet, Path: sharePath, Header: http.Header{"X-SH-Unlock": {unlock}}}
 		if _, err := pc.Do(ctx, req, &share); err != nil {
-			return "", nil, err
+			return download{}, err
 		}
 	}
+	d := download{name: share.Name}
 	if share.E2E {
-		return "", nil, argumentErrorf("%s", e2eDownloadMessage)
+		if key == nil {
+			return download{}, argumentErrorf("%s", e2eLinkNeedsKey)
+		}
+		f, err := openLinkedFile(key, share.E2EHeader)
+		if err != nil {
+			return download{}, err
+		}
+		if d.name, d.dec, err = e2eDownload(f, share.E2EMeta); err != nil {
+			return download{}, err
+		}
 	}
-	return share.Name, func(ctx context.Context, offset int64, etag, resume string) (*fileContent, error) {
+	d.open = func(ctx context.Context, offset int64, etag, resume string) (*fileContent, error) {
 		h := http.Header{}
 		if unlock != "" {
 			h.Set("X-SH-Unlock", unlock)
@@ -636,7 +824,8 @@ func (c *FileDownloadCmd) byLink(ctx context.Context, env *Env, link string, fro
 			h.Set("X-SH-Resume", resume)
 		}
 		return openRange(ctx, pc, client.Request{Method: http.MethodGet, SitePath: "/dl/" + token, Header: h}, offset, etag)
-	}, nil
+	}
+	return d, nil
 }
 
 // unlock sends the download password, from --password-file or the

@@ -15,6 +15,7 @@ import (
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/client"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 )
@@ -31,7 +32,6 @@ const uploaderTokenVersion = 1
 
 // Messages of the public operations of the links.
 const (
-	e2eRequestMessage  = "the link uses end-to-end encryption, which the CLI cannot send or read yet: open the link in a browser"
 	requestPasswordAsk = "the link needs its access password: pass --request-password-file or run on a terminal"
 )
 
@@ -59,14 +59,31 @@ func requestLink(link string) (*url.URL, string, error) {
 }
 
 // uploaderTokenFile is the content of an uploader token file: the token
-// that identifies the person who sent files to one link, and the link it
+// that identifies the person who sent files to one link, the link it
 // belongs to (the origin of the public URL of its site and the SHA-256 of
-// the token of the link).
+// the token of the link) and, for a link with end-to-end encryption, the
+// file key of each file sent (base64url by file ID).
 type uploaderTokenFile struct {
-	Version int    `json:"version"`
-	Origin  string `json:"origin"`
-	Request string `json:"request"`
-	Token   string `json:"token"`
+	Version int               `json:"version"`
+	Origin  string            `json:"origin"`
+	Request string            `json:"request"`
+	Token   string            `json:"token"`
+	Keys    map[string]string `json:"keys,omitempty"`
+}
+
+// fileKey returns the file key of the file id kept in the token file, nil
+// for none; a key that is not 32 bytes of base64url is an ExitError with
+// ExitArgument.
+func (f *uploaderTokenFile) fileKey(id int64, path string) ([]byte, error) {
+	v, ok := f.Keys[strconv.FormatInt(id, 10)]
+	if !ok {
+		return nil, nil
+	}
+	key, err := encryption.ParseLinkKey(v)
+	if err != nil {
+		return nil, argumentErrorf("the key of file %d in %s is damaged", id, path)
+	}
+	return key, nil
 }
 
 // linkIdentity returns the origin and the hash of the link of server and
@@ -75,45 +92,64 @@ func linkIdentity(server *url.URL, token string) (origin, hash string) {
 	return server.Scheme + "://" + strings.ToLower(server.Host), security.TokenHash(token)
 }
 
-// readUploaderToken returns the uploader token of the file at path for the
-// link of server and token, and false when the file does not exist. A file
-// that cannot be read is an ExitError with ExitFileIO; one that holds no
-// token, or the token of another link, one with ExitArgument.
-func readUploaderToken(path string, server *url.URL, token string) (string, bool, error) {
+// readUploaderToken returns the uploader token file at path for the link
+// of server and token, and nil when the file does not exist. A file that
+// cannot be read is an ExitError with ExitFileIO; one that holds no token,
+// or the token of another link, one with ExitArgument.
+func readUploaderToken(path string, server *url.URL, token string) (*uploaderTokenFile, error) {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return "", false, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", path, err)
+		return nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", path, err)
 	}
 	var f uploaderTokenFile
 	if err := json.Unmarshal(raw, &f); err != nil || f.Version != uploaderTokenVersion ||
 		!security.ValidPrefixedToken(security.UploaderTokenPrefix, f.Token) {
-		return "", false, argumentErrorf("%s is not an uploader token file", path)
+		return nil, argumentErrorf("%s is not an uploader token file", path)
 	}
 	origin, hash := linkIdentity(server, token)
 	if f.Origin != origin || f.Request != hash {
-		return "", false, argumentErrorf("the uploader token file %s belongs to another link", path)
+		return nil, argumentErrorf("the uploader token file %s belongs to another link", path)
 	}
-	return f.Token, true, nil
+	return &f, nil
 }
 
-// writeUploaderToken creates the file at path, readable by its owner only,
-// with the uploader token uploader of the link of server and token. An
-// existing file is not replaced.
-func writeUploaderToken(path string, server *url.URL, token, uploader string) error {
+// newUploaderToken returns the content of a new uploader token file with
+// the uploader token uploader of the link of server and token.
+func newUploaderToken(server *url.URL, token, uploader string) *uploaderTokenFile {
 	origin, hash := linkIdentity(server, token)
-	raw, err := json.Marshal(uploaderTokenFile{Version: uploaderTokenVersion, Origin: origin, Request: hash, Token: uploader})
+	return &uploaderTokenFile{Version: uploaderTokenVersion, Origin: origin, Request: hash, Token: uploader}
+}
+
+// addKey records the file key of the file id in f and rewrites the file
+// at path, readable by its owner only.
+func (f *uploaderTokenFile) addKey(path string, id int64, key []byte) error {
+	if f.Keys == nil {
+		f.Keys = map[string]string{}
+	}
+	f.Keys[strconv.FormatInt(id, 10)] = encryption.EncodeLinkKey(key)
+	raw, err := json.Marshal(f)
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	return writePrivateFile(path, append(raw, '\n'))
+}
+
+// writeUploaderToken creates the file at path, readable by its owner only,
+// with the content f. An existing file is not replaced.
+func writeUploaderToken(path string, f *uploaderTokenFile) error {
+	raw, err := json.Marshal(f)
+	if err != nil {
+		return err
+	}
+	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return modules.NewExitErrorf(modules.ExitFileIO, "cannot write %s: %v", path, err)
 	}
-	_, werr := f.Write(append(raw, '\n'))
-	if cerr := f.Close(); werr == nil {
+	_, werr := out.Write(append(raw, '\n'))
+	if cerr := out.Close(); werr == nil {
 		werr = cerr
 	}
 	if werr != nil {
@@ -263,9 +299,13 @@ func (u *publicUploads) sessionRequest(method, id, suffix string) client.Request
 }
 
 // CreateUpload creates a session of the link for the name, the size and
-// the content type of in, with the comment of u.
+// the content type of in, with the comment of u; an end-to-end encrypted
+// upload carries the e2e member of in, its comment sealed in it.
 func (u *publicUploads) CreateUpload(ctx context.Context, in services.UploadCreate) (services.UploadCreated, error) {
-	body := services.PublicUploadCreate{Name: in.Name, Size: in.Size, ContentType: in.ContentType, Comment: u.comment}
+	body := services.PublicUploadCreate{Name: in.Name, Size: in.Size, ContentType: in.ContentType, Comment: u.comment, E2E: in.E2E}
+	if in.E2E.Present() {
+		body.Comment = services.Optional[string]{}
+	}
 	var out services.UploadCreated
 	if _, err := u.link.do(ctx, client.Request{Method: http.MethodPost, Path: u.link.path("/uploads"), Body: &body}, &out); err != nil {
 		return out, err

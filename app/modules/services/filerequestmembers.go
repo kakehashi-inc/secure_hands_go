@@ -258,11 +258,33 @@ func removeRequestMember(ctx context.Context, tx *sql.Tx, audit *auditBatch, act
 	return true, audit.add(ctx, tx, actor, memberEvent(ActionRequestMemberRemove, linkID, memberType, id))
 }
 
+// removeMemberKeys removes the member (memberType "user" or "group") with
+// id from the link r like removeRequestMember and, in the same
+// transaction, the shares of the key of the link for whoever stopped being
+// a recipient (pruneRequestShares). A removal that leaves end-to-end
+// encrypted files nobody can decrypt is state_conflict last_key_holder.
+func removeMemberKeys(ctx context.Context, tx *sql.Tx, audit *auditBatch, actor *Actor,
+	r *models.FileRequest, memberType string, id, now int64) (bool, error) {
+	loss, err := startE2ELoss(ctx, tx, models.E2EScope{RequestIDs: []int64{r.ID}})
+	if err != nil {
+		return false, err
+	}
+	removed, err := removeRequestMember(ctx, tx, audit, actor, r.ID, memberType, id)
+	if err != nil || !removed {
+		return false, err
+	}
+	if err := pruneRequestShares(ctx, tx, r, now); err != nil {
+		return false, err
+	}
+	return true, loss.refuse(ctx, tx)
+}
+
 // RemoveFileRequestMember removes the user with userID from the members
-// of the link with id; a user who is not a member is left as it is.
+// of the link with id (removeMemberKeys); a user who is not a member is
+// left as it is.
 func (s *Files) RemoveFileRequestMember(ctx context.Context, actor *Actor, id, userID int64) error {
-	return s.changeMembers(ctx, actor, id, func(tx *sql.Tx, audit *auditBatch, r *models.FileRequest, _ int64) (bool, error) {
-		return removeRequestMember(ctx, tx, audit, actor, r.ID, "user", userID)
+	return s.changeMembers(ctx, actor, id, func(tx *sql.Tx, audit *auditBatch, r *models.FileRequest, now int64) (bool, error) {
+		return removeMemberKeys(ctx, tx, audit, actor, r, "user", userID, now)
 	})
 }
 
@@ -282,10 +304,10 @@ func (s *Files) PutFileRequestMemberGroup(ctx context.Context, actor *Actor, id,
 }
 
 // RemoveFileRequestMemberGroup removes the group with groupID from the
-// members of the link with id; a group that is not a member is left as it
-// is.
+// members of the link with id (removeMemberKeys); a group that is not a
+// member is left as it is.
 func (s *Files) RemoveFileRequestMemberGroup(ctx context.Context, actor *Actor, id, groupID int64) error {
-	return s.changeMembers(ctx, actor, id, func(tx *sql.Tx, audit *auditBatch, r *models.FileRequest, _ int64) (bool, error) {
-		return removeRequestMember(ctx, tx, audit, actor, r.ID, "group", groupID)
+	return s.changeMembers(ctx, actor, id, func(tx *sql.Tx, audit *auditBatch, r *models.FileRequest, now int64) (bool, error) {
+		return removeMemberKeys(ctx, tx, audit, actor, r, "group", groupID, now)
 	})
 }

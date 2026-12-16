@@ -24,6 +24,7 @@ import { TransferDialog } from '../files/FileDialogs';
 import { useGroupOptions } from '../files/UploadPanel';
 import { RequestDeleteDialog } from './RequestDeleteDialog';
 import { RequestFilesSection } from './RequestFilesSection';
+import { RequestKeysSection } from './RequestKeysSection';
 import { RequestMembersSection } from './RequestMembersSection';
 import { useRequestActions } from './requestActions';
 import { RequestExpiry, RequestStatusBadges } from './RequestStatus';
@@ -202,6 +203,8 @@ function RequestDetail({ request }: { request: FileRequest }) {
 
                 <RequestMembersSection request={request} manage={rights.manage} />
 
+                {request.e2e && rights.files && <RequestKeysSection request={request} manage={rights.manage} />}
+
                 {(canTransfer || rights.moveToShared || rights.returnToMe) && (
                     <Section title={t('requests.detail.owner')} description={t('requests.detail.ownerHelp')}>
                         <div className='flex flex-wrap gap-2'>
@@ -265,6 +268,7 @@ function RequestDetail({ request }: { request: FileRequest }) {
                     onDone={() => setPending(null)}
                 />
             )}
+            {actions.lossDialog}
             <Outlet />
         </>
     );

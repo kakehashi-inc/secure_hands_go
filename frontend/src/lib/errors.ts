@@ -2,6 +2,9 @@
 import i18next, { type TFunction } from 'i18next';
 import { ApiError, isApiError } from '../api/client';
 import type { ValidationError } from '../api/types';
+import { E2EError } from '../crypto/envelope';
+import { Shc1Error } from '../crypto/shc1';
+import { PASSPHRASE_MAX, PASSPHRASE_MIN } from '../crypto/userKey';
 import { formatBytes, formatDuration } from '../i18n/format';
 import type { RowError } from '../uploads/queue';
 
@@ -64,12 +67,19 @@ function policyMessage(t: TFunction, err: ApiError): string {
             return t('upload.error.unlimitedNotAllowed');
         case 'password_required':
             return t('errors.requestPasswordRequired');
+        case 'e2e_unavailable':
+            return t('errors.e2eUnavailable');
+        case 'e2e_required':
+            return t('errors.e2eRequired');
     }
     return t('upload.error.policy');
 }
 
 /** Returns the message of an API error for the page. */
 export function errorMessage(t: TFunction, err: unknown): string {
+    if (err instanceof E2EError || err instanceof Shc1Error) {
+        return e2eErrorMessage(t, err);
+    }
     if (!(err instanceof ApiError)) {
         return t('errors.generic', { code: 'unknown' });
     }
@@ -97,6 +107,9 @@ export function errorMessage(t: TFunction, err: unknown): string {
             }
             if (err.params.reason === 'feature_disabled') {
                 return t('errors.featureDisabled');
+            }
+            if (err.params.reason === 'e2e_key_unavailable') {
+                return t('errors.e2eKeyUnavailable');
             }
             return t('errors.forbidden');
         case 'insufficient_scope':
@@ -136,6 +149,19 @@ export function errorMessage(t: TFunction, err: unknown): string {
                     return t('errors.ownerCannotBeMember');
                 case 'upload_finalizing':
                     return t('errors.uploadFinalizing');
+                case 'e2e_requires_https':
+                    return t('errors.e2eRequiresHttps');
+                case 'e2e_key_required':
+                    return t('errors.e2eKeyRequired');
+                case 'e2e_key_changed':
+                case 'e2e_key_version_mismatch':
+                case 'group_key_changed':
+                case 'request_key_changed':
+                    return t('errors.e2eKeyChanged');
+                case 'e2e_loss_not_accepted':
+                    return t('errors.e2eLoss');
+                case 'last_key_holder':
+                    return t('errors.lastKeyHolder');
             }
             return t('errors.stateConflict');
         case 'request_full':
@@ -169,6 +195,8 @@ export function uploadErrorMessage(t: TFunction, error: RowError, admin: boolean
                 : t('upload.error.proxyTooLarge');
         case 'gone':
             return error.error.code === 'upload_revoked' ? t('upload.error.revoked') : t('upload.error.expired');
+        case 'e2e':
+            return e2eErrorMessage(t, error.error);
     }
     const err = error.error;
     switch (err.code) {
@@ -187,6 +215,33 @@ export function uploadErrorMessage(t: TFunction, error: RowError, admin: boolean
             break;
         case 'policy_violation':
             return policyMessage(t, err);
+    }
+    return errorMessage(t, err);
+}
+
+/**
+ * Returns the message of a failure of end-to-end encryption by its kind:
+ * an E2EError of an envelope or a key, or a Shc1Error of the content.
+ */
+export function e2eErrorMessage(t: TFunction, err: unknown): string {
+    if (err instanceof Shc1Error) {
+        return err.kind === 'wrong_key' ? t('e2e.error.wrongKey') : t('e2e.error.damaged');
+    }
+    if (err instanceof E2EError) {
+        switch (err.kind) {
+            case 'invalid_passphrase':
+                return t('e2e.error.passphraseLength', { min: PASSPHRASE_MIN, max: PASSPHRASE_MAX });
+            case 'invalid_recovery_key':
+                return t('e2e.error.recoveryKeyTypo');
+            case 'invalid_link_key':
+                return t('e2e.error.linkKey');
+            case 'too_long':
+                return t('e2e.error.tooLong');
+            case 'open_failed':
+            case 'key_mismatch':
+                return t('e2e.error.openFailed');
+        }
+        return t('e2e.error.generic', { kind: err.kind });
     }
     return errorMessage(t, err);
 }

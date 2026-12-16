@@ -69,8 +69,10 @@ type SystemConfig struct {
 }
 
 // NewSystemConfig returns the site values of snap for a site that browsers
-// reach over HTTPS when https is set. Over plain HTTP, end-to-end
-// encryption and the downloads through the Service Worker are unavailable.
+// reach over HTTPS when https is set. Over plain HTTP the downloads through
+// the Service Worker are unavailable, and end-to-end encryption is
+// unavailable unless the public URL is still a secure connection for
+// browsers (an http URL of the local host, settings.IsSecurePublicURL).
 // Mail is available when smtp.host is set, and password reset when mail is
 // available and security.password_reset_enabled is on. The site has no
 // logo, so logo_url is null.
@@ -98,7 +100,7 @@ func NewSystemConfig(snap *settings.Snapshot, https bool) SystemConfig {
 		},
 		Encryption: SystemEncryption{
 			Server:          serverEncryption(snap.String(settings.EncryptionServerPolicy)),
-			E2E:             e2eEncryption(snap.String(settings.EncryptionE2EPolicy), https),
+			E2E:             e2eEncryption(snap.String(settings.EncryptionE2EPolicy), https || secureURL(snap)),
 			E2EBlobMaxBytes: snap.Int(settings.E2EBlobFallbackMaxBytes),
 		},
 		MailAvailable: snap.String(settings.SMTPHost) != "",
@@ -133,13 +135,28 @@ func serverEncryption(policy string) string {
 }
 
 // e2eEncryption returns the e2e value of SystemEncryption for
-// encryption.e2e_policy on a site reached over HTTPS when https is set.
-func e2eEncryption(policy string, https bool) string {
+// encryption.e2e_policy on a site whose public URL is a secure connection
+// for browsers when secure is set.
+func e2eEncryption(policy string, secure bool) string {
 	switch {
-	case !https || policy == settings.PolicyDisabled:
+	case !secure || policy == settings.PolicyDisabled:
 		return encryptionUnavailable
 	case policy == settings.PolicyRequired:
 		return settings.PolicyRequired
 	}
 	return "optional"
+}
+
+// secureURL reports whether the public URL of snap is a secure connection
+// for browsers (settings.IsSecurePublicURL).
+func secureURL(snap *settings.Snapshot) bool {
+	return settings.IsSecurePublicURL(snap.String(settings.ServerPublicURL))
+}
+
+// E2EAvailable reports whether end-to-end encryption can be used under
+// snap: its policy is not disabled and the public URL is a secure
+// connection for browsers. Otherwise it is off everywhere, whatever the
+// policy says.
+func E2EAvailable(snap *settings.Snapshot) bool {
+	return e2eEncryption(snap.String(settings.EncryptionE2EPolicy), secureURL(snap)) != encryptionUnavailable
 }

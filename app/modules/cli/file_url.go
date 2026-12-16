@@ -20,11 +20,16 @@ const qrModulePixels = 8
 
 // FileURLCmd prints the links of files.
 type FileURLCmd struct {
-	IDs    []string `arg:"" name:"id" placeholder:"ID" help:"IDs of the files; the links are printed in this order"`
-	Kind   string   `default:"page" enum:"page,direct,hotlink" placeholder:"page|direct|hotlink" help:"Which link: the download page (default), the direct download or the hotlink"`
-	URLOut *string  `name:"url-out" placeholder:"PATH" help:"Write the links to this file, readable by its owner only, instead of the standard output"`
-	QR     bool     `name:"qr" help:"Also write the QR code of the link as SVG to -o (one ID only)"`
-	Output *string  `short:"o" placeholder:"FILE.svg" help:"File of the QR code (with --qr)"`
+	IDs    []string       `arg:"" name:"id" placeholder:"ID" help:"IDs of the files; the links are printed in this order"`
+	Kind   string         `default:"page" enum:"page,direct,hotlink" placeholder:"page|direct|hotlink" help:"Which link: the download page (default), the direct download or the hotlink"`
+	URLOut *string        `name:"url-out" placeholder:"PATH" help:"Write the links to this file, readable by its owner only, instead of the standard output"`
+	QR     bool           `name:"qr" help:"Also write the QR code of the link as SVG to -o (one ID only)"`
+	Output *string        `short:"o" placeholder:"FILE.svg" help:"File of the QR code (with --qr)"`
+	Unlock E2EUnlockFlags `embed:""`
+}
+
+func (c *FileURLCmd) stdinArgs() []*string {
+	return c.Unlock.files()
 }
 
 // fileLink is one link of the --json output.
@@ -33,14 +38,24 @@ type fileLink struct {
 	URL string `json:"url"`
 }
 
-// linkOf returns the link of kind of f. A file without that link, and an
-// end-to-end encrypted file, whose link needs the file key, fail.
-func linkOf(f services.File, kind string, mode Mode) (string, error) {
+// linkOf returns the link of kind of f. A file without that link fails.
+// The link of an end-to-end encrypted file is its download page with the
+// file key that keys opens (nil keys: the local mode, which fails).
+func linkOf(ctx context.Context, f services.File, kind string, keys *e2eKeys) (string, error) {
 	if f.E2E {
-		if mode == ModeLocal {
-			return "", argumentErrorf("end-to-end encryption requires --remote")
+		switch {
+		case keys == nil:
+			return "", argumentErrorf("%s", e2eRemoteMessage)
+		case kind != "page":
+			return "", argumentErrorf("an end-to-end encrypted file has only its download page with its key as link")
+		case f.ShareURL == nil:
+			return "", argumentErrorf("the file has no download link")
 		}
-		return "", argumentErrorf("the link of an end-to-end encrypted file needs its file key, which the CLI does not take out")
+		key, err := keys.fileKey(ctx, f)
+		if err != nil {
+			return "", err
+		}
+		return keyLink(*f.ShareURL, key), nil
 	}
 	var link *string
 	switch kind {
@@ -81,13 +96,17 @@ func (c *FileURLCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
+	var keys *e2eKeys
+	if rb, ok := b.(*RemoteBackend); ok {
+		keys = newE2EKeys(env, rb, &c.Unlock)
+	}
 	results := &itemResults{env: env}
 	links := []fileLink{}
 	for _, id := range ids {
 		f, err := b.GetFile(ctx, id)
 		if err == nil {
 			var link string
-			if link, err = linkOf(f, c.Kind, b.Mode()); err == nil {
+			if link, err = linkOf(ctx, f, c.Kind, keys); err == nil {
 				results.succeeded()
 				links = append(links, fileLink{ID: id, URL: link})
 				continue

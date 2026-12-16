@@ -6,6 +6,8 @@ import { TextAreaField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { FOCUS_RING } from '../../components/styles';
 import { formatBytes, formatNumber } from '../../i18n/format';
+import { SHC1_CHUNK_SIZE, shc1StoredSize } from '../../crypto/shc1';
+import { prepareE2EUpload } from '../../e2e/upload';
 import { commentFits, commentLength, MAX_COMMENT, normalizeComment } from '../../lib/comment';
 import { mimeCategory, typeIcon } from '../../lib/fileState';
 import { collectDropped } from '../../uploads/drop';
@@ -24,7 +26,10 @@ interface Staged {
  * The files chosen on the upload page of a link before they are sent: the
  * drop zone and the file choice (folders are left out), a comment for each
  * file, one comment for all of them, and the send button. slots is how
- * many more files the link takes (null for no limit).
+ * many more files the link takes (null for no limit). For an end-to-end
+ * link each file, its name and its comment are encrypted in the browser
+ * and its file key is wrapped with the public key of the link; the size
+ * limit applies to the ciphertext.
  */
 export function SendForm({
     request,
@@ -45,13 +50,15 @@ export function SendForm({
     const [dragging, setDragging] = useState(false);
     const [notes, setNotes] = useState<string[]>([]);
     const maxBytes = request.max_file_bytes;
+    const linkKey = request.e2e ? request.e2e_key : null;
 
     const add = (files: readonly File[], folders = 0) => {
         const next: string[] = [];
         if (folders > 0) {
             next.push(t('upload.foldersSkipped', { count: folders }));
         }
-        const fits = maxBytes === null ? files : files.filter(f => f.size <= maxBytes);
+        const sizeOf = (f: File) => (linkKey !== null ? shc1StoredSize(f.size, SHC1_CHUNK_SIZE) : f.size);
+        const fits = maxBytes === null ? files : files.filter(f => sizeOf(f) <= maxBytes);
         if (maxBytes !== null && fits.length < files.length) {
             next.push(
                 t('requestUpload.tooLargeSkipped', {
@@ -85,7 +92,17 @@ export function SendForm({
             return;
         }
         for (const s of staged) {
-            queue.add([s.file], { comment: normalizeComment(s.comment) });
+            const comment = normalizeComment(s.comment);
+            if (linkKey === null) {
+                queue.add([s.file], { comment });
+            } else {
+                const owner = {
+                    kind: 'request',
+                    requestKeyId: linkKey.request_key_id,
+                    publicKey: linkKey.public_key,
+                } as const;
+                queue.add([s.file], { comment }, file => prepareE2EUpload(file, owner, comment));
+            }
         }
         setStaged([]);
         setSameComment('');

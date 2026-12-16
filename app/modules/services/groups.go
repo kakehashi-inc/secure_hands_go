@@ -505,6 +505,10 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 		if aborted, err = models.AbortGroupUploadSessions(ctx, tx, id, 0, CodeUploadRevoked, now); err != nil {
 			return err
 		}
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{GroupIDs: []int64{id}})
+		if err != nil {
+			return err
+		}
 		owned, err := disposeOwned(ctx, tx, audit, actor, models.ItemOwner{GroupID: id},
 			ownedChoice{how: in.Items, field: "items", received: in.Received, to: to, receiver: in.ReceiverUserID}, now)
 		if err != nil {
@@ -524,6 +528,9 @@ func (g *Groups) DeleteGroup(ctx context.Context, actor *Actor, id int64, in Gro
 			return err
 		}
 		if err := models.DeleteDeletedGroupE2EKeys(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := loss.confirm(ctx, tx, in.AcceptE2ELoss); err != nil {
 			return err
 		}
 		return audit.add(ctx, tx, actor, AuditEvent{Action: ActionGroupDelete, TargetType: TargetGroup, TargetID: id, Details: details})
@@ -873,8 +880,10 @@ func (g *Groups) addMember(ctx context.Context, actor *Actor, id int64, given *R
 // create a file owned by the group or replace a file of the group are
 // aborted (upload_revoked), and when the user held a share of the group key
 // the group is marked for a new key before the schema trigger removes the
-// shares. What the group owns stays with the group.
-func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID int64) error {
+// shares. What the group owns stays with the group. End-to-end encrypted
+// files that nobody can decrypt after the removal need acceptE2ELoss
+// (state_conflict e2e_loss_not_accepted).
+func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID int64, acceptE2ELoss bool) error {
 	if err := RequireAdmin(actor); err != nil {
 		return err
 	}
@@ -903,11 +912,18 @@ func (g *Groups) RemoveGroupMember(ctx context.Context, actor *Actor, id, userID
 			return err
 		}
 		aborted = n
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{GroupIDs: []int64{id}})
+		if err != nil {
+			return err
+		}
 		marked, err := models.SuggestRekeyOfMemberGroups(ctx, tx, userID, id, now)
 		if err != nil {
 			return err
 		}
 		if err := models.DeleteGroupMember(ctx, tx, id, userID); err != nil {
+			return err
+		}
+		if err := loss.confirm(ctx, tx, acceptE2ELoss); err != nil {
 			return err
 		}
 		return audit.add(ctx, tx, actor, AuditEvent{

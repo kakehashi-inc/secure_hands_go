@@ -350,6 +350,7 @@ export function RequestsPage() {
                     ))}
             </div>
             <Outlet />
+            {actions.lossDialog}
         </>
     );
 }

@@ -1,9 +1,9 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json/jsontext"
 	"errors"
 	"log/slog"
 	"slices"
@@ -88,6 +88,7 @@ const (
 	PolicyServerEncryptionRequired    = "server_encryption_required"
 	PolicyServerEncryptionUnavailable = "server_encryption_unavailable"
 	PolicyE2ERequired                 = "e2e_required"
+	PolicyE2EUnavailable              = "e2e_unavailable"
 )
 
 // Members of the bodies of the file operations named in the errors.
@@ -185,33 +186,34 @@ func (s *Files) recompute() {
 
 // File is a file in the answers of the API.
 type File struct {
-	ID               int64          `json:"id"`
-	Name             string         `json:"name"`
-	Size             int64          `json:"size"`
-	ContentType      string         `json:"content_type"`
-	TypeCategory     string         `json:"type_category"`
-	OwnerKind        string         `json:"owner_kind"`
-	OwnerUser        *UserRef       `json:"owner_user"`
-	OwnerGroup       *GroupRef      `json:"owner_group"`
-	UploadedByUser   *UserRef       `json:"uploaded_by_user"`
-	SharedByUser     *UserRef       `json:"shared_by_user"`
-	Received         bool           `json:"received"`
-	FileRequestID    *int64         `json:"file_request_id"`
-	FileRequestTitle *string        `json:"file_request_title"`
-	Comment          *string        `json:"comment"`
-	E2EComment       *string        `json:"e2e_comment"`
-	ServerEncryption bool           `json:"server_encryption"`
-	E2E              bool           `json:"e2e"`
-	E2EHeader        *string        `json:"e2e_header"`
-	E2EMeta          *string        `json:"e2e_meta"`
-	E2EEnvelope      jsontext.Value `json:"e2e_envelope"`
-	HasPassword      bool           `json:"has_password"`
-	ExpiresAt        *i18n.UTCTime  `json:"expires_at"`
-	Downloads        *int64         `json:"downloads_remaining"`
-	DownloadCount    int64          `json:"download_count"`
-	ShareURL         *string        `json:"share_url"`
-	DirectURL        *string        `json:"direct_url"`
-	HotlinkURL       *string        `json:"hotlink_url"`
+	ID               int64         `json:"id"`
+	Name             string        `json:"name"`
+	Size             int64         `json:"size"`
+	ContentType      string        `json:"content_type"`
+	TypeCategory     string        `json:"type_category"`
+	OwnerKind        string        `json:"owner_kind"`
+	OwnerUser        *UserRef      `json:"owner_user"`
+	OwnerGroup       *GroupRef     `json:"owner_group"`
+	UploadedByUser   *UserRef      `json:"uploaded_by_user"`
+	SharedByUser     *UserRef      `json:"shared_by_user"`
+	Received         bool          `json:"received"`
+	FileRequestID    *int64        `json:"file_request_id"`
+	FileRequestTitle *string       `json:"file_request_title"`
+	Comment          *string       `json:"comment"`
+	E2EComment       *string       `json:"e2e_comment"`
+	ServerEncryption bool          `json:"server_encryption"`
+	E2E              bool          `json:"e2e"`
+	E2EHeader        *string       `json:"e2e_header"`
+	E2EMeta          *string       `json:"e2e_meta"`
+	E2EEnvelope      *E2EEnvelope  `json:"e2e_envelope"`
+	E2EEnvelopeKind  *string       `json:"e2e_envelope_kind"`
+	HasPassword      bool          `json:"has_password"`
+	ExpiresAt        *i18n.UTCTime `json:"expires_at"`
+	Downloads        *int64        `json:"downloads_remaining"`
+	DownloadCount    int64         `json:"download_count"`
+	ShareURL         *string       `json:"share_url"`
+	DirectURL        *string       `json:"direct_url"`
+	HotlinkURL       *string       `json:"hotlink_url"`
 	// PurgeAt is when the file is removed unless its limits change
 	// (models.FilePurgeAt), and null while it has no expiry and downloads
 	// left.
@@ -247,11 +249,11 @@ type FileLimits struct {
 // FileDuplicate is the body of POST /files/{id}/duplicate.
 type FileDuplicate struct {
 	FileLimits
-	Name         Optional[string]         `json:"name"`
-	Shared       Optional[bool]           `json:"shared"`
-	OwnerGroupID Optional[int64]          `json:"owner_group_id"`
-	Password     Optional[string]         `json:"password"`
-	E2E          Optional[jsontext.Value] `json:"e2e"`
+	Name         Optional[string]      `json:"name"`
+	Shared       Optional[bool]        `json:"shared"`
+	OwnerGroupID Optional[int64]       `json:"owner_group_id"`
+	Password     Optional[string]      `json:"password"`
+	E2E          Optional[E2EEnvelope] `json:"e2e"`
 	// OwnerUserID is the owner that the CLI in local mode chooses when it
 	// chooses neither the shared area nor a group.
 	OwnerUserID int64 `json:"-"`
@@ -265,11 +267,11 @@ type FileReplace struct {
 
 // FileTransfer is the body of POST /files/{id}/transfer.
 type FileTransfer struct {
-	OwnerUserID   Optional[int64]          `json:"owner_user_id"`
-	OwnerEmail    Optional[string]         `json:"owner_email"`
-	OwnerGroupID  Optional[int64]          `json:"owner_group_id"`
-	E2ERewrap     Optional[jsontext.Value] `json:"e2e_rewrap"`
-	AcceptE2ELoss Optional[bool]           `json:"accept_e2e_loss"`
+	OwnerUserID   Optional[int64]       `json:"owner_user_id"`
+	OwnerEmail    Optional[string]      `json:"owner_email"`
+	OwnerGroupID  Optional[int64]       `json:"owner_group_id"`
+	E2ERewrap     Optional[E2EEnvelope] `json:"e2e_rewrap"`
+	AcceptE2ELoss Optional[bool]        `json:"accept_e2e_loss"`
 }
 
 // RegenerateLinks is the body of POST /files/{id}/regenerate-links.
@@ -538,8 +540,10 @@ func (s *Files) fileDTOs(ctx context.Context, q models.Querier, actor *Actor, fi
 		groupByID[g.ID] = g
 	}
 	serverEncrypted := map[int64]bool{}
+	e2eHeaders := map[int64][]byte{}
 	for _, b := range blobs {
 		serverEncrypted[b.ID] = b.ServerHeader != nil
+		e2eHeaders[b.ID] = b.E2EHeader
 	}
 	userRef := func(id *int64) *UserRef {
 		if id == nil {
@@ -560,7 +564,7 @@ func (s *Files) fileDTOs(ctx context.Context, q models.Querier, actor *Actor, fi
 			ID: f.ID, Name: f.Name, Size: f.SizeBytes, ContentType: f.ContentType, TypeCategory: f.TypeCategory,
 			OwnerKind: ownerKind(f), OwnerUser: userRef(f.OwnerUserID), UploadedByUser: userRef(f.UploadedByUserID),
 			SharedByUser: userRef(f.SharedByUserID), Received: f.Received, FileRequestID: f.FileRequestID,
-			ServerEncryption: serverEncrypted[f.BlobID], E2E: f.E2EMeta != nil, E2EEnvelope: jsontext.Value("null"),
+			ServerEncryption: serverEncrypted[f.BlobID], E2E: f.E2EMeta != nil,
 			HasPassword: f.PasswordHash != nil, ExpiresAt: optionalUTCTime(f.ExpiresAt),
 			Downloads: f.DownloadsRemaining, DownloadCount: f.DownloadCount,
 			CreatedAt: utcTime(f.CreatedAt), UpdatedAt: utcTime(f.UpdatedAt), DeletedAt: optionalUTCTime(f.DeletedAt),
@@ -578,6 +582,14 @@ func (s *Files) fileDTOs(ctx context.Context, q models.Querier, actor *Actor, fi
 		if f.Received && showComment(actor, f) {
 			comment := f.Comment
 			d.Comment = &comment
+			d.E2EComment = base64Of(f.E2EComment)
+		}
+		if f.E2EMeta != nil {
+			d.E2EHeader, d.E2EMeta = base64Of(e2eHeaders[f.BlobID]), base64Of(f.E2EMeta)
+			if d.E2EEnvelope, err = fileEnvelope(ctx, q, actor, f); err != nil {
+				return nil, err
+			}
+			d.E2EEnvelopeKind = envelopeKind(f)
 		}
 		if f.ShareToken != nil {
 			share := base + "/s/" + *f.ShareToken
@@ -996,13 +1008,16 @@ func replaceCharge(actor *Actor, target *models.File, size int64) (int64, int64)
 // password of the file with id (members left out are kept; null removes
 // the expiry, the limit or the password). The limits are checked as for a
 // new file, from now; a password change advances password_version. A
-// hotlink that the change makes impossible is removed.
+// hotlink that the change makes impossible is removed. The name of an
+// end-to-end encrypted file is in its metadata envelope, which e2e_meta
+// replaces (recorded as a name change).
 func (s *Files) UpdateFile(ctx context.Context, actor *Actor, id int64, in FileUpdate, ifMatch string) (File, error) {
 	snap := s.snapshot(ctx)
 	errs := notNullable(nullMember{fileNameField, in.Name.Null}, nullMember{"e2e_meta", in.E2EMeta.Null},
 		nullMember{expiresInField, in.ExpiresIn.Null})
-	if in.E2EMeta.Set {
-		errs = append(errs, Field("e2e_meta", RuleNotAllowed))
+	var meta []byte
+	if in.E2EMeta.Present() {
+		meta = decodeSized(e2eMetaField, in.E2EMeta.Value, encryption.E2EMetaEnvelopeSize, &errs)
 	}
 	if in.ExpiresAt.Set && in.ExpiresIn.Set {
 		errs = append(errs, Field(expiresInField, RuleNotAllowed))
@@ -1031,6 +1046,13 @@ func (s *Files) UpdateFile(ctx context.Context, actor *Actor, id int64, in FileU
 		}
 		if f.E2EMeta != nil && in.Name.Set {
 			return AuditEvent{}, Invalid(Field(fileNameField, RuleNotAllowed))
+		}
+		if f.E2EMeta == nil && meta != nil {
+			return AuditEvent{}, Invalid(Field(e2eMetaField, RuleNotAllowed))
+		}
+		if meta != nil && !bytes.Equal(meta, f.E2EMeta) {
+			f.E2EMeta = meta
+			changed = append(changed, fileNameField)
 		}
 		if in.Name.Present() && name != f.Name {
 			f.Name, f.NameFold = name, FoldName(name)
@@ -1341,20 +1363,23 @@ func (s *Files) MoveToShared(ctx context.Context, actor *Actor, id int64) (File,
 // that is not deleted; others move their own files to a group they belong
 // to, the files of a group to another group they belong to as well, and a
 // shared file they moved there back to themselves. The quota is not
-// checked.
+// checked. An end-to-end encrypted file keeps its envelope unless
+// e2e_rewrap gives one for the new owner (checkRewrap); a received file
+// without a link whose new owner side could not open its envelope
+// needs accept_e2e_loss (state_conflict e2e_loss_not_accepted), which no
+// other file takes.
 func (s *Files) TransferFile(ctx context.Context, actor *Actor, id int64, in FileTransfer) (File, error) {
 	errs := notNullable(nullMember{"owner_user_id", in.OwnerUserID.Null}, nullMember{"owner_email", in.OwnerEmail.Null},
-		nullMember{ownerGroupField, in.OwnerGroupID.Null})
+		nullMember{ownerGroupField, in.OwnerGroupID.Null}, nullMember{e2eRewrapField, in.E2ERewrap.Null},
+		nullMember{acceptE2ELossField, in.AcceptE2ELoss.Null})
 	if countTrue(in.OwnerUserID.Present(), in.OwnerEmail.Present(), in.OwnerGroupID.Present()) == 0 {
 		errs = append(errs, Field(ownerUserField, RuleRequired))
 	}
 	errs = append(errs, exclusive(presentMember{ownerUserField, in.OwnerUserID.Present()},
 		presentMember{"owner_email", in.OwnerEmail.Present()}, presentMember{ownerGroupField, in.OwnerGroupID.Present()})...)
-	if in.E2ERewrap.Set {
-		errs = append(errs, Field("e2e_rewrap", RuleNotAllowed))
-	}
-	if in.AcceptE2ELoss.Set {
-		errs = append(errs, Field("accept_e2e_loss", RuleNotAllowed))
+	var rewrap *e2eUpload
+	if in.E2ERewrap.Present() {
+		rewrap = parseEnvelope(e2eRewrapField, in.E2ERewrap.Value, &errs)
 	}
 	if len(errs) > 0 {
 		return File{}, Invalid(errs...)
@@ -1384,18 +1409,88 @@ func (s *Files) TransferFile(ctx context.Context, actor *Actor, id int64, in Fil
 		if err := checkTransfer(actor, f, rights, userID, groupID); err != nil {
 			return AuditEvent{}, err
 		}
+		unlinkedE2E := f.Received && f.E2ERequestKeyID != nil
+		switch {
+		case rewrap != nil && f.E2EMeta == nil:
+			return AuditEvent{}, Invalid(Field(e2eRewrapField, RuleNotAllowed))
+		case in.AcceptE2ELoss.Present() && !unlinkedE2E:
+			return AuditEvent{}, Invalid(Field(acceptE2ELossField, RuleNotAllowed))
+		}
 		if (userID != nil && f.OwnerUserID != nil && *userID == *f.OwnerUserID) ||
 			(groupID != nil && f.OwnerGroupID != nil && *groupID == *f.OwnerGroupID) {
 			return AuditEvent{}, nil
 		}
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{FileIDs: []int64{f.ID}})
+		if err != nil {
+			return AuditEvent{}, err
+		}
+		detached := f.E2ERequestKeyID
 		from := ownerRef(f)
 		f.OwnerUserID, f.OwnerGroupID, f.SharedByUserID = userID, groupID, nil
+		if rewrap != nil {
+			if err := checkRewrap(ctx, tx, actor, userID, groupID, rewrap); err != nil {
+				return AuditEvent{}, err
+			}
+			f.E2EWrappedKey, f.E2EUserKeyID, f.E2EGroupKeyID, f.E2ERequestKeyID =
+				rewrap.wrapped, rewrap.userKeyID, rewrap.groupKeyID, nil
+		}
 		if err := saveFile(ctx, tx, f, now); err != nil {
 			return AuditEvent{}, err
+		}
+		if rewrap != nil && detached != nil {
+			if err := models.DeleteUnusedDetachedFileRequestKey(ctx, tx, *detached); err != nil {
+				return AuditEvent{}, err
+			}
+		}
+		if unlinkedE2E && rewrap == nil {
+			if err := loss.confirm(ctx, tx, in.AcceptE2ELoss.Value); err != nil {
+				return AuditEvent{}, err
+			}
 		}
 		return AuditEvent{Action: ActionFileTransfer, TargetType: TargetFile, TargetID: f.ID,
 			Details: map[string]any{"from": from, "to": ownerRef(f)}}, nil
 	})
+}
+
+// Members of the bodies of the end-to-end rules of the file operations.
+const (
+	e2eRewrapField     = "e2e_rewrap"
+	acceptE2ELossField = "accept_e2e_loss"
+)
+
+// parseEnvelope checks the owner envelope in of the member field: a
+// wrapped key with exactly one of user_key_id (61 bytes) and group_key_id
+// (126 bytes).
+func parseEnvelope(field string, in E2EEnvelope, errs *[]FieldError) *e2eUpload {
+	out := &e2eUpload{}
+	size := encryption.E2EECDHWrapSize
+	switch {
+	case in.RequestKeyID != 0 || (in.UserKeyID != 0) == (in.GroupKeyID != 0) || in.UserKeyID < 0 || in.GroupKeyID < 0:
+		*errs = append(*errs, Field(field, RuleInvalidFormat))
+		return nil
+	case in.UserKeyID != 0:
+		out.userKeyID, size = &in.UserKeyID, encryption.E2EWrapSize
+	default:
+		out.groupKeyID = &in.GroupKeyID
+	}
+	out.wrapped = decodeSized(field+".wrapped_key", in.WrappedKey, size, errs)
+	return out
+}
+
+// checkRewrap checks a new owner envelope e of a file that moves to the
+// user userID or the group groupID: for a group the active generation of
+// that group (state_conflict group_key_changed otherwise), for a user only
+// the user of actor with its active end-to-end key (validation_failed
+// e2e_rewrap not_allowed for another user, e2e_key_changed for another
+// key).
+func checkRewrap(ctx context.Context, q models.Querier, actor *Actor, userID, groupID *int64, e *e2eUpload) error {
+	switch {
+	case groupID != nil && e.groupKeyID != nil:
+		return checkOwnerEnvelope(ctx, q, actor, groupID, e)
+	case userID != nil && e.userKeyID != nil && actor.IsSelf(*userID):
+		return checkOwnerEnvelope(ctx, q, actor, nil, e)
+	}
+	return Invalid(Field(e2eRewrapField, RuleNotAllowed))
 }
 
 // checkTransfer applies the table of owner changes to a move of f by actor
@@ -1433,6 +1528,8 @@ func checkTransfer(actor *Actor, f *models.File, rights fileRights, userID, grou
 // cannot pass on (a received file, an expired file, no downloads left) is
 // required; one over the current maximum is cut to it, and a disallowed
 // unlimited one is required. The size counts against the quota of actor.
+// The copy of an end-to-end encrypted file keeps its content and metadata
+// envelope and needs e2e, its owner envelope (checkOwnerEnvelope).
 func (s *Files) DuplicateFile(ctx context.Context, actor *Actor, id int64, in FileDuplicate) (File, error) {
 	snap := s.snapshot(ctx)
 	var errs []FieldError
@@ -1446,8 +1543,11 @@ func (s *Files) DuplicateFile(ctx context.Context, actor *Actor, id int64, in Fi
 	if err != nil {
 		return File{}, err
 	}
-	if in.E2E.Set {
-		errs = append(errs, Field(e2eField, RuleNotAllowed))
+	var env *e2eUpload
+	if in.E2E.Present() {
+		env = parseEnvelope(e2eField, in.E2E.Value, &errs)
+	} else if in.E2E.Null {
+		errs = append(errs, Field(e2eField, RuleNotNullable))
 	}
 	if len(errs) > 0 {
 		return File{}, Invalid(errs...)
@@ -1468,12 +1568,22 @@ func (s *Files) DuplicateFile(ctx context.Context, actor *Actor, id int64, in Fi
 		if err := rights.require(rights.duplicate); err != nil {
 			return err
 		}
-		if src.E2EMeta != nil {
+		switch {
+		case src.E2EMeta == nil && in.E2E.Set:
+			return Invalid(Field(e2eField, RuleNotAllowed))
+		case src.E2EMeta != nil && name != "":
+			return Invalid(Field(fileNameField, RuleNotAllowed))
+		case src.E2EMeta != nil && env == nil:
 			return StateConflict(ReasonE2EKeyRequired, "the copy of an end-to-end encrypted file needs its key", 0)
 		}
 		owner, err := chooseOwner(ctx, tx, actor, in.Shared, in.OwnerGroupID, in.OwnerUserID)
 		if err != nil {
 			return err
+		}
+		if env != nil {
+			if err := checkOwnerEnvelope(ctx, tx, actor, owner.groupID, env); err != nil {
+				return err
+			}
 		}
 		now := s.now().Unix()
 		expiresAt, downloads, err := duplicateLimits(snap, in.FileLimits, &src, now)
@@ -1507,6 +1617,9 @@ func (s *Files) DuplicateFile(ctx context.Context, actor *Actor, id int64, in Fi
 			f.PasswordHash = hash
 		} else if in.Password.Null {
 			f.PasswordHash = nil
+		}
+		if env != nil {
+			f.E2EMeta, f.E2EWrappedKey, f.E2EUserKeyID, f.E2EGroupKeyID = src.E2EMeta, env.wrapped, env.userKeyID, env.groupKeyID
 		}
 		if err := models.InsertFile(ctx, tx, &f); err != nil {
 			return err

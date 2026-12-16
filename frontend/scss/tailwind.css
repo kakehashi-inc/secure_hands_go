@@ -70,4 +70,17 @@
     #unsupported[hidden] {
         display: none;
     }
+
+    /* Printing while an element marked print-target is shown (a recovery key)
+       prints that element only. */
+    @media print {
+        body:has(.print-target) * {
+            visibility: hidden;
+        }
+
+        body .print-target,
+        body .print-target * {
+            visibility: visible;
+        }
+    }
 }

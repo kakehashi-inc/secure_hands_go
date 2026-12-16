@@ -6,6 +6,7 @@ import { useQuery } from '../../api/query';
 import type { FileItem, FilePage, FileRequest, FileRequestPage } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { E2ESearchResults } from '../../components/E2ESearchResults';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadError, Skeleton, useDelayedFlag } from '../../components/Loading';
 import type { MenuItem } from '../../components/Menu';
@@ -117,7 +118,11 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
         return isAdmin(me) || (link !== undefined && requestRights(me, link).duplicate);
     };
 
-    const download = (f: FileItem) => caution.ask(() => window.location.assign(apiURL(`/files/${f.id}/content`)));
+    // An end-to-end file is decrypted by the detail, which opens its key.
+    const download = (f: FileItem) =>
+        f.e2e
+            ? navigate({ pathname: `/files/${f.id}`, search: detailSearch })
+            : caution.ask(() => window.location.assign(apiURL(`/files/${f.id}/content`)));
 
     const menuOf = (f: FileItem): MenuItem[] => {
         const items: MenuItem[] = [
@@ -304,6 +309,16 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
                             <Pager pages={pages} nextCursor={data.next_cursor} />
                         </>
                     ))}
+                <E2ESearchResults
+                    path='/received-files/e2e-index'
+                    qs={apiQs}
+                    q={filters.q}
+                    requestIds={[
+                        ...links.filter(r => r.e2e).map(r => r.id),
+                        ...files.flatMap(f => (f.e2e && f.file_request_id !== null ? [f.file_request_id] : [])),
+                    ]}
+                    detailSearch={detailSearch}
+                />
             </div>
 
             {caution.dialog}

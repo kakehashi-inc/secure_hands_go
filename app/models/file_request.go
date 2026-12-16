@@ -145,6 +145,25 @@ func SuggestRekeyOfGroupRecipientLinks(ctx context.Context, q Querier, groupID, 
 		                WHERE s.group_id = ? AND k.file_request_id IS NOT NULL)`, at, groupID)
 }
 
+// SuggestRekeyOfUserRecipientLinks sets e2e_rekey_suggested_at to at on
+// every link whose key, in any generation, is wrapped for the user, and
+// returns how many links it changed.
+func SuggestRekeyOfUserRecipientLinks(ctx context.Context, q Querier, userID, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE file_requests SET e2e_rekey_suggested_at = ?
+		  WHERE id IN (SELECT k.file_request_id FROM file_request_key_shares s
+		                 JOIN file_request_keys k ON k.id = s.file_request_key_id
+		                WHERE s.user_id = ? AND k.file_request_id IS NOT NULL)`, at, userID)
+}
+
+// SuggestRekeyOfNonRecipientLinks sets e2e_rekey_suggested_at to at on the
+// links whose key is wrapped for the user while the user neither owns the
+// link nor is its member, and returns how many links it changed.
+func SuggestRekeyOfNonRecipientLinks(ctx context.Context, q Querier, userID, at int64) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE file_requests SET e2e_rekey_suggested_at = ?2 WHERE id IN (`+nonRecipientLinksSQL+`)`, userID, at)
+}
+
 // CountDeletedGroupFileRequests returns the number of the links that are not
 // deleted and whose owner is a deleted group.
 func CountDeletedGroupFileRequests(ctx context.Context, q Querier) (int64, error) {
@@ -466,4 +485,11 @@ func ListMemberFileRequestIDs(ctx context.Context, q Querier, ids []int64, userI
 		 SELECT file_request_id FROM file_request_member_groups
 		  WHERE group_id IN (SELECT value FROM json_each(?3)) AND file_request_id IN (SELECT value FROM json_each(?1))`,
 		int64sJSON(ids), userID, int64sJSON(groupIDs))
+}
+
+// SetFileRequestRekeySuggestion writes at (nil to clear it) to
+// e2e_rekey_suggested_at of the link without changing its row version.
+func SetFileRequestRekeySuggestion(ctx context.Context, q Querier, id int64, at *int64) error {
+	_, err := q.ExecContext(ctx, `UPDATE file_requests SET e2e_rekey_suggested_at = ? WHERE id = ?`, at, id)
+	return err
 }

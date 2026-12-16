@@ -6,6 +6,7 @@ import { ToastProvider } from './components/Toast';
 import { AccountLayout } from './pages/account/AccountLayout';
 import { PreferencesPage } from './pages/account/PreferencesPage';
 import { SecurityPage } from './pages/account/SecurityPage';
+import { E2EKeyPage } from './pages/account/E2EKeyPage';
 import { GroupCreateDialog } from './pages/admin/groups/GroupCreateDialog';
 import { GroupDetailPage } from './pages/admin/groups/GroupDetailPage';
 import { GroupsPage } from './pages/admin/groups/GroupsPage';
@@ -60,6 +61,7 @@ export default function App() {
                                 <Route index element={<Navigate to='/account/preferences' replace />} />
                                 <Route path='preferences' element={<PreferencesPage />} />
                                 <Route path='security' element={<SecurityPage />} />
+                                <Route path='e2e' element={<E2EKeyPage />} />
                             </Route>
                             <Route path='admin' element={<RequireAdmin />}>
                                 <Route index element={<Navigate to='/admin/users' replace />} />

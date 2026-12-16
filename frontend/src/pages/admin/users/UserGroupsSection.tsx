@@ -6,6 +6,7 @@ import { invalidate, useQuery } from '../../../api/query';
 import type { AdminUserDetail, GroupLookup, GroupPage, GroupRef } from '../../../api/types';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { TextField } from '../../../components/Field';
 import { Section } from '../../../components/PageHeader';
 import { TEXT_LINK } from '../../../components/styles';
@@ -17,6 +18,7 @@ import { userKey } from './UserProfileSection';
 export function UserGroupsSection({ user }: { user: AdminUserDetail }) {
     const { t } = useTranslation();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
     const listId = useId();
     const [name, setName] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -98,7 +100,15 @@ export function UserGroupsSection({ user }: { user: AdminUserDetail }) {
                 onClose={() => setRemoving(null)}
                 onConfirm={async () => {
                     if (removing !== null) {
-                        await api(`/groups/${removing.id}/members/${user.id}`, { method: 'DELETE' });
+                        const done = await loss.run(accept =>
+                            api(`/groups/${removing.id}/members/${user.id}`, {
+                                method: 'DELETE',
+                                query: { accept_e2e_loss: accept || undefined },
+                            })
+                        );
+                        if (!done) {
+                            return;
+                        }
                         invalidate(userKey(user.id));
                         invalidate('groups');
                         toast.success(t('users.removedFromGroup', { group: removing.name }));
@@ -107,6 +117,7 @@ export function UserGroupsSection({ user }: { user: AdminUserDetail }) {
             >
                 {t('users.removeConfirm')}
             </ConfirmDialog>
+            {loss.dialog}
         </Section>
     );
 }

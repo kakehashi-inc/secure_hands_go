@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, apiFetch } from '../../../api/client';
+import { api, apiFetch, type ApiResponse } from '../../../api/client';
 import { invalidate, setQueryData } from '../../../api/query';
 import type { AdminUserDetail, Permission, Role } from '../../../api/types';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { RadioGroup } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { Section } from '../../../components/PageHeader';
@@ -18,6 +19,7 @@ import { userKey } from './UserProfileSection';
 export function UserAccessSection({ user, etag, self }: { user: AdminUserDetail; etag: string | null; self: boolean }) {
     const { t } = useTranslation();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
     const [role, setRole] = useState<Role>(user.role);
     const [confirming, setConfirming] = useState(false);
     const [permissions, setPermissions] = useState<Permission[]>(user.permissions);
@@ -112,12 +114,18 @@ export function UserAccessSection({ user, etag, self }: { user: AdminUserDetail;
                 danger={self}
                 onClose={() => setConfirming(false)}
                 onConfirm={async () => {
-                    const res = await apiFetch<AdminUserDetail>(`/users/${user.id}`, {
-                        method: 'PATCH',
-                        body: { role },
-                        ifMatch: etag,
+                    const out: { res?: ApiResponse<AdminUserDetail> } = {};
+                    const done = await loss.run(async accept => {
+                        out.res = await apiFetch<AdminUserDetail>(`/users/${user.id}`, {
+                            method: 'PATCH',
+                            body: accept ? { role, accept_e2e_loss: true } : { role },
+                            ifMatch: etag,
+                        });
                     });
-                    setQueryData(userKey(user.id), res);
+                    if (!done || out.res === undefined) {
+                        return;
+                    }
+                    setQueryData(userKey(user.id), out.res);
                     invalidate('me');
                     toast.success(t('common.saved'));
                 }}
@@ -128,6 +136,7 @@ export function UserAccessSection({ user, etag, self }: { user: AdminUserDetail;
                       ? t('users.demoteSelfConfirm')
                       : t('users.demoteConfirm')}
             </ConfirmDialog>
+            {loss.dialog}
         </Section>
     );
 }

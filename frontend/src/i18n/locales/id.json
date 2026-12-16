@@ -16,7 +16,8 @@
         "groups": "Grup",
         "forbidden": "Anda tidak memiliki izin untuk melihat halaman ini",
         "requests": "Permintaan file",
-        "requestUpload": "Kirim file"
+        "requestUpload": "Kirim file",
+        "e2e": "Kunci E2E"
     },
     "notFound": {
         "description": "Periksa URL-nya.",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "Pengguna pemilik dan grup pemilik tidak dapat menjadi anggota.",
         "requestFull": "Tautan ini sudah mencapai jumlah file yang dapat diterimanya.",
         "requestPasswordRequired": "Pengaturan situs mewajibkan kata sandi akses untuk permintaan file.",
-        "uploadFinalizing": "Unggahan ke sebuah tautan sedang diselesaikan. Coba lagi sebentar lagi."
+        "uploadFinalizing": "Unggahan ke sebuah tautan sedang diselesaikan. Coba lagi sebentar lagi.",
+        "e2eUnavailable": "E2E tidak tersedia di situs ini.",
+        "e2eRequired": "Situs ini mewajibkan enkripsi E2E.",
+        "e2eKeyUnavailable": "Anda tidak memegang kunci E2E yang diperlukan operasi ini.",
+        "e2eRequiresHttps": "E2E tidak dapat digunakan karena situs ini tidak disajikan melalui https.",
+        "e2eKeyRequired": "Operasi ini memerlukan kunci E2E. Buat di “Kunci E2E” pada pengaturan pribadi Anda.",
+        "e2eKeyChanged": "Kunci E2E diubah di tempat lain. Muat ulang halaman dan coba lagi.",
+        "e2eLoss": "Beberapa file E2E tidak akan dapat didekripsi lagi setelah operasi ini.",
+        "lastKeyHolder": "Tidak dapat dilakukan karena akan menghapus penerima terakhir yang memegang kunci tautan ini. Berikan kunci kepada penerima lain terlebih dahulu."
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "Situs mewajibkan enkripsi sisi server. Unggah file lagi dengan enkripsi diaktifkan.",
             "serverEncryptionUnavailable": "Enkripsi sisi server tidak dapat digunakan di situs ini. Unggah file lagi dengan enkripsi dinonaktifkan.",
             "unlimitedNotAllowed": "Situs ini tidak mengizinkan tanpa kedaluwarsa maupun unduhan tanpa batas."
-        }
+        },
+        "e2eOnce": "Tautan file ini hanya dapat disalin di sini. Setelah dihapus dari daftar, tautan tidak dapat ditampilkan lagi.",
+        "e2eNoKey": "Anda tidak memiliki kunci E2E, sehingga tautan hanya ditampilkan sekali saat unggahan selesai.",
+        "e2eUnlock": "Buka kunci E2E Anda untuk mengunggah dengan E2E.",
+        "e2eNoGroupKeyTitle": "Grup belum memiliki kunci",
+        "e2eNoGroupKey": "Karena grup belum memiliki kunci, anggota lain tidak dapat menampilkan lagi tautan file ini. Tautan hanya ditampilkan sekali saat unggahan selesai."
     },
     "encryption": {
         "server": "Enkripsi di server",
         "serverHelp": "File disimpan terenkripsi dengan kuncinya sendiri.",
-        "serverRequired": "Situs mewajibkan enkripsi ini."
+        "serverRequired": "Situs mewajibkan enkripsi ini.",
+        "e2e": "Enkripsi ujung ke ujung (E2E)",
+        "e2eHelp": "File dienkripsi di browser ini sebelum dikirim. Server tidak dapat membaca isi maupun namanya. Pratinjau dan tautan langsung gambar tidak tersedia.",
+        "e2eRequired": "Diwajibkan oleh pengaturan situs."
     },
     "replace": {
         "keepsEncryption": "Enkripsinya menjadi sama dengan file yang Anda pilih.",
-        "sourceDescription": "{{size}}, enkripsi: {{encryption}}"
+        "sourceDescription": "{{size}}, enkripsi: {{encryption}}",
+        "e2eNewKey": "Isi baru dienkripsi ujung ke ujung dengan kunci baru, sehingga bagian tautan setelah #k= (kuncinya) berubah. Kirim lagi URL beserta kuncinya; bagian lain URL tetap sama.",
+        "e2eToPlain": "Setelah diganti, file tidak lagi dienkripsi ujung ke ujung, dan URL tanpa kunci dapat membaca isinya."
     },
     "received": {
         "badge": "Diterima",
@@ -640,7 +659,9 @@
             "passwordOn": "Tetapkan kata sandi akses",
             "newPassword": "Kata sandi akses baru",
             "passwordHelp": "Beri tahukan kepada pengirim file dengan cara lain selain URL.",
-            "noPasswordWarning": "Siapa pun yang mengetahui URL dapat mengirim file ke tautan tanpa kata sandi akses."
+            "noPasswordWarning": "Siapa pun yang mengetahui URL dapat mengirim file ke tautan tanpa kata sandi akses.",
+            "e2eNote": "Browser pengirim mengenkripsi file, namanya, dan komentarnya. Hanya penerima yang telah menerima kunci tautan yang dapat membuka file yang diterima. Membuat atau mengaktifkannya memerlukan kunci E2E Anda.",
+            "e2eUnlock": "Buka kunci E2E Anda untuk membuat kunci tautan E2E."
         },
         "members": {
             "title": "Anggota",
@@ -708,6 +729,24 @@
             "moveToMeHelp": "File menjadi milik Anda sebagai file yang diterima tanpa tautan. Membatalkan penghapusan tidak mengembalikannya ke tautan.",
             "choose": "Pilih penanganan file yang diterima.",
             "arrived": "Ada file yang masuk. Pilih penanganan file yang diterima."
+        },
+        "keys": {
+            "title": "Kunci tautan E2E",
+            "help": "Hanya penerima yang telah menerima kunci tautan yang dapat membuka file yang diterima. Penerimanya adalah pemilik, para anggota, semua admin, grup pemilik, dan grup anggota.",
+            "group": "Grup “{{name}}”",
+            "hiddenUser": "(pengguna lain)",
+            "rekeySuggested": "Seseorang tidak lagi menjadi penerima. Disarankan membuat kunci baru agar orang itu tidak dapat membuka file berikutnya.",
+            "noKey": "Tidak ada kunci saat ini. Buat kunci baru.",
+            "rekey": "Buat kunci tautan baru",
+            "rekeyText": "Kunci baru melindungi file yang masuk mulai sekarang. File yang sudah diterima tetap dapat dibaca oleh penerima saat ini. Kunci baru diberikan kepada penerima yang memiliki kunci E2E.",
+            "rekeyed": "Kunci tautan telah dibuat ulang.",
+            "source": {
+                "owner": "Pemilik",
+                "owner_group": "Grup pemilik",
+                "member": "Anggota",
+                "member_group": "Grup anggota",
+                "admin": "Admin"
+            }
         }
     },
     "requestUpload": {
@@ -747,6 +786,163 @@
         "commentSaved": "Komentar disimpan.",
         "deleteOf": "Hapus {{name}}",
         "deleted": "{{name}} dihapus.",
-        "restored": "{{name}} dipulihkan."
+        "restored": "{{name}} dipulihkan.",
+        "e2e": "File, namanya, dan komentarnya dienkripsi ujung ke ujung di browser ini sebelum dikirim. Hanya penerima tautan yang dapat membukanya.",
+        "e2eUnsupported": "Tautan ini menerima file yang dienkripsi ujung ke ujung (E2E). Browser ini tidak dapat mengenkripsinya (koneksi bukan https atau enkripsi tidak didukung), sehingga file tidak dapat dikirim. Buka URL https di browser yang mutakhir.",
+        "e2eNoKey": "Kunci tautan ini belum dibuat, sehingga file belum dapat dikirim. Hubungi orang yang mengirimkan tautan kepada Anda.",
+        "e2eNoStorage": "Browser ini tidak dapat menyimpan kunci file yang Anda kirim, sehingga nanti Anda tidak dapat mengganti nama, mengomentari, atau mengunduhnya di sini.",
+        "e2eNoDeviceKey": "Perangkat ini tidak memiliki kunci untuk mendekripsi file ini. File hanya dapat dihapus.",
+        "e2eKeysHelp": "Kunci file terenkripsi hanya disimpan di browser yang mengirimnya, dalam bentuk yang tidak dapat dibaca. Di browser lain, atau setelah datanya dihapus, file tidak dapat diganti nama, dikomentari, atau diunduh lagi."
+    },
+    "e2e": {
+        "intro": "Dengan E2E (enkripsi ujung ke ujung), file dan namanya dienkripsi di browser ini sebelum dikirim. Server tidak dapat membaca isi maupun namanya. Kunci E2E Anda memungkinkan tautan file Anda ditampilkan lagi di perangkat lain dan menerima kunci grup serta kunci tautan permintaan file.",
+        "siteOff": "E2E dinonaktifkan di situs ini. Untuk kunci yang sudah ada, hanya frasa sandinya yang dapat diubah atau kuncinya diatur ulang.",
+        "httpUnavailable": "Situs ini tidak disajikan melalui https, sehingga E2E tidak dapat digunakan di browser ini.",
+        "create": {
+            "title": "Buat kunci E2E",
+            "text": "Pilih frasa sandi untuk membuat kunci E2E dan kunci pemulihan. Jika frasa sandi dan kunci pemulihan sama-sama hilang, tautan yang dilindungi kunci ini tidak dapat ditampilkan lagi.",
+            "submit": "Buat kunci E2E"
+        },
+        "passphrase": {
+            "label": "Frasa sandi",
+            "new": "Frasa sandi baru",
+            "confirm": "Konfirmasi frasa sandi baru",
+            "advice": "{{min}} sampai {{max}} karakter. Kami menyarankan kalimat empat kata atau lebih yang berbeda dari kata sandi login Anda.",
+            "mismatch": "Frasa sandi tidak cocok.",
+            "save": "Simpan frasa sandi",
+            "changed": "Frasa sandi telah diubah.",
+            "changeTitle": "Ubah frasa sandi",
+            "changeText": "Kunci yang terbuka dibungkus ulang dengan frasa sandi baru. Tautan file Anda tetap berfungsi."
+        },
+        "unlock": {
+            "title": "Buka kunci E2E",
+            "submit": "Buka",
+            "enterPassphrase": "Masukkan frasa sandi Anda.",
+            "enterRecoveryKey": "Masukkan kunci pemulihan Anda.",
+            "wrongPassphrase": "Frasa sandi salah.",
+            "wrongRecoveryKey": "Kunci pemulihan ini tidak dapat membuka kunci.",
+            "noKey": "Anda belum memiliki kunci E2E. Buat di “Kunci E2E” pada pengaturan pribadi Anda.",
+            "useRecoveryKey": "Buka dengan kunci pemulihan",
+            "usePassphrase": "Buka dengan frasa sandi",
+            "slow": "Menghitung kunci dapat memakan waktu beberapa detik.",
+            "tabOnly": "Kunci yang terbuka hanya disimpan di memori tab ini. Setelah memuat ulang atau menutup tab, buka lagi.",
+            "newPassphraseTitle": "Tetapkan frasa sandi baru",
+            "newPassphraseText": "Kunci dibuka dengan kunci pemulihan. Sekarang tetapkan frasa sandi baru. Kunci pemulihan tetap berlaku."
+        },
+        "recovery": {
+            "label": "Kunci pemulihan",
+            "inputHelp": "Huruf besar/kecil, spasi, dan tanda hubung tidak berpengaruh.",
+            "title": "Simpan kunci pemulihan Anda",
+            "once": "Kunci pemulihan hanya ditampilkan sekarang. Anda memerlukannya jika lupa frasa sandi. Simpan di tempat yang aman.",
+            "saveText": "Simpan sebagai file teks",
+            "print": "Cetak",
+            "copyFailed": "Kunci tidak dapat disalin. Catat kunci pemulihan yang ditampilkan atau simpan sebagai file teks.",
+            "kept": "Saya sudah menyimpannya di tempat aman",
+            "tail": "Untuk konfirmasi, ketik 4 karakter terakhir kunci pemulihan",
+            "tailMismatch": "4 karakter terakhir tidak cocok.",
+            "done": "Selesai",
+            "rotate": "Kunci pemulihan baru",
+            "rotateConfirm": "Terbitkan kunci baru",
+            "rotateText": "Kunci pemulihan baru dibuat. Kunci pemulihan saat ini langsung tidak berlaku."
+        },
+        "key": {
+            "title": "Kunci E2E Anda",
+            "fingerprint": "Sidik jari",
+            "created": "Dibuat",
+            "updated": "Diperbarui",
+            "state": "Di tab ini",
+            "unlocked": "Terbuka",
+            "locked": "Terkunci",
+            "lock": "Kunci",
+            "unlockFirst": "Buka kunci E2E Anda di tab ini untuk operasi ini."
+        },
+        "shareKeys": "Bagikan kunci",
+        "shared": "Kunci telah dibagikan (kunci grup dibuat: {{keys}}, amplop: {{shares}}).",
+        "nothingToShare": "Tidak ada kunci yang menunggu dibagikan.",
+        "shareFailed": "{{n}} kunci tidak dapat dibagikan. Coba lagi nanti.",
+        "reset": {
+            "title": "Atur ulang kunci E2E",
+            "text": "Gunakan ini jika Anda kehilangan frasa sandi dan kunci pemulihan sekaligus.",
+            "button": "Atur ulang",
+            "confirm": "Kunci E2E Anda saat ini dicabut. Tautan file yang dilindunginya tidak dapat ditampilkan lagi (tautan yang sudah dikirim tetap berfungsi), dan kunci grup serta kunci tautan yang Anda terima baru dapat dipakai setelah seseorang memberikannya lagi. Setelah itu buat kunci baru."
+        },
+        "groups": {
+            "title": "Kunci grup",
+            "text": "File E2E milik grup dan kunci tautan permintaan file untuk grup dilindungi oleh kunci grup. Setiap anggota menerimanya dengan kunci E2E masing-masing.",
+            "holders": "Anggota yang memegang kunci: {{n}}",
+            "rekeySuggested": "Disarankan memperbarui kunci",
+            "details": "Detail",
+            "generations": "Generasi: {{n}}",
+            "create": "Buat kunci grup",
+            "created": "Kunci grup telah dibuat.",
+            "rekey": "Perbarui kunci grup",
+            "rekeyed": "Kunci grup telah diperbarui.",
+            "rekeyText": "Generasi baru dibuat dan diberikan kepada setiap anggota yang memiliki kunci E2E. Hanya yang dibungkus mulai sekarang yang dilindungi generasi baru. Anggota saat ini tetap dapat mendekripsi file yang dibungkus dengan generasi lama. Apa yang dapat dibuka mantan anggota dengan kunci yang disimpan sebelum keluar tetap terbuka bagi orang itu.",
+            "notHolder": "Anda belum menerima kunci grup ini. Tunggu sampai anggota yang memegangnya membagikannya."
+        },
+        "status": {
+            "ready": "Sudah diberikan",
+            "awaiting_share": "Menunggu kunci",
+            "no_e2e_key": "Tanpa kunci E2E",
+            "no_group_key": "Tanpa kunci grup"
+        },
+        "error": {
+            "wrongKey": "Kunci tidak cocok, sehingga file tidak dapat didekripsi. Buka tautan lengkap persis seperti yang Anda terima.",
+            "damaged": "File rusak atau terpotong, sehingga dekripsi dihentikan.",
+            "passphraseLength": "Masukkan frasa sandi {{min}} sampai {{max}} karakter.",
+            "recoveryKeyTypo": "Kunci pemulihan salah ketik.",
+            "linkKey": "Bagian akhir tautan mungkin hilang. Buka tautan lengkap persis seperti yang Anda terima.",
+            "tooLong": "Nama atau jenis file terlalu panjang untuk dienkripsi dengan E2E.",
+            "openFailed": "Kunci tidak dapat dibuka. Mungkin kunci sudah diperbarui.",
+            "generic": "Enkripsi ujung ke ujung gagal ({{kind}})."
+        },
+        "file": {
+            "locked": "Buka kunci E2E Anda di tab ini untuk melihat nama dan isi file ini.",
+            "unlock": "Buka kunci E2E",
+            "noEnvelope": "Kunci file ini hanya ada di tautan yang ditampilkan saat diunggah. File tidak dapat dibuka di sini dan tautannya tidak dapat ditampilkan lagi. Tautan yang sudah dikirim tetap berfungsi.",
+            "oldKey": "File ini dilindungi kunci E2E sebelumnya, sehingga tidak dapat dibuka di sini. Tautan yang sudah dikirim tetap berfungsi.",
+            "unavailable": "Anda belum menerima kunci yang membuka file ini (kunci grupnya atau kunci tautan permintaan filenya). Tunggu sampai orang yang memegangnya membagikannya.",
+            "noLink": "Tautan file E2E hanya dapat ditampilkan saat kunci filenya terbuka.",
+            "encryptedComment": "(Komentar terenkripsi)"
+        }
+    },
+    "share": {
+        "e2eKey": "Bagian akhir tautan ini (setelah #k=) berisi kunci dekripsi. Siapa pun yang mengetahui tautan lengkapnya dapat mendekripsi file.",
+        "e2eOnce": "Tautan ini hanya ditampilkan sekarang. Setelah ditutup, tautan tidak dapat ditampilkan lagi."
+    },
+    "download": {
+        "e2eButton": "Dekripsi dan unduh",
+        "e2eProgress": "Kemajuan dekripsi",
+        "e2eSaved": "File yang didekripsi telah disimpan.",
+        "e2eTooLarge": "Browser ini tidak dapat menyimpan file yang lebih besar dari {{limit}}. Buka tautan di Chrome atau Edge pada komputer.",
+        "e2eAppleNote": "Di iPhone dan iPad, file hingga {{limit}} dapat disimpan.",
+        "e2eHttp": "Situs ini tidak disajikan melalui https, sehingga file yang dienkripsi ujung ke ujung tidak dapat didekripsi di browser ini. Hubungi pengelola situs.",
+        "e2eNote": "File ini dienkripsi ujung ke ujung. Nama dan isinya didekripsi di browser ini dengan kunci di tautan.",
+        "e2eLimitsTitle": "Yang tidak dapat dilindungi E2E",
+        "e2eLimitHistory": "Tautan beserta kuncinya dapat tertinggal di riwayat browser, data yang disinkronkan, serta pesan atau email yang mengirimkannya. Siapa pun yang mengetahui tautan dapat mendekripsi file.",
+        "e2eLimitDevice": "Dekripsi terjadi di perangkat ini. Ini tidak melindungi dari perangkat atau browser yang tidak tepercaya. File yang disimpan tidak terenkripsi.",
+        "e2eLimitServer": "Server mengelola ukuran, waktu, dan jumlah unduhan file, serta menyajikan program halaman ini. Program yang dimodifikasi dari server meniadakan perlindungan."
+    },
+    "detail": {
+        "sections": {
+            "e2e": "Enkripsi ujung ke ujung (E2E)"
+        }
+    },
+    "e2eLoss": {
+        "title": "File E2E tidak akan bisa dibuka lagi",
+        "body": "Setelah operasi ini, tidak ada yang dapat mendekripsi {{files}} file terkirim dan {{received}} file diterima. Tindakan ini tidak dapat dibatalkan. Lanjutkan?",
+        "confirm": "Lanjutkan"
+    },
+    "transfer": {
+        "e2eKeep": "Setelah dipindahkan, hanya yang dapat membuka amplop saat ini ({{who}}) yang dapat menampilkan tautan lagi. Tautan yang sudah dibagikan tetap berfungsi.",
+        "e2eGroupMembers": "anggota grup “{{name}}”",
+        "e2eUploader": "pengunggah file"
+    },
+    "e2eSearch": {
+        "title": "File E2E yang cocok",
+        "locked": "Server tidak dapat mencari nama file E2E. Buka kunci E2E Anda di tab ini agar file tersebut ikut dicari.",
+        "none": "Tidak ada nama file E2E yang cocok.",
+        "truncated": "Lebih dari 5.000 file E2E memenuhi kondisi, sehingga hanya 5.000 yang terbaru yang dicari. Persempit kondisinya.",
+        "unopened": "{{n}} file E2E tidak dapat dicari karena tab ini tidak dapat membuka kuncinya."
     }
 }

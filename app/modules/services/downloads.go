@@ -382,6 +382,8 @@ func (s *Files) SharePage(ctx context.Context, req PublicRequest) (bool, error) 
 
 // PublicShare is the answer of GET /public/shares/{token} for a file
 // without a password or unlocked; PasswordRequired is always false.
+// E2EBlobMaxBytes is the largest end-to-end file that a browser saving
+// through a Blob may download.
 type PublicShare struct {
 	PasswordRequired   bool          `json:"password_required"`
 	Name               string        `json:"name"`
@@ -393,6 +395,7 @@ type PublicShare struct {
 	E2EHeader          *string       `json:"e2e_header"`
 	E2EMeta            *string       `json:"e2e_meta"`
 	DownloadURL        string        `json:"download_url"`
+	E2EBlobMaxBytes    int64         `json:"e2e_blob_max_bytes"`
 }
 
 // PublicShareLocked is the answer for a file whose password is needed.
@@ -410,11 +413,20 @@ func (s *Files) GetPublicShare(ctx context.Context, req PublicRequest) (any, err
 	if !s.unlocked(&f, &req) {
 		return PublicShareLocked{PasswordRequired: true}, nil
 	}
-	return PublicShare{
+	out := PublicShare{
 		Name: f.Name, Size: f.SizeBytes, ContentType: f.ContentType,
 		ExpiresAt: optionalUTCTime(f.ExpiresAt), DownloadsRemaining: f.DownloadsRemaining, E2E: f.E2EMeta != nil,
 		E2EMeta: base64Of(f.E2EMeta), DownloadURL: s.publicURL(ctx) + "/dl/" + *f.ShareToken,
-	}, nil
+		E2EBlobMaxBytes: s.snapshot(ctx).Int(settings.E2EBlobFallbackMaxBytes),
+	}
+	if f.E2EMeta != nil {
+		blob, err := models.GetBlob(ctx, s.db, f.BlobID)
+		if err != nil {
+			return nil, err
+		}
+		out.E2EHeader = base64Of(blob.E2EHeader)
+	}
+	return out, nil
 }
 
 // base64Of returns b in base64url without padding, or nil for nil.

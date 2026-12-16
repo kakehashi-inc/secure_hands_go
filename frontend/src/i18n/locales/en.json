@@ -16,7 +16,8 @@
         "groups": "Groups",
         "forbidden": "You do not have permission to view this page",
         "requests": "File requests",
-        "requestUpload": "Send files"
+        "requestUpload": "Send files",
+        "e2e": "E2E key"
     },
     "notFound": {
         "description": "Check the URL.",
@@ -503,7 +504,15 @@
         "ownerCannotBeMember": "The owning user and the owning group cannot be members.",
         "requestFull": "This link has reached the number of files it accepts.",
         "requestPasswordRequired": "The site settings require an access password for file requests.",
-        "uploadFinalizing": "An upload to a link is being completed. Try again in a moment."
+        "uploadFinalizing": "An upload to a link is being completed. Try again in a moment.",
+        "e2eUnavailable": "E2E is not available on this site.",
+        "e2eRequired": "This site requires E2E encryption.",
+        "e2eKeyUnavailable": "You do not hold the E2E key that this operation needs.",
+        "e2eRequiresHttps": "E2E cannot be used because this site is not served over https.",
+        "e2eKeyRequired": "This operation needs an E2E key. Create one under E2E key in your personal settings.",
+        "e2eKeyChanged": "An E2E key changed elsewhere. Reload the page and try again.",
+        "e2eLoss": "Some E2E files could no longer be decrypted after this operation.",
+        "lastKeyHolder": "This cannot be done because it would remove the last recipient that holds the key of this link. Hand the key to other recipients first."
     },
     "dateInput": {
         "chooseDate": "Choose a date",
@@ -652,12 +661,20 @@
             "serverEncryptionRequired": "The site requires server-side encryption. Upload the file again with it turned on.",
             "serverEncryptionUnavailable": "Server-side encryption cannot be used on this site. Upload the file again with it turned off.",
             "unlimitedNotAllowed": "No expiry and unlimited downloads are not allowed on this site."
-        }
+        },
+        "e2eOnce": "The link of this file can be copied only here. Once removed from the list, it cannot be shown again.",
+        "e2eNoKey": "You have no E2E key, so the link is shown only once, when the upload finishes.",
+        "e2eUnlock": "Unlock your E2E key to upload with E2E.",
+        "e2eNoGroupKeyTitle": "The group has no key yet",
+        "e2eNoGroupKey": "Because the group has no key yet, other members cannot show this file's link again. The link is shown only once, when the upload finishes."
     },
     "encryption": {
         "server": "Encrypt on the server",
         "serverHelp": "The file is stored encrypted with a key of its own.",
-        "serverRequired": "The site requires this encryption."
+        "serverRequired": "The site requires this encryption.",
+        "e2e": "Encrypt end to end (E2E)",
+        "e2eHelp": "The file is encrypted in this browser before it is sent. The server can read neither its content nor its name. Previews and hotlinks are not available.",
+        "e2eRequired": "Required by the site settings."
     },
     "share": {
         "title": "Share {{name}}",
@@ -678,7 +695,9 @@
         "mailExpiry": "Expires: {{date}}",
         "mailPassword": "The password will be sent separately.",
         "passwordNote": "Send the password separately from this link.",
-        "createHotlink": "Create hotlink"
+        "createHotlink": "Create hotlink",
+        "e2eKey": "The end of this link (after #k=) holds the decryption key. Anyone who knows the whole link can decrypt the file.",
+        "e2eOnce": "This link is shown only now. Once closed, it cannot be shown again."
     },
     "hotlink": {
         "created": "Hotlink created.",
@@ -934,7 +953,8 @@
             "hotlink": "Hotlink",
             "replace": "Replace the content",
             "info": "Information",
-            "owner": "Owner"
+            "owner": "Owner",
+            "e2e": "End-to-end encryption (E2E)"
         },
         "inactive": {
             "expired": "This file has expired and cannot be downloaded. Change the expiry to use it again.",
@@ -993,7 +1013,10 @@
         "submit": "Change owner",
         "done": "Owner changed.",
         "returnToMe": "Return to me",
-        "returned": "{{name}} is yours again."
+        "returned": "{{name}} is yours again.",
+        "e2eKeep": "After the move, only those who can open the current envelope ({{who}}) can show the link again. Links already shared keep working.",
+        "e2eGroupMembers": "members of the group \"{{name}}\"",
+        "e2eUploader": "the uploader"
     },
     "replace": {
         "keeps": "The URL, expiry, downloads left, download count and password stay. The name becomes the name of the new content.",
@@ -1007,7 +1030,9 @@
         "noCandidates": "No files can be used.",
         "submit": "Replace",
         "done": "Content replaced.",
-        "started": "Started replacing with {{name}}."
+        "started": "Started replacing with {{name}}.",
+        "e2eNewKey": "The new content is encrypted end to end with a new key, so the part of the link after #k= (the key) changes. Send the URL with the key again; the rest of the URL stays the same.",
+        "e2eToPlain": "After the replacement the file is no longer end-to-end encrypted, and the URL without the key can read the content."
     },
     "download": {
         "locked": "This file is protected by a password.",
@@ -1022,7 +1047,18 @@
         "lastOne": "This file can be downloaded only once more.",
         "button": "Download",
         "timeZoneNote": "Times are shown in the time zone of this browser ({{zone}}).",
-        "unavailable": "This file is not available. Check the URL, or ask the owner of this file."
+        "unavailable": "This file is not available. Check the URL, or ask the owner of this file.",
+        "e2eButton": "Decrypt and download",
+        "e2eProgress": "Decryption progress",
+        "e2eSaved": "The decrypted file was saved.",
+        "e2eTooLarge": "This browser cannot save files larger than {{limit}}. Open the link in Chrome or Edge on a computer.",
+        "e2eAppleNote": "On iPhone and iPad, files up to {{limit}} can be saved.",
+        "e2eHttp": "This site is not served over https, so files encrypted end to end cannot be decrypted in this browser. Contact the administrator of the site.",
+        "e2eNote": "This file is encrypted end to end. Its name and content are decrypted in this browser with the key in the link.",
+        "e2eLimitsTitle": "What E2E cannot protect",
+        "e2eLimitHistory": "A link with its key may remain in browser history, synced data and the messages or mails it was sent in. Anyone who knows the link can decrypt the file.",
+        "e2eLimitDevice": "Decryption happens on this device. It cannot protect against an untrusted device or browser. Saved files are not encrypted.",
+        "e2eLimitServer": "The server handles the size, times and download counts of the file and serves the program of this page. A tampered program served by the server defeats the protection."
     },
     "received": {
         "badge": "Received",
@@ -1156,7 +1192,9 @@
             "passwordRequiredBySite": "This site requires an access password for every link.",
             "newPassword": "New access password",
             "passwordHelp": "Tell it to the people who send files in a way other than the URL.",
-            "noPasswordWarning": "Anyone who knows the URL can send files to a link without an access password."
+            "noPasswordWarning": "Anyone who knows the URL can send files to a link without an access password.",
+            "e2eNote": "The sender's browser encrypts the files, their names and comments. Only recipients that have received the link key can open the received files. Creating or enabling it needs your E2E key.",
+            "e2eUnlock": "Unlock your E2E key to make the key of the E2E link."
         },
         "members": {
             "title": "Members",
@@ -1226,6 +1264,24 @@
             "moveToMeHelp": "They become yours as received files without a link. Undoing the deletion does not bring them back to the link.",
             "choose": "Choose what happens to the received files.",
             "arrived": "Files have arrived. Choose what happens to the received files."
+        },
+        "keys": {
+            "title": "Key of the E2E link",
+            "help": "Only recipients that have received the link key can open the received files. The recipients are the owner, the members, every admin, the owner group and the member groups.",
+            "group": "Group \"{{name}}\"",
+            "hiddenUser": "(another user)",
+            "rekeySuggested": "Someone left the recipients. Making a new key is recommended so that they cannot open future files.",
+            "noKey": "There is no current key. Make a new key.",
+            "rekey": "Make a new link key",
+            "rekeyText": "A new key protects the files that arrive from now on. Files received so far stay readable for the current recipients. The new key is handed to the recipients that have an E2E key.",
+            "rekeyed": "The link key was made again.",
+            "source": {
+                "owner": "Owner",
+                "owner_group": "Owner group",
+                "member": "Member",
+                "member_group": "Member group",
+                "admin": "Admin"
+            }
         }
     },
     "requestUpload": {
@@ -1270,6 +1326,136 @@
         "commentSaved": "Comment saved.",
         "deleteOf": "Delete {{name}}",
         "deleted": "{{name}} deleted.",
-        "restored": "{{name}} restored."
+        "restored": "{{name}} restored.",
+        "e2e": "Files, their names and comments are encrypted end to end in this browser before they are sent. Only the recipients of the link can open them.",
+        "e2eUnsupported": "This link takes end-to-end encrypted (E2E) files. This browser cannot encrypt them (the connection is not https, or encryption is not supported), so files cannot be sent. Open the https URL in an up-to-date browser.",
+        "e2eNoKey": "The key of this link has not been made yet, so files cannot be sent now. Contact the person who sent you the link.",
+        "e2eNoStorage": "This browser cannot keep the keys of the files you send, so you cannot rename, comment on or download them here afterwards.",
+        "e2eNoDeviceKey": "This device has no key to decrypt this file. It can only be deleted.",
+        "e2eKeysHelp": "The keys of encrypted files are kept only in the browser that sent them, in a form that cannot be read out. In another browser, or after clearing its data, the files cannot be renamed, commented on or downloaded."
+    },
+    "e2e": {
+        "intro": "With E2E (end-to-end encryption), files and their names are encrypted in this browser before they are sent. The server can read neither the content nor the names. Your E2E key lets you show the links of your files again on other devices and receive the keys of groups and file request links.",
+        "siteOff": "E2E is turned off on this site. An existing key can only have its passphrase changed or be reset.",
+        "httpUnavailable": "This site is not served over https, so E2E cannot be used in this browser.",
+        "create": {
+            "title": "Create an E2E key",
+            "text": "Choose a passphrase to create your E2E key and a recovery key. If you lose both the passphrase and the recovery key, the links protected by this key cannot be shown again.",
+            "submit": "Create E2E key"
+        },
+        "passphrase": {
+            "label": "Passphrase",
+            "new": "New passphrase",
+            "confirm": "Confirm new passphrase",
+            "advice": "{{min}} to {{max}} characters. We recommend a sentence of four or more words that differs from your login password.",
+            "mismatch": "The passphrases do not match.",
+            "save": "Save passphrase",
+            "changed": "The passphrase was changed.",
+            "changeTitle": "Change passphrase",
+            "changeText": "The unlocked key is wrapped again with the new passphrase. The links of your files keep working."
+        },
+        "unlock": {
+            "title": "Unlock E2E key",
+            "submit": "Unlock",
+            "enterPassphrase": "Enter your passphrase.",
+            "enterRecoveryKey": "Enter your recovery key.",
+            "wrongPassphrase": "The passphrase is wrong.",
+            "wrongRecoveryKey": "This recovery key cannot unlock the key.",
+            "noKey": "You have no E2E key. Create one under E2E key in your personal settings.",
+            "useRecoveryKey": "Unlock with the recovery key",
+            "usePassphrase": "Unlock with the passphrase",
+            "slow": "Working out the key may take a few seconds.",
+            "tabOnly": "The unlocked key stays in the memory of this tab only. After reloading or closing the tab, unlock it again.",
+            "newPassphraseTitle": "Set a new passphrase",
+            "newPassphraseText": "The key was unlocked with the recovery key. Now set a new passphrase. The recovery key stays valid."
+        },
+        "recovery": {
+            "label": "Recovery key",
+            "inputHelp": "Case, spaces and hyphens do not matter.",
+            "title": "Save your recovery key",
+            "once": "The recovery key is shown only now. You need it if you forget your passphrase. Keep it in a safe place.",
+            "saveText": "Save as a text file",
+            "print": "Print",
+            "copyFailed": "The key could not be copied. Write down the recovery key shown or save it as a text file.",
+            "kept": "I saved it in a safe place",
+            "tail": "To confirm, type the last 4 characters of the recovery key",
+            "tailMismatch": "The last 4 characters do not match.",
+            "done": "Done",
+            "rotate": "New recovery key",
+            "rotateConfirm": "Issue new key",
+            "rotateText": "A new recovery key is created. The current recovery key stops working at once."
+        },
+        "key": {
+            "title": "Your E2E key",
+            "fingerprint": "Fingerprint",
+            "created": "Created",
+            "updated": "Updated",
+            "state": "In this tab",
+            "unlocked": "Unlocked",
+            "locked": "Locked",
+            "lock": "Lock",
+            "unlockFirst": "Unlock your E2E key in this tab for these operations."
+        },
+        "shareKeys": "Hand out keys",
+        "shared": "Keys were handed out (group keys created: {{keys}}, wraps: {{shares}}).",
+        "nothingToShare": "No key is waiting to be handed out.",
+        "shareFailed": "{{n}} keys could not be handed out. Try again later.",
+        "reset": {
+            "title": "Reset E2E key",
+            "text": "Use this when you have lost both the passphrase and the recovery key.",
+            "button": "Reset",
+            "confirm": "Your current E2E key is revoked. The links of the files it protects can no longer be shown again (links already sent keep working), and the group keys and link keys you received cannot be used until someone hands them to you again. Then create a new key."
+        },
+        "groups": {
+            "title": "Group keys",
+            "text": "E2E files owned by a group and the keys of file request links for a group are protected by the group key. Each member receives it with their own E2E key.",
+            "holders": "Members holding the key: {{n}}",
+            "rekeySuggested": "Rekey suggested",
+            "details": "Details",
+            "generations": "Generations: {{n}}",
+            "create": "Create group key",
+            "created": "The group key was created.",
+            "rekey": "Rekey group",
+            "rekeyed": "The group key was renewed.",
+            "rekeyText": "A new generation is created and handed to every member with an E2E key. Only what is wrapped from now on is protected by the new generation. Current members can still decrypt files wrapped with older generations. What a former member could open with keys saved before leaving stays exposed to that person.",
+            "notHolder": "You have not received this group key yet. Wait until a member who holds it hands it out."
+        },
+        "status": {
+            "ready": "Handed over",
+            "awaiting_share": "Waiting for the key",
+            "no_e2e_key": "No E2E key",
+            "no_group_key": "No group key"
+        },
+        "error": {
+            "wrongKey": "The key does not match, so the file cannot be decrypted. Open the whole link exactly as you received it.",
+            "damaged": "The file is damaged or cut off, so decryption was stopped.",
+            "passphraseLength": "Enter a passphrase of {{min}} to {{max}} characters.",
+            "recoveryKeyTypo": "The recovery key has a typing error.",
+            "linkKey": "The end of the link may be missing. Open the whole link exactly as you received it.",
+            "tooLong": "The file name or type is too long to encrypt with E2E.",
+            "openFailed": "The key could not be opened. It may have been renewed.",
+            "generic": "End-to-end encryption failed ({{kind}})."
+        },
+        "file": {
+            "locked": "Unlock your E2E key in this tab to see the name and content of this file.",
+            "unlock": "Unlock E2E key",
+            "noEnvelope": "The key of this file is only in the link shown when it was uploaded. It cannot be opened here and its link cannot be shown again. Links already sent keep working.",
+            "oldKey": "This file is protected with an earlier E2E key, so it cannot be opened here. Links already sent keep working.",
+            "unavailable": "You have not received the key that opens this file (the key of its group or of its file request link) yet. Wait until someone who holds it hands it out.",
+            "noLink": "The link of an E2E file can be shown only when its file key is open.",
+            "encryptedComment": "(Encrypted comment)"
+        }
+    },
+    "e2eLoss": {
+        "title": "E2E files will no longer open",
+        "body": "After this operation, nobody can decrypt {{files}} sent files and {{received}} received files. This cannot be undone. Continue?",
+        "confirm": "Continue"
+    },
+    "e2eSearch": {
+        "title": "Matching E2E files",
+        "locked": "The server cannot search the names of E2E files. Unlock your E2E key in this tab to search them too.",
+        "none": "No E2E file name matches.",
+        "truncated": "More than 5,000 E2E files match the conditions, so only the newest 5,000 were searched. Narrow the conditions.",
+        "unopened": "{{n}} E2E files could not be searched because this tab cannot open their keys."
     }
 }

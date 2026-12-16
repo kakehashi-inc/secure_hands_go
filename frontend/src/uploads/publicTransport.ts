@@ -19,6 +19,9 @@ export interface LinkHeaders {
 /** Returns the body of a public session from the body the queue builds. */
 export function publicCreateBody(body: CreateBody): PublicUploadCreate {
     const out: PublicUploadCreate = { name: body.name, size: body.size };
+    if (body.e2e !== undefined) {
+        out.e2e = body.e2e;
+    }
     if (body.content_type !== undefined) {
         out.content_type = body.content_type;
     }

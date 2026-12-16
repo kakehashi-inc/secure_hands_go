@@ -1,16 +1,26 @@
-// The download Service Worker, in its verification form: it serves the data
-// that a page hands over a MessageChannel as an attachment, under its scope.
+// The download Service Worker: it serves the data that a page hands over a
+// MessageChannel as an attachment, under its scope. The data is the
+// plaintext that the page decrypted; the worker keeps none of it.
 //
 // 1. A page posts {type: 'register', id, filename, size} with a port; the
 //    worker answers {type: 'registered'} on the port.
 // 2. The page opens <scope><id> in a hidden frame within 30 seconds.
 // 3. The worker answers that request with a stream that asks the page for
 //    each chunk ({type: 'pull'}); the page answers {type: 'chunk', data} with
-//    an ArrayBuffer, {type: 'end'} after the last chunk or {type: 'error'}.
+//    an ArrayBuffer, {type: 'end'} after the last chunk or {type: 'error'}
+//    at any time. The stream fails when the chunks do not add up to size.
+// 4. While a transfer runs the page posts {type: 'ping'} to the worker, which
+//    keeps the worker alive and needs no answer.
 'use strict';
 
 /** How long a registered download waits for its request. */
 const OPEN_TIMEOUT_MS = 30000;
+
+/** The most downloads that may wait for their request at once. */
+const MAX_PENDING = 16;
+
+/** The longest file name, in UTF-16 code units. */
+const MAX_FILENAME_LENGTH = 1024;
 
 const ID_PATTERN = /^[a-z2-7]{26}$/;
 
@@ -30,15 +40,14 @@ self.addEventListener('message', event => {
         return;
     }
     const msg = event.data;
+    if (!msg || msg.type === 'ping') {
+        return;
+    }
     const port = event.ports[0];
-    if (!msg || msg.type !== 'register' || !port) {
+    if (msg.type !== 'register' || !port) {
         return;
     }
-    if (typeof msg.id !== 'string' || !ID_PATTERN.test(msg.id) || typeof msg.filename !== 'string') {
-        port.close();
-        return;
-    }
-    if (!Number.isSafeInteger(msg.size) || msg.size < 0) {
+    if (!validRegistration(msg) || pending.has(msg.id) || pending.size >= MAX_PENDING) {
         port.close();
         return;
     }
@@ -49,6 +58,19 @@ self.addEventListener('message', event => {
     pending.set(msg.id, { port, filename: msg.filename, size: msg.size, timer });
     port.postMessage({ type: 'registered' });
 });
+
+/** Reports whether msg is a registration with a valid ID, file name and size. */
+function validRegistration(msg) {
+    return (
+        typeof msg.id === 'string' &&
+        ID_PATTERN.test(msg.id) &&
+        typeof msg.filename === 'string' &&
+        msg.filename.length > 0 &&
+        msg.filename.length <= MAX_FILENAME_LENGTH &&
+        Number.isSafeInteger(msg.size) &&
+        msg.size >= 0
+    );
+}
 
 self.addEventListener('fetch', event => {
     const request = event.request;
@@ -64,7 +86,7 @@ self.addEventListener('fetch', event => {
     pending.delete(id);
     clearTimeout(entry.timer);
     event.respondWith(
-        new Response(streamFrom(entry.port), {
+        new Response(streamFrom(entry.port, entry.size), {
             headers: {
                 'Content-Type': 'application/octet-stream',
                 'Content-Disposition': contentDisposition(entry.filename),
@@ -76,28 +98,75 @@ self.addEventListener('fetch', event => {
     );
 });
 
-/** Returns a stream that pulls each chunk from the page over port. */
-function streamFrom(port) {
+/**
+ * Returns a stream of exactly size bytes that pulls each chunk from the page
+ * over port. An error from the page at any time, a chunk that is not an
+ * ArrayBuffer, more bytes than size, or an end before size bytes fail it.
+ */
+function streamFrom(port, size) {
+    let received = 0;
     let answer = null;
+    let failed = false;
+    let stream = null;
+    const stop = reason => {
+        if (failed) {
+            return;
+        }
+        failed = true;
+        port.close();
+        if (stream) {
+            stream.error(new Error(reason));
+        }
+    };
     port.onmessage = event => {
+        const msg = event.data;
+        if (msg && msg.type === 'error') {
+            const deliver = answer;
+            answer = null;
+            stop('the page stopped the download');
+            if (deliver) {
+                deliver(null);
+            }
+            return;
+        }
         const deliver = answer;
         answer = null;
         if (deliver) {
-            deliver(event.data);
+            deliver(msg);
+        } else {
+            stop('the page sent data that was not asked for');
         }
     };
     return new ReadableStream({
+        start(controller) {
+            stream = controller;
+        },
         pull(controller) {
+            if (failed) {
+                return undefined;
+            }
             return new Promise(resolve => {
                 answer = msg => {
+                    if (failed) {
+                        resolve();
+                        return;
+                    }
                     if (msg && msg.type === 'chunk' && msg.data instanceof ArrayBuffer) {
-                        controller.enqueue(new Uint8Array(msg.data));
+                        received += msg.data.byteLength;
+                        if (received > size) {
+                            stop('the page sent more data than the size');
+                        } else {
+                            controller.enqueue(new Uint8Array(msg.data));
+                        }
                     } else if (msg && msg.type === 'end') {
-                        controller.close();
-                        port.close();
+                        if (received === size) {
+                            controller.close();
+                            port.close();
+                        } else {
+                            stop('the download ended before its size');
+                        }
                     } else {
-                        controller.error(new Error('the page stopped the download'));
-                        port.close();
+                        stop('the page sent an unknown message');
                     }
                     resolve();
                 };
@@ -105,8 +174,11 @@ function streamFrom(port) {
             });
         },
         cancel() {
-            port.postMessage({ type: 'cancel' });
-            port.close();
+            if (!failed) {
+                failed = true;
+                port.postMessage({ type: 'cancel' });
+                port.close();
+            }
         },
     });
 }
@@ -117,7 +189,7 @@ function streamFrom(port) {
  */
 function contentDisposition(filename) {
     const ascii = filename.replace(/[^\x20-\x7e]|["\\%]/g, '_') || 'download';
-    const encoded = encodeURIComponent(filename).replace(
+    const encoded = encodeURIComponent(filename.toWellFormed ? filename.toWellFormed() : filename).replace(
         /['()*]/g,
         c => '%' + c.charCodeAt(0).toString(16).toUpperCase()
     );

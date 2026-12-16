@@ -246,21 +246,26 @@ func isCommand(node *kong.Node, name string) bool {
 	return true
 }
 
-// readPendingCommands reads a list of commands, one per line, sorted and
-// without duplicates.
+// readPendingCommands reads the commands of a list whose lines are sorted
+// and without duplicates: a line is a command, or "COMMAND: OPERATION_ID"
+// for an operation that an existing command does not call yet, which is
+// not returned.
 func readPendingCommands(t *testing.T, path string) []string {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out []string
+	var lines, out []string
 	for line := range strings.Lines(string(raw)) {
 		if line = strings.TrimSpace(line); line != "" {
-			out = append(out, line)
+			lines = append(lines, line)
+			if !strings.Contains(line, ":") {
+				out = append(out, line)
+			}
 		}
 	}
-	if !slices.IsSorted(out) || len(slices.Compact(slices.Clone(out))) != len(out) {
+	if !slices.IsSorted(lines) || len(slices.Compact(slices.Clone(lines))) != len(lines) {
 		t.Errorf("%s is not sorted or has duplicates", path)
 	}
 	return out

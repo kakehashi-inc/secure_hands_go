@@ -8,6 +8,7 @@ import { formatDetailDateTime } from '../i18n/format';
 import { errorMessage } from '../lib/errors';
 import { fileRights } from '../lib/fileRights';
 import { fileStem, hotlinkCause } from '../lib/fileState';
+import { linkWithKey } from '../e2e/linkKey';
 import { mailtoHref, type LinkKind } from '../lib/share';
 import { useMe } from '../session/session';
 import { SITE_NAME } from '../site';
@@ -28,13 +29,23 @@ function canShareUrl(url: string): boolean {
     }
 }
 
+/** The decrypted name and the file key of an end-to-end file to share. */
+export interface ShareE2E {
+    name: string;
+    /** The #k= value of the link. */
+    linkKey: string;
+    /** The link cannot be shown again after the dialog closes. */
+    once: boolean;
+}
+
 /**
  * The share dialog of a file: its download page, direct download and
  * hotlink, with copying, a QR code, sharing with another app and a mail;
  * a user who may change the file creates its hotlink here. The password
- * of the file is never part of what it shares.
+ * of the file is never part of what it shares. An end-to-end file shares
+ * its download page with the file key in #k= only.
  */
-export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => void }) {
+export function ShareDialog({ file, e2e, onClose }: { file: FileItem; e2e?: ShareE2E; onClose: () => void }) {
     const { t, i18n } = useTranslation();
     const me = useMe();
     const config = useSystemConfig();
@@ -46,13 +57,15 @@ export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
 
+    const name = e2e?.name ?? file.name;
     const urls: Record<LinkKind, string | null> = {
-        page: file.share_url,
-        direct: file.direct_url,
-        hotlink: hotlinkUrl,
+        page: e2e !== undefined && file.share_url !== null ? linkWithKey(file.share_url, e2e.linkKey) : file.share_url,
+        direct: e2e === undefined ? file.direct_url : null,
+        hotlink: e2e === undefined ? hotlinkUrl : null,
     };
     const url = urls[kind] ?? file.share_url ?? '';
     const canHotlink =
+        e2e === undefined &&
         hotlinkUrl === null &&
         config.data?.features.hotlinks !== false &&
         hotlinkCause(file) === null &&
@@ -60,8 +73,8 @@ export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => 
 
     const options: { value: LinkKind; label: string }[] = [
         { value: 'page', label: t('share.kind.page') },
-        ...(file.direct_url !== null ? [{ value: 'direct' as const, label: t('share.kind.direct') }] : []),
-        ...(hotlinkUrl !== null ? [{ value: 'hotlink' as const, label: t('share.kind.hotlink') }] : []),
+        ...(urls.direct !== null ? [{ value: 'direct' as const, label: t('share.kind.direct') }] : []),
+        ...(urls.hotlink !== null ? [{ value: 'hotlink' as const, label: t('share.kind.hotlink') }] : []),
     ];
 
     const doCopy = () => {
@@ -95,10 +108,15 @@ export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => 
             : []),
         ...(file.has_password ? ['', t('share.mailPassword')] : []),
     ];
-    const mailto = mailtoHref(t('share.mailSubject', { site: SITE_NAME, name: file.name }), mailBody);
+    const mailto = mailtoHref(t('share.mailSubject', { site: SITE_NAME, name }), mailBody);
 
     return (
-        <Dialog open title={t('share.title', { name: file.name })} onClose={onClose} wide>
+        <Dialog open title={t('share.title', { name })} onClose={onClose} wide>
+            {e2e !== undefined && (
+                <InlineAlert tone={e2e.once ? 'warning' : 'info'}>
+                    {e2e.once ? `${t('share.e2eKey')} ${t('share.e2eOnce')}` : t('share.e2eKey')}
+                </InlineAlert>
+            )}
             {options.length > 1 && (
                 <RadioGroup<LinkKind>
                     legend={t('share.kindLegend')}
@@ -143,7 +161,7 @@ export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => 
                     <Button
                         icon='ios_share'
                         onClick={() => {
-                            navigator.share({ title: file.name, url }).catch(() => {});
+                            navigator.share({ title: name, url }).catch(() => {});
                         }}
                     >
                         {t('share.otherApps')}
@@ -161,12 +179,8 @@ export function ShareDialog({ file, onClose }: { file: FileItem; onClose: () => 
             </div>
             {qr && url !== '' && (
                 <div className='flex flex-col items-center gap-3 rounded-md border border-line p-4'>
-                    <QrCode text={url} label={t('share.qrLabel', { name: file.name })} />
-                    <Button
-                        size='sm'
-                        icon='download'
-                        onClick={() => void saveQrImage(url, `qr-${fileStem(file.name)}.png`)}
-                    >
+                    <QrCode text={url} label={t('share.qrLabel', { name })} />
+                    <Button size='sm' icon='download' onClick={() => void saveQrImage(url, `qr-${fileStem(name)}.png`)}>
                         {t('share.saveQr')}
                     </Button>
                 </div>

@@ -16,7 +16,8 @@
         "groups": "Gruppen",
         "forbidden": "Sie haben keine Berechtigung, diese Seite anzuzeigen",
         "requests": "Dateianfragen",
-        "requestUpload": "Dateien senden"
+        "requestUpload": "Dateien senden",
+        "e2e": "E2E-Schlüssel"
     },
     "notFound": {
         "description": "Bitte prüfen Sie die URL.",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "Der besitzende Benutzer und die besitzende Gruppe können keine Mitglieder sein.",
         "requestFull": "Dieser Link hat die Anzahl der Dateien erreicht, die er annimmt.",
         "requestPasswordRequired": "Laut den Einstellungen der Website brauchen Dateianfragen ein Zugangspasswort.",
-        "uploadFinalizing": "Ein Upload zu einem Link wird gerade abgeschlossen. Versuchen Sie es gleich noch einmal."
+        "uploadFinalizing": "Ein Upload zu einem Link wird gerade abgeschlossen. Versuchen Sie es gleich noch einmal.",
+        "e2eUnavailable": "E2E ist auf dieser Website nicht verfügbar.",
+        "e2eRequired": "Diese Website verlangt E2E-Verschlüsselung.",
+        "e2eKeyUnavailable": "Sie besitzen den E2E-Schlüssel nicht, den dieser Vorgang benötigt.",
+        "e2eRequiresHttps": "E2E kann nicht verwendet werden, weil diese Website nicht über https bereitgestellt wird.",
+        "e2eKeyRequired": "Dieser Vorgang benötigt einen E2E-Schlüssel. Erstellen Sie einen unter „E2E-Schlüssel“ in Ihren persönlichen Einstellungen.",
+        "e2eKeyChanged": "Ein E2E-Schlüssel wurde an anderer Stelle geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+        "e2eLoss": "Nach diesem Vorgang könnten einige E2E-Dateien nicht mehr entschlüsselt werden.",
+        "lastKeyHolder": "Dies ist nicht möglich, weil dadurch der letzte Empfänger mit dem Schlüssel dieses Links entfernt würde. Geben Sie den Schlüssel zuerst an andere Empfänger."
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "Die Website schreibt serverseitige Verschlüsselung vor. Laden Sie die Datei mit eingeschalteter Verschlüsselung erneut hoch.",
             "serverEncryptionUnavailable": "Auf dieser Website kann keine serverseitige Verschlüsselung verwendet werden. Laden Sie die Datei mit ausgeschalteter Verschlüsselung erneut hoch.",
             "unlimitedNotAllowed": "Auf dieser Website sind keine unbegrenzte Gültigkeit und keine unbegrenzten Downloads erlaubt."
-        }
+        },
+        "e2eOnce": "Der Link dieser Datei kann nur hier kopiert werden. Nach dem Entfernen aus der Liste kann er nicht erneut angezeigt werden.",
+        "e2eNoKey": "Sie haben keinen E2E-Schlüssel, daher wird der Link nur einmal angezeigt, wenn der Upload abgeschlossen ist.",
+        "e2eUnlock": "Entsperren Sie Ihren E2E-Schlüssel, um mit E2E hochzuladen.",
+        "e2eNoGroupKeyTitle": "Die Gruppe hat noch keinen Schlüssel",
+        "e2eNoGroupKey": "Da die Gruppe noch keinen Schlüssel hat, können andere Mitglieder den Link dieser Datei nicht erneut anzeigen. Der Link wird nur einmal angezeigt, wenn der Upload abgeschlossen ist."
     },
     "encryption": {
         "server": "Auf dem Server verschlüsseln",
         "serverHelp": "Die Datei wird mit einem eigenen Schlüssel verschlüsselt gespeichert.",
-        "serverRequired": "Die Website schreibt diese Verschlüsselung vor."
+        "serverRequired": "Die Website schreibt diese Verschlüsselung vor.",
+        "e2e": "Ende-zu-Ende verschlüsseln (E2E)",
+        "e2eHelp": "Die Datei wird in diesem Browser verschlüsselt, bevor sie gesendet wird. Der Server kann weder Inhalt noch Namen lesen. Vorschauen und Hotlinks sind nicht verfügbar.",
+        "e2eRequired": "Von den Einstellungen der Website vorgeschrieben."
     },
     "replace": {
         "keepsEncryption": "Die Verschlüsselung entspricht der der gewählten Datei.",
-        "sourceDescription": "{{size}}, Verschlüsselung: {{encryption}}"
+        "sourceDescription": "{{size}}, Verschlüsselung: {{encryption}}",
+        "e2eNewKey": "Der neue Inhalt wird mit einem neuen Schlüssel Ende-zu-Ende verschlüsselt, daher ändert sich der Teil des Links nach #k= (der Schlüssel). Senden Sie die URL mit dem Schlüssel erneut; der Rest der URL bleibt gleich.",
+        "e2eToPlain": "Nach dem Ersetzen ist die Datei nicht mehr Ende-zu-Ende verschlüsselt, und die URL ohne Schlüssel kann den Inhalt lesen."
     },
     "received": {
         "badge": "Empfangen",
@@ -642,7 +661,9 @@
             "passwordOn": "Zugangspasswort festlegen",
             "newPassword": "Neues Zugangspasswort",
             "passwordHelp": "Teilen Sie es den Sendenden auf einem anderen Weg als die URL mit.",
-            "noPasswordWarning": "An einen Link ohne Zugangspasswort kann jeder, der die URL kennt, Dateien senden."
+            "noPasswordWarning": "An einen Link ohne Zugangspasswort kann jeder, der die URL kennt, Dateien senden.",
+            "e2eNote": "Der Browser der sendenden Person verschlüsselt die Dateien, ihre Namen und Kommentare. Nur Empfänger, die den Linkschlüssel erhalten haben, können die empfangenen Dateien öffnen. Zum Erstellen oder Aktivieren wird Ihr E2E-Schlüssel benötigt.",
+            "e2eUnlock": "Entsperren Sie Ihren E2E-Schlüssel, um den Schlüssel des E2E-Links zu erstellen."
         },
         "members": {
             "title": "Mitglieder",
@@ -712,6 +733,24 @@
             "moveToMeHelp": "Sie gehören dann Ihnen als empfangene Dateien ohne Link. Beim Rückgängigmachen kommen sie nicht zum Link zurück.",
             "choose": "Wählen Sie, was mit den empfangenen Dateien geschieht.",
             "arrived": "Es sind Dateien eingegangen. Wählen Sie, was mit den empfangenen Dateien geschieht."
+        },
+        "keys": {
+            "title": "Schlüssel des E2E-Links",
+            "help": "Nur Empfänger, die den Linkschlüssel erhalten haben, können die empfangenen Dateien öffnen. Empfänger sind der Besitzer, die Mitglieder, alle Admins, die Besitzergruppe und die Mitgliedsgruppen.",
+            "group": "Gruppe „{{name}}“",
+            "hiddenUser": "(andere Person)",
+            "rekeySuggested": "Jemand gehört nicht mehr zu den Empfängern. Ein neuer Schlüssel wird empfohlen, damit diese Person künftige Dateien nicht öffnen kann.",
+            "noKey": "Es gibt keinen aktuellen Schlüssel. Erstellen Sie einen neuen Schlüssel.",
+            "rekey": "Neuen Linkschlüssel erstellen",
+            "rekeyText": "Ein neuer Schlüssel schützt die Dateien, die ab jetzt eingehen. Bisher empfangene Dateien bleiben für die aktuellen Empfänger lesbar. Der neue Schlüssel wird an die Empfänger mit E2E-Schlüssel verteilt.",
+            "rekeyed": "Der Linkschlüssel wurde neu erstellt.",
+            "source": {
+                "owner": "Besitzer",
+                "owner_group": "Besitzergruppe",
+                "member": "Mitglied",
+                "member_group": "Mitgliedsgruppe",
+                "admin": "Admin"
+            }
         }
     },
     "requestUpload": {
@@ -756,6 +795,163 @@
         "commentSaved": "Kommentar gespeichert.",
         "deleteOf": "{{name}} löschen",
         "deleted": "{{name}} wurde gelöscht.",
-        "restored": "{{name}} wurde wiederhergestellt."
+        "restored": "{{name}} wurde wiederhergestellt.",
+        "e2e": "Dateien, ihre Namen und Kommentare werden in diesem Browser Ende-zu-Ende verschlüsselt, bevor sie gesendet werden. Nur die Empfänger des Links können sie öffnen.",
+        "e2eUnsupported": "Dieser Link nimmt Ende-zu-Ende verschlüsselte (E2E) Dateien an. Dieser Browser kann sie nicht verschlüsseln (die Verbindung ist nicht https oder Verschlüsselung wird nicht unterstützt), daher können keine Dateien gesendet werden. Öffnen Sie die https-URL in einem aktuellen Browser.",
+        "e2eNoKey": "Der Schlüssel dieses Links wurde noch nicht erstellt, daher können jetzt keine Dateien gesendet werden. Wenden Sie sich an die Person, die Ihnen den Link geschickt hat.",
+        "e2eNoStorage": "Dieser Browser kann die Schlüssel der gesendeten Dateien nicht aufbewahren, daher können Sie sie hier später nicht umbenennen, kommentieren oder herunterladen.",
+        "e2eNoDeviceKey": "Auf diesem Gerät gibt es keinen Schlüssel zum Entschlüsseln dieser Datei. Sie kann nur gelöscht werden.",
+        "e2eKeysHelp": "Die Schlüssel verschlüsselter Dateien werden nur in dem Browser aufbewahrt, der sie gesendet hat, in einer nicht auslesbaren Form. In einem anderen Browser oder nach dem Löschen seiner Daten können die Dateien nicht umbenannt, kommentiert oder heruntergeladen werden."
+    },
+    "e2e": {
+        "intro": "Mit E2E (Ende-zu-Ende-Verschlüsselung) werden Dateien und ihre Namen in diesem Browser verschlüsselt, bevor sie gesendet werden. Der Server kann weder Inhalt noch Namen lesen. Mit Ihrem E2E-Schlüssel können Sie die Links Ihrer Dateien auf anderen Geräten erneut anzeigen und die Schlüssel von Gruppen und Anfragelinks empfangen.",
+        "siteOff": "E2E ist auf dieser Website ausgeschaltet. Bei einem vorhandenen Schlüssel können nur die Passphrase geändert oder der Schlüssel zurückgesetzt werden.",
+        "httpUnavailable": "Diese Website wird nicht über https bereitgestellt, daher kann E2E in diesem Browser nicht verwendet werden.",
+        "create": {
+            "title": "E2E-Schlüssel erstellen",
+            "text": "Wählen Sie eine Passphrase, um Ihren E2E-Schlüssel und einen Wiederherstellungsschlüssel zu erstellen. Wenn Sie Passphrase und Wiederherstellungsschlüssel beide verlieren, können die mit diesem Schlüssel geschützten Links nicht mehr angezeigt werden.",
+            "submit": "E2E-Schlüssel erstellen"
+        },
+        "passphrase": {
+            "label": "Passphrase",
+            "new": "Neue Passphrase",
+            "confirm": "Neue Passphrase bestätigen",
+            "advice": "{{min}} bis {{max}} Zeichen. Empfohlen wird ein Satz aus vier oder mehr Wörtern, der sich von Ihrem Anmeldepasswort unterscheidet.",
+            "mismatch": "Die Passphrasen stimmen nicht überein.",
+            "save": "Passphrase speichern",
+            "changed": "Die Passphrase wurde geändert.",
+            "changeTitle": "Passphrase ändern",
+            "changeText": "Der entsperrte Schlüssel wird mit der neuen Passphrase neu verpackt. Die Links Ihrer Dateien funktionieren weiter."
+        },
+        "unlock": {
+            "title": "E2E-Schlüssel entsperren",
+            "submit": "Entsperren",
+            "enterPassphrase": "Geben Sie Ihre Passphrase ein.",
+            "enterRecoveryKey": "Geben Sie Ihren Wiederherstellungsschlüssel ein.",
+            "wrongPassphrase": "Die Passphrase ist falsch.",
+            "wrongRecoveryKey": "Mit diesem Wiederherstellungsschlüssel lässt sich der Schlüssel nicht entsperren.",
+            "noKey": "Sie haben keinen E2E-Schlüssel. Erstellen Sie einen unter „E2E-Schlüssel“ in Ihren persönlichen Einstellungen.",
+            "useRecoveryKey": "Mit dem Wiederherstellungsschlüssel entsperren",
+            "usePassphrase": "Mit der Passphrase entsperren",
+            "slow": "Die Berechnung des Schlüssels kann einige Sekunden dauern.",
+            "tabOnly": "Der entsperrte Schlüssel bleibt nur im Speicher dieses Tabs. Nach dem Neuladen oder Schließen des Tabs entsperren Sie ihn erneut.",
+            "newPassphraseTitle": "Neue Passphrase festlegen",
+            "newPassphraseText": "Der Schlüssel wurde mit dem Wiederherstellungsschlüssel entsperrt. Legen Sie jetzt eine neue Passphrase fest. Der Wiederherstellungsschlüssel bleibt gültig."
+        },
+        "recovery": {
+            "label": "Wiederherstellungsschlüssel",
+            "inputHelp": "Groß- und Kleinschreibung, Leerzeichen und Bindestriche spielen keine Rolle.",
+            "title": "Wiederherstellungsschlüssel speichern",
+            "once": "Der Wiederherstellungsschlüssel wird nur jetzt angezeigt. Sie benötigen ihn, wenn Sie Ihre Passphrase vergessen. Bewahren Sie ihn sicher auf.",
+            "saveText": "Als Textdatei speichern",
+            "print": "Drucken",
+            "copyFailed": "Der Schlüssel konnte nicht kopiert werden. Schreiben Sie den angezeigten Wiederherstellungsschlüssel ab oder speichern Sie ihn als Textdatei.",
+            "kept": "Ich habe ihn sicher aufbewahrt",
+            "tail": "Geben Sie zur Bestätigung die letzten 4 Zeichen des Wiederherstellungsschlüssels ein",
+            "tailMismatch": "Die letzten 4 Zeichen stimmen nicht überein.",
+            "done": "Fertig",
+            "rotate": "Neuer Wiederherstellungsschlüssel",
+            "rotateConfirm": "Neuen Schlüssel ausstellen",
+            "rotateText": "Ein neuer Wiederherstellungsschlüssel wird erstellt. Der bisherige funktioniert sofort nicht mehr."
+        },
+        "key": {
+            "title": "Ihr E2E-Schlüssel",
+            "fingerprint": "Fingerabdruck",
+            "created": "Erstellt",
+            "updated": "Aktualisiert",
+            "state": "In diesem Tab",
+            "unlocked": "Entsperrt",
+            "locked": "Gesperrt",
+            "lock": "Sperren",
+            "unlockFirst": "Entsperren Sie Ihren E2E-Schlüssel in diesem Tab für diese Vorgänge."
+        },
+        "shareKeys": "Schlüssel verteilen",
+        "shared": "Schlüssel wurden verteilt (erstellte Gruppenschlüssel: {{keys}}, Verpackungen: {{shares}}).",
+        "nothingToShare": "Kein Schlüssel wartet auf Verteilung.",
+        "shareFailed": "{{n}} Schlüssel konnten nicht verteilt werden. Versuchen Sie es später erneut.",
+        "reset": {
+            "title": "E2E-Schlüssel zurücksetzen",
+            "text": "Verwenden Sie dies, wenn Sie Passphrase und Wiederherstellungsschlüssel beide verloren haben.",
+            "button": "Zurücksetzen",
+            "confirm": "Ihr aktueller E2E-Schlüssel wird widerrufen. Die Links der damit geschützten Dateien können nicht mehr angezeigt werden (bereits gesendete Links funktionieren weiter), und empfangene Gruppen- und Linkschlüssel sind erst wieder nutzbar, wenn jemand sie Ihnen erneut gibt. Erstellen Sie danach einen neuen Schlüssel."
+        },
+        "groups": {
+            "title": "Gruppenschlüssel",
+            "text": "E2E-Dateien im Besitz einer Gruppe und die Schlüssel von Anfragelinks für eine Gruppe werden durch den Gruppenschlüssel geschützt. Jedes Mitglied erhält ihn mit seinem eigenen E2E-Schlüssel.",
+            "holders": "Mitglieder mit dem Schlüssel: {{n}}",
+            "rekeySuggested": "Neuer Schlüssel empfohlen",
+            "details": "Details",
+            "generations": "Generationen: {{n}}",
+            "create": "Gruppenschlüssel erstellen",
+            "created": "Der Gruppenschlüssel wurde erstellt.",
+            "rekey": "Gruppenschlüssel erneuern",
+            "rekeyed": "Der Gruppenschlüssel wurde erneuert.",
+            "rekeyText": "Eine neue Generation wird erstellt und an jedes Mitglied mit E2E-Schlüssel verteilt. Nur was ab jetzt verpackt wird, ist durch die neue Generation geschützt. Aktuelle Mitglieder können mit älteren Generationen verpackte Dateien weiterhin entschlüsseln. Was ein ehemaliges Mitglied mit vor dem Austritt gespeicherten Schlüsseln öffnen konnte, bleibt für diese Person zugänglich.",
+            "notHolder": "Sie haben diesen Gruppenschlüssel noch nicht erhalten. Warten Sie, bis ein Mitglied, das ihn besitzt, ihn verteilt."
+        },
+        "status": {
+            "ready": "Übergeben",
+            "awaiting_share": "Wartet auf den Schlüssel",
+            "no_e2e_key": "Kein E2E-Schlüssel",
+            "no_group_key": "Kein Gruppenschlüssel"
+        },
+        "error": {
+            "wrongKey": "Der Schlüssel passt nicht, daher kann die Datei nicht entschlüsselt werden. Öffnen Sie den vollständigen Link genau so, wie Sie ihn erhalten haben.",
+            "damaged": "Die Datei ist beschädigt oder abgeschnitten, daher wurde die Entschlüsselung abgebrochen.",
+            "passphraseLength": "Geben Sie eine Passphrase mit {{min}} bis {{max}} Zeichen ein.",
+            "recoveryKeyTypo": "Der Wiederherstellungsschlüssel enthält einen Tippfehler.",
+            "linkKey": "Das Ende des Links fehlt möglicherweise. Öffnen Sie den vollständigen Link genau so, wie Sie ihn erhalten haben.",
+            "tooLong": "Dateiname oder Typ ist zu lang für die E2E-Verschlüsselung.",
+            "openFailed": "Der Schlüssel konnte nicht geöffnet werden. Möglicherweise wurde er erneuert.",
+            "generic": "Die Ende-zu-Ende-Verschlüsselung ist fehlgeschlagen ({{kind}})."
+        },
+        "file": {
+            "locked": "Entsperren Sie Ihren E2E-Schlüssel in diesem Tab, um Name und Inhalt dieser Datei zu sehen.",
+            "unlock": "E2E-Schlüssel entsperren",
+            "noEnvelope": "Der Schlüssel dieser Datei steckt nur in dem Link, der beim Hochladen angezeigt wurde. Sie kann hier nicht geöffnet und ihr Link nicht erneut angezeigt werden. Bereits gesendete Links funktionieren weiter.",
+            "oldKey": "Diese Datei ist mit einem früheren E2E-Schlüssel geschützt und kann hier nicht geöffnet werden. Bereits gesendete Links funktionieren weiter.",
+            "unavailable": "Sie haben den Schlüssel zum Öffnen dieser Datei (den Schlüssel ihrer Gruppe oder ihres Anfragelinks) noch nicht erhalten. Warten Sie, bis jemand, der ihn besitzt, ihn verteilt.",
+            "noLink": "Der Link einer E2E-Datei kann nur angezeigt werden, wenn ihr Dateischlüssel geöffnet ist.",
+            "encryptedComment": "(Verschlüsselter Kommentar)"
+        }
+    },
+    "share": {
+        "e2eKey": "Das Ende dieses Links (nach #k=) enthält den Entschlüsselungsschlüssel. Wer den vollständigen Link kennt, kann die Datei entschlüsseln.",
+        "e2eOnce": "Dieser Link wird nur jetzt angezeigt. Nach dem Schließen kann er nicht erneut angezeigt werden."
+    },
+    "download": {
+        "e2eButton": "Entschlüsseln und herunterladen",
+        "e2eProgress": "Fortschritt der Entschlüsselung",
+        "e2eSaved": "Die entschlüsselte Datei wurde gespeichert.",
+        "e2eTooLarge": "Dieser Browser kann keine Dateien über {{limit}} speichern. Öffnen Sie den Link in Chrome oder Edge auf einem Computer.",
+        "e2eAppleNote": "Auf iPhone und iPad können Dateien bis {{limit}} gespeichert werden.",
+        "e2eHttp": "Diese Website wird nicht über https bereitgestellt, daher können Ende-zu-Ende verschlüsselte Dateien in diesem Browser nicht entschlüsselt werden. Wenden Sie sich an die Administration der Website.",
+        "e2eNote": "Diese Datei ist Ende-zu-Ende verschlüsselt. Name und Inhalt werden in diesem Browser mit dem Schlüssel im Link entschlüsselt.",
+        "e2eLimitsTitle": "Was E2E nicht schützen kann",
+        "e2eLimitHistory": "Ein Link mit Schlüssel kann im Browserverlauf, in synchronisierten Daten und in den Nachrichten oder E-Mails bleiben, mit denen er gesendet wurde. Wer den Link kennt, kann die Datei entschlüsseln.",
+        "e2eLimitDevice": "Die Entschlüsselung erfolgt auf diesem Gerät. Vor einem nicht vertrauenswürdigen Gerät oder Browser schützt sie nicht. Gespeicherte Dateien sind nicht verschlüsselt.",
+        "e2eLimitServer": "Der Server verwaltet Größe, Zeiten und Downloadzahlen der Datei und liefert das Programm dieser Seite aus. Ein vom Server manipuliertes Programm hebt den Schutz auf."
+    },
+    "detail": {
+        "sections": {
+            "e2e": "Ende-zu-Ende-Verschlüsselung (E2E)"
+        }
+    },
+    "e2eLoss": {
+        "title": "E2E-Dateien lassen sich nicht mehr öffnen",
+        "body": "Nach diesem Vorgang kann niemand mehr {{files}} gesendete Dateien und {{received}} empfangene Dateien entschlüsseln. Dies kann nicht rückgängig gemacht werden. Fortfahren?",
+        "confirm": "Fortfahren"
+    },
+    "transfer": {
+        "e2eKeep": "Nach dem Verschieben können nur diejenigen den Link erneut anzeigen, die die aktuelle Verpackung öffnen können ({{who}}). Bereits geteilte Links funktionieren weiter.",
+        "e2eGroupMembers": "Mitglieder der Gruppe „{{name}}“",
+        "e2eUploader": "die hochladende Person"
+    },
+    "e2eSearch": {
+        "title": "Passende E2E-Dateien",
+        "locked": "Der Server kann die Namen von E2E-Dateien nicht durchsuchen. Entsperren Sie Ihren E2E-Schlüssel in diesem Tab, um auch sie zu durchsuchen.",
+        "none": "Kein E2E-Dateiname passt.",
+        "truncated": "Mehr als 5.000 E2E-Dateien erfüllen die Bedingungen, daher wurden nur die neuesten 5.000 durchsucht. Schränken Sie die Bedingungen ein.",
+        "unopened": "{{n}} E2E-Dateien konnten nicht durchsucht werden, weil dieser Tab ihre Schlüssel nicht öffnen kann."
     }
 }

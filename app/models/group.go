@@ -180,3 +180,10 @@ func ListGroupsByIDs(ctx context.Context, q Querier, ids []int64) ([]Group, erro
 	return queryRows(ctx, q, scanGroup,
 		`SELECT `+groupColumns+` FROM groups WHERE id IN (SELECT value FROM json_each(?))`, int64sJSON(ids))
 }
+
+// SetGroupRekeySuggestion writes at (nil to clear it) to
+// e2e_rekey_suggested_at of the group.
+func SetGroupRekeySuggestion(ctx context.Context, q Querier, groupID int64, at *int64) error {
+	_, err := q.ExecContext(ctx, `UPDATE groups SET e2e_rekey_suggested_at = ? WHERE id = ?`, at, groupID)
+	return err
+}

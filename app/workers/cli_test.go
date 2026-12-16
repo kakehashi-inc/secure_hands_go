@@ -411,10 +411,15 @@ func TestCLILocalMode(t *testing.T) {
 	if _, err := r.run(modules.OutputText, "apikey", "create", "x", "--scope", models.ScopeMeRead); modules.ExitCodeOf(err) != modules.ExitArgument {
 		t.Errorf("apikey create without --user = %v", err)
 	}
-	for _, args := range [][]string{{"me", "show"}, {"me", "sessions", "list"}} {
+	for _, args := range [][]string{{"me", "show"}, {"me", "sessions", "list"}, {"me", "e2e", "status"}} {
 		if _, err := r.run(modules.OutputText, args...); modules.ExitCodeOf(err) != modules.ExitArgument {
 			t.Errorf("%q in the local mode = %v", args, err)
 		}
+	}
+	plain := writeSecret(t, "content")
+	if _, err := r.run(modules.OutputText, "file", "upload", plain, "--e2e", "--shared", "--no-expiry", "--unlimited"); modules.ExitCodeOf(err) != modules.ExitArgument ||
+		!strings.Contains(err.Error(), "requires --remote") {
+		t.Errorf("file upload --e2e in the local mode = %v", err)
 	}
 }
 
@@ -428,6 +433,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	cliFileScenario(t, f, r, rt, adminKey)
 	cliRequestScenario(t, f, r, "--reauth-password-file", pw)
 	s3ID, _ := cliStorageScenario(t, r, "--reauth-password-file", pw)
+	cliE2EScenario(t, f, rt, r, "--reauth-password-file", pw)
 
 	// The account of the key owner.
 	var me struct {

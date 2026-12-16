@@ -12,6 +12,7 @@ import (
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/client"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 )
@@ -57,14 +58,14 @@ func TestUploaderTokenFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "uploader.json")
-	if _, found, err := readUploaderToken(path, server, token); err != nil || found {
-		t.Fatalf("missing file = %v %v", found, err)
+	if f, err := readUploaderToken(path, server, token); err != nil || f != nil {
+		t.Fatalf("missing file = %v %v", f, err)
 	}
 	uploader, _, err := security.NewPrefixedToken(security.UploaderTokenPrefix)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := writeUploaderToken(path, server, token, uploader); err != nil {
+	if err := writeUploaderToken(path, newUploaderToken(server, token, uploader)); err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS != "windows" {
@@ -72,17 +73,41 @@ func TestUploaderTokenFile(t *testing.T) {
 			t.Errorf("mode of the file = %v %v", info.Mode(), err)
 		}
 	}
-	if got, found, err := readUploaderToken(path, server, token); err != nil || !found || got != uploader {
-		t.Errorf("read = %q %v %v", got, found, err)
+	got, err := readUploaderToken(path, server, token)
+	if err != nil || got == nil || got.Token != uploader {
+		t.Fatalf("read = %+v %v", got, err)
 	}
-	if err := writeUploaderToken(path, server, token, uploader); modules.ExitCodeOf(err) != modules.ExitFileIO {
+	if err := writeUploaderToken(path, newUploaderToken(server, token, uploader)); modules.ExitCodeOf(err) != modules.ExitFileIO {
 		t.Errorf("writing over the file = %v", err)
+	}
+	if key, err := got.fileKey(7, path); key != nil || err != nil {
+		t.Errorf("key of a file without one = %v %v", key, err)
+	}
+	fileKey := bytes.Repeat([]byte{9}, encryption.E2EFileKeySize)
+	if err := got.addKey(path, 7, fileKey); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" {
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+			t.Errorf("mode of the file with a key = %v %v", info.Mode(), err)
+		}
+	}
+	again, err := readUploaderToken(path, server, token)
+	if err != nil || again.Token != uploader {
+		t.Fatalf("read with a key = %+v %v", again, err)
+	}
+	if key, err := again.fileKey(7, path); err != nil || !bytes.Equal(key, fileKey) {
+		t.Errorf("kept key = %x %v", key, err)
+	}
+	again.Keys["8"] = "short"
+	if _, err := again.fileKey(8, path); modules.ExitCodeOf(err) != modules.ExitArgument {
+		t.Errorf("damaged key = %v", err)
 	}
 	other, otherToken, err := requestLink("https://files.example.org/r/" + strings.Repeat("a", len(linkToken)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := readUploaderToken(path, other, otherToken); modules.ExitCodeOf(err) != modules.ExitArgument ||
+	if _, err := readUploaderToken(path, other, otherToken); modules.ExitCodeOf(err) != modules.ExitArgument ||
 		!strings.Contains(err.Error(), "another link") {
 		t.Errorf("file of another link = %v", err)
 	}
@@ -90,7 +115,7 @@ func TestUploaderTokenFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := readUploaderToken(path, elsewhere, token); modules.ExitCodeOf(err) != modules.ExitArgument {
+	if _, err := readUploaderToken(path, elsewhere, token); modules.ExitCodeOf(err) != modules.ExitArgument {
 		t.Errorf("file of another site = %v", err)
 	}
 	garbage := filepath.Join(t.TempDir(), "garbage.json")
@@ -98,7 +123,7 @@ func TestUploaderTokenFile(t *testing.T) {
 		if err := os.WriteFile(garbage, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := readUploaderToken(garbage, server, token); modules.ExitCodeOf(err) != modules.ExitArgument {
+		if _, err := readUploaderToken(garbage, server, token); modules.ExitCodeOf(err) != modules.ExitArgument {
 			t.Errorf("%s = %v", content, err)
 		}
 	}

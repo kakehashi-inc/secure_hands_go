@@ -27,6 +27,9 @@ type RequestCmd struct {
 	Received       RequestReceivedCmd       `cmd:"" help:"List the received files across the links, including those whose link was deleted"`
 	Zip            RequestZipCmd            `cmd:"" help:"Download received files of a link as one ZIP archive"`
 	Members        RequestMembersCmd        `cmd:"" help:"Add and remove the members (users and groups) of a link, or list them"`
+	Recipients     RequestRecipientsCmd     `cmd:"" help:"List who receives the end-to-end key of a link and whether they hold it (remote mode only)"`
+	ShareKeys      RequestShareKeysCmd      `cmd:"" name:"share-keys" help:"Hand the end-to-end key of a link to the recipients waiting for it (remote mode only)"`
+	Rekey          RequestRekeyCmd          `cmd:"" help:"Make a new end-to-end key for links; files received so far keep their key (remote mode only)"`
 	MoveToShared   RequestMoveToSharedCmd   `cmd:"" name:"move-to-shared" help:"Move a link to the shared area"`
 	SetOwner       RequestSetOwnerCmd       `cmd:"" name:"set-owner" help:"Give a link to a user or a group"`
 	MyFiles        RequestMyFilesCmd        `cmd:"" name:"my-files" help:"List, download, rename, comment on, delete and restore the files you sent to a link (needs neither --remote nor an API key)"`
@@ -364,11 +367,30 @@ func (c *RequestCreateCmd) Run(env *Env) error {
 	if err := c.members(ctx, b, &in); err != nil {
 		return err
 	}
+	var waiting []int64
+	if rb, ok := b.(*RemoteBackend); ok && c.E2E != nil && *c.E2E {
+		keys := newE2EKeys(env, rb, nil)
+		plan, err := createPlan(ctx, keys, in)
+		if err != nil {
+			return err
+		}
+		key, w, err := newLinkKey(ctx, keys, plan)
+		if err != nil {
+			return err
+		}
+		in.E2EKey, waiting = services.Value(key), w
+	}
 	r, err := b.CreateFileRequest(ctx, in)
 	if err != nil {
 		return err
 	}
-	return printRequest(ctx, env, r)
+	if err := printRequest(ctx, env, r); err != nil {
+		return err
+	}
+	if in.E2EKey.Present() {
+		printWaiting(env, waiting, in.MemberUserIDs.Present() || in.MemberEmails.Present() || in.Shared.Present())
+	}
+	return nil
 }
 
 // members sets the members of --member (email addresses and ids as given)
@@ -484,6 +506,13 @@ func (c *RequestEditCmd) Run(env *Env) error {
 	}
 	setOptional(&in.ServerEncryption, c.ServerEncryption)
 	setOptional(&in.E2E, c.E2E)
+	var waiting []int64
+	turnedOn := false
+	if rb, ok := b.(*RemoteBackend); ok && c.E2E != nil && *c.E2E {
+		if waiting, turnedOn, err = c.linkKey(ctx, env, rb, id, &in); err != nil {
+			return err
+		}
+	}
 	switch {
 	case c.PasswordFile != nil:
 		p, err := readPasswordFile(env, *c.PasswordFile)
@@ -498,7 +527,35 @@ func (c *RequestEditCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
-	return printRequest(ctx, env, r)
+	if err := printRequest(ctx, env, r); err != nil {
+		return err
+	}
+	if turnedOn {
+		printWaiting(env, waiting, true)
+	}
+	return nil
+}
+
+// linkKey sets on in a new key of the link with id for --e2e, which the
+// server installs only when it turns end-to-end encryption on, and
+// returns the groups left waiting for a share with whether the key turns
+// it on.
+func (c *RequestEditCmd) linkKey(ctx context.Context, env *Env, b *RemoteBackend, id int64, in *services.FileRequestUpdate) ([]int64, bool, error) {
+	r, err := b.GetFileRequest(ctx, id)
+	if err != nil {
+		return nil, false, err
+	}
+	keys := newE2EKeys(env, b, nil)
+	plan, err := editPlan(ctx, keys, r)
+	if err != nil {
+		return nil, false, err
+	}
+	key, waiting, err := newLinkKey(ctx, keys, plan)
+	if err != nil {
+		return nil, false, err
+	}
+	in.E2EKey = services.Value(key)
+	return waiting, !r.E2E, nil
 }
 
 // RequestDeleteCmd deletes a link.

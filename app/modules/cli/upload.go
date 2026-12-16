@@ -266,19 +266,73 @@ feed:
 	return ctx.Err()
 }
 
+// chunkReleaser is a source of chunks that forgets what it keeps for the
+// bytes the server accepted.
+type chunkReleaser interface {
+	release(off, n int64)
+}
+
+// sourceReader reads its source and keeps the first failure other than
+// io.EOF.
+type sourceReader struct {
+	r   io.ReaderAt
+	mu  sync.Mutex
+	err error
+}
+
+// ReadAt reads the source at off.
+func (s *sourceReader) ReadAt(p []byte, off int64) (int, error) {
+	n, err := s.r.ReadAt(p, off)
+	if err != nil && !errors.Is(err, io.EOF) {
+		s.mu.Lock()
+		if s.err == nil {
+			s.err = err
+		}
+		s.mu.Unlock()
+	}
+	return n, err
+}
+
+// failure returns the first failure of the source, or nil.
+func (s *sourceReader) failure() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.err
+}
+
 // putChunk reads the chunk index of r to compute its SHA-256, then sends
-// it with the retry rule.
+// it with the retry rule. A chunk holds chunk_body_size bytes of r, or
+// chunk_size bytes when the answer has no chunk_body_size. A failure to
+// read r is not retried and is an ExitError with ExitFileIO. Once the
+// server accepts the chunk, a chunkReleaser r releases its bytes.
 func (s *chunkSender[T]) putChunk(ctx context.Context, created services.UploadCreated, index int64, r io.ReaderAt, size int64) error {
-	off := index * created.ChunkSize
-	n := max(0, min(created.ChunkSize, size-off))
+	stride := created.ChunkBodySize
+	if stride <= 0 {
+		stride = created.ChunkSize
+	}
+	off := index * stride
+	n := max(0, min(stride, size-off))
+	src := &sourceReader{r: r}
 	h := sha256.New()
-	if _, err := io.Copy(h, io.NewSectionReader(r, off, n)); err != nil {
+	if _, err := io.Copy(h, io.NewSectionReader(src, off, n)); err != nil {
 		return modules.NewExitErrorf(modules.ExitFileIO, "cannot read the file: %v", err)
 	}
 	sum := h.Sum(nil)
-	return withRetry(ctx, transient, func() error {
-		return s.b.PutChunk(ctx, created.ID, index, io.NewSectionReader(r, off, n), n, sum)
+	err := withRetry(ctx, func(err error) (time.Duration, bool) {
+		if src.failure() != nil {
+			return 0, false
+		}
+		return transient(err)
+	}, func() error {
+		return s.b.PutChunk(ctx, created.ID, index, io.NewSectionReader(src, off, n), n, sum)
 	})
+	if failed := src.failure(); failed != nil {
+		return modules.NewExitErrorf(modules.ExitFileIO, "cannot read the file: %v", failed)
+	}
+	if rel, ok := r.(chunkReleaser); ok && err == nil {
+		rel.release(off, n)
+	}
+	return err
 }
 
 // complete completes the session id. While the server is completing it

@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -77,15 +76,15 @@ var (
 // UploadCreate is the body of POST /uploads.
 type UploadCreate struct {
 	FileLimits
-	Name             Optional[string]         `json:"name"`
-	Size             Optional[int64]          `json:"size"`
-	ContentType      Optional[string]         `json:"content_type"`
-	E2E              Optional[jsontext.Value] `json:"e2e"`
-	Password         Optional[string]         `json:"password"`
-	Shared           Optional[bool]           `json:"shared"`
-	OwnerGroupID     Optional[int64]          `json:"owner_group_id"`
-	ReplaceFileID    Optional[int64]          `json:"replace_file_id"`
-	ServerEncryption Optional[bool]           `json:"server_encryption"`
+	Name             Optional[string]    `json:"name"`
+	Size             Optional[int64]     `json:"size"`
+	ContentType      Optional[string]    `json:"content_type"`
+	E2E              Optional[UploadE2E] `json:"e2e"`
+	Password         Optional[string]    `json:"password"`
+	Shared           Optional[bool]      `json:"shared"`
+	OwnerGroupID     Optional[int64]     `json:"owner_group_id"`
+	ReplaceFileID    Optional[int64]     `json:"replace_file_id"`
+	ServerEncryption Optional[bool]      `json:"server_encryption"`
 	// OwnerUserID is the owner that the CLI in local mode chooses when it
 	// chooses neither the shared area nor a group.
 	OwnerUserID int64 `json:"-"`
@@ -244,6 +243,7 @@ type uploadPlan struct {
 	downloads   *int64
 	password    *string
 	encrypt     bool
+	e2e         *e2eUpload
 	lastValues  map[string]any
 }
 
@@ -254,9 +254,23 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 		nullMember{sharedField, in.Shared.Null}, nullMember{ownerGroupField, in.OwnerGroupID.Null},
 		nullMember{"replace_file_id", in.ReplaceFileID.Null}, nullMember{passwordField, in.Password.Null},
 		nullMember{e2eField, in.E2E.Null})
-	if in.Name.Present() {
+	if in.E2E.Present() {
+		p.e2e = parseUploadE2E(in.E2E.Value, false, &errs)
+	}
+	switch {
+	case p.e2e != nil:
+		if in.Name.Present() && in.Name.Value != "" {
+			errs = append(errs, Field(fileNameField, RuleNotAllowed))
+		}
+		if in.ContentType.Present() {
+			errs = append(errs, Field("content_type", RuleNotAllowed))
+		}
+		if in.Size.Present() && !validE2ESize(in.Size.Value) {
+			errs = append(errs, Field("size", RuleInvalidFormat))
+		}
+	case in.Name.Present():
 		p.name = fileName(in.Name.Value, fileNameField, &errs)
-	} else if !in.Name.Null {
+	case !in.Name.Null:
 		errs = append(errs, Field(fileNameField, RuleRequired))
 	}
 	switch {
@@ -265,14 +279,15 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 	case in.Size.Present() && in.Size.Value < 0:
 		errs = append(errs, FieldLimit("size", RuleOutOfRange, 0))
 	}
-	p.contentType = declaredContentType(in.ContentType, &errs)
-	if in.E2E.Present() {
-		errs = append(errs, Field(e2eField, RuleNotAllowed))
+	if p.e2e == nil {
+		p.contentType = declaredContentType(in.ContentType, &errs)
+	} else {
+		p.contentType = e2eContentType
 	}
 	encrypt, policyErr := uploadServerEncryption(snap.String(settings.EncryptionServerPolicy), in.ServerEncryption, &errs)
 	p.encrypt = encrypt
-	if policyErr == nil && snap.String(settings.EncryptionE2EPolicy) == settings.PolicyRequired {
-		policyErr = PolicyViolation(PolicyE2ERequired)
+	if policyErr == nil {
+		policyErr = e2eUploadPolicy(snap, p.e2e != nil)
 	}
 	if in.ReplaceFileID.Present() {
 		kept := []struct {
@@ -299,7 +314,7 @@ func (s *Files) planUpload(ctx context.Context, snap *settings.Snapshot, in Uplo
 		p.expiresAt, p.expiresIn, p.downloads = at, secs, n
 		p.lastValues = map[string]any{"expiry": lastExpiry, "downloads": lastDownloads,
 			"password_enabled": in.Password.Present(), "shared": in.Shared.Present() && in.Shared.Value,
-			"owner_group_id": nil, "server_encryption": encrypt, "e2e": false}
+			"owner_group_id": nil, "server_encryption": encrypt, "e2e": p.e2e != nil}
 		if in.OwnerGroupID.Present() {
 			p.lastValues["owner_group_id"] = in.OwnerGroupID.Value
 		}
@@ -349,7 +364,7 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 	}
 	spec := sessionSpec{
 		kind: models.UploadKindUser, name: plan.name, contentType: plan.contentType, size: in.Size.Value,
-		encrypt: plan.encrypt, single: single,
+		encrypt: plan.encrypt, single: single, e2e: plan.e2e != nil,
 	}
 	spec.reserve = func(tx *sql.Tx, sess *models.UploadSession) error {
 		sess.FileExpiresAt, sess.FileExpiresIn, sess.FileDownloads = plan.expiresAt, plan.expiresIn, plan.downloads
@@ -370,8 +385,13 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 			if err := rights.require(rights.manage); err != nil {
 				return err
 			}
-			if target.Received || target.E2EMeta != nil {
+			if target.Received {
 				return Invalid(Field("replace_file_id", RuleNotAllowed))
+			}
+			if plan.e2e != nil {
+				if err := checkOwnerEnvelope(ctx, tx, actor, target.OwnerGroupID, plan.e2e); err != nil {
+					return err
+				}
 			}
 			sess.Kind, sess.ReplaceFileID, sess.UserID = models.UploadKindReplace, &target.ID, actorUserID(actor)
 			if user, n := replaceCharge(actor, &target, sess.DeclaredSize); user != 0 {
@@ -384,6 +404,14 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 			}
 			sess.UserID, sess.OwnerGroupID, sess.AsShared = uploaderOf(actor, owner), owner.groupID, owner.shared
 			charged, amount = sess.UserID, sess.DeclaredSize
+			if plan.e2e != nil {
+				if err := checkOwnerEnvelope(ctx, tx, actor, owner.groupID, plan.e2e); err != nil {
+					return err
+				}
+			}
+		}
+		if plan.e2e != nil {
+			setSessionE2E(sess, plan.e2e)
 		}
 		if sess.UserID != nil {
 			open, err := models.CountUserOpenUploads(ctx, tx, *sess.UserID)
@@ -417,12 +445,32 @@ func (s *Files) createUpload(ctx context.Context, actor *Actor, in UploadCreate,
 }
 
 // uploadCreated returns the answer to the creation of sess with its write
-// token (empty for a session that the token does not authorize).
+// token (empty for a session that the token does not authorize). The
+// chunks of an end-to-end upload carry chunk_size plain bytes of the file
+// as chunk_body_size bytes of ciphertext.
 func uploadCreated(sess *models.UploadSession, token string) UploadCreated {
+	plain := sess.ChunkBytes
+	if sess.E2EHeader != nil {
+		plain = e2ePlainChunk(sess.ChunkBytes)
+	}
 	return UploadCreated{
-		ID: sess.PublicID, UploadToken: token, ChunkSize: sess.ChunkBytes, ChunkBodySize: sess.ChunkBytes,
+		ID: sess.PublicID, UploadToken: token, ChunkSize: plain, ChunkBodySize: sess.ChunkBytes,
 		ChunkCount: sess.ChunkCount, UploadExpiresAt: utcTime(sess.ExpiresAt),
 	}
+}
+
+// e2eUploadPolicy returns the policy_violation of an upload that is end-to-end
+// encrypted when e2e is set: e2e_unavailable when end-to-end encryption is
+// unavailable (E2EAvailable), and e2e_required for a plain upload while the
+// settings require end-to-end encryption.
+func e2eUploadPolicy(snap *settings.Snapshot, e2e bool) error {
+	switch {
+	case e2e && !E2EAvailable(snap):
+		return PolicyViolation(PolicyE2EUnavailable)
+	case !e2e && e2eRequired(snap):
+		return PolicyViolation(PolicyE2ERequired)
+	}
+	return nil
 }
 
 // sessionSpec is an upload session for openUpload: the file it makes and
@@ -433,6 +481,9 @@ type sessionSpec struct {
 	contentType string
 	size        int64
 	encrypt     bool
+	// e2e marks an upload of end-to-end ciphertext: its chunks are whole
+	// end-to-end chunks, which the server layer encrypts one by one.
+	e2e bool
 	// single makes the whole file one chunk.
 	single bool
 	// reserve runs first in the transaction of the creation: it checks
@@ -479,14 +530,18 @@ func (s *Files) openUpload(ctx context.Context, snap *settings.Snapshot, spec se
 	}
 	size := spec.size
 	chunk := ChunkSize(snap.Int(settings.UploadChunkBytes), size)
-	if spec.single {
+	layerChunk := int64(encryption.SHC1ChunkSize)
+	switch {
+	case spec.single:
 		chunk = max(1, size)
+	case spec.e2e:
+		chunk, layerChunk = e2eBodyChunk(chunk), encryption.SHC1DoubleChunkSize
 	}
 	stored := size
 	var dek []byte
 	var header *encryption.SHC1Header
 	if spec.encrypt {
-		if dek, header, err = newServerLayer(s.keyring); err != nil {
+		if dek, header, err = newServerLayer(s.keyring, layerChunk); err != nil {
 			return models.UploadSession{}, "", err
 		}
 		stored = encryption.SHC1StoredSize(size, header.ChunkSize())
@@ -575,8 +630,10 @@ func (s *Files) abortUnused(ctx context.Context, remote *storage.S3, backendID i
 }
 
 // newServerLayer returns a new data key and the SHC1 header of the server
-// layer over plain content for it. keyring must be set.
-func newServerLayer(keyring *encryption.Keyring) ([]byte, *encryption.SHC1Header, error) {
+// layer with the plaintext chunk chunkSize for it (SHC1ChunkSize over plain
+// content, SHC1DoubleChunkSize over end-to-end ciphertext). keyring must be
+// set.
+func newServerLayer(keyring *encryption.Keyring, chunkSize int64) ([]byte, *encryption.SHC1Header, error) {
 	if keyring == nil {
 		return nil, nil, errors.New("server-side encryption needs secret.key")
 	}
@@ -584,7 +641,7 @@ func newServerLayer(keyring *encryption.Keyring) ([]byte, *encryption.SHC1Header
 	if err != nil {
 		return nil, nil, err
 	}
-	header, err := encryption.NewSHC1Header(dek, encryption.LayerServer, encryption.SHC1ChunkSize)
+	header, err := encryption.NewSHC1Header(dek, encryption.LayerServer, chunkSize)
 	return dek, header, err
 }
 
@@ -1269,7 +1326,7 @@ func uploadTargetOK(ctx context.Context, q models.Querier, sess *models.UploadSe
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) {
 			return false, nil
 		}
-		return err == nil && rights.manage && !f.Received && f.E2EMeta == nil, err
+		return err == nil && rights.manage && !f.Received, err
 	case sess.AsShared:
 		return actor.Has(models.PermissionSharedManage), nil
 	case sess.OwnerGroupID != nil:
@@ -1346,7 +1403,8 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 		}
 		blob := models.Blob{
 			StorageBackendID: cur.StorageBackendID, ObjectKey: cur.ObjectKey, ContentSize: cur.DeclaredSize,
-			StoredSize: cur.DeclaredSize, StoredDigest: digest, DigestChunkBytes: cur.ChunkBytes, CreatedAt: now,
+			StoredSize: cur.DeclaredSize, StoredDigest: digest, DigestChunkBytes: cur.ChunkBytes,
+			E2EHeader: cur.E2EHeader, CreatedAt: now,
 		}
 		var enc *encryption.SHC1Cipher
 		var dek []byte
@@ -1370,6 +1428,9 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			sniffed = *cur.DetectedContentType
 		}
 		contentType := security.ResolveContentType(cur.Name, sniffed)
+		if cur.E2EHeader != nil {
+			contentType = e2eContentType
+		}
 		event := AuditEvent{Action: ActionFileUpload, TargetType: TargetFile}
 		var before models.File
 		if cur.Kind == models.UploadKindReplace {
@@ -1380,6 +1441,7 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			before = f
 			f.BlobID, f.SizeBytes, f.ContentType, f.TypeCategory = blob.ID, cur.DeclaredSize, contentType, security.TypeCategory(contentType)
 			f.Name, f.NameFold, f.UploadedByUserID = cur.Name, FoldName(cur.Name), cur.UserID
+			setFileE2E(&f, &cur)
 			recheckHotlink(&f)
 			if err := saveFile(ctx, tx, &f, now); err != nil {
 				return err
@@ -1396,6 +1458,7 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 				SizeBytes: cur.DeclaredSize, Comment: cur.Comment, UploaderTokenHash: cur.UploaderTokenHash,
 				CreatedAt: now, UpdatedAt: now,
 			}
+			setFileE2E(&f, &cur)
 			if err := models.InsertFile(ctx, tx, &f); err != nil {
 				return err
 			}
@@ -1426,6 +1489,7 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			case cur.OwnerGroupID == nil:
 				f.OwnerUserID = cur.UserID
 			}
+			setFileE2E(&f, &cur)
 			if err := models.InsertFile(ctx, tx, &f); err != nil {
 				return err
 			}

@@ -132,11 +132,11 @@ func stringOrDash(s *string) string {
 func filePairs(f services.File, loc *time.Location) [][2]string {
 	comment := stringOrDash(f.Comment)
 	if f.E2EComment != nil {
-		comment = "(encrypted)"
+		comment = encryptedCell
 	}
 	rows := [][2]string{
 		{"ID", idText(f.ID)},
-		{"Name", f.Name},
+		{"Name", nameCell(f)},
 		{"Size", formatBytes(uint64(max(0, f.Size)))},
 		{"Content type", f.ContentType},
 		{"Type", f.TypeCategory},
@@ -536,11 +536,21 @@ type FileListCmd struct {
 	Conditions FileFilterFlags `embed:""`
 	Filter     *string         `placeholder:"NAME" help:"Start from a saved filter (remote mode only); the other arguments change its conditions"`
 	Page       PageFlags       `embed:""`
+	E2E        E2ENamesFlags   `embed:""`
 }
 
-// Run prints the files that match the conditions.
+func (c *FileListCmd) stdinArgs() []*string {
+	return c.E2E.Unlock.files()
+}
+
+// Run prints the files that match the conditions. With --e2e-names the
+// names of the end-to-end encrypted files are opened, and searched with
+// --q through the index of GET /files/e2e-index (openListing).
 func (c *FileListCmd) Run(env *Env) error {
 	ctx := context.Background()
+	if err := c.E2E.check(env.Conn.Remote); err != nil {
+		return err
+	}
 	b, err := env.Backend(nil)
 	if err != nil {
 		return err
@@ -583,24 +593,45 @@ func (c *FileListCmd) Run(env *Env) error {
 		return err
 	}
 	warnIgnored(warnings)
-	return printPage(ctx, env, p, []string{"ID", "NAME", "SIZE", "EXPIRES", "DOWNLOADS", "OWNER", "FLAGS"},
-		func(f services.File, loc *time.Location) []string {
-			return []string{idText(f.ID), f.Name, formatBytes(uint64(max(0, f.Size))), expiresText(f.ExpiresAt, loc),
-				downloadsText(f), ownerLabel(f), fileFlags(f)}
-		}, func(f services.File) int64 { return f.ID })
+	header := []string{"ID", "NAME", "SIZE", "EXPIRES", "DOWNLOADS", "OWNER", "FLAGS"}
+	row := func(f services.File, loc *time.Location) []string {
+		return []string{idText(f.ID), nameCell(f), formatBytes(uint64(max(0, f.Size))), expiresText(f.ExpiresAt, loc),
+			downloadsText(f), ownerLabel(f), fileFlags(f)}
+	}
+	if !c.E2E.E2ENames {
+		return printPage(ctx, env, p, header, row, func(f services.File) int64 { return f.ID })
+	}
+	l, err := openListing(ctx, env, b, &c.E2E.Unlock, p, q.Get("q"), nil,
+		func(ctx context.Context, rb *RemoteBackend) (services.E2EIndex, error) {
+			return rb.GetFileE2EIndex(ctx, indexQuery(q))
+		})
+	if err != nil {
+		return err
+	}
+	return printListing(ctx, env, l, header, row)
 }
 
 // FileShowCmd shows a file.
 type FileShowCmd struct {
-	ID string `arg:"" placeholder:"ID" help:"ID of the file"`
+	ID     string         `arg:"" placeholder:"ID" help:"ID of the file"`
+	Unlock E2EUnlockFlags `embed:""`
 }
 
-// Run prints the file.
+func (c *FileShowCmd) stdinArgs() []*string {
+	return c.Unlock.files()
+}
+
+// Run prints the file; in the remote mode the name and the comment of an
+// end-to-end encrypted file are opened with the keys of the API key owner
+// (openShownFile).
 func (c *FileShowCmd) Run(env *Env) error {
 	ctx := context.Background()
 	id, err := fileID(c.ID)
 	if err != nil {
 		return err
+	}
+	if !env.Conn.Remote && c.Unlock.given() {
+		return argumentErrorf("%s", e2eRemoteMessage)
 	}
 	b, err := env.Backend(nil)
 	if err != nil {
@@ -610,24 +641,32 @@ func (c *FileShowCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
+	if f, err = openShownFile(ctx, env, b, &c.Unlock, f); err != nil {
+		return err
+	}
 	return printFile(ctx, env, f)
 }
 
 // FileEditCmd changes a file.
 type FileEditCmd struct {
 	ID           string         `arg:"" placeholder:"ID" help:"ID of the file"`
-	Name         *string        `placeholder:"NAME" help:"New name"`
+	Name         *string        `placeholder:"NAME" help:"New name (of an end-to-end encrypted file: remote mode only, sealed on this device)"`
 	Limits       FileLimitFlags `embed:""`
 	PasswordFile *string        `name:"password-file" placeholder:"FILE|-" help:"File with the new download password on its first line"`
 	NoPassword   bool           `name:"no-password" help:"Remove the download password"`
+	Unlock       E2EUnlockFlags `embed:""`
 }
 
 func (c *FileEditCmd) stdinArgs() []*string {
-	return []*string{c.PasswordFile}
+	return append([]*string{c.PasswordFile}, c.Unlock.files()...)
 }
 
 // Run applies the changes given; the encryption of a file is chosen at
-// its upload and does not change.
+// its upload and does not change. The new name of an end-to-end encrypted
+// file is sealed in a new metadata envelope (e2e_meta) with the file key
+// that the API key owner opens in the remote mode; the server never gets
+// it in plain text, and in the local mode, or without the file key,
+// nothing is sent.
 func (c *FileEditCmd) Run(env *Env) error {
 	ctx := context.Background()
 	id, err := fileID(c.ID)
@@ -644,12 +683,35 @@ func (c *FileEditCmd) Run(env *Env) error {
 	case c.Name == nil && expiry == 0 && downloads == 0 && c.PasswordFile == nil && !c.NoPassword:
 		return argumentErrorf("give at least one change: --name, the expiration, the download limit or the password")
 	}
+	if !env.Conn.Remote && c.Unlock.given() {
+		return argumentErrorf("%s", e2eRemoteMessage)
+	}
 	b, err := env.Backend(nil)
 	if err != nil {
 		return err
 	}
 	var in services.FileUpdate
-	setOptional(&in.Name, c.Name)
+	var keys *e2eKeys
+	if c.Name != nil {
+		cur, err := b.GetFile(ctx, id)
+		if err != nil {
+			return err
+		}
+		if cur.E2E {
+			rb, ok := b.(*RemoteBackend)
+			if !ok {
+				return argumentErrorf("file %d is end-to-end encrypted: its name changes in the remote mode only, where the new name is sealed on this device", id)
+			}
+			keys = newE2EKeys(env, rb, &c.Unlock)
+			meta, err := e2eMetaFor(ctx, keys, cur, *c.Name)
+			if err != nil {
+				return err
+			}
+			in.E2EMeta = services.Value(meta)
+		} else {
+			in.Name = services.Value(*c.Name)
+		}
+	}
 	if err := c.Limits.update(ctx, env, &in); err != nil {
 		return err
 	}
@@ -667,6 +729,11 @@ func (c *FileEditCmd) Run(env *Env) error {
 	if err != nil {
 		return err
 	}
+	if keys != nil {
+		if shown, err := openShown(ctx, keys, f); err == nil {
+			f = shown
+		}
+	}
 	return printFile(ctx, env, f)
 }
 
@@ -675,11 +742,19 @@ type FileDuplicateCmd struct {
 	ID     string         `arg:"" placeholder:"ID" help:"ID of the file to copy"`
 	Owner  OwnerFlags     `embed:""`
 	Limits FileLimitFlags `embed:""`
+	Unlock E2EUnlockFlags `embed:""`
+}
+
+func (c *FileDuplicateCmd) stdinArgs() []*string {
+	return c.Unlock.files()
 }
 
 // Run copies the file; the expiration and the download limit of the copy
 // are those of the original unless given, and must be given when the
-// original has none that can be used.
+// original has none that can be used. In the remote mode the copy of an
+// end-to-end encrypted file gets the envelope of its file key for its
+// owner (copyEnvelope), and the link of the copy with its key is printed
+// after the file (--json: key_url).
 func (c *FileDuplicateCmd) Run(env *Env) error {
 	ctx := context.Background()
 	id, err := fileID(c.ID)
@@ -688,6 +763,9 @@ func (c *FileDuplicateCmd) Run(env *Env) error {
 	}
 	if err := c.Limits.check(false); err != nil {
 		return err
+	}
+	if !env.Conn.Remote && c.Unlock.given() {
+		return argumentErrorf("%s", e2eRemoteMessage)
 	}
 	b, err := env.Backend(nil)
 	if err != nil {
@@ -707,11 +785,52 @@ func (c *FileDuplicateCmd) Run(env *Env) error {
 	if in.FileLimits, err = c.Limits.limits(ctx, env); err != nil {
 		return err
 	}
+	var keys *e2eKeys
+	var key []byte
+	if rb, ok := b.(*RemoteBackend); ok {
+		src, err := b.GetFile(ctx, id)
+		if err != nil {
+			return err
+		}
+		if src.E2E && !src.Received {
+			keys = newE2EKeys(env, rb, &c.Unlock)
+			if key, err = keys.fileKey(ctx, src); err != nil {
+				return err
+			}
+			var groupID *int64
+			if in.OwnerGroupID.Present() {
+				groupID = &in.OwnerGroupID.Value
+			}
+			e, err := copyEnvelope(ctx, keys, groupID, key)
+			if err != nil {
+				return err
+			}
+			in.E2E = services.Value(e)
+		}
+	}
 	f, err := b.DuplicateFile(ctx, id, in)
 	if err != nil {
 		return err
 	}
-	return printFile(ctx, env, f)
+	if keys == nil || f.ShareURL == nil {
+		return printFile(ctx, env, f)
+	}
+	if shown, err := openShown(ctx, keys, f); err == nil {
+		f = shown
+	}
+	link := keyLink(*f.ShareURL, key)
+	if env.Mode == modules.OutputJSON {
+		loc, err := env.Location(ctx)
+		if err != nil {
+			return err
+		}
+		return env.JSONAt(e2eUploaded{File: f, KeyURL: &link}, loc)
+	}
+	if err := printFile(ctx, env, f); err != nil {
+		return err
+	}
+	env.Text("Link with its key: %s", link)
+	return nil
 }
 
 // itemResults collects the outcomes of a command on several IDs: each
@@ -844,11 +963,19 @@ func (c *FileMoveToSharedCmd) Run(env *Env) error {
 
 // FileSetOwnerCmd gives files to a user or a group.
 type FileSetOwnerCmd struct {
-	Args       []string `arg:"" name:"id" placeholder:"ID... USER" help:"IDs of the files, then the new owner (an email address or ID) unless --owner-group is given"`
-	OwnerGroup *string  `name:"owner-group" placeholder:"GROUP" help:"Give the files to this group, a name or ID"`
+	Args          []string       `arg:"" name:"id" placeholder:"ID... USER" help:"IDs of the files, then the new owner (an email address or ID) unless --owner-group is given"`
+	OwnerGroup    *string        `name:"owner-group" placeholder:"GROUP" help:"Give the files to this group, a name or ID"`
+	AcceptE2ELoss bool           `name:"accept-e2e-loss" help:"Accept that end-to-end encrypted received files without a link become unreadable when nobody on the side of the new owner can open them"`
+	Unlock        E2EUnlockFlags `embed:""`
 }
 
-// Run transfers each file and prints the result of each.
+func (c *FileSetOwnerCmd) stdinArgs() []*string {
+	return c.Unlock.files()
+}
+
+// Run transfers each file and prints the result of each. In the remote
+// mode an end-to-end encrypted file whose envelope the API key owner opens
+// gets an envelope for the new owner (rewrapTarget).
 func (c *FileSetOwnerCmd) Run(env *Env) error {
 	ctx := context.Background()
 	args := c.Args
@@ -883,10 +1010,26 @@ func (c *FileSetOwnerCmd) Run(env *Env) error {
 		}
 		in.OwnerGroupID = services.Value(gid)
 	}
+	target := &rewrapTarget{}
+	if rb, ok := b.(*RemoteBackend); ok {
+		if target, err = newRewrapTarget(ctx, newE2EKeys(env, rb, &c.Unlock), in); err != nil {
+			return err
+		}
+	} else if c.Unlock.given() {
+		return argumentErrorf("%s", e2eRemoteMessage)
+	}
 	results := &itemResults{env: env}
 	files := []services.File{}
 	for _, id := range ids {
-		f, err := b.TransferFile(ctx, id, in)
+		req, err := c.transfer(ctx, b, target, id, in)
+		if err != nil {
+			if target.keys != nil && target.keys.unlockErr != nil {
+				return err
+			}
+			results.fail("file "+idText(id), err)
+			continue
+		}
+		f, err := b.TransferFile(ctx, id, req)
 		if err != nil {
 			results.fail("file "+idText(id), err)
 			continue
@@ -995,26 +1138,26 @@ func (c *FileRegenerateLinksCmd) Run(env *Env) error {
 
 // FileReplaceCmd replaces the content of a file.
 type FileReplaceCmd struct {
-	ID               string  `arg:"" placeholder:"ID" help:"ID of the file to replace"`
-	WithFile         *string `name:"with-file" placeholder:"PATH" help:"Replace with this local file, sent as a new upload"`
-	WithID           *string `name:"with-id" placeholder:"ID2" help:"Replace with the content of another file"`
-	Name             *string `placeholder:"NAME" help:"Name after the replacement (default: the name of the new content)"`
-	ServerEncryption *bool   `name:"server-encryption" negatable:"" help:"Encrypt the new content on the server, or not (with --with-file; default: the policy of the site)"`
-	Parallel         int     `placeholder:"N" help:"Chunks sent at once with --with-file: 1 to 4 (default: the setting upload.parallel)"`
+	ID               string         `arg:"" placeholder:"ID" help:"ID of the file to replace"`
+	WithFile         *string        `name:"with-file" placeholder:"PATH" help:"Replace with this local file, sent as a new upload"`
+	WithID           *string        `name:"with-id" placeholder:"ID2" help:"Replace with the content of another file"`
+	Name             *string        `placeholder:"NAME" help:"Name after the replacement (default: the name of the new content)"`
+	ServerEncryption *bool          `name:"server-encryption" negatable:"" help:"Encrypt the new content on the server, or not (with --with-file; default: the policy of the site)"`
+	Parallel         int            `placeholder:"N" help:"Chunks sent at once with --with-file: 1 to 4 (default: the setting upload.parallel)"`
+	E2E              bool           `name:"e2e" help:"Encrypt the new content end to end on this device (remote mode only); an end-to-end encrypted file keeps its key and link, as it does without this argument"`
+	NoE2E            bool           `name:"no-e2e" help:"Replace an end-to-end encrypted file with plain content: its link without the key then reads it (remote mode only)"`
+	NewKey           bool           `name:"new-key" help:"Encrypt the new content end to end with a new file key: the part of the link after #k= changes (remote mode only)"`
+	Yes              bool           `short:"y" help:"Do not ask for confirmation"`
+	Unlock           E2EUnlockFlags `embed:""`
 }
 
 func (c *FileReplaceCmd) stdinArgs() []*string {
-	return []*string{c.WithFile}
+	return append([]*string{c.WithFile}, c.Unlock.files()...)
 }
 
-// Run replaces the content and prints the download link, which does not
-// change.
-func (c *FileReplaceCmd) Run(env *Env) error {
-	ctx := context.Background()
-	id, err := fileID(c.ID)
-	if err != nil {
-		return err
-	}
+// check rejects the arguments that do not go together.
+func (c *FileReplaceCmd) check(remote bool) error {
+	e2eArgs := c.E2E || c.NoE2E || c.NewKey || c.Unlock.given()
 	switch {
 	case (c.WithFile == nil) == (c.WithID == nil):
 		return argumentErrorf("give exactly one of --with-file and --with-id")
@@ -1022,12 +1165,80 @@ func (c *FileReplaceCmd) Run(env *Env) error {
 		return argumentErrorf("--server-encryption and --no-server-encryption can be used only with --with-file")
 	case c.Parallel != 0 && c.WithFile == nil:
 		return argumentErrorf("--parallel can be used only with --with-file")
+	case e2eArgs && c.WithFile == nil:
+		return argumentErrorf("--e2e, --no-e2e, --new-key, --passphrase-file and --recovery-key-file can be used only with --with-file")
+	case c.NoE2E && (c.E2E || c.NewKey):
+		return argumentErrorf("give only one of --no-e2e and --e2e or --new-key")
+	case c.ServerEncryption != nil && (c.E2E || c.NewKey):
+		return argumentErrorf("--server-encryption and --no-server-encryption cannot be used with --e2e or --new-key")
+	case e2eArgs && !remote:
+		return argumentErrorf("%s", e2eRemoteMessage)
+	}
+	return nil
+}
+
+// replaceKind is how a replacement encrypts the new content.
+type replaceKind int
+
+const (
+	// replacePlain sends plain content.
+	replacePlain replaceKind = iota
+	// replaceSameKey encrypts end to end with the file key of the
+	// end-to-end encrypted file: its link with the key stays.
+	replaceSameKey
+	// replaceNewKey encrypts end to end with a new file key.
+	replaceNewKey
+)
+
+// kind returns how the replacement of the file f encrypts: an end-to-end
+// encrypted file stays so with its key unless --no-e2e or --new-key, and a
+// plain file is encrypted end to end with --e2e or --new-key.
+func (c *FileReplaceCmd) kind(f services.File) replaceKind {
+	switch {
+	case c.NoE2E:
+		return replacePlain
+	case c.NewKey:
+		return replaceNewKey
+	case f.E2E:
+		return replaceSameKey
+	case c.E2E:
+		return replaceNewKey
+	}
+	return replacePlain
+}
+
+// Run replaces the content and prints the download link, whose path does
+// not change. The file is read first: an end-to-end encrypted file is
+// replaced in the remote mode only and with --with-file, so that neither
+// its new name nor its content reaches the server in plain text unless
+// --no-e2e is confirmed. A replacement that changes the key of the link
+// (--new-key, or --e2e on a plain file) or that removes the end-to-end
+// encryption (--no-e2e) asks for confirmation unless -y; with -y the
+// consequence is a WARN.
+func (c *FileReplaceCmd) Run(env *Env) error {
+	ctx := context.Background()
+	id, err := fileID(c.ID)
+	if err != nil {
+		return err
+	}
+	if err := c.check(env.Conn.Remote); err != nil {
+		return err
 	}
 	b, err := env.Backend(nil)
 	if err != nil {
 		return err
 	}
-	var f services.File
+	cur, err := b.GetFile(ctx, id)
+	if err != nil {
+		return err
+	}
+	_, remote := b.(*RemoteBackend)
+	switch {
+	case cur.E2E && !remote:
+		return argumentErrorf("file %d is end-to-end encrypted: %s", id, e2eRemoteMessage)
+	case cur.E2E && c.WithID != nil:
+		return argumentErrorf("file %d is end-to-end encrypted: replace it with --with-file", id)
+	}
 	if c.WithID != nil {
 		src, err := fileID(*c.WithID)
 		if err != nil {
@@ -1035,32 +1246,119 @@ func (c *FileReplaceCmd) Run(env *Env) error {
 		}
 		in := services.FileReplace{SourceFileID: services.Value(src)}
 		setOptional(&in.Name, c.Name)
-		if f, err = b.ReplaceFile(ctx, id, in); err != nil {
-			return err
-		}
-	} else {
-		sources, err := collectUploads([]string{*c.WithFile}, c.Name)
+		f, err := b.ReplaceFile(ctx, id, in)
 		if err != nil {
 			return err
 		}
-		sender, err := newChunkSender(ctx, b, c.Parallel)
-		if err != nil {
-			return err
-		}
-		sigCtx, stop := interruptContext()
-		defer stop()
-		cleanup, err := spoolStdin(sigCtx, env, sources)
-		defer cleanup()
-		if err != nil {
-			return err
-		}
-		in := services.UploadCreate{ReplaceFileID: services.Value(id)}
-		setOptional(&in.ServerEncryption, c.ServerEncryption)
-		if f, err = sendSource(sigCtx, sender, sources[0], in); err != nil {
+		return printReplaced(ctx, env, f, nil)
+	}
+	kind := c.kind(cur)
+	if kind != replacePlain && c.ServerEncryption != nil {
+		return argumentErrorf("file %d is end-to-end encrypted: --server-encryption and --no-server-encryption can be used only with --no-e2e", id)
+	}
+	switch {
+	case cur.E2E && kind == replacePlain:
+		err = c.confirm(env, fmt.Sprintf("File %d is end-to-end encrypted: after the replacement its link without the key reads the new content.", id))
+	case cur.E2E && kind == replaceNewKey:
+		err = c.confirm(env, fmt.Sprintf("The key of the link of file %d changes: its link with the old key no longer reads the new content.", id))
+	case kind == replaceNewKey:
+		err = c.confirm(env, fmt.Sprintf("File %d becomes end-to-end encrypted: its link without the key no longer reads the new content.", id))
+	}
+	if err != nil {
+		return err
+	}
+	sources, err := collectUploads([]string{*c.WithFile}, c.Name)
+	if err != nil {
+		return err
+	}
+	sender, err := newChunkSender(ctx, b, c.Parallel)
+	if err != nil {
+		return err
+	}
+	in := services.UploadCreate{ReplaceFileID: services.Value(id)}
+	setOptional(&in.ServerEncryption, c.ServerEncryption)
+	var e2e *e2eFile
+	var owner *e2eOwnerCopy
+	if kind != replacePlain {
+		if e2e, owner, err = c.prepareE2E(ctx, env, b.(*RemoteBackend), cur, kind); err != nil {
 			return err
 		}
 	}
+	sigCtx, stop := interruptContext()
+	defer stop()
+	cleanup, err := spoolStdin(sigCtx, env, sources)
+	defer cleanup()
+	if err != nil {
+		return err
+	}
+	if e2e == nil {
+		f, err := sendSource(sigCtx, sender, sources[0], in)
+		if err != nil {
+			return err
+		}
+		return printReplaced(ctx, env, f, nil)
+	}
+	f, key, err := sendE2EFile(sigCtx, sender, sources[0], in, owner, e2e)
+	if err != nil {
+		return err
+	}
+	return printReplaced(ctx, env, f, key)
+}
+
+// confirm asks question, followed by "Replace it?", unless -y; with -y the
+// question is a WARN.
+func (c *FileReplaceCmd) confirm(env *Env, question string) error {
+	if c.Yes {
+		slog.Warn(question)
+		return nil
+	}
+	return env.confirm(false, question+" Replace it?")
+}
+
+// prepareE2E returns the encryption of the new content of the file cur and
+// the rule of its owner envelope (that of an upload to the owner of cur).
+// replaceSameKey opens the file key of cur, which must succeed: the link
+// with its key stays valid only with the same key, and --new-key is the
+// way to replace a file whose key cannot be opened (a hint added to the
+// failure unless the user key did not unlock).
+func (c *FileReplaceCmd) prepareE2E(ctx context.Context, env *Env, b *RemoteBackend, cur services.File, kind replaceKind) (*e2eFile, *e2eOwnerCopy, error) {
+	keys := newE2EKeys(env, b, &c.Unlock)
+	var f *e2eFile
+	var err error
+	if kind == replaceSameKey {
+		var key []byte
+		if key, err = keys.fileKey(ctx, cur); err != nil {
+			if keys.unlockErr != nil {
+				return nil, nil, err
+			}
+			return nil, nil, fmt.Errorf("%w (--new-key replaces the content with a new key)", err)
+		}
+		f, err = e2eFileOf(key)
+	} else {
+		f, err = newE2EFile()
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var groupID *int64
+	if cur.OwnerGroup != nil {
+		groupID = &cur.OwnerGroup.ID
+	}
+	owner, err := (&E2EUploadFlags{Unlock: c.Unlock}).ownerCopy(ctx, keys, groupID)
+	return f, owner, err
+}
+
+// printReplaced prints the replaced file f: "Replaced file ID: URL" with
+// the link of its download page (with the file key key of an end-to-end
+// encrypted replacement), the URL with -q, and the file with --json (with
+// key_url for an end-to-end encrypted replacement).
+func printReplaced(ctx context.Context, env *Env, f services.File, key []byte) error {
 	link := stringOrDash(f.ShareURL)
+	var out any = f
+	if key != nil && f.ShareURL != nil {
+		link = keyLink(*f.ShareURL, key)
+		out = e2eUploaded{File: f, KeyURL: &link}
+	}
 	env.Text("Replaced file %d: %s", f.ID, link)
 	env.Quiet(link)
 	if env.Mode == modules.OutputJSON {
@@ -1068,7 +1366,37 @@ func (c *FileReplaceCmd) Run(env *Env) error {
 		if err != nil {
 			return err
 		}
-		return env.JSONAt(f, loc)
+		return env.JSONAt(out, loc)
 	}
 	return nil
+}
+
+// transfer returns the transfer of the file with id to the owner of in:
+// with accept_e2e_loss for an end-to-end encrypted received file without a
+// link when --accept-e2e-loss is given, and with the envelope of target
+// when it can make one.
+func (c *FileSetOwnerCmd) transfer(ctx context.Context, b Backend, target *rewrapTarget, id int64, in services.FileTransfer) (services.FileTransfer, error) {
+	if !c.AcceptE2ELoss && !target.possible() {
+		return in, nil
+	}
+	f, err := b.GetFile(ctx, id)
+	if err != nil {
+		return in, err
+	}
+	if c.AcceptE2ELoss && f.E2E && f.Received && f.FileRequestID == nil &&
+		(f.E2EEnvelope == nil || f.E2EEnvelope.RequestKeyID != 0) {
+		in.AcceptE2ELoss = services.Value(true)
+	}
+	if f.E2E && target.possible() {
+		env, err := target.rewrap(ctx, f)
+		switch {
+		case err == nil:
+			in.E2ERewrap = services.Value(env)
+		case target.keys.unlockErr != nil:
+			return in, err
+		default:
+			slog.Warn(fmt.Sprintf("file %d keeps its envelope: the new owner may not open it", id), "error", client.ExitErrorOf(err).Error())
+		}
+	}
+	return in, nil
 }

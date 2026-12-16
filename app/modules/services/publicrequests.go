@@ -1,12 +1,12 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json/jsontext"
 	"errors"
 	"log/slog"
 	"strconv"
@@ -200,7 +200,8 @@ type PublicRequestKey struct {
 
 // PublicRequestView is the answer of GET /public/requests/{token} for a
 // link without an access password or unlocked; PasswordRequired is always
-// false.
+// false. E2EBlobMaxBytes is the largest end-to-end file that a browser
+// saving through a Blob may download.
 type PublicRequestView struct {
 	PasswordRequired bool              `json:"password_required"`
 	SiteName         string            `json:"site_name"`
@@ -214,6 +215,7 @@ type PublicRequestView struct {
 	E2E              bool              `json:"e2e"`
 	E2EKey           *PublicRequestKey `json:"e2e_key"`
 	HasMyFiles       bool              `json:"has_my_files"`
+	E2EBlobMaxBytes  int64             `json:"e2e_blob_max_bytes"`
 }
 
 // RequestUnlocked is the answer of POST /public/requests/{token}/unlock.
@@ -224,11 +226,11 @@ type RequestUnlocked struct {
 
 // PublicUploadCreate is the body of POST /public/requests/{token}/uploads.
 type PublicUploadCreate struct {
-	Name        Optional[string]         `json:"name"`
-	Size        Optional[int64]          `json:"size"`
-	ContentType Optional[string]         `json:"content_type"`
-	E2E         Optional[jsontext.Value] `json:"e2e"`
-	Comment     Optional[string]         `json:"comment"`
+	Name        Optional[string]    `json:"name"`
+	Size        Optional[int64]     `json:"size"`
+	ContentType Optional[string]    `json:"content_type"`
+	E2E         Optional[UploadE2E] `json:"e2e"`
+	Comment     Optional[string]    `json:"comment"`
 }
 
 // MyFile is a file of the uploader in the answers of the public routes of
@@ -452,11 +454,22 @@ func (s *Files) GetPublicRequest(ctx context.Context, req PublicRequest) (any, e
 	if err != nil {
 		return nil, err
 	}
-	return PublicRequestView{
+	view := PublicRequestView{
 		SiteName: site, Title: r.Title, OwnerName: owner, Note: r.Note, ExpiresAt: optionalUTCTime(r.ExpiresAt),
 		RemainingFiles: o.remaining, MaxFileBytes: requestMaxFileBytes(o.snap, r),
 		ServerEncryption: requestEncrypts(o.snap, r), E2E: r.E2E, HasMyFiles: o.hasFiles,
-	}, nil
+		E2EBlobMaxBytes: o.snap.Int(settings.E2EBlobFallbackMaxBytes),
+	}
+	if r.E2E {
+		k, err := models.GetActiveFileRequestKey(ctx, s.db, r.ID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		if err == nil {
+			view.E2EKey = &PublicRequestKey{RequestKeyID: k.ID, PublicKey: b64(k.PublicKey)}
+		}
+	}
+	return view, nil
 }
 
 // publicOwnerName returns the owner of the link r as the upload page
@@ -590,11 +603,38 @@ func (s *Files) CreatePublicUpload(ctx context.Context, req PublicRequest, in Pu
 	}
 	errs := notNullable(nullMember{fileNameField, in.Name.Null}, nullMember{"size", in.Size.Null},
 		nullMember{e2eField, in.E2E.Null}, nullMember{commentField, in.Comment.Null})
-	name := ""
-	if in.Name.Present() {
-		name = fileName(in.Name.Value, fileNameField, &errs)
-	} else if !in.Name.Null {
-		errs = append(errs, Field(fileNameField, RuleRequired))
+	name, contentType, comment := "", "", ""
+	var e2e *e2eUpload
+	switch {
+	case !o.link.E2E && in.E2E.Present():
+		errs = append(errs, Field(e2eField, RuleNotAllowed))
+	case o.link.E2E && !in.E2E.Present():
+		errs = append(errs, Field(e2eField, RuleRequired))
+	case o.link.E2E:
+		e2e, contentType = parseUploadE2E(in.E2E.Value, true, &errs), e2eContentType
+		for _, m := range []struct {
+			name    string
+			present bool
+		}{{fileNameField, in.Name.Present() && in.Name.Value != ""}, {"content_type", in.ContentType.Present()},
+			{commentField, in.Comment.Present()}} {
+			if m.present {
+				errs = append(errs, Field(m.name, RuleNotAllowed))
+			}
+		}
+		if in.Size.Present() && !validE2ESize(in.Size.Value) {
+			errs = append(errs, Field("size", RuleInvalidFormat))
+		}
+	}
+	if e2e == nil {
+		if in.Name.Present() {
+			name = fileName(in.Name.Value, fileNameField, &errs)
+		} else if !in.Name.Null {
+			errs = append(errs, Field(fileNameField, RuleRequired))
+		}
+		contentType = declaredContentType(in.ContentType, &errs)
+		if in.Comment.Present() {
+			comment = uploaderComment(in.Comment.Value, &errs)
+		}
 	}
 	switch {
 	case !in.Size.Present() && !in.Size.Null:
@@ -602,16 +642,11 @@ func (s *Files) CreatePublicUpload(ctx context.Context, req PublicRequest, in Pu
 	case in.Size.Present() && in.Size.Value < 0:
 		errs = append(errs, FieldLimit("size", RuleOutOfRange, 0))
 	}
-	contentType := declaredContentType(in.ContentType, &errs)
-	if in.E2E.Present() {
-		errs = append(errs, Field(e2eField, RuleNotAllowed))
-	}
-	comment := ""
-	if in.Comment.Present() {
-		comment = uploaderComment(in.Comment.Value, &errs)
-	}
 	if len(errs) > 0 {
 		return UploadCreated{}, "", Invalid(errs...)
+	}
+	if e2e != nil && !E2EAvailable(o.snap) {
+		return UploadCreated{}, "", PolicyViolation(PolicyE2EUnavailable)
 	}
 	size := in.Size.Value
 	if limit := requestMaxFileBytes(o.snap, &o.link); size > limit {
@@ -634,7 +669,7 @@ func (s *Files) CreatePublicUpload(ctx context.Context, req PublicRequest, in Pu
 	link := o.link
 	spec := sessionSpec{
 		kind: models.UploadKindRequest, name: name, contentType: contentType, size: size,
-		encrypt: requestEncrypts(o.snap, &link),
+		encrypt: requestEncrypts(o.snap, &link), e2e: e2e != nil,
 	}
 	spec.reserve = func(tx *sql.Tx, sess *models.UploadSession) error {
 		cur, err := models.GetFileRequest(ctx, tx, link.ID)
@@ -645,8 +680,19 @@ func (s *Files) CreatePublicUpload(ctx context.Context, req PublicRequest, in Pu
 			return err
 		}
 		if cur.RequestToken != link.RequestToken || cur.PasswordVersion != link.PasswordVersion ||
-			cur.ServerEncryption != link.ServerEncryption || requestStatus(o.snap, &cur, sess.CreatedAt) != RequestAccepting {
+			cur.ServerEncryption != link.ServerEncryption || cur.E2E != link.E2E ||
+			requestStatus(o.snap, &cur, sess.CreatedAt) != RequestAccepting {
 			return ErrNotFound
+		}
+		if e2e != nil {
+			active, err := models.GetActiveFileRequestKey(ctx, tx, cur.ID)
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && active.ID != *e2e.requestKeyID) {
+				return StateConflict(ReasonRequestKeyChanged, "the link key changed", 0)
+			}
+			if err != nil {
+				return err
+			}
+			setSessionE2E(sess, e2e)
 		}
 		full, err := requestFull(ctx, tx, &cur, sess.CreatedAt)
 		if err != nil {
@@ -989,11 +1035,18 @@ func (s *Files) UpdateMyFile(ctx context.Context, req PublicRequest, id int64, i
 			}
 		}
 		name, comment := f.Name, f.Comment
+		meta, e2eComment := f.E2EMeta, f.E2EComment
 		if in.Name.Present() {
 			name = fileName(in.Name.Value, fileNameField, &errs)
 		}
 		if in.Comment.Present() {
 			comment = uploaderComment(in.Comment.Value, &errs)
+		}
+		if e2e && in.E2EMeta.Present() {
+			meta = decodeSized(e2eMetaField, in.E2EMeta.Value, encryption.E2EMetaEnvelopeSize, &errs)
+		}
+		if e2e && in.E2EComment.Present() {
+			e2eComment = decodeSized(e2eCommentField, in.E2EComment.Value, encryption.E2ECommentEnvelopeSize, &errs)
 		}
 		if len(errs) > 0 {
 			return AuditEvent{}, Invalid(errs...)
@@ -1002,16 +1055,17 @@ func (s *Files) UpdateMyFile(ctx context.Context, req PublicRequest, id int64, i
 			return AuditEvent{}, err
 		}
 		var fields []string
-		if name != f.Name {
+		if name != f.Name || !bytes.Equal(meta, f.E2EMeta) {
 			fields = append(fields, fileNameField)
 		}
-		if comment != f.Comment {
+		if comment != f.Comment || !bytes.Equal(e2eComment, f.E2EComment) {
 			fields = append(fields, commentField)
 		}
 		if len(fields) == 0 {
 			return AuditEvent{}, nil
 		}
 		f.Name, f.NameFold, f.Comment = name, FoldName(name), comment
+		f.E2EMeta, f.E2EComment = meta, e2eComment
 		if err := saveFile(ctx, tx, f, now); err != nil {
 			return AuditEvent{}, err
 		}

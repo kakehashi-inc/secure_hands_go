@@ -16,7 +16,8 @@
         "groups": "群组",
         "forbidden": "您没有查看此页面的权限",
         "requests": "文件请求",
-        "requestUpload": "发送文件"
+        "requestUpload": "发送文件",
+        "e2e": "E2E 密钥"
     },
     "notFound": {
         "description": "请检查 URL。",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "所有者用户和所有者群组不能成为成员。",
         "requestFull": "此链接已达到可接收的文件数上限。",
         "requestPasswordRequired": "根据站点设置，文件请求需要访问密码。",
-        "uploadFinalizing": "正在完成对某个链接的上传。请稍后重试。"
+        "uploadFinalizing": "正在完成对某个链接的上传。请稍后重试。",
+        "e2eUnavailable": "此站点无法使用 E2E。",
+        "e2eRequired": "此站点要求使用 E2E 加密。",
+        "e2eKeyUnavailable": "您没有此操作所需的 E2E 密钥。",
+        "e2eRequiresHttps": "此站点未通过 https 提供，因此无法使用 E2E。",
+        "e2eKeyRequired": "此操作需要 E2E 密钥。请在个人设置的“E2E 密钥”中创建。",
+        "e2eKeyChanged": "E2E 密钥已在别处更改。请重新加载页面后重试。",
+        "e2eLoss": "执行此操作后，部分 E2E 文件将无法再解密。",
+        "lastKeyHolder": "此操作会移除持有此链接密钥的最后一位接收者，因此无法执行。请先把密钥交给其他接收者。"
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "站点要求服务器端加密。请打开该选项后重新上传文件。",
             "serverEncryptionUnavailable": "此站点无法使用服务器端加密。请关闭该选项后重新上传文件。",
             "unlimitedNotAllowed": "此站点不允许无期限和无限次下载。"
-        }
+        },
+        "e2eOnce": "此文件的链接只能在这里复制。从列表中移除后将无法再次显示。",
+        "e2eNoKey": "您没有 E2E 密钥，因此链接只会在上传完成时显示一次。",
+        "e2eUnlock": "请解锁 E2E 密钥以使用 E2E 上传。",
+        "e2eNoGroupKeyTitle": "群组尚无密钥",
+        "e2eNoGroupKey": "由于群组尚无密钥，其他成员无法再次显示此文件的链接。链接只会在上传完成时显示一次。"
     },
     "encryption": {
         "server": "在服务器上加密",
         "serverHelp": "文件使用其专属密钥加密后保存。",
-        "serverRequired": "站点要求必须使用此加密。"
+        "serverRequired": "站点要求必须使用此加密。",
+        "e2e": "端到端加密（E2E）",
+        "e2eHelp": "文件在发送前于此浏览器中加密。服务器既无法读取其内容，也无法读取其名称。无法使用预览和图片直链。",
+        "e2eRequired": "站点设置要求使用。"
     },
     "replace": {
         "keepsEncryption": "加密方式将与所选文件相同。",
-        "sourceDescription": "{{size}}，加密：{{encryption}}"
+        "sourceDescription": "{{size}}，加密：{{encryption}}",
+        "e2eNewKey": "新内容会用新密钥进行端到端加密，因此链接中 #k= 之后的部分（密钥）会改变。请重新发送带密钥的 URL；URL 的其余部分保持不变。",
+        "e2eToPlain": "替换后，文件不再是端到端加密，不带密钥的 URL 即可读取内容。"
     },
     "received": {
         "badge": "收到",
@@ -640,7 +659,9 @@
             "passwordOn": "设置访问密码",
             "newPassword": "新的访问密码",
             "passwordHelp": "请通过与 URL 不同的方式告知发送文件的人。",
-            "noPasswordWarning": "没有访问密码的链接，知道 URL 的任何人都可以发送文件。"
+            "noPasswordWarning": "没有访问密码的链接，知道 URL 的任何人都可以发送文件。",
+            "e2eNote": "发送者的浏览器会加密文件、文件名和备注。只有收到链接密钥的接收者才能打开收到的文件。创建或启用需要您的 E2E 密钥。",
+            "e2eUnlock": "请解锁 E2E 密钥以创建 E2E 链接的密钥。"
         },
         "members": {
             "title": "成员",
@@ -708,6 +729,24 @@
             "moveToMeHelp": "作为没有链接的收到的文件归您所有。撤销删除也不会回到链接。",
             "choose": "请选择如何处理收到的文件。",
             "arrived": "有文件到达。请选择如何处理收到的文件。"
+        },
+        "keys": {
+            "title": "E2E 链接的密钥",
+            "help": "只有收到链接密钥的接收者才能打开收到的文件。接收者为所有者、成员、所有管理员、所有者群组和成员群组。",
+            "group": "群组“{{name}}”",
+            "hiddenUser": "（其他用户）",
+            "rekeySuggested": "有人已不再是接收者。建议创建新密钥，使其无法打开今后的文件。",
+            "noKey": "没有当前密钥。请创建新密钥。",
+            "rekey": "创建新的链接密钥",
+            "rekeyText": "新密钥会保护今后到达的文件。已收到的文件对当前接收者仍然可读。新密钥会交给拥有 E2E 密钥的接收者。",
+            "rekeyed": "已重新创建链接密钥。",
+            "source": {
+                "owner": "所有者",
+                "owner_group": "所有者群组",
+                "member": "成员",
+                "member_group": "成员群组",
+                "admin": "管理员"
+            }
         }
     },
     "requestUpload": {
@@ -747,6 +786,163 @@
         "commentSaved": "备注已保存。",
         "deleteOf": "删除 {{name}}",
         "deleted": "已删除 {{name}}。",
-        "restored": "已恢复 {{name}}。"
+        "restored": "已恢复 {{name}}。",
+        "e2e": "文件、文件名和备注会在发送前于此浏览器中进行端到端加密。只有此链接的接收者才能打开。",
+        "e2eUnsupported": "此链接接收端到端加密（E2E）的文件。此浏览器无法加密（连接不是 https，或不支持加密），因此无法发送文件。请在最新的浏览器中打开 https URL。",
+        "e2eNoKey": "此链接的密钥尚未创建，因此目前无法发送文件。请联系向您发送链接的人。",
+        "e2eNoStorage": "此浏览器无法保存您所发送文件的密钥，因此之后无法在此重命名、添加备注或下载这些文件。",
+        "e2eNoDeviceKey": "此设备没有解密此文件的密钥。只能删除。",
+        "e2eKeysHelp": "加密文件的密钥只以无法读出的形式保存在发送它们的浏览器中。在其他浏览器中，或清除浏览器数据后，将无法再重命名、添加备注或下载这些文件。"
+    },
+    "e2e": {
+        "intro": "使用 E2E（端到端加密）时，文件及其名称会在发送前于此浏览器中加密。服务器既无法读取内容，也无法读取名称。有了 E2E 密钥，您可以在其他设备上再次显示文件的链接，并接收群组密钥和文件请求链接的密钥。",
+        "siteOff": "此站点已关闭 E2E。现有密钥只能更改密码短语或重置。",
+        "httpUnavailable": "此站点未通过 https 提供，因此无法在此浏览器中使用 E2E。",
+        "create": {
+            "title": "创建 E2E 密钥",
+            "text": "设置一个密码短语，以创建 E2E 密钥和恢复密钥。如果密码短语和恢复密钥都丢失，受此密钥保护的链接将无法再次显示。",
+            "submit": "创建 E2E 密钥"
+        },
+        "passphrase": {
+            "label": "密码短语",
+            "new": "新密码短语",
+            "confirm": "确认新密码短语",
+            "advice": "{{min}} 至 {{max}} 个字符。建议使用由四个或更多单词组成、且不同于登录密码的句子。",
+            "mismatch": "密码短语不一致。",
+            "save": "保存密码短语",
+            "changed": "已更改密码短语。",
+            "changeTitle": "更改密码短语",
+            "changeText": "已解锁的密钥会用新密码短语重新封装。文件的链接仍可继续使用。"
+        },
+        "unlock": {
+            "title": "解锁 E2E 密钥",
+            "submit": "解锁",
+            "enterPassphrase": "请输入密码短语。",
+            "enterRecoveryKey": "请输入恢复密钥。",
+            "wrongPassphrase": "密码短语不正确。",
+            "wrongRecoveryKey": "此恢复密钥无法解锁该密钥。",
+            "noKey": "您还没有 E2E 密钥。请在个人设置的“E2E 密钥”中创建。",
+            "useRecoveryKey": "使用恢复密钥解锁",
+            "usePassphrase": "使用密码短语解锁",
+            "slow": "计算密钥可能需要几秒钟。",
+            "tabOnly": "已解锁的密钥只保存在此标签页的内存中。重新加载或关闭标签页后，请再次解锁。",
+            "newPassphraseTitle": "设置新密码短语",
+            "newPassphraseText": "已使用恢复密钥解锁。现在请设置新密码短语。恢复密钥仍然有效。"
+        },
+        "recovery": {
+            "label": "恢复密钥",
+            "inputHelp": "不区分大小写，空格和连字符也不影响。",
+            "title": "请保存恢复密钥",
+            "once": "恢复密钥只在此时显示。忘记密码短语时需要用到它。请妥善保管。",
+            "saveText": "保存为文本文件",
+            "print": "打印",
+            "copyFailed": "无法复制密钥。请抄下显示的恢复密钥，或将其保存为文本文件。",
+            "kept": "我已妥善保管",
+            "tail": "请输入恢复密钥的最后 4 个字符以确认",
+            "tailMismatch": "最后 4 个字符不一致。",
+            "done": "完成",
+            "rotate": "新的恢复密钥",
+            "rotateConfirm": "签发新密钥",
+            "rotateText": "将创建新的恢复密钥。当前的恢复密钥会立即失效。"
+        },
+        "key": {
+            "title": "您的 E2E 密钥",
+            "fingerprint": "指纹",
+            "created": "创建时间",
+            "updated": "更新时间",
+            "state": "在此标签页中",
+            "unlocked": "已解锁",
+            "locked": "已锁定",
+            "lock": "锁定",
+            "unlockFirst": "请在此标签页中解锁 E2E 密钥后再进行这些操作。"
+        },
+        "shareKeys": "分发密钥",
+        "shared": "已分发密钥（创建的群组密钥：{{keys}}，封装：{{shares}}）。",
+        "nothingToShare": "没有等待分发的密钥。",
+        "shareFailed": "有 {{n}} 个密钥未能分发。请稍后再试。",
+        "reset": {
+            "title": "重置 E2E 密钥",
+            "text": "在密码短语和恢复密钥都已丢失时使用。",
+            "button": "重置",
+            "confirm": "当前的 E2E 密钥将被吊销。受其保护的文件的链接将无法再次显示（已发送的链接仍可使用），收到的群组密钥和链接密钥也要等有人重新交给您后才能使用。之后请创建新密钥。"
+        },
+        "groups": {
+            "title": "群组密钥",
+            "text": "群组拥有的 E2E 文件以及群组的文件请求链接的密钥由群组密钥保护。每位成员通过自己的 E2E 密钥接收群组密钥。",
+            "holders": "持有密钥的成员：{{n}}",
+            "rekeySuggested": "建议更新密钥",
+            "details": "详细信息",
+            "generations": "代数：{{n}}",
+            "create": "创建群组密钥",
+            "created": "已创建群组密钥。",
+            "rekey": "更新群组密钥",
+            "rekeyed": "已更新群组密钥。",
+            "rekeyText": "将创建新的一代密钥并交给每位拥有 E2E 密钥的成员。只有从现在起封装的内容才受新一代保护。当前成员仍可解密用旧代封装的文件。前成员在离开前保存的密钥所能打开的内容，对其仍然是暴露的。",
+            "notHolder": "您尚未收到此群组密钥。请等待持有它的成员分发。"
+        },
+        "status": {
+            "ready": "已交付",
+            "awaiting_share": "等待密钥",
+            "no_e2e_key": "无 E2E 密钥",
+            "no_group_key": "无群组密钥"
+        },
+        "error": {
+            "wrongKey": "密钥不匹配，无法解密文件。请按收到时的样子打开完整链接。",
+            "damaged": "文件已损坏或不完整，已停止解密。",
+            "passphraseLength": "请输入 {{min}} 至 {{max}} 个字符的密码短语。",
+            "recoveryKeyTypo": "恢复密钥有输入错误。",
+            "linkKey": "链接末尾可能缺失。请按收到时的样子打开完整链接。",
+            "tooLong": "文件名或类型过长，无法使用 E2E 加密。",
+            "openFailed": "无法打开密钥。密钥可能已更新。",
+            "generic": "端到端加密失败（{{kind}}）。"
+        },
+        "file": {
+            "locked": "请在此标签页中解锁 E2E 密钥，以查看此文件的名称和内容。",
+            "unlock": "解锁 E2E 密钥",
+            "noEnvelope": "此文件的密钥只存在于上传时显示的链接中。无法在此打开，其链接也无法再次显示。已发送的链接仍可使用。",
+            "oldKey": "此文件受之前的 E2E 密钥保护，因此无法在此打开。已发送的链接仍可使用。",
+            "unavailable": "您尚未收到打开此文件的密钥（其群组的密钥或其文件请求链接的密钥）。请等待持有密钥的人分发。",
+            "noLink": "只有在文件密钥已打开时，才能显示 E2E 文件的链接。",
+            "encryptedComment": "（已加密的备注）"
+        }
+    },
+    "share": {
+        "e2eKey": "此链接的末尾（#k= 之后）包含解密密钥。任何知道完整链接的人都能解密该文件。",
+        "e2eOnce": "此链接只在此时显示。关闭后将无法再次显示。"
+    },
+    "download": {
+        "e2eButton": "解密并下载",
+        "e2eProgress": "解密进度",
+        "e2eSaved": "已保存解密后的文件。",
+        "e2eTooLarge": "此浏览器无法保存大于 {{limit}} 的文件。请在电脑上用 Chrome 或 Edge 打开链接。",
+        "e2eAppleNote": "在 iPhone 和 iPad 上可以保存不超过 {{limit}} 的文件。",
+        "e2eHttp": "此站点未通过 https 提供，因此无法在此浏览器中解密端到端加密的文件。请联系站点管理员。",
+        "e2eNote": "此文件已端到端加密。其名称和内容会在此浏览器中用链接中的密钥解密。",
+        "e2eLimitsTitle": "E2E 无法保护的范围",
+        "e2eLimitHistory": "包含密钥的链接可能留在浏览器历史记录、同步数据以及发送它的消息或邮件中。任何知道该链接的人都能解密文件。",
+        "e2eLimitDevice": "解密在此设备上进行。它无法防范不可信的设备或浏览器。保存后的文件不再加密。",
+        "e2eLimitServer": "服务器掌握文件的大小、时间和下载次数，并提供此页面的程序。服务器提供被篡改的程序时，保护将失效。"
+    },
+    "detail": {
+        "sections": {
+            "e2e": "端到端加密（E2E）"
+        }
+    },
+    "e2eLoss": {
+        "title": "E2E 文件将无法再打开",
+        "body": "执行此操作后，任何人都无法再解密 {{files}} 个已发送文件和 {{received}} 个已接收文件。此操作无法撤销。是否继续？",
+        "confirm": "继续"
+    },
+    "transfer": {
+        "e2eKeep": "转移后，只有能打开当前封装的人（{{who}}）才能再次显示链接。已共享的链接仍可使用。",
+        "e2eGroupMembers": "群组“{{name}}”的成员",
+        "e2eUploader": "上传者"
+    },
+    "e2eSearch": {
+        "title": "匹配的 E2E 文件",
+        "locked": "服务器无法搜索 E2E 文件的名称。请在此标签页中解锁 E2E 密钥，以便一并搜索这些文件。",
+        "none": "没有匹配的 E2E 文件名。",
+        "truncated": "符合条件的 E2E 文件超过 5,000 个，因此只搜索了最新的 5,000 个。请缩小条件范围。",
+        "unopened": "此标签页无法打开 {{n}} 个 E2E 文件的密钥，因此未能搜索这些文件。"
     }
 }

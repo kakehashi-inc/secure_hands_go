@@ -2,6 +2,8 @@ package models
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -116,11 +118,66 @@ func GetFileByShareToken(ctx context.Context, q Querier, token string) (File, er
 	return scanFile(q.QueryRowContext(ctx, `SELECT `+fileColumns+` FROM files WHERE share_token = ?`, token))
 }
 
+// e2eKeyRefs are the owners of the end-to-end keys that a file or an
+// upload session points to: the user of its revoked or current user key,
+// the group of its group key generation and its link key.
+type e2eKeyRefs struct {
+	userID, groupID, requestKeyID *int64
+}
+
+// e2eKeyRefsQuery selects the e2eKeyRefs of the row with id ?1 of the table
+// %s (files or upload_sessions).
+const e2eKeyRefsQuery = `SELECT k.user_id, g.group_id, t.e2e_request_key_id
+  FROM %s t
+  LEFT JOIN user_e2e_keys k ON k.id = t.e2e_user_key_id
+  LEFT JOIN group_e2e_keys g ON g.id = t.e2e_group_key_id
+ WHERE t.id = ?1`
+
+// readE2EKeyRefs returns the e2eKeyRefs of the row with id of table; a
+// missing row has none.
+func readE2EKeyRefs(ctx context.Context, q Querier, table string, id int64) (e2eKeyRefs, error) {
+	var r e2eKeyRefs
+	err := q.QueryRowContext(ctx, fmt.Sprintf(e2eKeyRefsQuery, table), id).Scan(&r.userID, &r.groupID, &r.requestKeyID)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return r, err
+}
+
+// deleteUnusedE2EKeys removes the key rows of r that nothing points to any
+// more: the revoked user keys of the user, every generation of a deleted
+// group and a link key without a link.
+func deleteUnusedE2EKeys(ctx context.Context, q Querier, r e2eKeyRefs) error {
+	if r.userID != nil {
+		if err := DeleteUnusedRevokedUserE2EKeys(ctx, q, *r.userID); err != nil {
+			return err
+		}
+	}
+	if r.groupID != nil {
+		if err := DeleteDeletedGroupE2EKeys(ctx, q, *r.groupID); err != nil {
+			return err
+		}
+	}
+	if r.requestKeyID != nil {
+		return DeleteUnusedDetachedFileRequestKey(ctx, q, *r.requestKeyID)
+	}
+	return nil
+}
+
 // DeleteFile removes the file with id. The blob loses one reference and is
-// removed, with its object queued for deletion, when none remains.
+// removed, with its object queued for deletion, when none remains. The
+// end-to-end key rows that only the file pointed to (a revoked user key,
+// the generations of a deleted group, a link key without a link) are
+// removed with it.
 func DeleteFile(ctx context.Context, q Querier, id int64) error {
-	_, err := q.ExecContext(ctx, `DELETE FROM files WHERE id = ?`, id)
-	return err
+	refs, err := readE2EKeyRefs(ctx, q, "files", id)
+	if err != nil {
+		return err
+	}
+	if _, err := q.ExecContext(ctx, `DELETE FROM files WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return deleteUnusedE2EKeys(ctx, q, refs)
 }
 
 // CountUsersSentFiles returns, for each of the users userIDs that owns any,
@@ -207,8 +264,8 @@ func FilePurgeAt(f *File) (int64, bool) {
 }
 
 // UpdateFile writes the changeable columns of f (links, owner, uploader,
-// content, name, comment, limits, password and deletion) at updatedAt when the row
-// is still at f.RowVersion, and then advances f.RowVersion. It reports
+// content, name, comment, limits, password, end-to-end envelopes and
+// deletion) at updatedAt when the row is still at f.RowVersion, and then advances f.RowVersion. It reports
 // whether the row was written.
 func UpdateFile(ctx context.Context, q Querier, f *File, updatedAt int64) (bool, error) {
 	n, err := execAffected(ctx, q,
@@ -216,12 +273,15 @@ func UpdateFile(ctx context.Context, q Querier, f *File, updatedAt int64) (bool,
 		     shared_by_user_id = ?, uploaded_by_user_id = ?, deleted_by_user_id = ?, blob_id = ?,
 		     name = ?, name_fold = ?, comment = ?, content_type = ?, type_category = ?, size_bytes = ?,
 		     password_hash = ?, password_version = ?, expires_at = ?, downloads_remaining = ?,
+		     e2e_user_key_id = ?, e2e_request_key_id = ?, e2e_group_key_id = ?, e2e_wrapped_key = ?,
+		     e2e_meta = ?, e2e_comment = ?,
 		     deleted_at = ?, deleted_by_uploader = ?, updated_at = ?, row_version = row_version + 1
 		  WHERE id = ? AND row_version = ?`,
 		f.ShareToken, f.HotlinkToken, f.OwnerUserID, f.OwnerGroupID, f.SharedByUserID,
 		f.UploadedByUserID, f.DeletedByUserID, f.BlobID, f.Name, f.NameFold, f.Comment, f.ContentType,
 		f.TypeCategory, f.SizeBytes, f.PasswordHash, f.PasswordVersion, f.ExpiresAt,
-		f.DownloadsRemaining, f.DeletedAt, f.DeletedByUploader, updatedAt, f.ID, f.RowVersion)
+		f.DownloadsRemaining, f.E2EUserKeyID, f.E2ERequestKeyID, f.E2EGroupKeyID, f.E2EWrappedKey,
+		f.E2EMeta, f.E2EComment, f.DeletedAt, f.DeletedByUploader, updatedAt, f.ID, f.RowVersion)
 	if err != nil || n == 0 {
 		return false, err
 	}
@@ -1076,4 +1136,99 @@ func MoveOwnedFiles(ctx context.Context, q Querier, owner ItemOwner, received bo
 		        row_version = row_version + 1
 		  WHERE `+col+` = ?5 AND received = ?6 AND deleted_at IS NULL`,
 		toUserID, toGroupID, sharedBy, at, id, received)
+}
+
+// heldGroupKeysSQL is the recursive table held(id) of the group key
+// generations that someone can still unwrap: the active generations that
+// at least one member holds a share of and every generation before them.
+const heldGroupKeysSQL = `held(id) AS (
+	SELECT k.id FROM group_e2e_keys k
+	 WHERE k.retired_at IS NULL AND EXISTS (SELECT 1 FROM group_e2e_key_shares s WHERE s.group_e2e_key_id = k.id)
+	UNION
+	SELECT k.prev_key_id FROM group_e2e_keys k JOIN held ON k.id = held.id WHERE k.prev_key_id IS NOT NULL)`
+
+// ListUndecryptableE2EFiles returns the ids among ids of the end-to-end
+// encrypted files with an envelope of a group key or a link key that
+// nobody can open any more, ordered by id. An envelope of a group key
+// opens while its generation is in held. One of a link key opens while the
+// key has a share for a user or a share of a held generation; for a
+// received file without a link only the owner side counts: a share for
+// the owning user or a member of the owning group, or a share for a group
+// whose active generation one of them holds.
+func ListUndecryptableE2EFiles(ctx context.Context, q Querier, ids []int64) ([]int64, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return queryIDs(ctx, q,
+		`WITH RECURSIVE `+heldGroupKeysSQL+`
+		 SELECT f.id FROM files f
+		  WHERE f.id IN (SELECT value FROM json_each(?)) AND f.e2e_wrapped_key IS NOT NULL
+		    AND f.e2e_user_key_id IS NULL
+		    AND NOT (
+		      (f.e2e_group_key_id IS NOT NULL AND f.e2e_group_key_id IN (SELECT id FROM held))
+		      OR (f.e2e_request_key_id IS NOT NULL AND f.file_request_id IS NOT NULL
+		          AND EXISTS (SELECT 1 FROM file_request_key_shares s
+		                       WHERE s.file_request_key_id = f.e2e_request_key_id
+		                         AND (s.user_id IS NOT NULL OR s.group_key_id IN (SELECT id FROM held))))
+		      OR (f.e2e_request_key_id IS NOT NULL AND f.file_request_id IS NULL
+		          AND EXISTS (SELECT 1 FROM file_request_key_shares s
+		                       WHERE s.file_request_key_id = f.e2e_request_key_id
+		                         AND (s.user_id IN (SELECT f.owner_user_id UNION
+		                                            SELECT user_id FROM group_members WHERE group_id = f.owner_group_id)
+		                              OR (s.group_key_id IN (SELECT id FROM held)
+		                                  AND EXISTS (SELECT 1 FROM group_e2e_key_shares gs
+		                                                JOIN group_e2e_keys gk ON gk.id = gs.group_e2e_key_id
+		                                               WHERE gk.group_id = s.group_id AND gk.retired_at IS NULL
+		                                                 AND gs.user_id IN (SELECT f.owner_user_id UNION
+		                                                                    SELECT user_id FROM group_members
+		                                                                     WHERE group_id = f.owner_group_id)))))))
+		  ORDER BY f.id`, int64sJSON(ids))
+}
+
+// E2EScope names the end-to-end encrypted files that a change of keys,
+// members or owners may concern: the files of the links RequestIDs and
+// the files whose envelope uses a key of those links, the files whose
+// envelope uses a generation of the groups GroupIDs or a link key wrapped
+// for them, the files whose envelope uses a link key wrapped for the users
+// UserIDs or a generation of their groups, the files of the links that
+// those groups and users own, and the files FileIDs.
+type E2EScope struct {
+	RequestIDs []int64
+	GroupIDs   []int64
+	UserIDs    []int64
+	FileIDs    []int64
+}
+
+// ListE2EScopeFiles returns the ids of the end-to-end encrypted files with
+// an envelope of a group key or a link key in scope, ordered by id.
+func ListE2EScopeFiles(ctx context.Context, q Querier, scope E2EScope) ([]int64, error) {
+	return queryIDs(ctx, q,
+		`SELECT id FROM files
+		  WHERE e2e_wrapped_key IS NOT NULL AND e2e_user_key_id IS NULL AND (
+		        id IN (SELECT value FROM json_each(?1))
+		     OR file_request_id IN (SELECT value FROM json_each(?2))
+		     OR e2e_request_key_id IN (SELECT id FROM file_request_keys WHERE file_request_id IN (SELECT value FROM json_each(?2)))
+		     OR e2e_group_key_id IN (SELECT id FROM group_e2e_keys WHERE group_id IN (SELECT value FROM json_each(?3)))
+		     OR e2e_request_key_id IN (SELECT file_request_key_id FROM file_request_key_shares
+		                                WHERE group_id IN (SELECT value FROM json_each(?3))
+		                                   OR user_id IN (SELECT value FROM json_each(?4)))
+		     OR file_request_id IN (SELECT id FROM file_requests
+		                             WHERE owner_group_id IN (SELECT value FROM json_each(?3))
+		                                OR owner_user_id IN (SELECT value FROM json_each(?4)))
+		     OR e2e_group_key_id IN (SELECT k.id FROM group_e2e_keys k JOIN group_members m ON m.group_id = k.group_id
+		                              WHERE m.user_id IN (SELECT value FROM json_each(?4))))
+		  ORDER BY id`,
+		int64sJSON(scope.FileIDs), int64sJSON(scope.RequestIDs), int64sJSON(scope.GroupIDs), int64sJSON(scope.UserIDs))
+}
+
+// CountReceived returns how many of the files ids are received files and
+// how many are sent files.
+func CountReceived(ctx context.Context, q Querier, ids []int64) (received, sent int64, err error) {
+	if len(ids) == 0 {
+		return 0, 0, nil
+	}
+	err = q.QueryRowContext(ctx,
+		`SELECT coalesce(sum(received), 0), coalesce(sum(1 - received), 0) FROM files
+		  WHERE id IN (SELECT value FROM json_each(?))`, int64sJSON(ids)).Scan(&received, &sent)
+	return received, sent, err
 }

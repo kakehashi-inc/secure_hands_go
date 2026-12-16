@@ -277,3 +277,9 @@ func SetUserUploadLastValues(ctx context.Context, q Querier, id int64, values st
 	_, err := q.ExecContext(ctx, `UPDATE users SET upload_last_values = ? WHERE id = ?`, values, id)
 	return err
 }
+
+// ListActiveAdminIDs returns the ids of the administrators that are not
+// deleted, ordered by id.
+func ListActiveAdminIDs(ctx context.Context, q Querier) ([]int64, error) {
+	return queryIDs(ctx, q, `SELECT id FROM users WHERE role = 'admin' AND deleted_at IS NULL ORDER BY id`)
+}

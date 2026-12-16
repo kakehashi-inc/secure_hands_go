@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { FileItem } from '../api/types';
+import { useE2EMeta } from '../e2e/names';
 import { formatBytes } from '../i18n/format';
 import { typeIcon } from '../lib/fileState';
 import { useMe } from '../session/session';
@@ -124,7 +125,8 @@ export function ReceivedFileList({
     const lang = i18n.language;
     const selectAllId = useId();
     const allSelected = files.length > 0 && files.every(f => selected.has(f.id));
-    const nameOf = (f: FileItem) => (f.e2e && f.name === '' ? t('files.encryptedName') : f.name);
+    const metaOf = useE2EMeta(files);
+    const nameOf = (f: FileItem) => (f.e2e ? (metaOf(f)?.name ?? t('files.encryptedName')) : f.name);
     const check = (f: FileItem) => (
         <input
             type='checkbox'

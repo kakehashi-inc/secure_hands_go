@@ -2,14 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiURL } from '../../api/client';
 import { useFileRequest } from '../../api/requests';
+import { useSystemConfig } from '../../api/system';
 import type { FileItem } from '../../api/types';
 import { Button, buttonClass } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
+import { E2EFilePanel } from '../../components/E2EFilePanel';
+import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
+import { FileNameText } from '../../components/FileNameText';
 import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { OwnerLabel } from '../../components/OwnerLabel';
 import { CommentText, ReceivedBadge, ReceivedLinkLabel } from '../../components/ReceivedFileList';
 import { DetailTime } from '../../components/TimeText';
+import { useOpenedFile } from '../../e2e/openedFile';
 import { formatBytes, formatNumber } from '../../i18n/format';
 import { fileRights, transferTargets } from '../../lib/fileRights';
 import { fileEncryption } from '../../lib/fileState';
@@ -49,7 +54,10 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
     const targets = transferTargets(me, file, groups);
     const canTransfer = targets.me || targets.groups.length > 0 || targets.user;
     const lang = i18n.language;
-    const name = file.e2e && file.name === '' ? t('files.encryptedName') : file.name;
+    const config = useSystemConfig();
+    const opened = useOpenedFile(file.e2e ? file : null);
+    const unlock = useUnlockPrompt();
+    const comment = file.e2e ? (opened.status === 'open' ? opened.comment : null) : file.comment;
 
     return (
         <>
@@ -58,7 +66,7 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
                 wide
                 title={
                     <span className='break-all' dir='auto'>
-                        {name}
+                        <FileNameText file={file} />
                     </span>
                 }
                 onClose={onClose}
@@ -88,8 +96,17 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
                     <ReceivedBadge />
                 </div>
                 <InlineAlert tone='warning'>{t('received.caution')}</InlineAlert>
+                {file.e2e && (
+                    <E2EFilePanel
+                        file={file}
+                        opened={opened}
+                        blobMax={config.data?.encryption.e2e_blob_max_bytes}
+                        canDownload={rights.download}
+                        onUnlock={() => void unlock.ask()}
+                    />
+                )}
                 <div className='flex flex-wrap gap-2'>
-                    {rights.download && (
+                    {rights.download && !file.e2e && (
                         <a href={apiURL(`/files/${file.id}/content`)} className={buttonClass('primary')}>
                             <Icon name='download' className='text-lg' />
                             {t('files.download')}
@@ -111,10 +128,15 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
                         <ReceivedLinkLabel file={file} />
                     </Info>
                     <Info label={t('received.columns.comment')}>
-                        {file.comment === null ? null : file.comment === '' ? (
+                        {comment === null ? (
+                            file.e2e &&
+                            file.e2e_comment !== null && (
+                                <span className='text-muted'>{t('e2e.file.encryptedComment')}</span>
+                            )
+                        ) : comment === '' ? (
                             <span className='text-muted'>{t('received.noComment')}</span>
                         ) : (
-                            <CommentText comment={file.comment} />
+                            <CommentText comment={comment} />
                         )}
                     </Info>
                     <Info label={t('files.columns.size')}>{formatBytes(file.size, lang)}</Info>
@@ -134,9 +156,15 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
                     )}
                 </dl>
             </Dialog>
+            {unlock.dialog}
             {dialog === 'duplicate' && <DuplicateDialog file={file} onClose={() => setDialog(null)} />}
             {dialog === 'transfer' && (
-                <TransferDialog file={file} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />
+                <TransferDialog
+                    file={file}
+                    e2e={file.e2e ? file : undefined}
+                    onClose={() => setDialog(null)}
+                    onDone={() => setDialog(null)}
+                />
             )}
         </>
     );

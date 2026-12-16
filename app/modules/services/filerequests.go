@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"database/sql"
-	"encoding/json/jsontext"
 	"errors"
 	"net/url"
 	"slices"
@@ -54,6 +53,8 @@ const (
 	ActionRequestUploaderFileUpdate  = "request.uploader_file_update"
 	ActionRequestUploaderFileDelete  = "request.uploader_file_delete"
 	ActionRequestUploaderFileRestore = "request.uploader_file_restore"
+	ActionRequestKeyShare            = "request.key_share"
+	ActionRequestKeyRotate           = "request.key_rotate"
 )
 
 // PolicyPasswordRequired is params.policy of policy_violation for a link
@@ -89,7 +90,7 @@ type FileRequest struct {
 	HasPassword         bool           `json:"has_password"`
 	ServerEncryption    bool           `json:"server_encryption"`
 	E2E                 bool           `json:"e2e"`
-	E2EKey              jsontext.Value `json:"e2e_key"`
+	E2EKey              *RequestE2EKey `json:"e2e_key"`
 	E2ERekeySuggestedAt *i18n.UTCTime  `json:"e2e_rekey_suggested_at"`
 	ExpiresAt           *i18n.UTCTime  `json:"expires_at"`
 	MaxFiles            *int64         `json:"max_files"`
@@ -112,24 +113,24 @@ type FileRequestPage struct {
 
 // FileRequestCreate is the body of POST /file-requests.
 type FileRequestCreate struct {
-	Title              Optional[string]         `json:"title"`
-	Note               Optional[string]         `json:"note"`
-	ExpiresAt          Optional[i18n.UTCTime]   `json:"expires_at"`
-	ExpiresIn          Optional[int64]          `json:"expires_in"`
-	NoExpiry           Optional[bool]           `json:"no_expiry"`
-	MaxFiles           Optional[int64]          `json:"max_files"`
-	UnlimitedFiles     Optional[bool]           `json:"unlimited_files"`
-	MaxFileBytes       Optional[int64]          `json:"max_file_bytes"`
-	UnlimitedFileBytes Optional[bool]           `json:"unlimited_file_bytes"`
-	ServerEncryption   Optional[bool]           `json:"server_encryption"`
-	E2E                Optional[bool]           `json:"e2e"`
-	E2EKey             Optional[jsontext.Value] `json:"e2e_key"`
-	Password           Optional[string]         `json:"password"`
-	Shared             Optional[bool]           `json:"shared"`
-	OwnerGroupID       Optional[int64]          `json:"owner_group_id"`
-	MemberUserIDs      Optional[[]int64]        `json:"member_user_ids"`
-	MemberEmails       Optional[[]string]       `json:"member_emails"`
-	MemberGroupIDs     Optional[[]int64]        `json:"member_group_ids"`
+	Title              Optional[string]             `json:"title"`
+	Note               Optional[string]             `json:"note"`
+	ExpiresAt          Optional[i18n.UTCTime]       `json:"expires_at"`
+	ExpiresIn          Optional[int64]              `json:"expires_in"`
+	NoExpiry           Optional[bool]               `json:"no_expiry"`
+	MaxFiles           Optional[int64]              `json:"max_files"`
+	UnlimitedFiles     Optional[bool]               `json:"unlimited_files"`
+	MaxFileBytes       Optional[int64]              `json:"max_file_bytes"`
+	UnlimitedFileBytes Optional[bool]               `json:"unlimited_file_bytes"`
+	ServerEncryption   Optional[bool]               `json:"server_encryption"`
+	E2E                Optional[bool]               `json:"e2e"`
+	E2EKey             Optional[RequestE2EKeyInput] `json:"e2e_key"`
+	Password           Optional[string]             `json:"password"`
+	Shared             Optional[bool]               `json:"shared"`
+	OwnerGroupID       Optional[int64]              `json:"owner_group_id"`
+	MemberUserIDs      Optional[[]int64]            `json:"member_user_ids"`
+	MemberEmails       Optional[[]string]           `json:"member_emails"`
+	MemberGroupIDs     Optional[[]int64]            `json:"member_group_ids"`
 	// OwnerUserID is the owner that the CLI in local mode chooses when it
 	// chooses neither the shared area nor a group.
 	OwnerUserID int64 `json:"-"`
@@ -137,16 +138,16 @@ type FileRequestCreate struct {
 
 // FileRequestUpdate is the body of PATCH /file-requests/{id}.
 type FileRequestUpdate struct {
-	Title            Optional[string]         `json:"title"`
-	Note             Optional[string]         `json:"note"`
-	ExpiresAt        Optional[i18n.UTCTime]   `json:"expires_at"`
-	ExpiresIn        Optional[int64]          `json:"expires_in"`
-	MaxFiles         Optional[int64]          `json:"max_files"`
-	MaxFileBytes     Optional[int64]          `json:"max_file_bytes"`
-	ServerEncryption Optional[bool]           `json:"server_encryption"`
-	E2E              Optional[bool]           `json:"e2e"`
-	E2EKey           Optional[jsontext.Value] `json:"e2e_key"`
-	Password         Optional[string]         `json:"password"`
+	Title            Optional[string]             `json:"title"`
+	Note             Optional[string]             `json:"note"`
+	ExpiresAt        Optional[i18n.UTCTime]       `json:"expires_at"`
+	ExpiresIn        Optional[int64]              `json:"expires_in"`
+	MaxFiles         Optional[int64]              `json:"max_files"`
+	MaxFileBytes     Optional[int64]              `json:"max_file_bytes"`
+	ServerEncryption Optional[bool]               `json:"server_encryption"`
+	E2E              Optional[bool]               `json:"e2e"`
+	E2EKey           Optional[RequestE2EKeyInput] `json:"e2e_key"`
+	Password         Optional[string]             `json:"password"`
 }
 
 // FileRequestDelete is the query of DELETE /file-requests/{id}: what
@@ -445,6 +446,14 @@ func (s *Files) requestDTOs(ctx context.Context, q models.Querier, actor *Actor,
 			return nil, err
 		}
 	}
+	keys, err := models.ListActiveFileRequestKeys(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
+	activeKeys := map[int64]*RequestE2EKey{}
+	for _, k := range keys {
+		activeKeys[*k.FileRequestID] = requestKeyDTO(k)
+	}
 	userByID := usersByID(users)
 	userRef := func(id *int64) *UserRef {
 		if id == nil {
@@ -468,7 +477,7 @@ func (s *Files) requestDTOs(ctx context.Context, q models.Querier, actor *Actor,
 			OwnerUser: userRef(r.OwnerUserID), CreatedByUser: userRef(r.CreatedByUserID),
 			SharedByUser: userRef(r.SharedByUserID), IsMember: slices.Contains(memberOf, r.ID),
 			HasPassword: r.PasswordHash != nil, ServerEncryption: r.ServerEncryption, E2E: r.E2E,
-			E2EKey: jsontext.Value("null"), E2ERekeySuggestedAt: optionalUTCTime(r.E2ERekeySuggestedAt),
+			E2EKey: activeKeys[r.ID], E2ERekeySuggestedAt: optionalUTCTime(r.E2ERekeySuggestedAt),
 			ExpiresAt: optionalUTCTime(r.ExpiresAt), MaxFiles: r.MaxFiles, MaxFileBytes: r.MaxFileBytes,
 			ReceivedCount: counts[r.ID], Status: requestStatus(snap, r, now), CreatedAt: utcTime(r.CreatedAt),
 			UpdatedAt: utcTime(r.UpdatedAt), DeletedAt: optionalUTCTime(r.DeletedAt), RowVersion: r.RowVersion,
@@ -626,17 +635,24 @@ func requireRequestsEnabled(snap *settings.Snapshot) error {
 	return nil
 }
 
-// e2eNotAllowed returns the errors of the end-to-end members of a link:
-// end-to-end encrypted links are not created or turned on here.
-func e2eNotAllowed(e2e Optional[bool], key Optional[jsontext.Value]) []FieldError {
-	var errs []FieldError
-	if e2e.Present() && e2e.Value {
-		errs = append(errs, Field(e2eField, RuleNotAllowed))
+// requestKeyMember checks the e2e_key member of a link operation: required
+// when the operation turns end-to-end encryption on, not_allowed
+// otherwise. It returns nil when the member is absent.
+func requestKeyMember(on bool, key Optional[RequestE2EKeyInput], errs *[]FieldError) *requestKeyInput {
+	if !on {
+		if key.Set {
+			*errs = append(*errs, Field(e2eKeyField, RuleNotAllowed))
+		}
+		return nil
 	}
-	if key.Set {
-		errs = append(errs, Field(e2eKeyField, RuleNotAllowed))
-	}
-	return errs
+	return parseRequestKey(key, true, errs)
+}
+
+// e2eRequired reports whether the settings of snap require end-to-end
+// encryption for new files and links: the policy is required and
+// end-to-end encryption is available (E2EAvailable).
+func e2eRequired(snap *settings.Snapshot) bool {
+	return snap.String(settings.EncryptionE2EPolicy) == settings.PolicyRequired && E2EAvailable(snap)
 }
 
 // CreateFileRequest creates a link of actor (requests.create) owned by
@@ -644,7 +660,9 @@ func e2eNotAllowed(e2e Optional[bool], key Optional[jsontext.Value]) []FieldErro
 // shared area (shared.manage as well), with the members in, all in one
 // transaction. Omitted limits take the defaults of the settings; values
 // over them and unlimited ones are for administrators only. A link in the
-// shared area gets its creator as a member.
+// shared area gets its creator as a member. An end-to-end encrypted link
+// (e2e) needs e2e_key, its first key pair, installed after the members
+// (installRequestKey).
 func (s *Files) CreateFileRequest(ctx context.Context, actor *Actor, in FileRequestCreate) (FileRequest, error) {
 	snap := s.snapshot(ctx)
 	if err := requireRequestsEnabled(snap); err != nil {
@@ -718,13 +736,18 @@ func (s *Files) CreateFileRequest(ctx context.Context, actor *Actor, in FileRequ
 		n := snap.Int(settings.RequestsMaxFileBytes)
 		r.MaxFileBytes = &n
 	}
-	errs = append(errs, e2eNotAllowed(in.E2E, in.E2EKey)...)
+	r.E2E = in.E2E.Present() && in.E2E.Value
+	key := requestKeyMember(r.E2E, in.E2EKey, &errs)
 	encrypt, err := uploadServerEncryption(snap.String(settings.EncryptionServerPolicy), in.ServerEncryption, &errs)
 	if policyErr == nil {
 		policyErr = err
 	}
 	r.ServerEncryption = encrypt
-	if policyErr == nil && snap.String(settings.EncryptionE2EPolicy) == settings.PolicyRequired {
+	switch {
+	case policyErr != nil:
+	case r.E2E:
+		policyErr = requireE2EAvailable(snap)
+	case e2eRequired(snap):
 		policyErr = PolicyViolation(PolicyE2ERequired)
 	}
 	if policyErr == nil && snap.Bool(settings.RequestsRequirePassword) && !in.Password.Present() {
@@ -800,6 +823,11 @@ func (s *Files) CreateFileRequest(ctx context.Context, actor *Actor, in FileRequ
 				return err
 			}
 		}
+		if key != nil {
+			if _, err := installRequestKey(ctx, tx, actor, &r, key, now); err != nil {
+				return err
+			}
+		}
 		if err := audit.add(ctx, tx, actor, AuditEvent{Action: ActionRequestCreate, TargetType: TargetFileRequest,
 			TargetID: r.ID, Details: map[string]any{"owner_kind": requestOwnerKind(&r)}}); err != nil {
 			return err
@@ -865,6 +893,17 @@ func requestTriggerError(err error) error {
 	return err
 }
 
+// mergeDetail returns the map m (a new one when m is nil) with key set to
+// v.
+func mergeDetail(m any, key string, v any) map[string]any {
+	out, _ := m.(map[string]any)
+	if out == nil {
+		out = map[string]any{}
+	}
+	out[key] = v
+	return out
+}
+
 // UpdateFileRequest changes the settings of the link with id (members left
 // out are kept): the title, the note, the expiry (null for none, where the
 // settings allow it), the limits (null for unlimited, administrators
@@ -872,7 +911,9 @@ func requestTriggerError(err error) error {
 // it). Only the changed members are checked against the settings, from
 // now. A change of the password advances password_version, which ends the
 // acceptance tokens given before; a change of the encryption revokes the
-// open uploads of the link.
+// open uploads of the link. Turning end-to-end encryption on needs
+// e2e_key, the first key pair of the link (installRequestKey); turning it
+// off retires the active key.
 func (s *Files) UpdateFileRequest(ctx context.Context, actor *Actor, id int64, in FileRequestUpdate, ifMatch string) (FileRequest, error) {
 	snap := s.snapshot(ctx)
 	errs := notNullable(nullMember{titleField, in.Title.Null}, nullMember{noteField, in.Note.Null},
@@ -881,7 +922,8 @@ func (s *Files) UpdateFileRequest(ctx context.Context, actor *Actor, id int64, i
 	if in.ExpiresAt.Set && in.ExpiresIn.Set {
 		errs = append(errs, Field(expiresInField, RuleNotAllowed))
 	}
-	errs = append(errs, e2eNotAllowed(in.E2E, in.E2EKey)...)
+	turnOn := in.E2E.Present() && in.E2E.Value
+	key := requestKeyMember(turnOn, in.E2EKey, &errs)
 	var title, note string
 	if in.Title.Present() {
 		title = requestTitle(in.Title.Value, &errs)
@@ -975,6 +1017,34 @@ func (s *Files) UpdateFileRequest(ctx context.Context, actor *Actor, id int64, i
 				aborted += n
 			}
 		}
+		if in.E2E.Present() && in.E2E.Value != r.E2E {
+			switch {
+			case in.E2E.Value:
+				if err := requireE2EAvailable(snap); err != nil {
+					return AuditEvent{}, err
+				}
+				if _, err := installRequestKey(ctx, tx, actor, r, key, now); err != nil {
+					return AuditEvent{}, err
+				}
+			case e2eRequired(snap):
+				return AuditEvent{}, PolicyViolation(PolicyE2ERequired)
+			default:
+				if err := models.RetireFileRequestKey(ctx, tx, r.ID, now); err != nil {
+					return AuditEvent{}, err
+				}
+			}
+			details["before"] = mergeDetail(details["before"], e2eField, r.E2E)
+			details["after"] = mergeDetail(details["after"], e2eField, in.E2E.Value)
+			r.E2E = in.E2E.Value
+			changed = append(changed, e2eField)
+			n, err := models.AbortRequestUploadSessions(ctx, tx, []int64{r.ID}, CodeUploadRevoked, now)
+			if err != nil {
+				return AuditEvent{}, err
+			}
+			aborted += n
+		} else if key != nil {
+			return AuditEvent{}, Invalid(Field(e2eKeyField, RuleNotAllowed))
+		}
 		if in.Password.Set {
 			if in.Password.Null && snap.Bool(settings.RequestsRequirePassword) {
 				return AuditEvent{}, PolicyViolation(PolicyPasswordRequired)
@@ -1042,12 +1112,19 @@ func (s *Files) DeleteFileRequest(ctx context.Context, actor *Actor, id int64, i
 		details := map[string]any{"files": received}
 		if received > 0 {
 			details[receivedField] = in.Received
+			loss, err := startE2ELoss(ctx, tx, models.E2EScope{RequestIDs: ids})
+			if err != nil {
+				return AuditEvent{}, err
+			}
 			to, err := disposeRequestFiles(ctx, tx, actor, ids, in.Received, in.ReceiverUserID, now)
 			if err != nil {
 				return AuditEvent{}, err
 			}
 			if to != 0 {
 				details["to"] = map[string]any{"type": OwnerKindUser, "id": to}
+				if err := loss.confirm(ctx, tx, in.AcceptE2ELoss); err != nil {
+					return AuditEvent{}, err
+				}
 			}
 		}
 		if aborted, err = models.AbortRequestUploadSessions(ctx, tx, ids, CodeUploadRevoked, now); err != nil {
@@ -1071,7 +1148,9 @@ func (s *Files) DeleteFileRequest(ctx context.Context, actor *Actor, id int64, i
 // disposeRequestFiles handles the received files of the links ids that are
 // deleted at now: received delete gives them the deletion of the links,
 // move gives them to the user of actor (receiverID for the CLI in local
-// mode, which must name an active user) and returns that user.
+// mode, which must name an active user), with the link keys of their
+// envelopes detached for that user (models.DetachRequestKeys), and returns
+// that user.
 func disposeRequestFiles(ctx context.Context, tx *sql.Tx, actor *Actor, ids []int64, received string, receiverID, now int64) (int64, error) {
 	if received == ReceivedDelete {
 		_, err := models.DeleteRequestFiles(ctx, tx, ids, actorUserID(actor), now)
@@ -1079,6 +1158,9 @@ func disposeRequestFiles(ctx context.Context, tx *sql.Tx, actor *Actor, ids []in
 	}
 	to, err := receiverOf(ctx, tx, actor, receiverID)
 	if err != nil {
+		return 0, err
+	}
+	if err := models.DetachRequestKeys(ctx, tx, ids, to, now); err != nil {
 		return 0, err
 	}
 	_, err = models.MoveRequestFiles(ctx, tx, ids, to, now)
@@ -1225,6 +1307,10 @@ func (s *Files) MoveFileRequestToShared(ctx context.Context, actor *Actor, id in
 		if err := rights.require(ok); err != nil {
 			return AuditEvent{}, err
 		}
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{RequestIDs: []int64{r.ID}})
+		if err != nil {
+			return AuditEvent{}, err
+		}
 		from := requestOwnerRef(r)
 		r.OwnerUserID, r.OwnerGroupID, r.SharedByUserID = nil, nil, actorUserID(actor)
 		if err := saveRequest(ctx, tx, r, now); err != nil {
@@ -1240,6 +1326,9 @@ func (s *Files) MoveFileRequestToShared(ctx context.Context, actor *Actor, id in
 					return AuditEvent{}, err
 				}
 			}
+		}
+		if err := ownerChangeKeys(ctx, tx, actor, r, loss, in.AcceptE2ELoss.Value, now); err != nil {
+			return AuditEvent{}, err
 		}
 		return AuditEvent{Action: ActionRequestMoveToShared, TargetType: TargetFileRequest, TargetID: r.ID,
 			Details: map[string]any{"from": from}}, nil
@@ -1290,6 +1379,10 @@ func (s *Files) TransferFileRequest(ctx context.Context, actor *Actor, id int64,
 			(groupID != nil && r.OwnerGroupID != nil && *groupID == *r.OwnerGroupID) {
 			return AuditEvent{}, nil
 		}
+		loss, err := startE2ELoss(ctx, tx, models.E2EScope{RequestIDs: []int64{r.ID}})
+		if err != nil {
+			return AuditEvent{}, err
+		}
 		memberType, memberID := "user", userID
 		if groupID != nil {
 			memberType, memberID = "group", groupID
@@ -1302,9 +1395,28 @@ func (s *Files) TransferFileRequest(ctx context.Context, actor *Actor, id int64,
 		if err := saveRequest(ctx, tx, r, now); err != nil {
 			return AuditEvent{}, requestTriggerError(err)
 		}
+		if err := ownerChangeKeys(ctx, tx, actor, r, loss, in.AcceptE2ELoss.Value, now); err != nil {
+			return AuditEvent{}, err
+		}
 		return AuditEvent{Action: ActionRequestTransfer, TargetType: TargetFileRequest, TargetID: r.ID,
 			Details: map[string]any{"from": from, "to": requestOwnerRef(r)}}, nil
 	})
+}
+
+// ownerChangeKeys removes, after an owner change of the link r at now,
+// the shares of its key for whoever stopped being a recipient
+// (pruneRequestShares) and checks loss: end-to-end encrypted files that
+// nobody can decrypt any more are state_conflict last_key_holder, and for
+// administrators e2e_loss_not_accepted unless accepted.
+func ownerChangeKeys(ctx context.Context, tx *sql.Tx, actor *Actor, r *models.FileRequest, loss *e2eLoss,
+	accepted bool, now int64) error {
+	if err := pruneRequestShares(ctx, tx, r, now); err != nil {
+		return err
+	}
+	if actor.IsAdmin() {
+		return loss.confirm(ctx, tx, accepted)
+	}
+	return loss.refuse(ctx, tx)
 }
 
 // checkRequestTransfer applies the table of owner changes to a move of the

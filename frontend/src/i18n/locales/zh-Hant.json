@@ -16,7 +16,8 @@
         "groups": "群組",
         "forbidden": "您沒有檢視此頁面的權限",
         "requests": "檔案請求",
-        "requestUpload": "傳送檔案"
+        "requestUpload": "傳送檔案",
+        "e2e": "E2E 金鑰"
     },
     "notFound": {
         "description": "請檢查 URL。",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "擁有者使用者和擁有者群組不能成為成員。",
         "requestFull": "此連結已達到可接收的檔案數上限。",
         "requestPasswordRequired": "依網站設定，檔案請求需要存取密碼。",
-        "uploadFinalizing": "正在完成對某個連結的上傳。請稍後再試。"
+        "uploadFinalizing": "正在完成對某個連結的上傳。請稍後再試。",
+        "e2eUnavailable": "此網站無法使用 E2E。",
+        "e2eRequired": "此網站要求使用 E2E 加密。",
+        "e2eKeyUnavailable": "您沒有此操作所需的 E2E 金鑰。",
+        "e2eRequiresHttps": "此網站未透過 https 提供，因此無法使用 E2E。",
+        "e2eKeyRequired": "此操作需要 E2E 金鑰。請在個人設定的「E2E 金鑰」中建立。",
+        "e2eKeyChanged": "E2E 金鑰已在別處變更。請重新載入頁面後再試。",
+        "e2eLoss": "執行此操作後，部分 E2E 檔案將無法再解密。",
+        "lastKeyHolder": "此操作會移除持有此連結金鑰的最後一位接收者，因此無法執行。請先將金鑰交給其他接收者。"
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "網站要求伺服器端加密。請開啟該選項後重新上傳檔案。",
             "serverEncryptionUnavailable": "此網站無法使用伺服器端加密。請關閉該選項後重新上傳檔案。",
             "unlimitedNotAllowed": "此網站不允許無期限和無限次下載。"
-        }
+        },
+        "e2eOnce": "此檔案的連結只能在這裡複製。從清單中移除後將無法再次顯示。",
+        "e2eNoKey": "您沒有 E2E 金鑰，因此連結只會在上傳完成時顯示一次。",
+        "e2eUnlock": "請解鎖 E2E 金鑰以使用 E2E 上傳。",
+        "e2eNoGroupKeyTitle": "群組尚無金鑰",
+        "e2eNoGroupKey": "由於群組尚無金鑰，其他成員無法再次顯示此檔案的連結。連結只會在上傳完成時顯示一次。"
     },
     "encryption": {
         "server": "在伺服器上加密",
         "serverHelp": "檔案會以其專屬金鑰加密後儲存。",
-        "serverRequired": "網站要求必須使用此加密。"
+        "serverRequired": "網站要求必須使用此加密。",
+        "e2e": "端對端加密（E2E）",
+        "e2eHelp": "檔案在傳送前於此瀏覽器中加密。伺服器既無法讀取其內容，也無法讀取其名稱。無法使用預覽和圖片直接連結。",
+        "e2eRequired": "網站設定要求使用。"
     },
     "replace": {
         "keepsEncryption": "加密方式將與所選檔案相同。",
-        "sourceDescription": "{{size}}，加密：{{encryption}}"
+        "sourceDescription": "{{size}}，加密：{{encryption}}",
+        "e2eNewKey": "新內容會以新金鑰進行端對端加密，因此連結中 #k= 之後的部分（金鑰）會改變。請重新傳送帶金鑰的 URL；URL 的其餘部分保持不變。",
+        "e2eToPlain": "取代後，檔案不再是端對端加密，不帶金鑰的 URL 即可讀取內容。"
     },
     "received": {
         "badge": "收到",
@@ -640,7 +659,9 @@
             "passwordOn": "設定存取密碼",
             "newPassword": "新的存取密碼",
             "passwordHelp": "請透過與 URL 不同的方式告知傳送檔案的人。",
-            "noPasswordWarning": "沒有存取密碼的連結，知道 URL 的任何人都可以傳送檔案。"
+            "noPasswordWarning": "沒有存取密碼的連結，知道 URL 的任何人都可以傳送檔案。",
+            "e2eNote": "傳送者的瀏覽器會加密檔案、檔名和備註。只有收到連結金鑰的接收者才能開啟收到的檔案。建立或啟用需要您的 E2E 金鑰。",
+            "e2eUnlock": "請解鎖 E2E 金鑰以建立 E2E 連結的金鑰。"
         },
         "members": {
             "title": "成員",
@@ -708,6 +729,24 @@
             "moveToMeHelp": "作為沒有連結的收到的檔案歸您所有。復原刪除也不會回到連結。",
             "choose": "請選擇如何處理收到的檔案。",
             "arrived": "有檔案送達。請選擇如何處理收到的檔案。"
+        },
+        "keys": {
+            "title": "E2E 連結的金鑰",
+            "help": "只有收到連結金鑰的接收者才能開啟收到的檔案。接收者為擁有者、成員、所有管理員、擁有者群組和成員群組。",
+            "group": "群組「{{name}}」",
+            "hiddenUser": "（其他使用者）",
+            "rekeySuggested": "有人已不再是接收者。建議建立新金鑰，使其無法開啟今後的檔案。",
+            "noKey": "沒有目前的金鑰。請建立新金鑰。",
+            "rekey": "建立新的連結金鑰",
+            "rekeyText": "新金鑰會保護今後到達的檔案。已收到的檔案對目前的接收者仍然可讀。新金鑰會交給擁有 E2E 金鑰的接收者。",
+            "rekeyed": "已重新建立連結金鑰。",
+            "source": {
+                "owner": "擁有者",
+                "owner_group": "擁有者群組",
+                "member": "成員",
+                "member_group": "成員群組",
+                "admin": "管理員"
+            }
         }
     },
     "requestUpload": {
@@ -747,6 +786,163 @@
         "commentSaved": "備註已儲存。",
         "deleteOf": "刪除 {{name}}",
         "deleted": "已刪除 {{name}}。",
-        "restored": "已還原 {{name}}。"
+        "restored": "已還原 {{name}}。",
+        "e2e": "檔案、檔名和備註會在傳送前於此瀏覽器中進行端對端加密。只有此連結的接收者才能開啟。",
+        "e2eUnsupported": "此連結接收端對端加密（E2E）的檔案。此瀏覽器無法加密（連線不是 https，或不支援加密），因此無法傳送檔案。請在最新的瀏覽器中開啟 https URL。",
+        "e2eNoKey": "此連結的金鑰尚未建立，因此目前無法傳送檔案。請聯絡傳送連結給您的人。",
+        "e2eNoStorage": "此瀏覽器無法保存您所傳送檔案的金鑰，因此之後無法在此重新命名、加上備註或下載這些檔案。",
+        "e2eNoDeviceKey": "此裝置沒有解密此檔案的金鑰。只能刪除。",
+        "e2eKeysHelp": "加密檔案的金鑰只以無法讀出的形式保存在傳送它們的瀏覽器中。在其他瀏覽器中，或清除瀏覽器資料後，將無法再重新命名、加上備註或下載這些檔案。"
+    },
+    "e2e": {
+        "intro": "使用 E2E（端對端加密）時，檔案及其名稱會在傳送前於此瀏覽器中加密。伺服器既無法讀取內容，也無法讀取名稱。有了 E2E 金鑰，您可以在其他裝置上再次顯示檔案的連結，並接收群組金鑰和檔案請求連結的金鑰。",
+        "siteOff": "此網站已關閉 E2E。現有金鑰只能變更密碼片語或重設。",
+        "httpUnavailable": "此網站未透過 https 提供，因此無法在此瀏覽器中使用 E2E。",
+        "create": {
+            "title": "建立 E2E 金鑰",
+            "text": "設定一個密碼片語，以建立 E2E 金鑰和復原金鑰。如果密碼片語和復原金鑰都遺失，受此金鑰保護的連結將無法再次顯示。",
+            "submit": "建立 E2E 金鑰"
+        },
+        "passphrase": {
+            "label": "密碼片語",
+            "new": "新密碼片語",
+            "confirm": "確認新密碼片語",
+            "advice": "{{min}} 至 {{max}} 個字元。建議使用由四個以上單字組成、且不同於登入密碼的句子。",
+            "mismatch": "密碼片語不一致。",
+            "save": "儲存密碼片語",
+            "changed": "已變更密碼片語。",
+            "changeTitle": "變更密碼片語",
+            "changeText": "已解鎖的金鑰會以新密碼片語重新封裝。檔案的連結仍可繼續使用。"
+        },
+        "unlock": {
+            "title": "解鎖 E2E 金鑰",
+            "submit": "解鎖",
+            "enterPassphrase": "請輸入密碼片語。",
+            "enterRecoveryKey": "請輸入復原金鑰。",
+            "wrongPassphrase": "密碼片語不正確。",
+            "wrongRecoveryKey": "此復原金鑰無法解鎖該金鑰。",
+            "noKey": "您還沒有 E2E 金鑰。請在個人設定的「E2E 金鑰」中建立。",
+            "useRecoveryKey": "使用復原金鑰解鎖",
+            "usePassphrase": "使用密碼片語解鎖",
+            "slow": "計算金鑰可能需要幾秒鐘。",
+            "tabOnly": "已解鎖的金鑰只保存在此分頁的記憶體中。重新載入或關閉分頁後，請再次解鎖。",
+            "newPassphraseTitle": "設定新密碼片語",
+            "newPassphraseText": "已使用復原金鑰解鎖。現在請設定新密碼片語。復原金鑰仍然有效。"
+        },
+        "recovery": {
+            "label": "復原金鑰",
+            "inputHelp": "不區分大小寫，空格和連字號也不影響。",
+            "title": "請保存復原金鑰",
+            "once": "復原金鑰只在此時顯示。忘記密碼片語時需要用到它。請妥善保管。",
+            "saveText": "儲存為文字檔",
+            "print": "列印",
+            "copyFailed": "無法複製金鑰。請抄下顯示的復原金鑰，或將其儲存為文字檔。",
+            "kept": "我已妥善保管",
+            "tail": "請輸入復原金鑰的最後 4 個字元以確認",
+            "tailMismatch": "最後 4 個字元不一致。",
+            "done": "完成",
+            "rotate": "新的復原金鑰",
+            "rotateConfirm": "核發新金鑰",
+            "rotateText": "將建立新的復原金鑰。目前的復原金鑰會立即失效。"
+        },
+        "key": {
+            "title": "您的 E2E 金鑰",
+            "fingerprint": "指紋",
+            "created": "建立時間",
+            "updated": "更新時間",
+            "state": "在此分頁中",
+            "unlocked": "已解鎖",
+            "locked": "已鎖定",
+            "lock": "鎖定",
+            "unlockFirst": "請在此分頁中解鎖 E2E 金鑰後再進行這些操作。"
+        },
+        "shareKeys": "分發金鑰",
+        "shared": "已分發金鑰（建立的群組金鑰：{{keys}}，封裝：{{shares}}）。",
+        "nothingToShare": "沒有等待分發的金鑰。",
+        "shareFailed": "有 {{n}} 個金鑰未能分發。請稍後再試。",
+        "reset": {
+            "title": "重設 E2E 金鑰",
+            "text": "在密碼片語和復原金鑰都已遺失時使用。",
+            "button": "重設",
+            "confirm": "目前的 E2E 金鑰將被撤銷。受其保護的檔案的連結將無法再次顯示（已傳送的連結仍可使用），收到的群組金鑰和連結金鑰也要等有人重新交給您後才能使用。之後請建立新金鑰。"
+        },
+        "groups": {
+            "title": "群組金鑰",
+            "text": "群組擁有的 E2E 檔案以及群組的檔案請求連結的金鑰由群組金鑰保護。每位成員透過自己的 E2E 金鑰接收群組金鑰。",
+            "holders": "持有金鑰的成員：{{n}}",
+            "rekeySuggested": "建議更新金鑰",
+            "details": "詳細資訊",
+            "generations": "世代數：{{n}}",
+            "create": "建立群組金鑰",
+            "created": "已建立群組金鑰。",
+            "rekey": "更新群組金鑰",
+            "rekeyed": "已更新群組金鑰。",
+            "rekeyText": "將建立新的世代並交給每位擁有 E2E 金鑰的成員。只有從現在起封裝的內容才受新世代保護。目前的成員仍可解密以舊世代封裝的檔案。前成員在離開前保存的金鑰所能開啟的內容，對其仍然是暴露的。",
+            "notHolder": "您尚未收到此群組金鑰。請等待持有它的成員分發。"
+        },
+        "status": {
+            "ready": "已交付",
+            "awaiting_share": "等待金鑰",
+            "no_e2e_key": "無 E2E 金鑰",
+            "no_group_key": "無群組金鑰"
+        },
+        "error": {
+            "wrongKey": "金鑰不符，無法解密檔案。請依收到時的樣子開啟完整連結。",
+            "damaged": "檔案已損毀或不完整，已停止解密。",
+            "passphraseLength": "請輸入 {{min}} 至 {{max}} 個字元的密碼片語。",
+            "recoveryKeyTypo": "復原金鑰有輸入錯誤。",
+            "linkKey": "連結末尾可能缺漏。請依收到時的樣子開啟完整連結。",
+            "tooLong": "檔名或類型過長，無法使用 E2E 加密。",
+            "openFailed": "無法開啟金鑰。金鑰可能已更新。",
+            "generic": "端對端加密失敗（{{kind}}）。"
+        },
+        "file": {
+            "locked": "請在此分頁中解鎖 E2E 金鑰，以查看此檔案的名稱和內容。",
+            "unlock": "解鎖 E2E 金鑰",
+            "noEnvelope": "此檔案的金鑰只存在於上傳時顯示的連結中。無法在此開啟，其連結也無法再次顯示。已傳送的連結仍可使用。",
+            "oldKey": "此檔案受先前的 E2E 金鑰保護，因此無法在此開啟。已傳送的連結仍可使用。",
+            "unavailable": "您尚未收到開啟此檔案的金鑰（其群組的金鑰或其檔案請求連結的金鑰）。請等待持有金鑰的人分發。",
+            "noLink": "只有在檔案金鑰已開啟時，才能顯示 E2E 檔案的連結。",
+            "encryptedComment": "（已加密的備註）"
+        }
+    },
+    "share": {
+        "e2eKey": "此連結的末尾（#k= 之後）包含解密金鑰。任何知道完整連結的人都能解密該檔案。",
+        "e2eOnce": "此連結只在此時顯示。關閉後將無法再次顯示。"
+    },
+    "download": {
+        "e2eButton": "解密並下載",
+        "e2eProgress": "解密進度",
+        "e2eSaved": "已儲存解密後的檔案。",
+        "e2eTooLarge": "此瀏覽器無法儲存大於 {{limit}} 的檔案。請在電腦上用 Chrome 或 Edge 開啟連結。",
+        "e2eAppleNote": "在 iPhone 和 iPad 上可以儲存不超過 {{limit}} 的檔案。",
+        "e2eHttp": "此網站未透過 https 提供，因此無法在此瀏覽器中解密端對端加密的檔案。請聯絡網站管理員。",
+        "e2eNote": "此檔案已端對端加密。其名稱和內容會在此瀏覽器中以連結中的金鑰解密。",
+        "e2eLimitsTitle": "E2E 無法保護的範圍",
+        "e2eLimitHistory": "包含金鑰的連結可能留在瀏覽器歷史記錄、同步資料以及傳送它的訊息或郵件中。任何知道該連結的人都能解密檔案。",
+        "e2eLimitDevice": "解密在此裝置上進行。它無法防範不可信的裝置或瀏覽器。儲存後的檔案不再加密。",
+        "e2eLimitServer": "伺服器掌握檔案的大小、時間和下載次數，並提供此頁面的程式。伺服器提供遭竄改的程式時，保護將失效。"
+    },
+    "detail": {
+        "sections": {
+            "e2e": "端對端加密（E2E）"
+        }
+    },
+    "e2eLoss": {
+        "title": "E2E 檔案將無法再開啟",
+        "body": "執行此操作後，任何人都無法再解密 {{files}} 個已傳送檔案和 {{received}} 個已接收檔案。此操作無法復原。是否繼續？",
+        "confirm": "繼續"
+    },
+    "transfer": {
+        "e2eKeep": "移轉後，只有能開啟目前封裝的人（{{who}}）才能再次顯示連結。已分享的連結仍可使用。",
+        "e2eGroupMembers": "群組「{{name}}」的成員",
+        "e2eUploader": "上傳者"
+    },
+    "e2eSearch": {
+        "title": "符合的 E2E 檔案",
+        "locked": "伺服器無法搜尋 E2E 檔案的名稱。請在此分頁中解鎖 E2E 金鑰，以便一併搜尋這些檔案。",
+        "none": "沒有符合的 E2E 檔名。",
+        "truncated": "符合條件的 E2E 檔案超過 5,000 個，因此只搜尋了最新的 5,000 個。請縮小條件範圍。",
+        "unopened": "此分頁無法開啟 {{n}} 個 E2E 檔案的金鑰，因此未能搜尋這些檔案。"
     }
 }

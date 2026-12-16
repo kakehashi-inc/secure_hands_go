@@ -110,7 +110,7 @@ export function apiURL(path: string): string {
 }
 
 /** Reads the error answer of res. */
-async function readError(res: Response): Promise<ApiError> {
+export async function readError(res: Response): Promise<ApiError> {
     const retry = res.headers.get('Retry-After');
     const retryAfter = retry !== null && /^\d+$/.test(retry) ? Number(retry) : null;
     try {

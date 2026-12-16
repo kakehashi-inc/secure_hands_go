@@ -865,7 +865,8 @@
           "request received",
           "request files",
           "request share-keys",
-          "request members"
+          "request members",
+          "file upload"
         ],
         "parameters": [
           {
@@ -1536,7 +1537,7 @@
       "get": {
         "operationId": "getMyE2EKey",
         "summary": "Get the caller's E2E key",
-        "description": "404 not_found when the caller has no E2E key.",
+        "description": "null when the caller has no E2E key.",
         "tags": [
           "me"
         ],
@@ -1559,7 +1560,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserE2EKey"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UserE2EKey"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             }
@@ -1648,7 +1656,7 @@
       "patch": {
         "operationId": "updateMyE2EKey",
         "summary": "Change the passphrase or the recovery key",
-        "description": "A new recovery key (umk_by_recovery) is an important operation; a passphrase change is not.",
+        "description": "A new recovery key (umk_by_recovery) is an important operation; a passphrase change is not. 409 state_conflict (reason e2e_key_version_mismatch) when version is not the current one.",
         "tags": [
           "me"
         ],
@@ -1698,6 +1706,12 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
@@ -1780,7 +1794,11 @@
         ],
         "x-sh-auth": "any",
         "x-sh-scope": "me:read",
-        "x-sh-cli": "me share-keys",
+        "x-sh-cli": [
+          "me share-keys",
+          "request share-keys",
+          "request members"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/Cursor"
@@ -3035,7 +3053,11 @@
         "x-sh-cli": [
           "file show",
           "file url",
-          "file download"
+          "file download",
+          "file set-owner",
+          "file edit",
+          "file replace",
+          "file duplicate"
         ],
         "parameters": [
           {
@@ -4549,7 +4571,10 @@
         ],
         "x-sh-auth": "any",
         "x-sh-scope": "requests:read",
-        "x-sh-cli": "request list",
+        "x-sh-cli": [
+          "request list",
+          "request received"
+        ],
         "parameters": [
           {
             "name": "scope",
@@ -4739,7 +4764,10 @@
         "x-sh-scope": "requests:read",
         "x-sh-cli": [
           "request show",
-          "request url"
+          "request url",
+          "request edit",
+          "request rekey",
+          "request members"
         ],
         "parameters": [
           {
@@ -7167,7 +7195,9 @@
         "x-sh-scope": "users:read",
         "x-sh-cli": [
           "group show",
-          "group perm"
+          "group perm",
+          "file upload",
+          "file set-owner"
         ],
         "parameters": [
           {
@@ -11941,6 +11971,12 @@
       "UserE2EKeyUpdate": {
         "type": "object",
         "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "The version of the key that the client read; another version is 409 state_conflict (reason e2e_key_version_mismatch)."
+          },
           "passphrase_kdf": {
             "type": "string",
             "minLength": 2,
@@ -11958,7 +11994,10 @@
             "$ref": "#/components/schemas/Reauth"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "version"
+        ]
       },
       "GroupE2EKey": {
         "type": "object",
@@ -12591,12 +12630,18 @@
       },
       "DetachedRequestKey": {
         "type": "object",
-        "description": "A wrap of the detached link key for the caller (user_id) or for a group of the caller (group_id with group_key_id).",
+        "description": "A wrap of the detached link key for the caller (user_id) or for a group of the caller (group_id with group_key_id), with the public key of the link key.",
         "properties": {
           "request_key_id": {
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          },
+          "public_key": {
+            "type": "string",
+            "contentEncoding": "base64url",
+            "pattern": "^[A-Za-z0-9_-]*$",
+            "description": "The public key of the link key, 65 bytes, base64url without padding."
           },
           "user_id": {
             "type": "integer",
@@ -12622,6 +12667,7 @@
         },
         "required": [
           "request_key_id",
+          "public_key",
           "wrapped_private_key"
         ],
         "additionalProperties": false
@@ -12870,6 +12916,19 @@
               }
             ]
           },
+          "e2e_envelope_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "user",
+              "group",
+              "request",
+              null
+            ],
+            "description": "The key that the owner envelope of an end-to-end encrypted file is wrapped with: the user key of a user, a generation of the key of its owner group, or the key of a link. Given also when e2e_envelope is null because the caller cannot use the envelope; null for a file without an owner envelope (its link was shown once) and for a file without end-to-end encryption."
+          },
           "has_password": {
             "type": "boolean"
           },
@@ -12965,6 +13024,7 @@
           "e2e_header",
           "e2e_meta",
           "e2e_envelope",
+          "e2e_envelope_kind",
           "has_password",
           "expires_at",
           "downloads_remaining",
@@ -16993,6 +17053,12 @@
           "download_url": {
             "type": "string",
             "description": "/dl/{token}."
+          },
+          "e2e_blob_max_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "The largest end-to-end file in bytes that a browser saving through a Blob may download (setting e2e.blob_fallback_max_bytes)."
           }
         },
         "required": [
@@ -17005,7 +17071,8 @@
           "e2e",
           "e2e_header",
           "e2e_meta",
-          "download_url"
+          "download_url",
+          "e2e_blob_max_bytes"
         ],
         "additionalProperties": false
       },
@@ -17106,6 +17173,12 @@
           "has_my_files": {
             "type": "boolean",
             "description": "The uploader token of the caller matches one or more files of the link."
+          },
+          "e2e_blob_max_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "The largest end-to-end file in bytes that a browser saving through a Blob may download (setting e2e.blob_fallback_max_bytes)."
           }
         },
         "required": [
@@ -17120,7 +17193,8 @@
           "server_encryption",
           "e2e",
           "e2e_key",
-          "has_my_files"
+          "has_my_files",
+          "e2e_blob_max_bytes"
         ],
         "additionalProperties": false
       },

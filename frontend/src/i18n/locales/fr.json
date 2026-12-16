@@ -16,7 +16,8 @@
         "groups": "Groupes",
         "forbidden": "Vous n'avez pas l'autorisation d'afficher cette page",
         "requests": "Demandes de fichiers",
-        "requestUpload": "Envoyer des fichiers"
+        "requestUpload": "Envoyer des fichiers",
+        "e2e": "Clé E2E"
     },
     "notFound": {
         "description": "Vérifiez l’URL.",
@@ -489,7 +490,15 @@
         "ownerCannotBeMember": "L'utilisateur propriétaire et le groupe propriétaire ne peuvent pas être membres.",
         "requestFull": "Ce lien a atteint le nombre de fichiers qu'il accepte.",
         "requestPasswordRequired": "Les paramètres du site exigent un mot de passe d'accès pour les demandes de fichiers.",
-        "uploadFinalizing": "Un envoi vers un lien est en cours de finalisation. Réessayez dans un instant."
+        "uploadFinalizing": "Un envoi vers un lien est en cours de finalisation. Réessayez dans un instant.",
+        "e2eUnavailable": "L'E2E n'est pas disponible sur ce site.",
+        "e2eRequired": "Ce site exige le chiffrement E2E.",
+        "e2eKeyUnavailable": "Vous ne détenez pas la clé E2E nécessaire à cette opération.",
+        "e2eRequiresHttps": "L'E2E ne peut pas être utilisé car ce site n'est pas servi en https.",
+        "e2eKeyRequired": "Cette opération nécessite une clé E2E. Créez-en une dans « Clé E2E » de vos paramètres personnels.",
+        "e2eKeyChanged": "Une clé E2E a été modifiée ailleurs. Rechargez la page et réessayez.",
+        "e2eLoss": "Certains fichiers E2E ne pourraient plus être déchiffrés après cette opération.",
+        "lastKeyHolder": "Impossible, car cela retirerait le dernier destinataire détenant la clé de ce lien. Remettez d'abord la clé à d'autres destinataires."
     },
     "upload": {
         "adjusted": {
@@ -500,16 +509,26 @@
             "serverEncryptionRequired": "Le site exige le chiffrement côté serveur. Téléversez à nouveau le fichier avec le chiffrement activé.",
             "serverEncryptionUnavailable": "Le chiffrement côté serveur n'est pas disponible sur ce site. Téléversez à nouveau le fichier avec le chiffrement désactivé.",
             "unlimitedNotAllowed": "Ce site n'autorise ni l'absence d'expiration ni les téléchargements illimités."
-        }
+        },
+        "e2eOnce": "Le lien de ce fichier ne peut être copié qu'ici. Une fois retiré de la liste, il ne pourra plus être affiché.",
+        "e2eNoKey": "Vous n'avez pas de clé E2E, le lien n'est donc affiché qu'une fois, à la fin de l'envoi.",
+        "e2eUnlock": "Déverrouillez votre clé E2E pour envoyer en E2E.",
+        "e2eNoGroupKeyTitle": "Le groupe n'a pas encore de clé",
+        "e2eNoGroupKey": "Comme le groupe n'a pas encore de clé, les autres membres ne pourront pas afficher à nouveau le lien de ce fichier. Le lien n'est affiché qu'une fois, à la fin de l'envoi."
     },
     "encryption": {
         "server": "Chiffrer sur le serveur",
         "serverHelp": "Le fichier est stocké chiffré avec sa propre clé.",
-        "serverRequired": "Le site exige ce chiffrement."
+        "serverRequired": "Le site exige ce chiffrement.",
+        "e2e": "Chiffrer de bout en bout (E2E)",
+        "e2eHelp": "Le fichier est chiffré dans ce navigateur avant l'envoi. Le serveur ne peut lire ni son contenu ni son nom. Les aperçus et les liens directs d'image ne sont pas disponibles.",
+        "e2eRequired": "Exigé par les paramètres du site."
     },
     "replace": {
         "keepsEncryption": "Le chiffrement devient celui du fichier choisi.",
-        "sourceDescription": "{{size}}, chiffrement : {{encryption}}"
+        "sourceDescription": "{{size}}, chiffrement : {{encryption}}",
+        "e2eNewKey": "Le nouveau contenu est chiffré de bout en bout avec une nouvelle clé, la partie du lien après #k= (la clé) change donc. Renvoyez l'URL avec la clé ; le reste de l'URL ne change pas.",
+        "e2eToPlain": "Après le remplacement, le fichier n'est plus chiffré de bout en bout et l'URL sans clé permet de lire le contenu."
     },
     "received": {
         "badge": "Reçu",
@@ -644,7 +663,9 @@
             "passwordOn": "Définir un mot de passe d'accès",
             "newPassword": "Nouveau mot de passe d'accès",
             "passwordHelp": "Communiquez-le aux personnes qui envoient des fichiers par un autre moyen que l'URL.",
-            "noPasswordWarning": "Toute personne connaissant l'URL peut envoyer des fichiers à un lien sans mot de passe d'accès."
+            "noPasswordWarning": "Toute personne connaissant l'URL peut envoyer des fichiers à un lien sans mot de passe d'accès.",
+            "e2eNote": "Le navigateur de l'expéditeur chiffre les fichiers, leurs noms et leurs commentaires. Seuls les destinataires ayant reçu la clé du lien peuvent ouvrir les fichiers reçus. La création ou l'activation nécessite votre clé E2E.",
+            "e2eUnlock": "Déverrouillez votre clé E2E pour créer la clé du lien E2E."
         },
         "members": {
             "title": "Membres",
@@ -716,6 +737,24 @@
             "moveToMeHelp": "Ils deviennent les vôtres en tant que fichiers reçus sans lien. L'annulation de la suppression ne les rattache pas au lien.",
             "choose": "Choisissez ce que deviennent les fichiers reçus.",
             "arrived": "Des fichiers sont arrivés. Choisissez ce que deviennent les fichiers reçus."
+        },
+        "keys": {
+            "title": "Clé du lien E2E",
+            "help": "Seuls les destinataires ayant reçu la clé du lien peuvent ouvrir les fichiers reçus. Les destinataires sont le propriétaire, les membres, tous les admins, le groupe propriétaire et les groupes membres.",
+            "group": "Groupe « {{name}} »",
+            "hiddenUser": "(autre utilisateur)",
+            "rekeySuggested": "Quelqu'un ne fait plus partie des destinataires. Il est conseillé de créer une nouvelle clé pour qu'il ne puisse pas ouvrir les prochains fichiers.",
+            "noKey": "Il n'y a pas de clé actuelle. Créez une nouvelle clé.",
+            "rekey": "Créer une nouvelle clé de lien",
+            "rekeyText": "Une nouvelle clé protège les fichiers qui arrivent désormais. Les fichiers déjà reçus restent lisibles pour les destinataires actuels. La nouvelle clé est remise aux destinataires ayant une clé E2E.",
+            "rekeyed": "La clé du lien a été recréée.",
+            "source": {
+                "owner": "Propriétaire",
+                "owner_group": "Groupe propriétaire",
+                "member": "Membre",
+                "member_group": "Groupe membre",
+                "admin": "Admin"
+            }
         }
     },
     "requestUpload": {
@@ -765,6 +804,163 @@
         "commentSaved": "Commentaire enregistré.",
         "deleteOf": "Supprimer {{name}}",
         "deleted": "{{name}} a été supprimé.",
-        "restored": "{{name}} a été restauré."
+        "restored": "{{name}} a été restauré.",
+        "e2e": "Les fichiers, leurs noms et leurs commentaires sont chiffrés de bout en bout dans ce navigateur avant l'envoi. Seuls les destinataires du lien peuvent les ouvrir.",
+        "e2eUnsupported": "Ce lien accepte des fichiers chiffrés de bout en bout (E2E). Ce navigateur ne peut pas les chiffrer (la connexion n'est pas en https ou le chiffrement n'est pas pris en charge), aucun fichier ne peut donc être envoyé. Ouvrez l'URL https dans un navigateur à jour.",
+        "e2eNoKey": "La clé de ce lien n'a pas encore été créée, aucun fichier ne peut donc être envoyé pour l'instant. Contactez la personne qui vous a envoyé le lien.",
+        "e2eNoStorage": "Ce navigateur ne peut pas conserver les clés des fichiers envoyés : vous ne pourrez pas les renommer, les commenter ni les télécharger ici par la suite.",
+        "e2eNoDeviceKey": "Cet appareil n'a pas de clé pour déchiffrer ce fichier. Il peut seulement être supprimé.",
+        "e2eKeysHelp": "Les clés des fichiers chiffrés sont conservées uniquement dans le navigateur qui les a envoyés, sous une forme non lisible. Dans un autre navigateur, ou après l'effacement de ses données, les fichiers ne peuvent plus être renommés, commentés ni téléchargés."
+    },
+    "e2e": {
+        "intro": "Avec l'E2E (chiffrement de bout en bout), les fichiers et leurs noms sont chiffrés dans ce navigateur avant l'envoi. Le serveur ne peut lire ni le contenu ni les noms. Votre clé E2E permet d'afficher à nouveau les liens de vos fichiers sur d'autres appareils et de recevoir les clés des groupes et des liens de demande.",
+        "siteOff": "L'E2E est désactivé sur ce site. Pour une clé existante, seuls le changement de phrase secrète et la réinitialisation sont possibles.",
+        "httpUnavailable": "Ce site n'est pas servi en https, l'E2E ne peut donc pas être utilisé dans ce navigateur.",
+        "create": {
+            "title": "Créer une clé E2E",
+            "text": "Choisissez une phrase secrète pour créer votre clé E2E et une clé de récupération. Si vous perdez à la fois la phrase secrète et la clé de récupération, les liens protégés par cette clé ne pourront plus être affichés.",
+            "submit": "Créer la clé E2E"
+        },
+        "passphrase": {
+            "label": "Phrase secrète",
+            "new": "Nouvelle phrase secrète",
+            "confirm": "Confirmer la nouvelle phrase secrète",
+            "advice": "De {{min}} à {{max}} caractères. Nous recommandons une phrase de quatre mots ou plus, différente de votre mot de passe de connexion.",
+            "mismatch": "Les phrases secrètes ne correspondent pas.",
+            "save": "Enregistrer la phrase secrète",
+            "changed": "La phrase secrète a été modifiée.",
+            "changeTitle": "Changer la phrase secrète",
+            "changeText": "La clé déverrouillée est de nouveau enveloppée avec la nouvelle phrase secrète. Les liens de vos fichiers continuent de fonctionner."
+        },
+        "unlock": {
+            "title": "Déverrouiller la clé E2E",
+            "submit": "Déverrouiller",
+            "enterPassphrase": "Saisissez votre phrase secrète.",
+            "enterRecoveryKey": "Saisissez votre clé de récupération.",
+            "wrongPassphrase": "La phrase secrète est incorrecte.",
+            "wrongRecoveryKey": "Cette clé de récupération ne peut pas déverrouiller la clé.",
+            "noKey": "Vous n'avez pas de clé E2E. Créez-en une dans « Clé E2E » de vos paramètres personnels.",
+            "useRecoveryKey": "Déverrouiller avec la clé de récupération",
+            "usePassphrase": "Déverrouiller avec la phrase secrète",
+            "slow": "Le calcul de la clé peut prendre quelques secondes.",
+            "tabOnly": "La clé déverrouillée reste uniquement dans la mémoire de cet onglet. Après un rechargement ou la fermeture de l'onglet, déverrouillez-la à nouveau.",
+            "newPassphraseTitle": "Définir une nouvelle phrase secrète",
+            "newPassphraseText": "La clé a été déverrouillée avec la clé de récupération. Définissez maintenant une nouvelle phrase secrète. La clé de récupération reste valide."
+        },
+        "recovery": {
+            "label": "Clé de récupération",
+            "inputHelp": "La casse, les espaces et les tirets n'ont pas d'importance.",
+            "title": "Enregistrez votre clé de récupération",
+            "once": "La clé de récupération n'est affichée que maintenant. Vous en aurez besoin si vous oubliez votre phrase secrète. Conservez-la en lieu sûr.",
+            "saveText": "Enregistrer en fichier texte",
+            "print": "Imprimer",
+            "copyFailed": "La clé n'a pas pu être copiée. Recopiez la clé de récupération affichée ou enregistrez-la en fichier texte.",
+            "kept": "Je l'ai conservée en lieu sûr",
+            "tail": "Pour confirmer, saisissez les 4 derniers caractères de la clé de récupération",
+            "tailMismatch": "Les 4 derniers caractères ne correspondent pas.",
+            "done": "Terminé",
+            "rotate": "Nouvelle clé de récupération",
+            "rotateConfirm": "Émettre une nouvelle clé",
+            "rotateText": "Une nouvelle clé de récupération est créée. La clé actuelle cesse immédiatement de fonctionner."
+        },
+        "key": {
+            "title": "Votre clé E2E",
+            "fingerprint": "Empreinte",
+            "created": "Créée",
+            "updated": "Mise à jour",
+            "state": "Dans cet onglet",
+            "unlocked": "Déverrouillée",
+            "locked": "Verrouillée",
+            "lock": "Verrouiller",
+            "unlockFirst": "Déverrouillez votre clé E2E dans cet onglet pour ces opérations."
+        },
+        "shareKeys": "Distribuer les clés",
+        "shared": "Les clés ont été distribuées (clés de groupe créées : {{keys}}, enveloppes : {{shares}}).",
+        "nothingToShare": "Aucune clé n'attend d'être distribuée.",
+        "shareFailed": "{{n}} clés n'ont pas pu être distribuées. Réessayez plus tard.",
+        "reset": {
+            "title": "Réinitialiser la clé E2E",
+            "text": "À utiliser si vous avez perdu à la fois la phrase secrète et la clé de récupération.",
+            "button": "Réinitialiser",
+            "confirm": "Votre clé E2E actuelle est révoquée. Les liens des fichiers qu'elle protège ne pourront plus être affichés (les liens déjà envoyés continuent de fonctionner), et les clés de groupe et de lien reçues ne seront utilisables que lorsque quelqu'un vous les redonnera. Créez ensuite une nouvelle clé."
+        },
+        "groups": {
+            "title": "Clés de groupe",
+            "text": "Les fichiers E2E appartenant à un groupe et les clés des liens de demande d'un groupe sont protégés par la clé du groupe. Chaque membre la reçoit avec sa propre clé E2E.",
+            "holders": "Membres détenant la clé : {{n}}",
+            "rekeySuggested": "Renouvellement conseillé",
+            "details": "Détails",
+            "generations": "Générations : {{n}}",
+            "create": "Créer la clé de groupe",
+            "created": "La clé de groupe a été créée.",
+            "rekey": "Renouveler la clé de groupe",
+            "rekeyed": "La clé de groupe a été renouvelée.",
+            "rekeyText": "Une nouvelle génération est créée et remise à chaque membre ayant une clé E2E. Seul ce qui est enveloppé désormais est protégé par la nouvelle génération. Les membres actuels peuvent toujours déchiffrer les fichiers enveloppés avec les générations précédentes. Ce qu'un ancien membre pouvait ouvrir avec des clés enregistrées avant son départ reste exposé à cette personne.",
+            "notHolder": "Vous n'avez pas encore reçu cette clé de groupe. Attendez qu'un membre qui la détient la distribue."
+        },
+        "status": {
+            "ready": "Remise",
+            "awaiting_share": "En attente de la clé",
+            "no_e2e_key": "Pas de clé E2E",
+            "no_group_key": "Pas de clé de groupe"
+        },
+        "error": {
+            "wrongKey": "La clé ne correspond pas, le fichier ne peut donc pas être déchiffré. Ouvrez le lien complet exactement tel que vous l'avez reçu.",
+            "damaged": "Le fichier est endommagé ou tronqué, le déchiffrement a donc été arrêté.",
+            "passphraseLength": "Saisissez une phrase secrète de {{min}} à {{max}} caractères.",
+            "recoveryKeyTypo": "La clé de récupération contient une faute de frappe.",
+            "linkKey": "La fin du lien manque peut-être. Ouvrez le lien complet exactement tel que vous l'avez reçu.",
+            "tooLong": "Le nom ou le type du fichier est trop long pour être chiffré en E2E.",
+            "openFailed": "La clé n'a pas pu être ouverte. Elle a peut-être été renouvelée.",
+            "generic": "Le chiffrement de bout en bout a échoué ({{kind}})."
+        },
+        "file": {
+            "locked": "Déverrouillez votre clé E2E dans cet onglet pour voir le nom et le contenu de ce fichier.",
+            "unlock": "Déverrouiller la clé E2E",
+            "noEnvelope": "La clé de ce fichier se trouve uniquement dans le lien affiché lors de l'envoi. Il ne peut pas être ouvert ici et son lien ne peut pas être affiché à nouveau. Les liens déjà envoyés continuent de fonctionner.",
+            "oldKey": "Ce fichier est protégé par une clé E2E antérieure et ne peut donc pas être ouvert ici. Les liens déjà envoyés continuent de fonctionner.",
+            "unavailable": "Vous n'avez pas encore reçu la clé qui ouvre ce fichier (la clé de son groupe ou de son lien de demande). Attendez qu'une personne qui la détient la distribue.",
+            "noLink": "Le lien d'un fichier E2E ne peut être affiché que lorsque sa clé de fichier est ouverte.",
+            "encryptedComment": "(Commentaire chiffré)"
+        }
+    },
+    "share": {
+        "e2eKey": "La fin de ce lien (après #k=) contient la clé de déchiffrement. Toute personne qui connaît le lien complet peut déchiffrer le fichier.",
+        "e2eOnce": "Ce lien n'est affiché que maintenant. Une fois fermé, il ne pourra plus être affiché."
+    },
+    "download": {
+        "e2eButton": "Déchiffrer et télécharger",
+        "e2eProgress": "Progression du déchiffrement",
+        "e2eSaved": "Le fichier déchiffré a été enregistré.",
+        "e2eTooLarge": "Ce navigateur ne peut pas enregistrer de fichiers de plus de {{limit}}. Ouvrez le lien dans Chrome ou Edge sur un ordinateur.",
+        "e2eAppleNote": "Sur iPhone et iPad, les fichiers jusqu'à {{limit}} peuvent être enregistrés.",
+        "e2eHttp": "Ce site n'est pas servi en https, les fichiers chiffrés de bout en bout ne peuvent donc pas être déchiffrés dans ce navigateur. Contactez l'administration du site.",
+        "e2eNote": "Ce fichier est chiffré de bout en bout. Son nom et son contenu sont déchiffrés dans ce navigateur avec la clé du lien.",
+        "e2eLimitsTitle": "Ce que l'E2E ne peut pas protéger",
+        "e2eLimitHistory": "Un lien contenant sa clé peut rester dans l'historique du navigateur, les données synchronisées et les messages ou courriels qui l'ont transmis. Toute personne qui connaît le lien peut déchiffrer le fichier.",
+        "e2eLimitDevice": "Le déchiffrement a lieu sur cet appareil. Il ne protège pas contre un appareil ou un navigateur non fiable. Les fichiers enregistrés ne sont pas chiffrés.",
+        "e2eLimitServer": "Le serveur gère la taille, les dates et le nombre de téléchargements du fichier, et fournit le programme de cette page. Un programme altéré fourni par le serveur annule la protection."
+    },
+    "detail": {
+        "sections": {
+            "e2e": "Chiffrement de bout en bout (E2E)"
+        }
+    },
+    "e2eLoss": {
+        "title": "Des fichiers E2E ne pourront plus être ouverts",
+        "body": "Après cette opération, plus personne ne pourra déchiffrer {{files}} fichiers envoyés et {{received}} fichiers reçus. Cette action est irréversible. Continuer ?",
+        "confirm": "Continuer"
+    },
+    "transfer": {
+        "e2eKeep": "Après le déplacement, seules les personnes pouvant ouvrir l'enveloppe actuelle ({{who}}) pourront afficher à nouveau le lien. Les liens déjà partagés continuent de fonctionner.",
+        "e2eGroupMembers": "les membres du groupe « {{name}} »",
+        "e2eUploader": "la personne qui a envoyé le fichier"
+    },
+    "e2eSearch": {
+        "title": "Fichiers E2E correspondants",
+        "locked": "Le serveur ne peut pas rechercher dans les noms des fichiers E2E. Déverrouillez votre clé E2E dans cet onglet pour les rechercher aussi.",
+        "none": "Aucun nom de fichier E2E ne correspond.",
+        "truncated": "Plus de 5 000 fichiers E2E correspondent aux conditions, seuls les 5 000 plus récents ont donc été parcourus. Affinez les conditions.",
+        "unopened": "{{n}} fichiers E2E n'ont pas pu être parcourus car cet onglet ne peut pas ouvrir leurs clés."
     }
 }

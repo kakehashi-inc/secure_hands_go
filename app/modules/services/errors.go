@@ -156,6 +156,31 @@ const (
 	// ReasonHotlinkNotAllowed: the file cannot have a hotlink (params.cause
 	// tells why) or has none to regenerate.
 	ReasonHotlinkNotAllowed = "hotlink_not_allowed"
+	// ReasonE2EKeyUnavailable: the actor cannot open the end-to-end key
+	// that the operation needs.
+	ReasonE2EKeyUnavailable = "e2e_key_unavailable"
+	// ReasonE2EKeyChanged: a user_key_id is not the active end-to-end key
+	// of its user.
+	ReasonE2EKeyChanged = "e2e_key_changed"
+	// ReasonE2EKeyVersionMismatch: the end-to-end key changed since the
+	// client read it.
+	ReasonE2EKeyVersionMismatch = "e2e_key_version_mismatch"
+	// ReasonLastKeyHolder: the operation would leave end-to-end encrypted
+	// files that nobody can decrypt (params files and received_files).
+	ReasonLastKeyHolder = "last_key_holder"
+	// ReasonRequestKeyChanged: a request_key_id is not the active key of
+	// its link.
+	ReasonRequestKeyChanged = "request_key_changed"
+	// ReasonGroupKeyChanged: a group_key_id is not the active generation
+	// of its group, or the generation the request builds on changed.
+	ReasonGroupKeyChanged = "group_key_changed"
+	// ReasonE2ERequiresHTTPS: end-to-end encryption is unavailable because
+	// the public URL is not a secure connection.
+	ReasonE2ERequiresHTTPS = "e2e_requires_https"
+	// ReasonE2ELossNotAccepted: the operation would leave end-to-end
+	// encrypted files that nobody can decrypt and accept_e2e_loss was not
+	// given (params files and received_files).
+	ReasonE2ELossNotAccepted = "e2e_loss_not_accepted"
 )
 
 // uploadFinalizingRetryAfter is the Retry-After, in seconds, of

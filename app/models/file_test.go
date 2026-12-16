@@ -229,8 +229,25 @@ func TestEndToEndFileColumns(t *testing.T) {
 	wrongSize.Name, wrongSize.NameFold, wrongSize.E2EMeta = "", "", []byte{1}
 	wrongSize.E2EUserKeyID, wrongSize.E2EWrappedKey = &uk.ID, wrapped(126, 1)
 	expectCheck(t, models.InsertFile(ctx, db, &wrongSize))
-	if err := models.DeleteUserE2EKey(ctx, db, uk.ID); !models.IsForeignKeyViolation(err) {
+	if _, err := db.ExecContext(ctx, `DELETE FROM user_e2e_keys WHERE id = ?`, uk.ID); !models.IsForeignKeyViolation(err) {
 		t.Errorf("deleting a key that a file points to = %v", err)
+	}
+
+	// A revoked key stays while a file points to it and goes with the file.
+	if err := models.RevokeUserE2EKeys(ctx, db, owner, 20); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.DeleteUnusedRevokedUserE2EKeys(ctx, db, owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := models.GetUserE2EKey(ctx, db, uk.ID); err != nil {
+		t.Errorf("revoked key that a file points to after the cleanup = %v", err)
+	}
+	if err := models.DeleteFile(ctx, db, f.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := models.GetUserE2EKey(ctx, db, uk.ID); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("revoked key after deleting its last file = %v", err)
 	}
 }
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import type { FileItem } from '../../api/types';
 import { Badge } from '../../components/Badge';
+import { FileNameText } from '../../components/FileNameText';
 import { Icon } from '../../components/Icon';
 import { Menu, type MenuItem } from '../../components/Menu';
 import { OwnerLabel, UserRefLabel } from '../../components/OwnerLabel';
@@ -130,7 +131,6 @@ export function DownloadsText({ file }: { file: FileItem }) {
 }
 
 function NameCell({ file, now }: { file: FileItem; now: number }) {
-    const { t } = useTranslation();
     const { search } = useLocation();
     return (
         <div className='min-w-0 space-y-1'>
@@ -141,7 +141,7 @@ function NameCell({ file, now }: { file: FileItem; now: number }) {
                     className={`${TEXT_LINK} min-w-0 font-medium break-words`}
                     dir='auto'
                 >
-                    {file.e2e && file.name === '' ? t('files.encryptedName') : file.name}
+                    <FileNameText file={file} />
                 </Link>
             </div>
             <div className='flex flex-wrap gap-1 pl-7'>

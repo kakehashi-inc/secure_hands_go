@@ -54,6 +54,16 @@ const (
 	ActionGroupMemberAdd    = "group.member_add"
 	ActionGroupMemberRemove = "group.member_remove"
 	ActionGroupPermissions  = "group.permissions_change"
+	ActionGroupE2EKeyCreate = "group.e2e_key_create"
+	ActionGroupE2EKeyShare  = "group.e2e_key_share"
+)
+
+// Audit actions of the own end-to-end encryption key (target the user).
+const (
+	ActionE2EKeyCreate           = "e2e_key.create"
+	ActionE2EKeyPassphraseChange = "e2e_key.passphrase_change"
+	ActionE2EKeyRecoveryRotate   = "e2e_key.recovery_key_rotate"
+	ActionE2EKeyReset            = "e2e_key.reset"
 )
 
 // Audit actions of the API keys.
@@ -190,7 +200,8 @@ func (a *Audit) Notify(ctx context.Context, events ...Event) {
 
 // auditNotifications returns the change notifications of the audited
 // change e: session.revoked for an ended session, user.changed and
-// me.changed for a changed user, group.changed for a changed group (with
+// me.changed for a changed user, me.changed for a changed end-to-end key,
+// group.changed for a changed group or group key (with
 // the member added or removed) and also resync for a deleted group, and
 // api_key.changed for a changed key (with its owner). Other actions notify
 // nothing.
@@ -201,7 +212,10 @@ func auditNotifications(e AuditEvent) []Event {
 	case ActionUserCreate, ActionUserUpdate, ActionUserRoleChange, ActionUserPermissions, ActionUserPasswordReissue,
 		ActionUserDelete, ActionEmailChange, ActionPasswordChange:
 		return []Event{{Kind: EventUserChanged, ID: e.TargetID}, {Kind: EventMeChanged, ID: e.TargetID}}
-	case ActionGroupCreate, ActionGroupUpdate, ActionGroupPermissions, ActionGroupMemberAdd, ActionGroupMemberRemove:
+	case ActionE2EKeyCreate, ActionE2EKeyPassphraseChange, ActionE2EKeyRecoveryRotate, ActionE2EKeyReset:
+		return []Event{{Kind: EventMeChanged, ID: e.TargetID}}
+	case ActionGroupCreate, ActionGroupUpdate, ActionGroupPermissions, ActionGroupMemberAdd, ActionGroupMemberRemove,
+		ActionGroupE2EKeyCreate, ActionGroupE2EKeyShare:
 		return []Event{{Kind: EventGroupChanged, ID: e.TargetID, Users: detailUsers(e)}}
 	case ActionGroupDelete:
 		return []Event{{Kind: EventGroupChanged, ID: e.TargetID}, {Kind: EventResync}}

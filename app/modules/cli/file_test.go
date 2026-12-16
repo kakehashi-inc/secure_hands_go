@@ -229,6 +229,39 @@ type failingReader struct{}
 
 func (failingReader) ReadAt([]byte, int64) (int, error) { return 0, errors.New("disk failure") }
 
+// secondReadFails reads its text once at each offset and fails the reads
+// after, as a source that changed after its digest was computed.
+type secondReadFails struct {
+	mu   sync.Mutex
+	text string
+	read map[int64]bool
+}
+
+func (r *secondReadFails) ReadAt(p []byte, off int64) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.read[off] {
+		return 0, errSourceChanged
+	}
+	r.read[off] = true
+	return strings.NewReader(r.text).ReadAt(p, off)
+}
+
+func TestChunkSenderSourceFailsWhileSending(t *testing.T) {
+	fastRetries(t)
+	fake := newFakeUploads(4)
+	r := &secondReadFails{text: "0123456789", read: map[int64]bool{}}
+	_, err := (&chunkSender[services.File]{b: fake, parallel: 1}).send(context.Background(),
+		services.UploadCreate{Size: services.Value(int64(10))}, r, 10)
+	err = client.ExitErrorOf(err)
+	if modules.ExitCodeOf(err) != modules.ExitFileIO || !strings.Contains(err.Error(), errSourceChanged.Error()) {
+		t.Errorf("send = exit %d %v", modules.ExitCodeOf(err), err)
+	}
+	if fake.puts[0] != 1 || len(fake.aborted) != 1 {
+		t.Errorf("sends %v, aborted %v: a source failure is not retried", fake.puts, fake.aborted)
+	}
+}
+
 func TestChunkSenderCreation(t *testing.T) {
 	fastRetries(t)
 	fake := newFakeUploads(4)
@@ -479,7 +512,7 @@ func TestFetchContentResumes(t *testing.T) {
 		}
 		return &fileContent{Body: io.NopCloser(strings.NewReader(content[offset:])), Start: offset, Size: 10, ETag: etag}, nil
 	}
-	n, err := fetchContent(context.Background(), open, out)
+	n, err := fetchContent(context.Background(), open, out, nil)
 	if err != nil || n != 10 {
 		t.Fatalf("fetchContent = %d, %v", n, err)
 	}

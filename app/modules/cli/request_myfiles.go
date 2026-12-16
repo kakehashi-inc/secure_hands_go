@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -9,6 +11,7 @@ import (
 
 	"secure_hands/app/modules"
 	"secure_hands/app/modules/client"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/services"
 )
 
@@ -95,31 +98,74 @@ func (c *RequestMyFilesCmd) Run(env *Env) error {
 }
 
 // open returns the link of the URL with the uploader token of the token
-// file, unlocked when it has an access password. A missing token file, or
-// one of another link, is an ExitError with ExitArgument; so is a link with
-// end-to-end encryption unless anyE2E.
-func (c *RequestMyFilesCmd) open(ctx context.Context, env *Env, anyE2E bool) (*publicLink, error) {
+// file, unlocked when it has an access password, and the token file. A
+// missing token file, or one of another link, is an ExitError with
+// ExitArgument.
+func (c *RequestMyFilesCmd) open(ctx context.Context, env *Env) (*publicLink, *uploaderTokenFile, error) {
 	link, err := openPublicLink(env, c.URL)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	token, found, err := readUploaderToken(c.UploaderTokenFile, link.server, link.token)
+	tf, err := readUploaderToken(c.UploaderTokenFile, link.server, link.token)
 	switch {
 	case err != nil:
-		return nil, err
-	case !found:
-		return nil, argumentErrorf("the uploader token file %s does not exist: \"file upload --to-request\" writes it with --uploader-token-file",
+		return nil, nil, err
+	case tf == nil:
+		return nil, nil, argumentErrorf("the uploader token file %s does not exist: \"file upload --to-request\" writes it with --uploader-token-file",
 			c.UploaderTokenFile)
 	}
-	link.uploader = token
-	view, err := link.open(ctx, env, c.RequestPasswordFile)
+	link.uploader = tf.Token
+	if _, err := link.open(ctx, env, c.RequestPasswordFile); err != nil {
+		return nil, nil, err
+	}
+	return link, tf, nil
+}
+
+// e2eMyFile returns the encryption of the end-to-end encrypted file f with
+// the key that the token file tf keeps, nil for a file without end-to-end
+// encryption. A file whose key is not kept is an ExitError with
+// ExitArgument.
+func (c *RequestMyFilesCmd) e2eMyFile(tf *uploaderTokenFile, f services.MyFile) (*e2eFile, error) {
+	if f.E2EHeader == nil {
+		return nil, nil
+	}
+	key, err := tf.fileKey(f.ID, c.UploaderTokenFile)
 	if err != nil {
 		return nil, err
 	}
-	if view.E2E && !anyE2E {
-		return nil, argumentErrorf("%s", e2eRequestMessage)
+	if key == nil {
+		return nil, argumentErrorf("the key of file %d is not in %s: only list, delete and restore work on it", f.ID, c.UploaderTokenFile)
 	}
-	return link, nil
+	header, err := decodeB64(*f.E2EHeader)
+	if err != nil {
+		return nil, err
+	}
+	ef, err := openE2EFile(key, header)
+	if errors.Is(err, encryption.ErrWrongKey) {
+		return nil, argumentErrorf("the key of file %d in %s does not match the file", f.ID, c.UploaderTokenFile)
+	}
+	return ef, e2eFailure(fmt.Sprintf("file %d", f.ID), err)
+}
+
+// shownMyFile returns the name and the comment of f to show: those that
+// the key kept in tf opens for an end-to-end encrypted file, or
+// "(encrypted)" without it.
+func (c *RequestMyFilesCmd) shownMyFile(tf *uploaderTokenFile, f services.MyFile) (string, services.File) {
+	comment := services.File{Comment: &f.Comment, E2EComment: f.E2EComment}
+	ef, err := c.e2eMyFile(tf, f)
+	if ef == nil || err != nil || f.E2EMeta == nil {
+		return myFileName(f), comment
+	}
+	name := myFileName(f)
+	if m, err := ef.openMeta(*f.E2EMeta); err == nil {
+		name = m.Name
+	}
+	if f.E2EComment != nil {
+		if text, err := ef.openComment(*f.E2EComment); err == nil {
+			comment = services.File{Comment: &text}
+		}
+	}
+	return name, comment
 }
 
 // myFilePath returns the path of the file id of the person on the link
@@ -183,7 +229,7 @@ func printMyFile(env *Env, f services.MyFile, text string) error {
 // ID, NAME, SIZE, RECEIVED, COMMENT (cut like that of the received files)
 // and STATUS ("deleted" during the grace period).
 func (c *RequestMyFilesCmd) list(ctx context.Context, env *Env) error {
-	link, err := c.open(ctx, env, true)
+	link, tf, err := c.open(ctx, env)
 	if err != nil {
 		return err
 	}
@@ -202,12 +248,12 @@ func (c *RequestMyFilesCmd) list(ctx context.Context, env *Env) error {
 	}
 	rows := [][]string{{"ID", "NAME", "SIZE", "RECEIVED", "COMMENT", "STATUS"}}
 	for _, f := range files {
-		comment := services.File{Comment: &f.Comment, E2EComment: f.E2EComment}
+		name, comment := c.shownMyFile(tf, f)
 		status := "-"
 		if f.DeletedAt != nil {
 			status = "deleted"
 		}
-		rows = append(rows, []string{idText(f.ID), myFileName(f), formatBytes(uint64(max(0, f.Size))),
+		rows = append(rows, []string{idText(f.ID), name, formatBytes(uint64(max(0, f.Size))),
 			tableTime(&f.CreatedAt, time.Local), commentCell(comment), status})
 	}
 	env.Table(rows)
@@ -215,9 +261,10 @@ func (c *RequestMyFilesCmd) list(ctx context.Context, env *Env) error {
 }
 
 // download downloads the file id like file download, resuming after a
-// broken connection.
+// broken connection; an end-to-end encrypted file is decrypted with the
+// key that the token file keeps.
 func (c *RequestMyFilesCmd) download(ctx context.Context, env *Env, id int64) error {
-	link, err := c.open(ctx, env, false)
+	link, tf, err := c.open(ctx, env)
 	if err != nil {
 		return err
 	}
@@ -225,10 +272,21 @@ func (c *RequestMyFilesCmd) download(ctx context.Context, env *Env, id int64) er
 	if err != nil {
 		return err
 	}
-	return downloadTo(env, f.Name, c.Output, c.Force, func(ctx context.Context, offset int64, etag, _ string) (*fileContent, error) {
+	name := f.Name
+	var dec *e2eDecrypter
+	ef, err := c.e2eMyFile(tf, f)
+	if err != nil {
+		return err
+	}
+	if ef != nil {
+		if name, dec, err = e2eDownload(ef, f.E2EMeta); err != nil {
+			return err
+		}
+	}
+	return downloadTo(env, name, c.Output, c.Force, func(ctx context.Context, offset int64, etag, _ string) (*fileContent, error) {
 		req := client.Request{Method: http.MethodGet, Path: myFilePath(link, id, "/content"), Header: link.header(nil)}
 		return openRange(ctx, link.client, req, offset, etag)
-	})
+	}, dec)
 }
 
 // edit reads the file id to get its ETag, then sends the changes with it
@@ -241,7 +299,7 @@ func (c *RequestMyFilesCmd) edit(ctx context.Context, env *Env, id int64) error 
 	if c.Name == nil && !comment.Present() {
 		return argumentErrorf("give at least one change: --name, --comment or --comment-file")
 	}
-	link, err := c.open(ctx, env, false)
+	link, tf, err := c.open(ctx, env)
 	if err != nil {
 		return err
 	}
@@ -251,6 +309,15 @@ func (c *RequestMyFilesCmd) edit(ctx context.Context, env *Env, id int64) error 
 	}
 	in := services.MyFileUpdate{Comment: comment}
 	setOptional(&in.Name, c.Name)
+	ef, err := c.e2eMyFile(tf, f)
+	if err != nil {
+		return err
+	}
+	if ef != nil {
+		if err := sealMyFileUpdate(ef, f, &in); err != nil {
+			return err
+		}
+	}
 	var out services.MyFile
 	req := client.Request{Method: http.MethodPatch, Path: myFilePath(link, id, ""), Body: &in, IfMatch: f.ETag}
 	if _, err := link.do(ctx, req, &out); err != nil {
@@ -265,7 +332,7 @@ func (c *RequestMyFilesCmd) delete(ctx context.Context, env *Env, id int64) erro
 	if err := env.confirm(c.Yes, "Delete the file "+idText(id)+" that you sent?"); err != nil {
 		return err
 	}
-	link, err := c.open(ctx, env, true)
+	link, _, err := c.open(ctx, env)
 	if err != nil {
 		return err
 	}
@@ -279,7 +346,7 @@ func (c *RequestMyFilesCmd) delete(ctx context.Context, env *Env, id int64) erro
 
 // restore restores the file id that the person deleted.
 func (c *RequestMyFilesCmd) restore(ctx context.Context, env *Env, id int64) error {
-	link, err := c.open(ctx, env, true)
+	link, _, err := c.open(ctx, env)
 	if err != nil {
 		return err
 	}
@@ -288,4 +355,33 @@ func (c *RequestMyFilesCmd) restore(ctx context.Context, env *Env, id int64) err
 		return err
 	}
 	return printMyFile(env, out, "Restored file "+idText(out.ID)+".")
+}
+
+// sealMyFileUpdate turns the name and the comment of in into the envelopes
+// of the end-to-end encrypted file f: the metadata envelope with the new
+// name (its type by the extension) and the size it held, and the comment
+// envelope.
+func sealMyFileUpdate(ef *e2eFile, f services.MyFile, in *services.MyFileUpdate) error {
+	if in.Name.Present() {
+		if f.E2EMeta == nil {
+			return modules.NewExitError(modules.ExitExec, e2eUnreadableAnswer)
+		}
+		m, err := ef.openMeta(*f.E2EMeta)
+		if err != nil {
+			return err
+		}
+		meta, err := ef.meta(in.Name.Value, m.Size)
+		if err != nil {
+			return err
+		}
+		in.Name, in.E2EMeta = services.Optional[string]{}, services.Value(encodeB64(meta))
+	}
+	if in.Comment.Present() {
+		note, err := ef.comment(in.Comment.Value)
+		if err != nil {
+			return err
+		}
+		in.Comment, in.E2EComment = services.Optional[string]{}, services.Value(encodeB64(note))
+	}
+	return nil
 }

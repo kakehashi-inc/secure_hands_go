@@ -109,58 +109,61 @@ export function RequestDeleteDialog({
               : t('requests.delete.sizeUnknown');
 
     return (
-        <Dialog
-            open
-            title={t('requests.delete.title', { title: request.title })}
-            onClose={onClose}
-            footer={
-                <>
-                    <Button onClick={onClose}>{t('common.cancel')}</Button>
-                    <Button
-                        variant='danger'
-                        icon='delete'
-                        busy={busy}
-                        disabled={withFiles && handling === null}
-                        onClick={() => void confirm()}
-                    >
-                        {t('common.delete')}
-                    </Button>
-                </>
-            }
-        >
-            <p className='text-sm'>{t('requests.delete.body')}</p>
-            {withFiles && (
-                <>
-                    <p className='rounded-md bg-subtle px-3 py-2 text-sm' aria-live='polite'>
-                        {count > 0
-                            ? t('requests.delete.summary', { count, value: formatNumber(count, lang), size })
-                            : t('requests.delete.summaryUnknown', { size })}
-                    </p>
-                    <RadioGroup<ReceivedHandling>
-                        legend={t('requests.delete.handling')}
-                        name='received-handling'
-                        value={handling ?? ('' as ReceivedHandling)}
-                        onChange={setHandling}
-                        options={[
-                            {
-                                value: 'delete',
-                                label: t('requests.delete.withFiles'),
-                                description: t('requests.delete.withFilesHelp'),
-                            },
-                            {
-                                value: 'move',
-                                label: t('requests.delete.moveToMe'),
-                                description: t('requests.delete.moveToMeHelp'),
-                            },
-                        ]}
-                    />
-                </>
-            )}
-            {error !== null && (
-                <InlineAlert tone='danger' live>
-                    {error}
-                </InlineAlert>
-            )}
-        </Dialog>
+        <>
+            <Dialog
+                open
+                title={t('requests.delete.title', { title: request.title })}
+                onClose={onClose}
+                footer={
+                    <>
+                        <Button onClick={onClose}>{t('common.cancel')}</Button>
+                        <Button
+                            variant='danger'
+                            icon='delete'
+                            busy={busy}
+                            disabled={withFiles && handling === null}
+                            onClick={() => void confirm()}
+                        >
+                            {t('common.delete')}
+                        </Button>
+                    </>
+                }
+            >
+                <p className='text-sm'>{t('requests.delete.body')}</p>
+                {withFiles && (
+                    <>
+                        <p className='rounded-md bg-subtle px-3 py-2 text-sm' aria-live='polite'>
+                            {count > 0
+                                ? t('requests.delete.summary', { count, value: formatNumber(count, lang), size })
+                                : t('requests.delete.summaryUnknown', { size })}
+                        </p>
+                        <RadioGroup<ReceivedHandling>
+                            legend={t('requests.delete.handling')}
+                            name='received-handling'
+                            value={handling ?? ('' as ReceivedHandling)}
+                            onChange={setHandling}
+                            options={[
+                                {
+                                    value: 'delete',
+                                    label: t('requests.delete.withFiles'),
+                                    description: t('requests.delete.withFilesHelp'),
+                                },
+                                {
+                                    value: 'move',
+                                    label: t('requests.delete.moveToMe'),
+                                    description: t('requests.delete.moveToMeHelp'),
+                                },
+                            ]}
+                        />
+                    </>
+                )}
+                {error !== null && (
+                    <InlineAlert tone='danger' live>
+                        {error}
+                    </InlineAlert>
+                )}
+            </Dialog>
+            {actions.lossDialog}
+        </>
     );
 }

@@ -514,8 +514,7 @@ func TestDeletedGroupKeysStayWhileReferenced(t *testing.T) {
 	if n := count(t, db, `SELECT count(*) FROM group_e2e_keys WHERE group_id = ?`, group); n != 1 {
 		t.Errorf("generations while an upload session points to one = %d", n)
 	}
-	mustExec(t, db, `DELETE FROM upload_sessions WHERE id = ?`, up.ID)
-	if err := models.DeleteDeletedGroupE2EKeys(ctx, db, group); err != nil {
+	if err := models.DeleteUploadSession(ctx, db, up.ID); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(t, db, `SELECT count(*) FROM group_e2e_keys WHERE group_id = ?`, group); n != 0 {

@@ -46,7 +46,8 @@ type ownedResult struct {
 //     each (no restore: the owner is gone) and revokes the open uploads of
 //     the links. The received files of the links follow c.received, which is
 //     required when there are any: deleted with them, or moved to the
-//     executor (receiverOf) as received files without a link.
+//     executor (receiverOf) as received files without a link, with the
+//     link keys of their envelopes detached for the executor.
 //   - OwnedMoveToShared moves the sent files and the links to the shared
 //     area, recording the executor as the user who moved them without
 //     making the executor a member of the links, and the received files
@@ -96,7 +97,9 @@ func disposeOwned(ctx context.Context, tx *sql.Tx, audit *auditBatch, actor *Act
 				_, err = models.DeleteRequestFiles(ctx, tx, links, by, now)
 			case ReceivedMove:
 				if out.receiver, err = receiver(); err == nil {
-					_, err = models.MoveRequestFiles(ctx, tx, links, out.receiver, now)
+					if err = models.DetachRequestKeys(ctx, tx, links, out.receiver, now); err == nil {
+						_, err = models.MoveRequestFiles(ctx, tx, links, out.receiver, now)
+					}
 				}
 			default:
 				err = Invalid(Field(receivedField, RuleRequired))

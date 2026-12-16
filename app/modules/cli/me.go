@@ -15,13 +15,16 @@ import (
 // MeCmd groups the commands on the account of the owner of the API key
 // (remote mode only).
 type MeCmd struct {
-	Show     MeShowCmd     `cmd:"" help:"Show your account with the groups, the effective permissions and the storage use"`
-	Update   MeUpdateCmd   `cmd:"" help:"Change your display name, language, time zone, theme or list display"`
-	Password MePasswordCmd `cmd:"" help:"Change your password"`
-	Email    MeEmailCmd    `cmd:"" help:"Change your email address"`
-	Groups   MeGroupsCmd   `cmd:"" help:"List your groups"`
-	Sessions MeSessionsCmd `cmd:"" help:"List or remove your browser sessions"`
-	Filters  MeFiltersCmd  `cmd:"" help:"Manage your saved filters of the file list"`
+	Show      MeShowCmd      `cmd:"" help:"Show your account with the groups, the effective permissions and the storage use"`
+	Update    MeUpdateCmd    `cmd:"" help:"Change your display name, language, time zone, theme or list display"`
+	Password  MePasswordCmd  `cmd:"" help:"Change your password"`
+	Email     MeEmailCmd     `cmd:"" help:"Change your email address"`
+	Groups    MeGroupsCmd    `cmd:"" help:"List your groups"`
+	GroupKey  MeGroupKeyCmd  `cmd:"" name:"group-key" help:"Show the end-to-end key of a group, or make a new generation of it with --rekey"`
+	ShareKeys MeShareKeysCmd `cmd:"" name:"share-keys" help:"Hand the end-to-end keys that you hold to the members and recipients waiting for them"`
+	E2E       MeE2ECmd       `cmd:"" name:"e2e" help:"Manage your end-to-end key"`
+	Sessions  MeSessionsCmd  `cmd:"" help:"List or remove your browser sessions"`
+	Filters   MeFiltersCmd   `cmd:"" help:"Manage your saved filters of the file list"`
 }
 
 // rawText renders a JSON value of an answer on one line, "-" for none.

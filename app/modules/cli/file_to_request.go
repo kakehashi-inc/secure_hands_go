@@ -4,12 +4,15 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
 	"secure_hands/app/modules"
+	"secure_hands/app/modules/client"
+	"secure_hands/app/modules/encryption"
 	"secure_hands/app/modules/security"
 	"secure_hands/app/modules/services"
 	"secure_hands/app/modules/settings"
@@ -108,7 +111,10 @@ func uploadRateLimited(err error) error {
 // link when it has an access password, checks the number and the sizes of
 // the files against the link, keeps the uploader token in
 // --uploader-token-file (created before the first upload when missing),
-// then sends the files one after the other like the other uploads. The
+// then sends the files one after the other like the other uploads. On a
+// link with end-to-end encryption each file is encrypted on this device
+// with a new file key wrapped with the public key of the link, the name
+// and the comment sealed with it, and the key kept in the token file. The
 // output names each file sent and its ID (--json: every file at the end,
 // the dates in the time zone of the OS, as no account gives one).
 func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
@@ -130,13 +136,16 @@ func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
 	if err != nil {
 		return err
 	}
+	var tokenFile *uploaderTokenFile
 	keep := false
 	if path := c.Request.UploaderTokenFile; path != nil {
-		token, found, err := readUploaderToken(*path, link.server, link.token)
-		if err != nil {
+		if tokenFile, err = readUploaderToken(*path, link.server, link.token); err != nil {
 			return err
 		}
-		link.uploader, keep = token, !found
+		if tokenFile != nil {
+			link.uploader = tokenFile.Token
+		}
+		keep = tokenFile == nil
 	}
 	if link.uploader == "" {
 		if link.uploader, _, err = security.NewPrefixedToken(security.UploaderTokenPrefix); err != nil {
@@ -147,8 +156,11 @@ func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
 	if err != nil {
 		return err
 	}
+	var linkKey *publicLinkKey
 	if view.E2E {
-		return argumentErrorf("%s", e2eRequestMessage)
+		if linkKey, err = newPublicLinkKey(view.E2EKey); err != nil {
+			return err
+		}
 	}
 	sigCtx, stop := interruptContext()
 	defer stop()
@@ -161,7 +173,8 @@ func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
 		return err
 	}
 	if keep {
-		if err := writeUploaderToken(*c.Request.UploaderTokenFile, link.server, link.token, link.uploader); err != nil {
+		tokenFile = newUploaderToken(link.server, link.token, link.uploader)
+		if err := writeUploaderToken(*c.Request.UploaderTokenFile, tokenFile); err != nil {
 			return err
 		}
 	}
@@ -173,13 +186,27 @@ func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
 	files := []services.MyFile{}
 	var sendErr error
 	for _, src := range sources {
-		f, err := sendSource(sigCtx, sender, src, services.UploadCreate{})
+		var f services.MyFile
+		name := src.name
+		if linkKey == nil {
+			f, err = sendSource(sigCtx, sender, src, services.UploadCreate{})
+			name = f.Name
+		} else {
+			var key []byte
+			f, key, err = linkKey.send(sigCtx, sender, src, comment.Value)
+			if err == nil && tokenFile != nil {
+				if kerr := tokenFile.addKey(*c.Request.UploaderTokenFile, f.ID, key); kerr != nil {
+					slog.Warn(fmt.Sprintf("the key of file %d cannot be kept: \"request my-files\" cannot open it", f.ID),
+						"error", client.ExitErrorOf(kerr).Error())
+				}
+			}
+		}
 		if err != nil {
 			sendErr = uploadRateLimited(err)
 			break
 		}
 		files = append(files, f)
-		env.Text("Sent %s (ID %d) to the link.", f.Name, f.ID)
+		env.Text("Sent %s (ID %d) to the link.", localFileName(name), f.ID)
 		env.Quiet(idText(f.ID))
 	}
 	if env.Mode == modules.OutputJSON && (len(files) > 0 || sendErr == nil) {
@@ -188,6 +215,66 @@ func (c *FileUploadCmd) sendToRequest(ctx context.Context, env *Env) error {
 		}
 	}
 	return sendErr
+}
+
+// publicLinkKey is the public key of a link with end-to-end encryption.
+type publicLinkKey struct {
+	id  int64
+	key []byte
+}
+
+// newPublicLinkKey returns the public key of the view of a link with
+// end-to-end encryption; a view without one is an ExitError with ExitExec.
+func newPublicLinkKey(k *services.PublicRequestKey) (*publicLinkKey, error) {
+	if k == nil {
+		return nil, modules.NewExitError(modules.ExitExec, "the link has end-to-end encryption but no key; its owner makes one")
+	}
+	pub, err := decodeB64(k.PublicKey)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := encryption.ParseE2EPublicKey(pub); err != nil {
+		return nil, e2eFailure("the key of the link", err)
+	}
+	return &publicLinkKey{id: k.RequestKeyID, key: pub}, nil
+}
+
+// send encrypts the file of src on this device with a new file key,
+// wrapped with the key of the link, and sends it with the name and the
+// comment sealed. It returns the file and its file key.
+func (k *publicLinkKey) send(ctx context.Context, s *chunkSender[services.MyFile], src uploadSource, comment string) (services.MyFile, []byte, error) {
+	file, err := os.Open(src.path)
+	if err != nil {
+		return services.MyFile{}, nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return services.MyFile{}, nil, modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
+	}
+	f, err := newE2EFile()
+	if err != nil {
+		return services.MyFile{}, nil, err
+	}
+	meta, err := f.meta(src.name, info.Size())
+	if err != nil {
+		return services.MyFile{}, nil, err
+	}
+	note, err := f.comment(comment)
+	if err != nil {
+		return services.MyFile{}, nil, err
+	}
+	wrapped, err := encryption.SealE2EForPublicKey(encryption.E2EPurposeRequestFileKey, k.key, f.key)
+	if err != nil {
+		return services.MyFile{}, nil, e2eFailure("the key of the link", err)
+	}
+	ct := f.ciphertext(file, info.Size())
+	in := services.UploadCreate{Size: services.Value(ct.Size()), E2E: services.Value(services.UploadE2E{
+		Header: services.Value(encodeB64(f.header)), Meta: services.Value(encodeB64(meta)),
+		WrappedKey: services.Value(encodeB64(wrapped)), RequestKeyID: services.Value(k.id), Comment: services.Value(encodeB64(note)),
+	})}
+	out, err := s.send(ctx, in, ct, ct.Size())
+	return out, f.key, err
 }
 
 // checkRequestRoom checks sources against the link of view: no more files
@@ -202,7 +289,11 @@ func checkRequestRoom(view services.PublicRequestView, sources []uploadSource) e
 		if err != nil {
 			return modules.NewExitErrorf(modules.ExitFileIO, "cannot read %s: %v", src.path, err)
 		}
-		if view.MaxFileBytes > 0 && info.Size() > view.MaxFileBytes {
+		size := info.Size()
+		if view.E2E {
+			size = encryption.SHC1StoredSize(size, encryption.SHC1ChunkSize)
+		}
+		if view.MaxFileBytes > 0 && size > view.MaxFileBytes {
 			return argumentErrorf("%s is larger than the largest file that the link accepts (%s)", src.name,
 				formatBytes(uint64(view.MaxFileBytes)))
 		}

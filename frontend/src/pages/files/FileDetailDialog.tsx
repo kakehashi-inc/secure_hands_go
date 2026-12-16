@@ -16,7 +16,18 @@ import { OwnerLabel, UserRefLabel } from '../../components/OwnerLabel';
 import { ServerEncryptionField } from '../../components/ServerEncryptionField';
 import { ShareDialog } from '../../components/ShareDialog';
 import { DetailTime } from '../../components/TimeText';
+import { E2EField } from '../../components/E2EField';
+import { E2EFilePanel } from '../../components/E2EFilePanel';
+import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
+import { FileNameText } from '../../components/FileNameText';
 import { useToast } from '../../components/Toast';
+import { encodeLinkKey } from '../../crypto/envelope';
+import { linkWithKey } from '../../e2e/linkKey';
+import { renamedMeta, useOpenedFile } from '../../e2e/openedFile';
+import { e2eCryptoAvailable } from '../../e2e/save';
+import { prepareE2EUpload } from '../../e2e/upload';
+import { resolveUploadTarget, type UploadTarget } from '../../e2e/uploadTarget';
+import { useMyKey } from '../../e2e/userKeys';
 import { useNow } from '../../hooks/useNow';
 import { formatBytes } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
@@ -132,6 +143,10 @@ function DetailForm({
     );
 
     const [name, setName] = useState(file.name);
+    const opened = useOpenedFile(file.e2e ? file : null);
+    const unlock = useUnlockPrompt();
+    const openFile = opened.status === 'open' ? opened : null;
+    const [e2eName, setE2EName] = useState<string | null>(null);
     const [expiry, setExpiry] = useState(KEEP);
     const [custom, setCustom] = useState<DateTimeValue>(EMPTY_DATE_TIME);
     const [downloads, setDownloads] = useState(KEEP);
@@ -140,9 +155,15 @@ function DetailForm({
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
-    const [confirm, setConfirm] = useState<'discard' | 'hotlink' | 'regenerate' | 'deleteHotlink' | 'move' | null>(
-        null
-    );
+    const [confirm, setConfirm] = useState<
+        'discard' | 'hotlink' | 'regenerate' | 'deleteHotlink' | 'move' | 'replace' | null
+    >(null);
+    const e2ePolicy = e2eCryptoAvailable() ? config.encryption.e2e : 'unavailable';
+    const [replaceE2EChoice, setReplaceE2E] = useState(file.e2e);
+    const replaceE2E = e2ePolicy === 'required' || (e2ePolicy === 'optional' && replaceE2EChoice);
+    const myKey = useMyKey();
+    const [replacing, setReplacing] = useState<File | null>(null);
+    const [onceAsk, setOnceAsk] = useState<((ok: boolean) => void) | null>(null);
     const [dialog, setDialog] = useState<'share' | 'duplicate' | 'transfer' | 'replace' | null>(null);
     const [hotlinkBusy, setHotlinkBusy] = useState(false);
 
@@ -151,7 +172,9 @@ function DetailForm({
     const expiryChoice = expiryFromCode(expiry);
     const downloadsChoice = downloadsFromCode(downloads, count);
     const nameChanged = !file.e2e && name.trim() !== file.name && name.trim() !== '';
-    const dirty = nameChanged || expiry !== KEEP || downloads !== KEEP || passwordAction !== 'keep';
+    const e2eRenamed =
+        openFile !== null && e2eName !== null && e2eName.trim() !== '' && e2eName.trim() !== openFile.meta.name;
+    const dirty = nameChanged || e2eRenamed || expiry !== KEEP || downloads !== KEEP || passwordAction !== 'keep';
     const expiryOk =
         expiry === KEEP ||
         (expiryChoice !== null && (expiry !== 'custom' || (customAt instanceof Date && problem === null)));
@@ -160,7 +183,11 @@ function DetailForm({
         (downloadsChoice !== null &&
             (downloadsChoice.kind === 'unlimited' || validDownloadCount(downloadsChoice.count, policy)));
     const passwordOk = passwordAction !== 'set' || password !== '';
-    const valid = expiryOk && downloadsOk && passwordOk && (file.e2e || name.trim() !== '');
+    const valid =
+        expiryOk &&
+        downloadsOk &&
+        passwordOk &&
+        (file.e2e ? e2eName === null || e2eName.trim() !== '' : name.trim() !== '');
 
     const patch = (): FileUpdate => {
         const body: FileUpdate = {};
@@ -208,7 +235,11 @@ function DetailForm({
         setBusy(true);
         setError(null);
         try {
-            await api<FileItem>(`/files/${file.id}`, { method: 'PATCH', body: patch(), ifMatch: etag });
+            const body = patch();
+            if (e2eRenamed && e2eName !== null) {
+                body.e2e_meta = await renamedMeta(openFile, e2eName.trim());
+            }
+            await api<FileItem>(`/files/${file.id}`, { method: 'PATCH', body, ifMatch: etag });
             invalidate('files');
             toast.success(t('common.saved'));
         } catch (e) {
@@ -241,6 +272,36 @@ function DetailForm({
         }
     };
 
+    // Uploads f as the new content, encrypted end to end for the owner of the file when chosen.
+    const startReplace = async (f: File) => {
+        const fields = { replace_file_id: file.id, ...serverEncryptionFields(serverPolicy, replaceServer) };
+        if (!replaceE2E) {
+            uploadQueue.add([f], fields);
+        } else {
+            let target: UploadTarget;
+            try {
+                target = await resolveUploadTarget({
+                    me,
+                    destination:
+                        file.owner_group !== null ? { kind: 'group', groupId: file.owner_group.id } : { kind: 'mine' },
+                    hasUserKey: myKey.data !== null && myKey.data !== undefined,
+                    askUnlock: () => unlock.ask(t('upload.e2eUnlock')),
+                    confirmOnce: () => new Promise<boolean>(resolve => setOnceAsk(() => resolve)),
+                });
+            } catch (e) {
+                setError(e);
+                return;
+            }
+            if (target.kind === 'cancel') {
+                return;
+            }
+            const owner = target.kind === 'envelope' ? target.target : null;
+            uploadQueue.add([f], fields, next => prepareE2EUpload(next, owner));
+        }
+        setQueuePanelOpen(true);
+        toast.success(t('replace.started', { name: f.name }));
+    };
+
     const run = async (fn: () => Promise<unknown>, done: string) => {
         setHotlinkBusy(true);
         setError(null);
@@ -267,11 +328,11 @@ function DetailForm({
     return (
         <>
             <Dialog
-                open={confirm === null && dialog === null}
+                open={confirm === null && dialog === null && onceAsk === null}
                 wide
                 title={
                     <span dir='auto' className='break-all'>
-                        {file.e2e && file.name === '' ? t('files.encryptedName') : file.name}
+                        <FileNameText file={file} />
                     </span>
                 }
                 onClose={requestClose}
@@ -324,15 +385,48 @@ function DetailForm({
                     />
                 )}
 
+                {file.e2e && (
+                    <Part title={t('detail.sections.e2e')}>
+                        <E2EFilePanel
+                            file={file}
+                            opened={opened}
+                            blobMax={config.encryption.e2e_blob_max_bytes}
+                            canDownload={rights.download}
+                            onUnlock={() => void unlock.ask()}
+                        />
+                        {openFile !== null && rights.manage && (
+                            <TextField
+                                label={t('detail.name')}
+                                value={e2eName ?? openFile.meta.name}
+                                maxLength={255}
+                                dir='auto'
+                                onChange={e => setE2EName(e.currentTarget.value)}
+                                error={e2eName !== null && e2eName.trim() === '' ? t('detail.nameRequired') : null}
+                            />
+                        )}
+                    </Part>
+                )}
+
                 <Part title={t('detail.sections.share')}>
-                    {file.share_url !== null && <CopyField label={t('share.kind.page')} value={file.share_url} />}
+                    {file.share_url !== null &&
+                        (!file.e2e ? (
+                            <CopyField label={t('share.kind.page')} value={file.share_url} />
+                        ) : (
+                            openFile !== null && (
+                                <CopyField
+                                    label={t('share.kind.page')}
+                                    value={linkWithKey(file.share_url, encodeLinkKey(openFile.key))}
+                                />
+                            )
+                        ))}
+                    {file.e2e && openFile === null && <p className='text-sm text-muted'>{t('e2e.file.noLink')}</p>}
                     <div className='flex flex-wrap gap-2'>
-                        {!file.received && (
+                        {!file.received && (!file.e2e || openFile !== null) && (
                             <Button icon='share' onClick={() => setDialog('share')}>
                                 {t('files.share')}
                             </Button>
                         )}
-                        {rights.download && (
+                        {rights.download && !file.e2e && (
                             <a href={apiURL(`/files/${file.id}/content`)} className={buttonClass('secondary')}>
                                 {t('files.download')}
                             </a>
@@ -486,7 +580,7 @@ function DetailForm({
                     <p className='text-xs text-muted'>{t('hotlink.description')}</p>
                 </Part>
 
-                {rights.manage && !file.received && !file.e2e && (
+                {rights.manage && !file.received && (
                     <Part title={t('detail.sections.replace')}>
                         <p className='text-sm text-muted'>{t('replace.keeps')}</p>
                         <ServerEncryptionField
@@ -494,6 +588,7 @@ function DetailForm({
                             checked={replaceServer}
                             onChange={setReplaceServer}
                         />
+                        <E2EField policy={e2ePolicy} checked={replaceE2E} onChange={setReplaceE2E} />
                         <div className='flex flex-wrap gap-2'>
                             <Button icon='upload_file' onClick={() => replaceInput.current?.click()}>
                                 {t('replace.upload')}
@@ -510,13 +605,14 @@ function DetailForm({
                             onChange={e => {
                                 const f = e.currentTarget.files?.[0];
                                 e.currentTarget.value = '';
-                                if (f !== undefined) {
-                                    uploadQueue.add([f], {
-                                        replace_file_id: file.id,
-                                        ...serverEncryptionFields(serverPolicy, replaceServer),
-                                    });
-                                    setQueuePanelOpen(true);
-                                    toast.success(t('replace.started', { name: f.name }));
+                                if (f === undefined) {
+                                    return;
+                                }
+                                if (replaceE2E || file.e2e) {
+                                    setReplacing(f);
+                                    setConfirm('replace');
+                                } else {
+                                    void startReplace(f);
                                 }
                             }}
                         />
@@ -646,10 +742,57 @@ function DetailForm({
             >
                 {t('detail.moveBody')} {t('owner.sharedDescription')}
             </ConfirmDialog>
-            {dialog === 'share' && <ShareDialog file={file} onClose={() => setDialog(null)} />}
+            <ConfirmDialog
+                open={confirm === 'replace'}
+                title={t('detail.sections.replace')}
+                confirmLabel={t('replace.upload')}
+                onClose={() => {
+                    setConfirm(null);
+                    setReplacing(null);
+                }}
+                onConfirm={async () => {
+                    if (replacing !== null) {
+                        void startReplace(replacing);
+                    }
+                }}
+            >
+                {replaceE2E ? t('replace.e2eNewKey') : t('replace.e2eToPlain')}
+            </ConfirmDialog>
+            <ConfirmDialog
+                open={onceAsk !== null}
+                title={t('upload.e2eNoGroupKeyTitle')}
+                confirmLabel={t('replace.upload')}
+                onClose={() => {
+                    onceAsk?.(false);
+                    setOnceAsk(null);
+                }}
+                onConfirm={async () => {
+                    onceAsk?.(true);
+                    setOnceAsk(null);
+                }}
+            >
+                {t('upload.e2eNoGroupKey')}
+            </ConfirmDialog>
+            {unlock.dialog}
+            {dialog === 'share' && (
+                <ShareDialog
+                    file={file}
+                    e2e={
+                        openFile === null
+                            ? undefined
+                            : { name: openFile.meta.name, linkKey: encodeLinkKey(openFile.key), once: false }
+                    }
+                    onClose={() => setDialog(null)}
+                />
+            )}
             {dialog === 'duplicate' && <DuplicateDialog file={file} onClose={() => setDialog(null)} />}
             {dialog === 'transfer' && (
-                <TransferDialog file={file} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />
+                <TransferDialog
+                    file={file}
+                    e2e={file.e2e ? file : undefined}
+                    onClose={() => setDialog(null)}
+                    onDone={() => setDialog(null)}
+                />
             )}
             {dialog === 'replace' && (
                 <ReplaceFromFileDialog file={file} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />

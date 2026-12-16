@@ -7,6 +7,7 @@ import type { GroupDetail, GroupMember, GroupMemberPage, Permission } from '../.
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { DataList } from '../../../components/DataList';
 import { EMAIL_INPUT, TextAreaField, TextField } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
@@ -172,6 +173,7 @@ function MembersSection({ group }: { group: GroupDetail }) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
     const pages = useCursorPages('');
     const key = `${groupKey(group.id)}/members?cursor=${pages.cursor ?? ''}`;
     const { data, error, refetch } = useQuery<GroupMemberPage>(key, () =>
@@ -280,7 +282,15 @@ function MembersSection({ group }: { group: GroupDetail }) {
                 onClose={() => setRemoving(null)}
                 onConfirm={async () => {
                     if (removing !== null) {
-                        await api(`/groups/${group.id}/members/${removing.id}`, { method: 'DELETE' });
+                        const done = await loss.run(accept =>
+                            api(`/groups/${group.id}/members/${removing.id}`, {
+                                method: 'DELETE',
+                                query: { accept_e2e_loss: accept || undefined },
+                            })
+                        );
+                        if (!done) {
+                            return;
+                        }
                         invalidate('groups');
                         invalidate('users');
                         toast.success(t('groups.memberRemoved', { name: removing.display_name }));
@@ -289,6 +299,7 @@ function MembersSection({ group }: { group: GroupDetail }) {
             >
                 {t('groups.removeConfirm')}
             </ConfirmDialog>
+            {loss.dialog}
         </Section>
     );
 }
@@ -342,6 +353,7 @@ export function GroupDetailPage() {
 function Group({ group, etag }: { group: GroupDetail; etag: string | null }) {
     const { t } = useTranslation();
     const toast = useToast();
+    const loss = useE2ELossConfirm();
     const navigate = useNavigate();
     const [deleting, setDeleting] = useState(false);
     useDocumentTitle(group.name);
@@ -386,7 +398,16 @@ function Group({ group, etag }: { group: GroupDetail; etag: string | null }) {
                 handlingParam='items'
                 onClose={() => setDeleting(false)}
                 onDelete={async query => {
-                    await api(`/groups/${group.id}`, { method: 'DELETE', query, ifMatch: etag });
+                    const done = await loss.run(accept =>
+                        api(`/groups/${group.id}`, {
+                            method: 'DELETE',
+                            query: { ...query, accept_e2e_loss: accept || undefined },
+                            ifMatch: etag,
+                        })
+                    );
+                    if (!done) {
+                        return;
+                    }
                     invalidate('groups');
                     invalidate('users');
                     invalidate('me');
@@ -396,6 +417,7 @@ function Group({ group, etag }: { group: GroupDetail; etag: string | null }) {
             >
                 {t('groups.deleteWarning')}
             </DeleteOwnerDialog>
+            {loss.dialog}
         </>
     );
 }

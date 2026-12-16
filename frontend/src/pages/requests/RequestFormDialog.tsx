@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
-import { api, isApiError } from '../../api/client';
+import { api, ApiError, isApiError } from '../../api/client';
 import { invalidate } from '../../api/query';
 import { requestKey, useFileRequest } from '../../api/requests';
 import { useSystemConfig } from '../../api/system';
@@ -10,9 +10,16 @@ import type { FileRequest, SystemConfig } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Checkbox, RadioGroup, TextAreaField, TextField } from '../../components/Field';
+import { E2EField } from '../../components/E2EField';
+import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
 import { InlineAlert } from '../../components/InlineAlert';
 import { ServerEncryptionField } from '../../components/ServerEncryptionField';
 import { useToast } from '../../components/Toast';
+import { getUnlocked } from '../../e2e/keyState';
+import type { ShareResult } from '../../e2e/pendingShares';
+import { afterLinkKey, existingRecipients, linkKeyFor, type LinkRecipients } from '../../e2e/requestE2E';
+import { e2eCryptoAvailable } from '../../e2e/save';
+import { useMyKey } from '../../e2e/userKeys';
 import { useNow } from '../../hooks/useNow';
 import { formatBytes, formatDetailDateTime, formatNumber } from '../../i18n/format';
 import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
@@ -98,6 +105,7 @@ interface FormState {
     files: RequestLimitInput;
     bytes: RequestLimitInput;
     serverEncryption: boolean;
+    e2e: boolean;
     passwordMode: RequestPassword['kind'];
     password: string;
 }
@@ -150,6 +158,9 @@ function RequestForm({
     const clock = useNow();
     const admin = isAdmin(me);
     const policy = config.encryption.server;
+    const e2ePolicy = e2eCryptoAvailable() ? config.encryption.e2e : 'unavailable';
+    const myKey = useMyKey();
+    const unlock = useUnlockPrompt();
     const site = config.requests;
     const { groups } = useGroupOptions(me);
     // The link and its ETag as the form opened: a change made meanwhile by
@@ -164,6 +175,7 @@ function RequestForm({
         files: limitInput(editing ? 'keep' : 'default'),
         bytes: limitInput(editing ? 'keep' : 'default'),
         serverEncryption: base?.link.server_encryption ?? serverEncryptionDefault(policy),
+        e2e: base?.link.e2e ?? false,
         passwordMode: editing ? 'keep' : 'set',
         password: '',
     }));
@@ -224,6 +236,24 @@ function RequestForm({
         textLength(form.note) > MAX_REQUEST_NOTE ? t('validation.tooLong', { limit: MAX_REQUEST_NOTE }) : null;
     const generalError = error !== null && Object.keys(errors).length === 0 ? errorMessage(t, error) : null;
 
+    // The link uses E2E: chosen, or required by the site; a link that has it keeps it while the site cannot offer it.
+    const e2eOn = e2ePolicy === 'unavailable' ? (base?.link.e2e ?? false) : e2ePolicy === 'required' || form.e2e;
+
+    // The key of a link that becomes end to end, made with the unlocked E2E key; null when the user stops.
+    const linkKey = async (recipients: () => Promise<LinkRecipients>) => {
+        if (myKey.data === null || myKey.data === undefined) {
+            throw new ApiError(409, 'state_conflict', { reason: 'e2e_key_required' });
+        }
+        const u = getUnlocked() ?? (await unlock.ask(t('requests.form.e2eUnlock')));
+        return u === null ? null : linkKeyFor(await recipients(), u);
+    };
+
+    const reportShares = (r: ShareResult | null) => {
+        if (r !== null && (r.groupKeys > 0 || r.shares > 0)) {
+            toast.success(t('e2e.shared', { keys: r.groupKeys, shares: r.shares }));
+        }
+    };
+
     const submit = async () => {
         setTouched(true);
         if (values === null) {
@@ -233,26 +263,63 @@ function RequestForm({
         setError(null);
         try {
             if (base === null) {
+                const body = requestCreateBody(values, destination, {
+                    users: users.map(u => u.id),
+                    groups: memberGroups.map(g => g.id),
+                });
+                const key = e2eOn
+                    ? await linkKey(async () => ({
+                          userId: me.id,
+                          selfRecipient: admin || destination.kind !== 'group' || users.some(u => u.id === me.id),
+                          groupIds: [
+                              ...(destination.kind === 'group' ? [destination.groupId] : []),
+                              ...memberGroups.map(g => g.id),
+                          ],
+                          myGroupIds: me.groups.map(g => g.id),
+                          ownerGroupId: destination.kind === 'group' ? destination.groupId : null,
+                      }))
+                    : undefined;
+                if (key === null) {
+                    return;
+                }
                 const created = await api<FileRequest>('/file-requests', {
                     method: 'POST',
-                    body: requestCreateBody(values, destination, {
-                        users: users.map(u => u.id),
-                        groups: memberGroups.map(g => g.id),
-                    }),
+                    body: key === undefined ? body : { ...body, e2e: true, e2e_key: key.input },
                 });
                 invalidate('requests');
                 invalidate('me');
                 toast.success(t('requests.created', { title: created.title }));
+                if (key !== undefined) {
+                    reportShares(await afterLinkKey(created, key.pair).catch(() => null));
+                }
                 navigate({ pathname: `/requests/${created.id}`, search });
                 return;
             }
             const body = requestUpdateBody(values, base.link);
+            let newKey: Awaited<ReturnType<typeof linkKeyFor>> | undefined;
+            if (e2eOn !== base.link.e2e) {
+                body.e2e = e2eOn;
+                if (e2eOn) {
+                    const link = base.link;
+                    const key = await linkKey(() =>
+                        existingRecipients(link, { id: me.id, groupIds: me.groups.map(g => g.id), admin })
+                    );
+                    if (key === null) {
+                        return;
+                    }
+                    body.e2e_key = key.input;
+                    newKey = key;
+                }
+            }
             if (Object.keys(body).length > 0) {
-                await api<FileRequest>(`/file-requests/${base.link.id}`, {
+                const saved = await api<FileRequest>(`/file-requests/${base.link.id}`, {
                     method: 'PATCH',
                     body,
                     ifMatch: base.etag,
                 });
+                if (newKey !== undefined) {
+                    reportShares(await afterLinkKey(saved, newKey.pair).catch(() => null));
+                }
                 invalidate('requests');
                 invalidate(requestKey(base.link.id));
                 toast.success(t('requests.saved'));
@@ -299,173 +366,184 @@ function RequestForm({
     };
 
     return (
-        <Dialog
-            open
-            wide
-            title={editing ? t('requests.form.editTitle') : t('requests.form.newTitle')}
-            onClose={close}
-            onSubmit={e => {
-                e.preventDefault();
-                void submit();
-            }}
-            footer={
-                <>
-                    <Button onClick={close}>{t('common.cancel')}</Button>
-                    <Button variant='primary' type='submit' busy={busy}>
-                        {editing ? t('common.save') : t('requests.form.create')}
-                    </Button>
-                </>
-            }
-        >
-            <TextField
-                label={t('requests.form.title')}
-                value={form.title}
-                required
-                autoComplete='off'
-                dir='auto'
-                onChange={e => set({ title: e.currentTarget.value })}
-                onBlur={() => setTouched(true)}
-                description={t('requests.form.titleHelp')}
-                error={titleError ?? errors.title ?? null}
-            />
-            <TextAreaField
-                label={t('requests.form.note')}
-                value={form.note}
-                rows={4}
-                dir='auto'
-                onChange={e => set({ note: e.currentTarget.value })}
-                description={t('requests.form.noteHelp', {
-                    length: formatNumber(textLength(form.note), lang),
-                    limit: formatNumber(MAX_REQUEST_NOTE, lang),
-                })}
-                error={noteError ?? errors.note ?? null}
-            />
-            <ExpiryField
-                policy={requestExpiryPolicy(site.allow_no_expiry)}
-                code={form.expiry}
-                onCode={code => set({ expiry: code })}
-                custom={form.custom}
-                onCustom={custom => set({ custom })}
-                timeZone={me.timezone}
-                required={false}
-                extra={[
-                    editing ? { value: KEEP, label: keepExpiryLabel } : { value: DEFAULT, label: defaultExpiryLabel },
-                ]}
-                error={
-                    dateProblem === 'tooSoon'
-                        ? t('limits.tooSoon')
-                        : dateProblem === 'tooLate'
-                          ? t('limits.tooLate', { count: MAX_REQUEST_EXPIRY_DAYS })
-                          : (errors.expiry ?? null)
+        <>
+            <Dialog
+                open
+                wide
+                title={editing ? t('requests.form.editTitle') : t('requests.form.newTitle')}
+                onClose={close}
+                onSubmit={e => {
+                    e.preventDefault();
+                    void submit();
+                }}
+                footer={
+                    <>
+                        <Button onClick={close}>{t('common.cancel')}</Button>
+                        <Button variant='primary' type='submit' busy={busy}>
+                            {editing ? t('common.save') : t('requests.form.create')}
+                        </Button>
+                    </>
                 }
-            />
-            <RequestLimitField
-                kind='files'
-                name='max-files'
-                legend={t('requests.form.maxFiles')}
-                value={form.files}
-                onChange={files => set({ files })}
-                first={{ mode: editing ? 'keep' : 'default', label: limitLabel('files') }}
-                allowUnlimited={admin}
-                error={
-                    form.files.mode === 'value' && maxFiles === null && form.files.amount !== ''
-                        ? t('requests.form.filesInvalid')
-                        : (errors.max_files ?? null)
-                }
-            />
-            <RequestLimitField
-                kind='bytes'
-                name='max-file-bytes'
-                legend={t('requests.form.maxFileBytes')}
-                value={form.bytes}
-                onChange={bytes => set({ bytes })}
-                first={{ mode: editing ? 'keep' : 'default', label: limitLabel('bytes') }}
-                allowUnlimited={admin}
-                error={
-                    form.bytes.mode === 'value' && maxFileBytes === null && form.bytes.amount !== ''
-                        ? t('requests.form.bytesInvalid')
-                        : (errors.max_file_bytes ?? null)
-                }
-            />
-            {!admin && <p className='text-xs text-muted'>{t('requests.form.limitsNote')}</p>}
-            {!editing && (
-                <DestinationField
-                    value={destination}
-                    onChange={setDestination}
-                    groups={groups}
-                    canShared={hasPermission(me, 'shared.manage')}
+            >
+                <TextField
+                    label={t('requests.form.title')}
+                    value={form.title}
+                    required
+                    autoComplete='off'
+                    dir='auto'
+                    onChange={e => set({ title: e.currentTarget.value })}
+                    onBlur={() => setTouched(true)}
+                    description={t('requests.form.titleHelp')}
+                    error={titleError ?? errors.title ?? null}
                 />
-            )}
-            {policy !== 'unavailable' && (
-                <fieldset className='space-y-2'>
-                    <legend className='mb-1 text-sm font-medium text-ink'>{t('requests.form.encryption')}</legend>
-                    <ServerEncryptionField
-                        policy={policy}
-                        checked={form.serverEncryption}
-                        onChange={serverEncryption => set({ serverEncryption })}
+                <TextAreaField
+                    label={t('requests.form.note')}
+                    value={form.note}
+                    rows={4}
+                    dir='auto'
+                    onChange={e => set({ note: e.currentTarget.value })}
+                    description={t('requests.form.noteHelp', {
+                        length: formatNumber(textLength(form.note), lang),
+                        limit: formatNumber(MAX_REQUEST_NOTE, lang),
+                    })}
+                    error={noteError ?? errors.note ?? null}
+                />
+                <ExpiryField
+                    policy={requestExpiryPolicy(site.allow_no_expiry)}
+                    code={form.expiry}
+                    onCode={code => set({ expiry: code })}
+                    custom={form.custom}
+                    onCustom={custom => set({ custom })}
+                    timeZone={me.timezone}
+                    required={false}
+                    extra={[
+                        editing
+                            ? { value: KEEP, label: keepExpiryLabel }
+                            : { value: DEFAULT, label: defaultExpiryLabel },
+                    ]}
+                    error={
+                        dateProblem === 'tooSoon'
+                            ? t('limits.tooSoon')
+                            : dateProblem === 'tooLate'
+                              ? t('limits.tooLate', { count: MAX_REQUEST_EXPIRY_DAYS })
+                              : (errors.expiry ?? null)
+                    }
+                />
+                <RequestLimitField
+                    kind='files'
+                    name='max-files'
+                    legend={t('requests.form.maxFiles')}
+                    value={form.files}
+                    onChange={files => set({ files })}
+                    first={{ mode: editing ? 'keep' : 'default', label: limitLabel('files') }}
+                    allowUnlimited={admin}
+                    error={
+                        form.files.mode === 'value' && maxFiles === null && form.files.amount !== ''
+                            ? t('requests.form.filesInvalid')
+                            : (errors.max_files ?? null)
+                    }
+                />
+                <RequestLimitField
+                    kind='bytes'
+                    name='max-file-bytes'
+                    legend={t('requests.form.maxFileBytes')}
+                    value={form.bytes}
+                    onChange={bytes => set({ bytes })}
+                    first={{ mode: editing ? 'keep' : 'default', label: limitLabel('bytes') }}
+                    allowUnlimited={admin}
+                    error={
+                        form.bytes.mode === 'value' && maxFileBytes === null && form.bytes.amount !== ''
+                            ? t('requests.form.bytesInvalid')
+                            : (errors.max_file_bytes ?? null)
+                    }
+                />
+                {!admin && <p className='text-xs text-muted'>{t('requests.form.limitsNote')}</p>}
+                {!editing && (
+                    <DestinationField
+                        value={destination}
+                        onChange={setDestination}
+                        groups={groups}
+                        canShared={hasPermission(me, 'shared.manage')}
                     />
-                    {editing && <p className='text-xs text-muted'>{t('requests.form.encryptionLater')}</p>}
-                </fieldset>
-            )}
-            <PasswordFields
-                editing={editing}
-                required={site.require_password}
-                hasPassword={base?.link.has_password ?? false}
-                mode={form.passwordMode}
-                onMode={passwordMode => set({ passwordMode })}
-                value={form.password}
-                onValue={password => set({ password })}
-                error={
-                    touched && form.passwordMode === 'set' && password === null
-                        ? form.password === ''
-                            ? t('validation.required')
-                            : t('validation.tooLong', { limit: MAX_ACCESS_PASSWORD })
-                        : (errors.password ?? null)
-                }
-            />
-            {noPassword && <InlineAlert tone='warning'>{t('requests.form.noPasswordWarning')}</InlineAlert>}
-            {!editing && (
-                <section className='space-y-3' aria-labelledby='request-members'>
-                    <h3 id='request-members' className='text-sm font-medium'>
-                        {t('requests.members.title')}
-                    </h3>
-                    <p className='text-xs text-muted'>{t('requests.members.help')}</p>
-                    <MemberList
-                        users={users}
-                        groups={memberGroups}
-                        onRemoveUser={u => setUsers(list => list.filter(x => x.id !== u.id))}
-                        onRemoveGroup={g => setMemberGroups(list => list.filter(x => x.id !== g.id))}
-                    />
-                    {memberCount < MAX_REQUEST_MEMBERS ? (
-                        <MemberPicker
-                            onAddUser={u => setUsers(list => (list.some(x => x.id === u.id) ? list : [...list, u]))}
-                            onAddGroup={g =>
-                                setMemberGroups(list => (list.some(x => x.id === g.id) ? list : [...list, g]))
-                            }
+                )}
+                {(policy !== 'unavailable' || e2ePolicy !== 'unavailable') && (
+                    <fieldset className='space-y-2'>
+                        <legend className='mb-1 text-sm font-medium text-ink'>{t('requests.form.encryption')}</legend>
+                        <ServerEncryptionField
+                            policy={policy}
+                            checked={form.serverEncryption}
+                            onChange={serverEncryption => set({ serverEncryption })}
                         />
-                    ) : (
-                        <p className='text-sm text-muted'>
-                            {t('requests.members.tooMany', { limit: MAX_REQUEST_MEMBERS })}
-                        </p>
-                    )}
-                    {ownerIsMember && (
-                        <p className='text-xs font-medium text-danger' role='alert'>
-                            {t('errors.ownerCannotBeMember')}
-                        </p>
-                    )}
-                    {errors.members !== undefined && (
-                        <p className='text-xs font-medium text-danger' role='alert'>
-                            {errors.members}
-                        </p>
-                    )}
-                </section>
-            )}
-            {generalError !== null && (
-                <InlineAlert tone='danger' live>
-                    {generalError}
-                </InlineAlert>
-            )}
-        </Dialog>
+                        <E2EField
+                            policy={e2ePolicy}
+                            checked={e2eOn}
+                            onChange={e2e => set({ e2e })}
+                            note={e2eOn ? t('requests.form.e2eNote') : null}
+                        />
+                        {editing && <p className='text-xs text-muted'>{t('requests.form.encryptionLater')}</p>}
+                    </fieldset>
+                )}
+                <PasswordFields
+                    editing={editing}
+                    required={site.require_password}
+                    hasPassword={base?.link.has_password ?? false}
+                    mode={form.passwordMode}
+                    onMode={passwordMode => set({ passwordMode })}
+                    value={form.password}
+                    onValue={password => set({ password })}
+                    error={
+                        touched && form.passwordMode === 'set' && password === null
+                            ? form.password === ''
+                                ? t('validation.required')
+                                : t('validation.tooLong', { limit: MAX_ACCESS_PASSWORD })
+                            : (errors.password ?? null)
+                    }
+                />
+                {noPassword && <InlineAlert tone='warning'>{t('requests.form.noPasswordWarning')}</InlineAlert>}
+                {!editing && (
+                    <section className='space-y-3' aria-labelledby='request-members'>
+                        <h3 id='request-members' className='text-sm font-medium'>
+                            {t('requests.members.title')}
+                        </h3>
+                        <p className='text-xs text-muted'>{t('requests.members.help')}</p>
+                        <MemberList
+                            users={users}
+                            groups={memberGroups}
+                            onRemoveUser={u => setUsers(list => list.filter(x => x.id !== u.id))}
+                            onRemoveGroup={g => setMemberGroups(list => list.filter(x => x.id !== g.id))}
+                        />
+                        {memberCount < MAX_REQUEST_MEMBERS ? (
+                            <MemberPicker
+                                onAddUser={u => setUsers(list => (list.some(x => x.id === u.id) ? list : [...list, u]))}
+                                onAddGroup={g =>
+                                    setMemberGroups(list => (list.some(x => x.id === g.id) ? list : [...list, g]))
+                                }
+                            />
+                        ) : (
+                            <p className='text-sm text-muted'>
+                                {t('requests.members.tooMany', { limit: MAX_REQUEST_MEMBERS })}
+                            </p>
+                        )}
+                        {ownerIsMember && (
+                            <p className='text-xs font-medium text-danger' role='alert'>
+                                {t('errors.ownerCannotBeMember')}
+                            </p>
+                        )}
+                        {errors.members !== undefined && (
+                            <p className='text-xs font-medium text-danger' role='alert'>
+                                {errors.members}
+                            </p>
+                        )}
+                    </section>
+                )}
+                {generalError !== null && (
+                    <InlineAlert tone='danger' live>
+                        {generalError}
+                    </InlineAlert>
+                )}
+            </Dialog>
+            {unlock.dialog}
+        </>
     );
 }
 

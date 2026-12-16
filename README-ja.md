@@ -6,7 +6,7 @@
 
 SecureHands は、ファイルを安全に受け渡すための、自分で運用するサーバーです。サーバー、コマンドラインのインターフェース（CLI）、Web 画面を 1 つの実行ファイルにまとめ、データ（SQLite の DB と鍵ファイル）はホストの 1 つのデータディレクトリに置きます。
 
-SecureHands は開発中です。今の時点で使えるものは次のとおりです。
+主な機能は次のとおりです。
 
 - `secure_hands setup` は、データディレクトリに新しいインストールと最初の管理者を作ります。公開 URL、公開のしかた、管理者のログイン ID とパスワードを質問し、すべての答えを引数で渡すこともできます。
 - `secure_hands service start` は、Web 画面、API、ヘルスチェックの `/healthz` を 1 つのポートで配信します。HTTP か、証明書を指定すれば HTTPS（HTTP/2）で待ち受け、`https://example.org/share` のようなサブパスの下でも動きます。
@@ -18,9 +18,10 @@ SecureHands は開発中です。今の時点で使えるものは次のとお�
 - `storage` のコマンドで、保存先の一覧、接続の確認、新しいアップロードの保存先の変更、S3 のアクセスキーと options の変更、サーバーを止めずに行う保存先の間のファイルの移動とサーバー側暗号化の無い既存のファイルの暗号化、何も残っていない保存先の削除を行えます。`key rotate` はサーバーを止めた状態で `secret.key` を新しい鍵に切り替えます。`maintenance verify` は DB、`secret.key`、保存した実体の整合を調べ、`maintenance backup` はサーバーを止めずに DB をコピーします。
 - ほかのファイル共有システムのファイルは、`scripts/` 配下の移行スクリプト（リリースの zip には含まれない。手順は `Documents/` の移行手順書）で取り込め、取り込んだファイルの旧 URL は新しいページへ転送されます。
 - 管理者は、サイトのすべての設定（上限、セキュリティ、ログの保持、メールの送信、サイト名、ログイン画面のお知らせ、フッターのリンク、ロゴなど）を、Web 画面の設定、API、`settings` のコマンドのどれからでも変えられます。CLI でしか変えられない設定はありません。状態の画面（`stats show`）でサーバーの状態を確かめ、ログの画面（`log`）で監査ログとアクセスログの一覧・絞り込み・出力、30 日より前の記録の削除、本人から求められた記録の検索・出力・匿名化・削除を行えます。
-- 設定で SMTP サーバーを指定すると、パスワードの再設定のリンク、メールアドレスの変更の確認コード、パスワードとメールアドレスの変更の通知、テスト送信のメールを送ります。送るときだけ接続し、接続、待ち行列、常駐の処理を持ちません。
+- 設定で SMTP サーバーを指定すると、パスワードの再設定のリンク、メールアドレスの変更の確認コード、パスワードとメールアドレスの変更の通知、2 段階認証の無効化とリセットとコードの誤りによるログインの停止の通知、テスト送信のメールを送ります。送るときだけ接続し、接続、待ち行列、常駐の処理を持ちません。
 - サーバーは種類ごと・日ごとのログのファイルを自分で書き、待機中は裏で処理をしません。
 - Web 画面で、ユーザーはログインし、パスワード、表示名、言語、タイムゾーン、テーマを変え、新しいアドレスに届く確認コードでメールアドレスを変え（メールを送れるとき）、忘れたパスワードをメールで再設定し（管理者が許したとき）、ほかのブラウザのセッションを終わらせ、自分の API キーを管理できます。管理者はユーザーとグループを管理できます。開いている画面は、変更があると自動で更新されます。
+- 認証アプリ（TOTP）と 1 回だけ使える回復コードによる 2 段階認証で、ログインを守れます。管理者は、2 段階認証を管理者か全員に求めることができ、両方を失った人の 2 段階認証を Web 画面か `user reset-2fa` でリセットできます。
 - Web 画面は OS のライト / ダークの設定（個人設定でテーマを選んだときはそのテーマ）に従い、15 言語で表示できます（日本語と英語以外は機械翻訳で、その旨を表示します）。
 
 ### 動作環境
@@ -59,7 +60,7 @@ secure_hands service start
 - サイトは HTTPS で公開してください（SecureHands に証明書を指定するか、リバースプロキシを使います）。平文の HTTP では、パスワードと Cookie が暗号化されずに送られ、HSTS も使えません。この場合、サーバーは起動時に警告を出します。
 - ほかのホストからサイトを管理するときは、Web 画面で API キーを作り、`secure_hands remote login <公開 URL> --api-key-file <ファイル>` で保存して、`user`、`group`、`apikey`、`me`、`system`、`file`、`request`、`upload`、`storage`、`settings`、`stats`、`log`、`compat` のコマンドに `--remote` を付けます。受け取り用リンクへのファイルの送信（`file upload --to-request`）、送ったファイルの操作（`request my-files`）、忘れたパスワードの再設定（`password-reset`）には、`--remote` も API キーも要りません。
 - アップロードは、既定で 8 MiB（`upload.chunk_bytes`。64 MiB まで）のチャンクに分けて送ります。サーバーの前にリバースプロキシを置くときは、要求の本文を少なくとも 1 チャンクの大きさまで受け付けるようにしてください。nginx と Apache の設定は `Documents/運用手順.md` にあります。
-- 運用の手順（直接公開、リバースプロキシ、起動と停止、ほかのホストからの CLI、ログインの締め出しと fail2ban、バックアップ、記録の保持、鍵の切り替え、S3 互換ストレージと保存先の間の移動、サーバー側暗号化、受け取り用リンク、エンドツーエンド暗号化、取り込んだリンクの転送、メールの送信（SMTP）と SPF・DKIM・DMARC、本人からの記録の請求、更新）は `Documents/運用手順.md` にあります。
+- 運用の手順（入手した zip の確かめ方と macOS の quarantine と Windows の `Unblock-File`、直接公開、nginx と Apache の例を含むリバースプロキシ、起動と停止、ほかのホストからの CLI、ログインの締め出しと fail2ban、バックアップ、記録の保持、鍵の切り替え、更新と切り戻し、S3 互換ストレージと保存先の間の移動、サーバー側暗号化、受け取り用リンク、エンドツーエンド暗号化、取り込んだリンクの転送、メールの送信（SMTP）と SPF・DKIM・DMARC、本人からの記録の請求、2 段階認証、セッションと API キーの一斉の失効とリンクの作り直しを含むインシデントへの対応）は `Documents/運用手順.md` にあります。
 
 ### プライバシーと法令
 
@@ -71,7 +72,7 @@ SecureHands は IP アドレスを記録します。既定では完全なアド�
 
 ### ライセンス
 
-SecureHands のライセンスは Apache License, Version 2.0 です（[LICENSE](LICENSE)。[NOTICE](NOTICE) も参照）。リリースに含まれる第三者のソフトウェアのライセンスは [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあります。リリースの zip にはこの 3 つのファイルが入っており、`secure_hands licenses` で表示でき、サーバーは `<公開 URL>/legal/LICENSE.txt`、`/legal/NOTICE.txt`、`/legal/THIRD_PARTY_LICENSES.txt` で配信します。
+SecureHands のライセンスは Apache License, Version 2.0 です（[LICENSE](LICENSE)。[NOTICE](NOTICE) も参照）。リリースに含まれる第三者のソフトウェアのライセンスは [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあります。リリースの zip にはこの 3 つのファイルが入っており、`secure_hands licenses` で表示でき、サーバーは `<公開 URL>/legal/LICENSE.txt`、`/legal/NOTICE.txt`、`/legal/THIRD_PARTY_LICENSES.txt` で配信します。すべての画面の下部の「ライセンス」から開く `<公開 URL>/legal` には、著作権者、ライセンス、リリースに含まれる第三者のソフトウェアとそのライセンスを表示します。
 
 ### 貢献
 
@@ -80,6 +81,8 @@ SecureHands のライセンスは Apache License, Version 2.0 です（[LICENSE]
 ## 2. 開発者向けリファレンス
 
 ### アイコン生成
+
+アイコンはプロジェクトのテンプレートのものをそのまま使います。`go test`（`dist_test.go`の`TestAppIconsMatchTemplate`）がSHA-256を確かめるので、アイコンを作り直したときはテストの値も更新します。
 
 ```bash
 convert frontend/public/icons/app-icon-org.png -define icon:auto-resize=256,128,96,64,48,32,24,16 frontend/public/favicon.ico
@@ -241,7 +244,7 @@ make licenses                                    # THIRD_PARTY_LICENSES.txt を�
 
 `approved.json`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`は同じコミットに入れます。
 
-画面のE2Eテスト（Playwright）は、サーバーと`tools/smtpsink`をビルドし、サーバーをルート（メールをsmtpsinkに送り、パスワードの再設定を使える）とサブパス（`/share`。メールの送信なし）の2つの一時のインストールで起動して、Chromium、Firefox、WebKitで実行します。最初にブラウザを入れておきます。
+画面のE2Eテスト（Playwright）は、サーバーと`tools/smtpsink`をビルドし、サーバーをルート（メールをsmtpsinkに送り、パスワードの再設定を使える）、サブパス（`/share`。メールの送信なし）、パスワードの再設定を無効にしたルート（メールをsmtpsinkに送る）の3つの一時のインストールで起動して、Chromium、Firefox、WebKitで実行し、主な流れ（アップロード、ダウンロードページ、受け取り用リンクのページ）はPixel 7とiPhone 15の端末設定でも実行します。最初にブラウザを入れておきます。
 
 ```bash
 cd frontend && yarn playwright install --with-deps
@@ -250,7 +253,7 @@ make e2e
 
 Google Chromeでも実行するときは、`SECURE_HANDS_E2E_CHROME`に実行ファイルのパスを指定します（例 `SECURE_HANDS_E2E_CHROME=/opt/google/chrome/chrome make e2e`）。
 
-1つの作業ツリーで同時に実行できる画面のE2Eテストは1つだけです。実行中にもう1つの`make e2e`を始めると、案内を出して止まります。サーバーはポート18080と18081を使うので、2つの作業ツリーの画面のE2Eテストを同じマシンで同時に実行しないでください。
+1つの作業ツリーで同時に実行できる画面のE2Eテストは1つだけです。実行中にもう1つの`make e2e`を始めると、案内を出して止まります。サーバーはポート18080、18081、18082を使うので、2つの作業ツリーの画面のE2Eテストを同じマシンで同時に実行しないでください。
 
 待機テスト（Linuxのみ、約13分）は、管理者を作り、メールを`tools/smtpsink`に送るようにしてサーバーを起動し、管理者でログインし、ファイルをアップロードし、そのダウンロードページを開いてダウンロードし、変更の通知を張って閉じ、テスト送信をし、ログアウトした後、10分間待機させ、CPU時間・ディスクへの書き込み・起床の回数・goroutineの数・次の期限と、SMTPへの接続が無いことを確かめます。サーバーの処理を足したり変えたりしたときと、リリースの前に実行します。
 
@@ -262,6 +265,13 @@ DBの負荷テスト（約1分）は、1つのプロセスで、混み合った�
 
 ```bash
 make db-load-test
+```
+
+性能の簡易測定は、リリースの前に、リリースの版で動かしたサイトを、管理者のAPIキー（スコープ`files:read`、`files:write`、`files:delete`、`settings:read`）でAPIから測ります。10 GiBのファイルのアップロードとダウンロードの速度、1 GiBのファイルの50本の同時ダウンロードの合計の速度、メモリの最大、10万件のファイルの一覧の1ページ目の応答時間です（最初の実行は足りない小さなファイルを足すのに約45分かかり、次の実行のために残します）。値の表を出し、値では失敗にしません。要求の失敗、5xxの応答、アップロードと違うダウンロード、同時ダウンロードの後にサーバーのgoroutineの数が戻らないときだけ、終了コード1で終わります。最後の確認のために、`--`の後にサーバーの`service status --json`を出すコマンドを渡します。値は環境と一緒に記録します。手順は`Documents/システム仕様.md`の9.4です。
+
+```bash
+go run ./tools/perfcheck -url https://files.example.org -api-key-file ./key.txt \
+  -- ssh files.example.org secure_hands --data-dir /srv/secure_hands/data service status --json
 ```
 
 S3の結合テストは、127.0.0.1でhttpとhttpsで起動した[versitygw](https://github.com/versity/versitygw)に対して、S3の保存のすべての操作、接続の確認、`maintenance verify`のS3の検査を、チェックサムの方式の両方（`when_required`と`when_supported`）で実行します。versitygwはモジュールの依存に入れません。`make test-s3`がMakefileに書いた版を`go install`で`.tools/`に入れてから（初回はproxy.golang.orgへの接続が必要です）、テストを実行します。S3の保存を変えたときに実行します。
@@ -285,6 +295,7 @@ go test -tags s3integration -count=1 ./app/modules/storage/ -run IntegrationServ
 
 - `tools/licensegen`: `THIRD_PARTY_LICENSES.txt`を書き、依存のライセンスを検査する（`make licenses`、`make lint`）
 - `tools/checksums`: `release/SHA256SUMS`を書く（`make pack`）
+- `tools/perfcheck`: リリースの前に、動いているサイトの性能をAPIで測る（上記の性能の簡易測定）
 - `tools/tzlistgen`: IANAのtzdataの配布物からタイムゾーンの一覧を作る
 - `tools/smtpsink`: 受けたメールをディレクトリに保存するローカルのSMTPサーバー（画面のE2Eテストと待機テストで使う）
 
@@ -296,10 +307,12 @@ go test -tags s3integration -count=1 ./app/modules/storage/ -run IntegrationServ
 make
 ```
 
-リリース（ライセンスを検査し、`NOTICE`に`<COPYRIGHT HOLDER>`が残っていれば失敗する。6つのバイナリをビルドし、OSとアーキテクチャごとに、実行ファイル、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`を入れたzipを`release/`に作り、`release/SHA256SUMS`も書く。LinuxとmacOSでは`zip`コマンドが必要）
+リリース（ライセンスを検査し、`NOTICE`に`<COPYRIGHT HOLDER>`が残っていれば失敗する。6つのバイナリを`-trimpath`と`CGO_ENABLED=0`でビルドし、OSとアーキテクチャごとに、実行ファイル、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`を入れたzipを`release/`に作り、`release/SHA256SUMS`も書く。LinuxとmacOSでは`zip`コマンドが必要）
 
 ```bash
 make pack
 ```
 
 版はMakefileの`VERSION`（SemVer）で、gitのタグは`v<版>`です。
+
+各リリースの前に、`Documents/システム仕様.md`の9.5の確認（すべての自動のテスト、OS・リバースプロキシ・S3のサービス・ブラウザの手動の確認、アクセシビリティの手動の確認、第三者のコードとの類似性検査）を行います。最初の一般公開の前には、そこに挙げた著作権者の名義、商標の調査、法令への適合の確認も済ませます。1.0.0は、これらの確認がすべて済み、日本語と英語の文言がそろったときに付けます。

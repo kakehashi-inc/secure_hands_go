@@ -68,10 +68,10 @@ type PasswordResetCheck struct {
 }
 
 // SecondFactorVerifier checks the authenticator code, or the recovery code
-// when code is "", of user, who has two-factor authentication enabled,
-// records its use, and returns the kind that was used (totp or
-// recovery_code).
-type SecondFactorVerifier func(ctx context.Context, user *models.User, code, recoveryCode string) (kind string, ok bool, err error)
+// when code is "", of the user of actor, who has two-factor authentication
+// enabled, records its use, and returns the kind that was used
+// (SecondFactorTOTP or SecondFactorRecoveryCode).
+type SecondFactorVerifier func(ctx context.Context, actor *Actor, code, recoveryCode string) (kind string, ok bool, err error)
 
 // PasswordResets runs the password resets by mail: the request, which
 // answers the same way whether or not the address is registered, the check
@@ -210,10 +210,12 @@ func (p *PasswordResets) Check(ctx context.Context, in PasswordResetToken, ip ne
 // password); totp_code and recovery_code are not null and not both given.
 // A user with two-factor authentication must give a code or a recovery
 // code: a missing one is totp_failed, and so is any code while
-// VerifySecondFactor is nil, without counting. A wrong one is totp_failed
-// that counts against the login limit (kind totp), records auth.totp_failed
-// and counts on the token, which PasswordResetMaxFailures wrong ones
-// remove.
+// VerifySecondFactor is nil, without counting. Each code takes one of the
+// PasswordResetMaxFailures tries of the token before it is checked; once
+// they are all taken, a code is not_found without a check, so requests sent
+// at the same time check at most PasswordResetMaxFailures codes. A wrong
+// one is totp_failed that counts against the login limit (kind totp) and
+// records auth.totp_failed; on the last try it also removes the token.
 // In one write transaction the token is removed if it has not expired
 // meanwhile (of two completions with the same token only one goes on), the
 // password is set and must_change_password cleared, and every session of
@@ -261,12 +263,19 @@ func (p *PasswordResets) Complete(ctx context.Context, in PasswordResetComplete,
 		if p.VerifySecondFactor == nil {
 			return ErrTOTPFailed
 		}
-		kind, ok, err := p.VerifySecondFactor(ctx, &user, in.TOTPCode.Value, in.RecoveryCode.Value)
+		try, err := models.TakePasswordResetAttempt(ctx, p.users.db, t.TokenHash, PasswordResetMaxFailures)
+		if err != nil {
+			return err
+		}
+		if try == 0 {
+			return ErrNotFound
+		}
+		kind, ok, err := p.VerifySecondFactor(ctx, actor, in.TOTPCode.Value, in.RecoveryCode.Value)
 		if err != nil {
 			return err
 		}
 		if !ok {
-			p.secondFactorFailed(ctx, actor, t)
+			p.secondFactorFailed(ctx, actor, t, try)
 			return ErrTOTPFailed
 		}
 		second = kind
@@ -359,17 +368,21 @@ func (p *PasswordResets) missed(ip netip.Addr) {
 	}
 }
 
-// secondFactorFailed counts a wrong second factor with the reset t: against
-// the login limit of the IP and the login ID of actor (kind totp), as
-// auth.totp_failed (context password_reset), and on the token, which
-// PasswordResetMaxFailures of them remove.
-func (p *PasswordResets) secondFactorFailed(ctx context.Context, actor *Actor, t models.PasswordResetToken) {
-	p.users.limits.LoginFailed(ctx, actor.IP, actor.User.Email, AuthKindTOTP)
-	n, err := models.AddPasswordResetFailure(ctx, p.users.db, t.TokenHash, PasswordResetMaxFailures)
-	if err != nil {
-		slog.Warn("failed to count a wrong second factor of a password reset", "error", err)
-	} else if n >= PasswordResetMaxFailures {
-		p.users.verificationsChanged()
+// secondFactorFailed counts a wrong second factor on the try-th try of the
+// reset t: against the login limit of the IP and the login ID of actor
+// (kind totp), with the notice of the lock to the user when it blocked the
+// login ID, and as auth.totp_failed (context password_reset). The last try
+// removes the token.
+func (p *PasswordResets) secondFactorFailed(ctx context.Context, actor *Actor, t models.PasswordResetToken, try int64) {
+	if p.users.limits.LoginFailed(ctx, actor.IP, actor.User.Email, AuthKindTOTP) {
+		p.users.lockNotice(ctx, &actor.User)
+	}
+	if try >= PasswordResetMaxFailures {
+		if _, err := models.DeletePasswordResetTokenByHash(ctx, p.users.db, t.TokenHash); err != nil {
+			slog.Warn("failed to remove a password reset after its last wrong second factor", "error", err)
+		} else {
+			p.users.verificationsChanged()
+		}
 	}
 	if err := p.users.audit.Record(ctx, p.users.db, actor, AuditEvent{
 		Action: ActionTOTPFailed, TargetType: TargetUser, TargetID: actor.User.ID, Failure: true,

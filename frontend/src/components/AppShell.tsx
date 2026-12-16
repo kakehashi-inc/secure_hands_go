@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSystemConfig } from '../api/system';
+import { recoveryCodesLow } from '../lib/twoFactor';
+import { useMe } from '../session/session';
 import { PAGE_BRANDING } from '../site';
 import { setQueuePanelOpen, useUploadQueue } from '../uploads/uploadQueue';
 import { buttonClass } from './Button';
 import { Icon } from './Icon';
+import { InlineAlert } from './InlineAlert';
 import { MachineTranslationNotice } from './MachineTranslationNotice';
 import { NavMenu } from './NavMenu';
 import { SiteLogo } from './SiteLogo';
-import { FOCUS_RING } from './styles';
+import { FOCUS_RING, TEXT_LINK } from './styles';
 import { UploadQueuePanel } from './UploadQueuePanel';
 import { UserMenu } from './UserMenu';
 
@@ -50,6 +53,30 @@ function UploadButton() {
                 <span className='max-sm:sr-only'>{t('upload.button')}</span>
             </button>
         </div>
+    );
+}
+
+/** The page of the account with two-factor authentication. */
+const SECURITY_PATH = '/account/security';
+
+/**
+ * The warning above every page but the security page of the account while
+ * the user has two or fewer unused recovery codes, with a link to new ones.
+ */
+function RecoveryCodesNotice() {
+    const { t } = useTranslation();
+    const me = useMe();
+    const { pathname } = useLocation();
+    if (!recoveryCodesLow(me) || pathname === SECURITY_PATH) {
+        return null;
+    }
+    return (
+        <InlineAlert tone='warning' className='mb-6'>
+            {t('twoFactor.recoveryLow')}{' '}
+            <Link to={SECURITY_PATH} className={TEXT_LINK}>
+                {t('twoFactor.recoveryLowLink')}
+            </Link>
+        </InlineAlert>
     );
 }
 
@@ -127,7 +154,7 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 /**
  * The frame of the pages after login: the menu at the left from the lg
  * width (a drawer below it), the bar with the user menu at the top, the
- * page and the machine translation note.
+ * warning of few recovery codes, the page and the machine translation note.
  */
 export function AppShell() {
     const { t } = useTranslation();
@@ -169,6 +196,7 @@ export function AppShell() {
                     </div>
                 </header>
                 <main className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8'>
+                    <RecoveryCodesNotice />
                     <Outlet />
                 </main>
                 <footer>

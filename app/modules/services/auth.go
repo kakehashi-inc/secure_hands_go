@@ -57,7 +57,9 @@ func LoginID(email string) string {
 // one, are verified against the dummy hash so that every failure takes the
 // same time and is the same ErrLoginFailed; each failure counts against the
 // login limit. A full password pool, and a ctx that ends while waiting for
-// a slot of it, are server_busy and count nothing. The
+// a slot of it, are server_busy and count nothing. A right password clears
+// the failed logins of the login ID only for a user without two-factor
+// authentication; the second factor clears them for the others. The
 // sessions that the new one pushes out are notified as session.revoked.
 func (a *Auth) Login(ctx context.Context, in LoginInput, ip netip.Addr, ua string) (string, models.Session, error) {
 	var missing []FieldError
@@ -94,10 +96,10 @@ func (a *Auth) Login(ctx context.Context, in LoginInput, ip netip.Addr, ua strin
 		a.recordFailure(ctx, actor, ActionLoginFailed, user, locked)
 		return "", models.Session{}, ErrLoginFailed
 	}
-	a.limits.LoginSucceeded(loginID)
 	a.log.Success(ip, AuthKindLogin, user.ID)
 	state := models.SessionMFAPending
 	if !user.TOTPEnabled {
+		a.limits.LoginSucceeded(loginID)
 		state = UserState(a.snapshot(ctx), user)
 	}
 	token, sess, evicted, err := a.sessions.Create(ctx, NewSession{UserID: user.ID, State: state, IP: ip, UserAgent: ua})

@@ -258,7 +258,8 @@ func (s *Sessions) Touch(ctx context.Context, auth *SessionAuth) (newToken strin
 // once), gives it the lifetimes of the settings from now, records the
 // re-authentication, and removes the least recently used sessions of the
 // user beyond MaxUserSessions. It returns the new token and the removed
-// ids; ErrUnauthenticated when another request changed the token first.
+// ids; ErrUnauthenticated when another request changed the token or
+// completed the login first.
 func (s *Sessions) CompleteLogin(ctx context.Context, sess *models.Session, state string) (token string, evicted []int64, err error) {
 	idle, absolute := lifetimes(s.snapshot(ctx))
 	now := s.now().Unix()
@@ -281,7 +282,7 @@ func (s *Sessions) CompleteLogin(ctx context.Context, sess *models.Session, stat
 		return "", nil, err
 	}
 	sess.TokenHash, sess.PrevTokenHash, sess.PrevTokenValidUntil = hash, nil, nil
-	sess.State, sess.RotatedAt, sess.LastSeenAt, sess.ReauthAt = state, now, now, &now
+	sess.State, sess.RotatedAt, sess.LastSeenAt, sess.ReauthAt, sess.FailedAttempts = state, now, now, &now, 0
 	sess.AbsoluteExpiresAt = now + absolute
 	sess.IdleExpiresAt = min(now+idle, sess.AbsoluteExpiresAt)
 	s.recompute()

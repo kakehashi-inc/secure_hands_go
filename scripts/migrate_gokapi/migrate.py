@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 <COPYRIGHT HOLDER>
 """Migration of the files of Gokapi v2.2.4 into SecureHands.
 
 Reads the configuration, the SQLite database and the stored files of a

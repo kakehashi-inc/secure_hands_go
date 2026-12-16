@@ -68,10 +68,13 @@ func (a *Actor) IsSelf(id int64) bool {
 	return !a.Local && a.User.ID == id
 }
 
-// State returns the state of the request: the state of the session, or for
-// an API key the state that UserState gives its user.
+// State returns the state of the request: mfa_pending for a session
+// waiting for its second factor, and otherwise the state that UserState
+// gives the user as read for the request, so that a change of
+// security.totp_policy, of the role or of the two-factor authentication of
+// the user applies to its sessions and API keys at their next request.
 func (a *Actor) State(snap *settings.Snapshot) string {
-	if a.Session != nil {
+	if a.Session != nil && a.Session.State == models.SessionMFAPending {
 		return a.Session.State
 	}
 	return UserState(snap, &a.User)

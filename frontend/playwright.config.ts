@@ -1,12 +1,9 @@
 import { defineConfig, devices, type PlaywrightTestOptions, type PlaywrightWorkerOptions } from '@playwright/test';
+import { NO_RESET_URL, ROOT_URL, SUBPATH_URL } from './e2e/servers';
 
-// Two servers of the same build: one at the root of the origin that sends its
-// mail to tools/smtpsink and offers password resets, and one under the base
-// path /share without SMTP.
-const ROOT_URL = 'http://127.0.0.1:18080';
-const SUBPATH_URL = 'http://127.0.0.1:18081/share';
+type Device = Partial<PlaywrightTestOptions & PlaywrightWorkerOptions>;
 
-const browsers: { name: string; device: Partial<PlaywrightTestOptions & PlaywrightWorkerOptions> }[] = [
+const browsers: { name: string; device: Device }[] = [
     { name: 'chromium', device: devices['Desktop Chrome'] },
     { name: 'firefox', device: devices['Desktop Firefox'] },
     { name: 'webkit', device: devices['Desktop Safari'] },
@@ -22,14 +19,35 @@ if (chrome) {
     });
 }
 
-function server(publicURL: string, smtp: boolean) {
+// The mobile devices run only the flows of e2e/mobile.spec.ts (the upload,
+// the download page and the file request link page) on the server at the
+// root.
+const MOBILE_SPEC = /mobile\.spec\.ts$/;
+const mobiles: { name: string; device: Device }[] = [
+    { name: 'pixel-7', device: devices['Pixel 7'] },
+    { name: 'iphone-15', device: devices['iPhone 15'] },
+];
+
+function server(publicURL: string, option?: '--smtp' | '--smtp-without-reset') {
     return {
-        command: `node e2e/serve.mjs ${publicURL}${smtp ? ' --smtp' : ''}`,
+        command: `node e2e/serve.mjs ${publicURL}${option ? ` ${option}` : ''}`,
         url: `${publicURL}/healthz`,
         reuseExistingServer: false,
         timeout: 30_000,
         gracefulShutdown: { signal: 'SIGTERM' as const, timeout: 10_000 },
     };
+}
+
+/**
+ * The projects of one device and site: the login of the administrator once
+ * (e2e/auth.setup.ts), whose session the tests that need it reuse, and the
+ * tests.
+ */
+function projects(name: string, device: Device, baseURL: string, tests: { testMatch?: RegExp; testIgnore?: RegExp }) {
+    return [
+        { name: `${name}-setup`, testMatch: /auth\.setup\.ts$/, use: { ...device, baseURL } },
+        { name, dependencies: [`${name}-setup`], ...tests, use: { ...device, baseURL } },
+    ];
 }
 
 export default defineConfig({
@@ -39,16 +57,12 @@ export default defineConfig({
     retries: 0,
     reporter: [['list']],
     use: { trace: 'retain-on-failure' },
-    // Each project first logs in the administrator once (e2e/auth.setup.ts);
-    // the tests that need the session reuse it.
-    projects: browsers.flatMap(({ name, device }) =>
-        [
-            { name, baseURL: `${ROOT_URL}/` },
-            { name: `${name}-subpath`, baseURL: `${SUBPATH_URL}/` },
-        ].flatMap(p => [
-            { name: `${p.name}-setup`, testMatch: /auth\.setup\.ts$/, use: { ...device, baseURL: p.baseURL } },
-            { name: p.name, dependencies: [`${p.name}-setup`], use: { ...device, baseURL: p.baseURL } },
-        ])
-    ),
-    webServer: [server(ROOT_URL, true), server(SUBPATH_URL, false)],
+    projects: [
+        ...browsers.flatMap(({ name, device }) => [
+            ...projects(name, device, `${ROOT_URL}/`, { testIgnore: MOBILE_SPEC }),
+            ...projects(`${name}-subpath`, device, `${SUBPATH_URL}/`, { testIgnore: MOBILE_SPEC }),
+        ]),
+        ...mobiles.flatMap(({ name, device }) => projects(name, device, `${ROOT_URL}/`, { testMatch: MOBILE_SPEC })),
+    ],
+    webServer: [server(ROOT_URL, '--smtp'), server(SUBPATH_URL), server(NO_RESET_URL, '--smtp-without-reset')],
 });

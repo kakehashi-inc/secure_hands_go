@@ -6,12 +6,12 @@ import { FOCUS_RING } from './styles';
 
 const LINK = `rounded text-muted underline-offset-2 hover:text-ink hover:underline ${FOCUS_RING}`;
 
-/** The path of the list of the third-party licenses. */
-export const LICENSES_PATH = '/legal/THIRD_PARTY_LICENSES.txt';
+/** The path of the license page. */
+export const LICENSES_PATH = '/legal';
 
 /**
  * The bottom of the pages before login: the links that the site set, the
- * privacy policy, the third-party licenses and the machine translation note.
+ * privacy policy, the license page and the machine translation note.
  */
 export function PublicFooter() {
     const { t } = useTranslation();

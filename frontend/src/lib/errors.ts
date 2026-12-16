@@ -111,6 +111,9 @@ export function errorMessage(t: TFunction, err: unknown): string {
             if (err.params.reason === 'e2e_key_unavailable') {
                 return t('errors.e2eKeyUnavailable');
             }
+            if (err.params.reason === 'totp_required') {
+                return t('errors.totpRequired');
+            }
             return t('errors.forbidden');
         case 'insufficient_scope':
         case 'session_required':
@@ -172,6 +175,10 @@ export function errorMessage(t: TFunction, err: unknown): string {
                     return t('errors.verificationExpired');
                 case 'user_not_deleted':
                     return t('errors.userNotDeleted');
+                case 'totp_enabled':
+                    return t('errors.totpEnabled');
+                case 'totp_not_enabled':
+                    return t('errors.totpNotEnabled');
             }
             return t('errors.stateConflict');
         case 'request_full':

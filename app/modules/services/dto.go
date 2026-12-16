@@ -136,25 +136,30 @@ type ListPreferences struct {
 
 // Me is the account of the user who calls GET /me.
 type Me struct {
-	ID                    int64                `json:"id"`
-	Email                 string               `json:"email"`
-	DisplayName           string               `json:"display_name"`
-	Role                  string               `json:"role"`
-	Permissions           []string             `json:"permissions"`
-	GroupPermissions      []GroupPermissionSet `json:"group_permissions"`
-	EffectivePermissions  []string             `json:"effective_permissions"`
-	Groups                []GroupRef           `json:"groups"`
-	HasRequestAccess      bool                 `json:"has_request_access"`
-	Language              string               `json:"language"`
-	Timezone              string               `json:"timezone"`
-	Theme                 string               `json:"theme"`
-	TOTPEnabled           bool                 `json:"totp_enabled"`
-	MustChangePassword    bool                 `json:"must_change_password"`
-	UploadLastValues      jsontext.Value       `json:"upload_last_values"`
-	ListPreferences       jsontext.Value       `json:"list_preferences"`
-	PendingEmail          *string              `json:"pending_email"`
-	PendingEmailExpiresAt *i18n.UTCTime        `json:"pending_email_expires_at"`
-	Quota                 Quota                `json:"quota"`
+	ID                   int64                `json:"id"`
+	Email                string               `json:"email"`
+	DisplayName          string               `json:"display_name"`
+	Role                 string               `json:"role"`
+	Permissions          []string             `json:"permissions"`
+	GroupPermissions     []GroupPermissionSet `json:"group_permissions"`
+	EffectivePermissions []string             `json:"effective_permissions"`
+	Groups               []GroupRef           `json:"groups"`
+	HasRequestAccess     bool                 `json:"has_request_access"`
+	Language             string               `json:"language"`
+	Timezone             string               `json:"timezone"`
+	Theme                string               `json:"theme"`
+	TOTPEnabled          bool                 `json:"totp_enabled"`
+	// TOTPRequired reports that security.totp_policy requires two-factor
+	// authentication of the user.
+	TOTPRequired bool `json:"totp_required"`
+	// RecoveryCodesRemaining is the number of unused recovery codes.
+	RecoveryCodesRemaining int64          `json:"recovery_codes_remaining"`
+	MustChangePassword     bool           `json:"must_change_password"`
+	UploadLastValues       jsontext.Value `json:"upload_last_values"`
+	ListPreferences        jsontext.Value `json:"list_preferences"`
+	PendingEmail           *string        `json:"pending_email"`
+	PendingEmailExpiresAt  *i18n.UTCTime  `json:"pending_email_expires_at"`
+	Quota                  Quota          `json:"quota"`
 	// CSRFToken is set for a session only.
 	CSRFToken string `json:"csrf_token,omitzero"`
 	// RowVersion is the ETag of the account.

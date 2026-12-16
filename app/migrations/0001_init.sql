@@ -175,6 +175,7 @@ CREATE TABLE sessions (
     idle_expires_at        INTEGER NOT NULL,
     absolute_expires_at    INTEGER NOT NULL,
     reauth_at              INTEGER,
+    failed_attempts        INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
     ip                     TEXT CHECK (ip IS NULL OR length(ip) <= 45),
     user_agent             TEXT CHECK (user_agent IS NULL OR length(user_agent) <= 512),
     CHECK ((prev_token_hash IS NULL) = (prev_token_valid_until IS NULL)),
@@ -188,7 +189,7 @@ CREATE TABLE password_reset_tokens (
     user_id         INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
     token_hash      TEXT NOT NULL UNIQUE
                     CHECK (length(token_hash) = 64 AND token_hash NOT GLOB '*[^0-9a-f]*'),
-    failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 4),
+    failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
     expires_at      INTEGER NOT NULL,
     created_at      INTEGER NOT NULL,
     CHECK (expires_at > created_at)

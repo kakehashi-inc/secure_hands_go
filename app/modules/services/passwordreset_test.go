@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/netip"
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -307,8 +309,8 @@ func TestPasswordResetSecondFactor(t *testing.T) {
 	}
 
 	// A wrong code counts, and the last one removes the token.
-	f.resets.VerifySecondFactor = func(_ context.Context, u *models.User, code, recovery string) (string, bool, error) {
-		return "totp", u.ID == user.ID && code == "654321" && recovery == "", nil
+	f.resets.VerifySecondFactor = func(_ context.Context, a *Actor, code, recovery string) (string, bool, error) {
+		return "totp", a.User.ID == user.ID && code == "654321" && recovery == "", nil
 	}
 	for i := range PasswordResetMaxFailures {
 		if err := f.complete(token, "a brand new password", "123456"); !errors.Is(err, ErrTOTPFailed) {
@@ -343,6 +345,52 @@ func TestPasswordResetSecondFactor(t *testing.T) {
 	}
 }
 
+func TestPasswordResetTriesAtOnce(t *testing.T) {
+	ctx := context.Background()
+	f := newResetFixture(t)
+	user := f.addUser(t, "user@example.test", models.RoleUser)
+	if _, err := f.db.Exec(`UPDATE users SET totp_enabled = 1, totp_secret_enc = x'00' WHERE id = ?`, user.ID); err != nil {
+		t.Fatal(err)
+	}
+	token := f.link(t, "user@example.test")
+	var checked atomic.Int32
+	f.resets.VerifySecondFactor = func(context.Context, *Actor, string, string) (string, bool, error) {
+		checked.Add(1)
+		time.Sleep(10 * time.Millisecond)
+		return "totp", false, nil
+	}
+
+	// Wrong codes sent at the same time check no more codes than the
+	// token has tries, and the last try removes the token.
+	const requests = 40
+	errs := make([]error, requests)
+	var wg sync.WaitGroup
+	for i := range requests {
+		wg.Go(func() {
+			errs[i] = f.complete(token, "a brand new password", "123456")
+		})
+	}
+	wg.Wait()
+	if n := checked.Load(); n != PasswordResetMaxFailures {
+		t.Errorf("%d codes were checked, want %d", n, PasswordResetMaxFailures)
+	}
+	failed := 0
+	for _, err := range errs {
+		switch {
+		case errors.Is(err, ErrTOTPFailed):
+			failed++
+		case errCode(err) != CodeNotFound && errCode(err) != CodeRateLimited:
+			t.Errorf("Complete = %v", err)
+		}
+	}
+	if failed != PasswordResetMaxFailures {
+		t.Errorf("%d requests were totp_failed, want %d", failed, PasswordResetMaxFailures)
+	}
+	if _, err := models.GetPasswordResetTokenByHash(ctx, f.db, security.TokenHash(token)); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("token after its tries = %v", err)
+	}
+}
+
 func TestPasswordResetExpiresWhileCompleting(t *testing.T) {
 	f := newResetFixture(t)
 	user := f.addUser(t, "user@example.test", models.RoleUser)
@@ -351,7 +399,7 @@ func TestPasswordResetExpiresWhileCompleting(t *testing.T) {
 	}
 	token := f.link(t, "user@example.test")
 	// The link expires after it was looked up and before it is used.
-	f.resets.VerifySecondFactor = func(context.Context, *models.User, string, string) (string, bool, error) {
+	f.resets.VerifySecondFactor = func(context.Context, *Actor, string, string) (string, bool, error) {
 		f.clock.t = f.clock.t.Add(PasswordResetValidity)
 		return "totp", true, nil
 	}

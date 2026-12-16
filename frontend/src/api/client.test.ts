@@ -121,15 +121,22 @@ describe('apiFetch', () => {
         expect(sent).toHaveLength(1);
     });
 
-    it('runs the hooks of an ended session and of a required password change', async () => {
+    it('runs the hooks of an ended session, a required password change and a required enrollment', async () => {
         const unauthenticated = vi.fn();
         const passwordChange = vi.fn();
-        setSessionHooks({ unauthenticated, passwordChange });
-        answers.push(failure(401, 'unauthenticated'), failure(403, 'password_change_required'));
+        const totpEnrollment = vi.fn();
+        setSessionHooks({ unauthenticated, passwordChange, totpEnrollment });
+        answers.push(
+            failure(401, 'unauthenticated'),
+            failure(403, 'password_change_required'),
+            failure(403, 'totp_enrollment_required')
+        );
         await expect(api('/me')).rejects.toBeInstanceOf(ApiError);
         await expect(api('/api-keys')).rejects.toMatchObject({ code: 'password_change_required' });
+        await expect(api('/files')).rejects.toMatchObject({ code: 'totp_enrollment_required' });
         expect(unauthenticated).toHaveBeenCalledTimes(1);
         expect(passwordChange).toHaveBeenCalledTimes(1);
+        expect(totpEnrollment).toHaveBeenCalledTimes(1);
     });
 
     it('runs no hook for an anonymous request', async () => {

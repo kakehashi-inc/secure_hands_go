@@ -6,6 +6,7 @@ const PAGES: { path: string; heading: string; expected?: { errors: RegExp; respo
     { path: 'login', heading: 'Log in' },
     { path: `s/${UNKNOWN_SHARE.token}`, heading: 'Download file', expected: UNKNOWN_SHARE },
     { path: 'no/such/page', heading: 'Page not found' },
+    { path: 'legal', heading: 'Open source licenses' },
 ];
 
 test.use({ locale: 'en-US' });
@@ -41,6 +42,29 @@ for (const { path, heading, expected } of PAGES) {
         await expectNoSideScroll(page);
     });
 }
+
+test('/legal shows the copyright holder, the license texts and the third-party software', async ({ page }) => {
+    const watch = await watchPage(page);
+    await page.goto('login');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Licenses' }).click();
+    await expect(page).toHaveURL(/\/legal$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'SecureHands' })).toBeVisible();
+    await expect(page.getByText(/^Copyright 2026 \S/)).toBeVisible();
+    await expect(page.getByText('SecureHands is licensed under the Apache License, Version 2.0.')).toBeVisible();
+    for (const name of ['LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_LICENSES.txt']) {
+        await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
+            'href',
+            new RegExp(`/legal/${name.replace('.', '\\.')}$`)
+        );
+    }
+    const go = page.locator('details').filter({ hasText: 'Go (runtime and standard library)' });
+    await expect(go.getByText('Copyright 2009 The Go Authors.')).toBeHidden();
+    await go.locator('summary').click();
+    await expect(go.getByText('Copyright 2009 The Go Authors.')).toBeVisible();
+    await expect(page.getByText('QR Code is registered trademark of DENSO WAVE INCORPORATED.')).toBeVisible();
+    await expect(page.getByText(/SecureHands v?\d/)).toHaveCount(0);
+    await watch.expectClean();
+});
 
 test('the theme follows a change of the OS preference', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });

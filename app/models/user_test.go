@@ -313,25 +313,31 @@ func TestSessionsAndAPIKeys(t *testing.T) {
 		t.Errorf("replaced token = %v", err)
 	}
 	expectCheck(t, models.PutPasswordResetToken(ctx, db, models.PasswordResetToken{
-		UserID: u, TokenHash: hex64(32), FailedAttempts: 5, ExpiresAt: 1800, CreatedAt: 1}))
-	// Wrong second factors count on the row of the token, and the last
-	// one removes it.
-	for want := range int64(4) {
-		if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != want+1 {
-			t.Fatalf("AddPasswordResetFailure %d = %d, %v", want+1, n, err)
+		UserID: u, TokenHash: hex64(32), FailedAttempts: 6, ExpiresAt: 1800, CreatedAt: 1}))
+	// The tries of a second factor are taken on the row of the token, up
+	// to the limit.
+	for want := range int64(5) {
+		if n, err := models.TakePasswordResetAttempt(ctx, db, hex64(31), 5); err != nil || n != want+1 {
+			t.Fatalf("TakePasswordResetAttempt %d = %d, %v", want+1, n, err)
 		}
 	}
-	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(30), 5); err != nil || n != 0 {
-		t.Errorf("AddPasswordResetFailure of a replaced token = %d, %v", n, err)
+	if n, err := models.TakePasswordResetAttempt(ctx, db, hex64(31), 5); err != nil || n != 0 {
+		t.Errorf("TakePasswordResetAttempt 6 = %d, %v", n, err)
 	}
-	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != 5 {
-		t.Errorf("AddPasswordResetFailure 5 = %d, %v", n, err)
+	if n, err := models.TakePasswordResetAttempt(ctx, db, hex64(30), 5); err != nil || n != 0 {
+		t.Errorf("TakePasswordResetAttempt of a replaced token = %d, %v", n, err)
+	}
+	if ok, err := models.DeletePasswordResetTokenByHash(ctx, db, hex64(30)); err != nil || ok {
+		t.Errorf("DeletePasswordResetTokenByHash of a replaced token = %v, %v", ok, err)
+	}
+	if ok, err := models.DeletePasswordResetTokenByHash(ctx, db, hex64(31)); err != nil || !ok {
+		t.Errorf("DeletePasswordResetTokenByHash = %v, %v", ok, err)
 	}
 	if _, err := models.GetPasswordResetTokenByHash(ctx, db, hex64(31)); !errors.Is(err, sql.ErrNoRows) {
-		t.Errorf("after the last failure = %v", err)
+		t.Errorf("after the removal = %v", err)
 	}
-	if n, err := models.AddPasswordResetFailure(ctx, db, hex64(31), 5); err != nil || n != 0 {
-		t.Errorf("AddPasswordResetFailure after the removal = %d, %v", n, err)
+	if n, err := models.TakePasswordResetAttempt(ctx, db, hex64(31), 5); err != nil || n != 0 {
+		t.Errorf("TakePasswordResetAttempt after the removal = %d, %v", n, err)
 	}
 
 	// A token is used once and only before it expires.

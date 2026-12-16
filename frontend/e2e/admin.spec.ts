@@ -21,8 +21,8 @@ test('an administrator creates a user, edits it, puts it in a group and deletes 
     await loginId.fill(email);
     await dialog.getByLabel('Display name').fill('Created User');
     await dialog.getByRole('radio', { name: 'Choose' }).check();
-    await dialog.getByRole('checkbox', { name: 'Manage shared' }).check();
-    await expect(dialog.getByRole('checkbox', { name: 'View shared' })).toBeChecked();
+    await dialog.getByRole('checkbox', { name: 'Manage Shared' }).check();
+    await expect(dialog.getByRole('checkbox', { name: 'View Shared' })).toBeChecked();
     await dialog.getByRole('button', { name: 'Create' }).click();
 
     await expect(dialog.getByRole('heading', { name: 'User created' })).toBeVisible();
@@ -66,7 +66,7 @@ test('an administrator creates an administrator, promotes a user and demotes it 
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Email address (login ID)').fill(email);
     await dialog.getByRole('radio', { name: 'Administrator', exact: true }).check();
-    await expect(dialog.getByRole('checkbox', { name: 'Manage shared' })).toHaveCount(0);
+    await expect(dialog.getByRole('checkbox', { name: 'Manage Shared' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(dialog.getByRole('heading', { name: 'User created' })).toBeVisible();
     await dialog.getByRole('link', { name: 'Open details' }).click();

@@ -30,6 +30,18 @@
       "subject": "Sua senha foi alterada",
       "body": "A senha da sua conta do {{site}} foi alterada em {{changed_at}}. Se você não fez esta alteração, entre em contato imediatamente com o administrador do site."
     },
+    "twoFactorDisabled": {
+      "subject": "A autenticação de dois fatores foi desativada",
+      "body": "A autenticação de dois fatores da sua conta do {{site}} foi desativada em {{changed_at}}. Agora basta a senha para entrar. Se você não fez esta alteração, entre em contato imediatamente com o administrador do site."
+    },
+    "twoFactorReset": {
+      "subject": "A autenticação de dois fatores foi redefinida",
+      "body": "Um administrador redefiniu a autenticação de dois fatores da sua conta do {{site}} em {{changed_at}}. Todas as sessões de navegador da conta foram encerradas. Depois de entrar, configure novamente a autenticação de dois fatores nas configurações pessoais. Se você não pediu isso, entre em contato imediatamente com o administrador do site."
+    },
+    "twoFactorLocked": {
+      "subject": "O acesso foi interrompido após códigos incorretos",
+      "body": "Códigos incorretos de autenticação de dois fatores foram digitados várias vezes, por isso o acesso à sua conta do {{site}} está interrompido por um tempo a partir de {{locked_at}}. Para digitar um código, é preciso a senha ou um link de redefinição de senha enviado para este endereço. Se não foi você, altere sua senha assim que conseguir entrar e entre em contato com o administrador do site."
+    },
     "test": {
       "subject": "E-mail de teste",
       "body": "Este é um e-mail de teste para verificar as configurações de envio de e-mail do {{site}}. Se você o recebeu, o envio de e-mail está funcionando."

@@ -30,6 +30,18 @@
       "subject": "Se cambió su contraseña",
       "body": "La contraseña de su cuenta de {{site}} se cambió el {{changed_at}}. Si usted no hizo este cambio, comuníquese de inmediato con el administrador del sitio."
     },
+    "twoFactorDisabled": {
+      "subject": "Se desactivó la autenticación de dos factores",
+      "body": "La autenticación de dos factores de su cuenta de {{site}} se desactivó el {{changed_at}}. Ahora basta la contraseña para iniciar sesión. Si usted no hizo este cambio, comuníquese de inmediato con el administrador del sitio."
+    },
+    "twoFactorReset": {
+      "subject": "Se restableció la autenticación de dos factores",
+      "body": "Un administrador restableció la autenticación de dos factores de su cuenta de {{site}} el {{changed_at}}. Se cerraron todas las sesiones de navegador de la cuenta. Después de iniciar sesión, vuelva a configurar la autenticación de dos factores en la configuración personal. Si usted no lo pidió, comuníquese de inmediato con el administrador del sitio."
+    },
+    "twoFactorLocked": {
+      "subject": "Se detuvo el inicio de sesión por códigos incorrectos",
+      "body": "Se introdujeron varias veces códigos incorrectos de autenticación de dos factores, por lo que el inicio de sesión en su cuenta de {{site}} está detenido durante un tiempo desde el {{locked_at}}. Para introducir un código se necesita la contraseña o un enlace de restablecimiento de contraseña enviado a esta dirección. Si no fue usted, cambie su contraseña en cuanto pueda iniciar sesión y comuníquese con el administrador del sitio."
+    },
     "test": {
       "subject": "Correo de prueba",
       "body": "Este es un correo de prueba para comprobar la configuración de envío de correo de {{site}}. Si lo recibió, el envío de correo funciona."

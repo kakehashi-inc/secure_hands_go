@@ -13,7 +13,6 @@ package main
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 	"flag"
 	"fmt"
 	"io"
@@ -79,7 +78,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 // checksums returns the checksum lines of the files at paths, sorted by
 // base name.
 func checksums(paths []string) (string, error) {
-	type line struct{ name, sum string }
+	type line struct {
+		name string
+		sum  [sha256.Size]byte
+	}
 	lines := make([]line, 0, len(paths))
 	for _, p := range paths {
 		sum, err := fileSHA256(p)
@@ -91,21 +93,23 @@ func checksums(paths []string) (string, error) {
 	sort.Slice(lines, func(i, j int) bool { return lines[i].name < lines[j].name })
 	var b strings.Builder
 	for _, l := range lines {
-		fmt.Fprintf(&b, "%s  %s\n", l.sum, l.name)
+		fmt.Fprintf(&b, "%x  %s\n", l.sum, l.name)
 	}
 	return b.String(), nil
 }
 
-// fileSHA256 returns the SHA-256 of the file at p in lowercase hex.
-func fileSHA256(p string) (string, error) {
+// fileSHA256 returns the SHA-256 of the file at p.
+func fileSHA256(p string) ([sha256.Size]byte, error) {
+	var sum [sha256.Size]byte
 	f, err := os.Open(p)
 	if err != nil {
-		return "", err
+		return sum, err
 	}
 	defer f.Close()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return "", err
+		return sum, err
 	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	h.Sum(sum[:0])
+	return sum, nil
 }

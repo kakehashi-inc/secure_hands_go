@@ -80,13 +80,15 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 }
 
 // cliRunner runs command lines of the CLI in one mode; the public
-// operations send their requests through public.
+// operations send their requests through public, and readSecret, when set,
+// answers the questions without echo.
 type cliRunner struct {
-	t      *testing.T
-	remote bool
-	open   func(env *cli.Env) cli.Backend
-	rt     *recordingTransport
-	public http.RoundTripper
+	t          *testing.T
+	remote     bool
+	open       func(env *cli.Env) cli.Backend
+	rt         *recordingTransport
+	public     http.RoundTripper
+	readSecret func(prompt string) (string, error)
 }
 
 // run runs args in mode and returns the standard output and the error.
@@ -106,6 +108,7 @@ func (r *cliRunner) run(mode modules.OutputMode, args ...string) (string, error)
 	env.Conn = cli.ConnFlags{Remote: r.remote}
 	env.Terminal = false
 	env.PublicTransport = r.public
+	env.ReadSecret = r.readSecret
 	env.WithBackend(r.open(env))
 	if err := cli.CheckCommand(ctx.Selected().Target.Addr().Interface(), env.Conn); err != nil {
 		return "", err
@@ -417,6 +420,7 @@ func TestCLILocalMode(t *testing.T) {
 		t.Errorf("apikey show of a revoked key = %v", err)
 	}
 	r.must(modules.OutputText, "apikey", "revoke", "--all", "-y")
+	cliLocalTwoFactorScenario(t, f, r)
 	f.login(t, "user@example.test")
 	if got := r.must(modules.OutputQuiet, "user", "revoke-sessions", "--all", "-y"); got != "1\n" {
 		t.Errorf("user revoke-sessions --all printed %q", got)
@@ -529,6 +533,7 @@ func TestCLIRemoteMode(t *testing.T) {
 	r.must(modules.OutputText, "me", "email", "cancel")
 	current, next := writeSecret(t, apiPassword), writeSecret(t, "a fresh secret phrase 42")
 	r.must(modules.OutputText, "me", "password", "--current-password-file", current, "--password-file", next)
+	cliTwoFactorScenario(t, f, r, next)
 
 	// The local mode only commands and the API key without me:read.
 	if _, err := r.run(modules.OutputText, "apikey", "show", "1"); modules.ExitCodeOf(err) != modules.ExitArgument {

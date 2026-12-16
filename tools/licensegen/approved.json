@@ -811,10 +811,10 @@
       "files": [
         {
           "path": "LICENSE.md",
-          "sha256": "08e33b877348f46a921426e3defcc97d010e720a20e21ebf008ce5d655d1e7aa"
+          "sha256": "6f406a29f2fb7082b2a912cd0a4da7f90f4e1fa8f2ab02db252b1c651b600435"
         }
       ],
-      "reviewed": "2026-12-15",
+      "reviewed": "2026-12-16",
       "note": "The module preload helpers of Vite are part of the bundle."
     },
     {

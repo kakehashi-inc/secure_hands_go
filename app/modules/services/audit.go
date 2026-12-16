@@ -36,6 +36,7 @@ const (
 	ActionLogout              = "auth.logout"
 	ActionAccountLocked       = "auth.account_locked"
 	ActionTOTPFailed          = "auth.totp_failed"
+	ActionRecoveryCodeUsed    = "auth.recovery_code_used"
 	ActionPasswordResetAsk    = "auth.password_reset_request"
 	ActionPasswordReset       = "auth.password_reset"
 	ActionSessionRevoke       = "session.revoke"
@@ -48,6 +49,10 @@ const (
 	ActionUserPasswordReissue = "user.password_reissue"
 	ActionUserDelete          = "user.delete"
 	ActionUserAnonymize       = "user.anonymize"
+	ActionTOTPEnable          = "user.totp_enable"
+	ActionTOTPDisable         = "user.totp_disable"
+	ActionRecoveryCodesRenew  = "user.recovery_codes_regenerate"
+	ActionUserTOTPReset       = "user.totp_reset"
 )
 
 // Audit actions of the groups.
@@ -86,6 +91,7 @@ const (
 	RevokePasswordChange = "password_change"
 	RevokePasswordReset  = "password_reset"
 	RevokeUserDeleted    = "user_deleted"
+	RevokeTOTPChange     = "totp_change"
 )
 
 // Details of the rows: the user a change concerns, and for the CLI in local
@@ -209,19 +215,22 @@ func (a *Audit) Notify(ctx context.Context, events ...Event) {
 
 // auditNotifications returns the change notifications of the audited
 // change e: session.revoked for an ended session, user.changed and
-// me.changed for a changed user (a reset password included), me.changed for
-// a changed end-to-end key, group.changed for a changed group or group key
-// (with the member added or removed) and also resync for a deleted group,
-// and api_key.changed for a changed key (with its owner). Other actions
-// notify nothing.
+// me.changed for a changed user (a reset password and a change of
+// two-factor authentication included), me.changed for a changed end-to-end
+// key and for new or used recovery codes, group.changed for a changed group
+// or group key (with the member added or removed) and also resync for a
+// deleted group, and api_key.changed for a changed key (with its owner).
+// Other actions notify nothing.
 func auditNotifications(e AuditEvent) []Event {
 	switch e.Action {
 	case ActionLogout, ActionSessionRevoke:
 		return []Event{{Kind: EventSessionRevoked, Sessions: []int64{e.TargetID}}}
 	case ActionUserCreate, ActionUserUpdate, ActionUserRoleChange, ActionUserPermissions, ActionUserPasswordReissue,
-		ActionUserDelete, ActionUserAnonymize, ActionEmailChange, ActionPasswordChange, ActionPasswordReset:
+		ActionUserDelete, ActionUserAnonymize, ActionEmailChange, ActionPasswordChange, ActionPasswordReset,
+		ActionTOTPEnable, ActionTOTPDisable, ActionUserTOTPReset:
 		return []Event{{Kind: EventUserChanged, ID: e.TargetID}, {Kind: EventMeChanged, ID: e.TargetID}}
-	case ActionE2EKeyCreate, ActionE2EKeyPassphraseChange, ActionE2EKeyRecoveryRotate, ActionE2EKeyReset:
+	case ActionE2EKeyCreate, ActionE2EKeyPassphraseChange, ActionE2EKeyRecoveryRotate, ActionE2EKeyReset,
+		ActionRecoveryCodesRenew, ActionRecoveryCodeUsed:
 		return []Event{{Kind: EventMeChanged, ID: e.TargetID}}
 	case ActionGroupCreate, ActionGroupUpdate, ActionGroupPermissions, ActionGroupMemberAdd, ActionGroupMemberRemove,
 		ActionGroupE2EKeyCreate, ActionGroupE2EKeyShare:

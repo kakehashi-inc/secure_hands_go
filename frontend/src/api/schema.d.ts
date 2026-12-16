@@ -79,7 +79,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with a reset token
-         * @description Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.
+         * @description Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. A token checks at most five two-factor codes, also when they arrive at once: the fifth wrong code removes the token, and a code beyond the fifth is 404 not_found without a check. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.
          */
         post: operations["completePasswordReset"];
         delete?: never;
@@ -99,7 +99,7 @@ export interface paths {
         put?: never;
         /**
          * Complete sign-in with a two-factor code
-         * @description The only route a mfa_pending session may call besides logout.
+         * @description The only route a mfa_pending session may call besides logout. A session checks at most five codes, also when they arrive at once: a wrong code is 401 totp_failed, the fifth wrong code ends the session with 401 unauthenticated, and a code beyond the fifth is 401 unauthenticated without a check.
          */
         post: operations["verifyTotp"];
         delete?: never;
@@ -2315,10 +2315,10 @@ export interface components {
          */
         ErrorCode: "bad_request" | "validation_failed" | "invalid_cursor" | "digest_mismatch" | "policy_violation" | "too_many_chunks" | "verification_failed" | "unauthenticated" | "login_failed" | "totp_failed" | "password_required" | "password_incorrect" | "forbidden" | "insufficient_scope" | "csrf_failed" | "cross_origin_rejected" | "reauth_required" | "reauth_failed" | "password_change_required" | "totp_enrollment_required" | "session_required" | "upload_revoked" | "not_found" | "upload_not_found" | "method_not_allowed" | "state_conflict" | "last_admin" | "email_taken" | "group_name_taken" | "upload_incomplete" | "request_full" | "upload_expired" | "precondition_failed" | "payload_too_large" | "quota_exceeded" | "unsupported_media_type" | "range_not_satisfiable" | "rate_limited" | "concurrency_limited" | "internal_error" | "server_busy" | "storage_unavailable" | "mail_unavailable" | "insufficient_storage";
         /**
-         * @description params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through user_not_deleted. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).
+         * @description params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required, totp_required. state_conflict: chunk_in_progress through totp_not_enabled. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).
          * @enum {string}
          */
-        ErrorReason: "e2e_key_unavailable" | "feature_disabled" | "cannot_delete_self" | "not_group_member" | "self_service_required" | "chunk_in_progress" | "chunk_conflict" | "upload_finalizing" | "upload_target_changed" | "e2e_key_required" | "e2e_key_changed" | "e2e_key_version_mismatch" | "last_key_holder" | "request_key_changed" | "group_key_changed" | "owner_cannot_be_member" | "e2e_requires_https" | "e2e_loss_not_accepted" | "parent_deleted" | "owner_deleted" | "verification_expired" | "hotlink_not_allowed" | "user_not_deleted" | "invalid" | "revoked" | "expired" | "no_route";
+        ErrorReason: "e2e_key_unavailable" | "feature_disabled" | "cannot_delete_self" | "not_group_member" | "self_service_required" | "totp_required" | "chunk_in_progress" | "chunk_conflict" | "upload_finalizing" | "upload_target_changed" | "e2e_key_required" | "e2e_key_changed" | "e2e_key_version_mismatch" | "last_key_holder" | "request_key_changed" | "group_key_changed" | "owner_cannot_be_member" | "e2e_requires_https" | "e2e_loss_not_accepted" | "parent_deleted" | "owner_deleted" | "verification_expired" | "hotlink_not_allowed" | "user_not_deleted" | "totp_enabled" | "totp_not_enabled" | "invalid" | "revoked" | "expired" | "no_route";
         /** @enum {string} */
         ValidationRule: "required" | "too_short" | "too_long" | "out_of_range" | "invalid_format" | "not_nullable" | "not_allowed";
         ValidationError: {
@@ -2519,6 +2519,10 @@ export interface components {
             timezone: components["schemas"]["Timezone"];
             theme: components["schemas"]["Theme"];
             totp_enabled: boolean;
+            /** @description security.totp_policy requires two-factor authentication of the user. */
+            totp_required: boolean;
+            /** @description Unused recovery codes; 0 without two-factor authentication. */
+            recovery_codes_remaining: number;
             must_change_password: boolean;
             upload_last_values: components["schemas"]["UploadLastValues"];
             list_preferences: components["schemas"]["ListPreferences"];

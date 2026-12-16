@@ -80,6 +80,21 @@ func (u *Users) itemsChanged(changed bool) {
 	}
 }
 
+// queueNotice sends the notice that build returns in the background when
+// Mailer is set and SMTP is set up in the current settings.
+func (u *Users) queueNotice(ctx context.Context, build func(snap *settings.Snapshot) Mail) {
+	snap := u.snapshot(ctx)
+	if u.Mailer != nil && MailAvailable(snap) {
+		u.Mailer.Queue(build(snap))
+	}
+}
+
+// lockNotice sends user, as queueNotice does, the notice that wrong second
+// factors blocked the login ID.
+func (u *Users) lockNotice(ctx context.Context, user *models.User) {
+	u.queueNotice(ctx, func(snap *settings.Snapshot) Mail { return totpLockedMail(snap, user, u.now()) })
+}
+
 // NewUsers returns the account operations of db under the settings returned
 // by snapshot. sessions, reauth and limits may be nil when the actor is
 // always the CLI in local mode.

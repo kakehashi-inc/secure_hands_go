@@ -32,7 +32,8 @@ type apiKeyAuth func(ctx context.Context, key string) (models.APIKey, models.Use
 // IP from the trusted proxies of snap (the settings read at start), the
 // auth log and the audit log in files, the rate limits, the sessions and
 // their CSRF tokens from keyring, the re-authentication (recorded in the
-// audit log), the login, the account operations, the group operations, the
+// audit log), the login, the account operations, the two-factor
+// authentication (secrets encrypted with keyring), the group operations, the
 // API keys (authenticated with keyring), the settings (secrets encrypted
 // with keyring), the mails (to the public URL of the start, with the SMTP
 // password decrypted with keyring) and the password resets, the logs, the
@@ -55,6 +56,8 @@ func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, fi
 	c.auth = services.NewAuth(c.db, c.settings.Snapshot, sessions, c.limits, c.authLog, audit)
 	c.reauth.OnResult = c.auth.RecordReauth
 	c.users = services.NewUsers(c.db, c.settings.Snapshot, sessions, c.reauth, c.limits, audit)
+	c.totp = services.NewTOTP(c.users, keyring, c.authLog)
+	c.reauth.VerifyTOTP = c.totp.VerifyCode
 	c.groups = services.NewGroups(c.users)
 	c.keys = services.NewAPIKeys(c.users, keyring)
 	c.apiKeys = c.keys.Authenticate
@@ -73,6 +76,7 @@ func (c *core) initAuth(keyring *encryption.Keyring, snap *settings.Snapshot, fi
 	c.mailer = services.NewMailer(c.settings.Snapshot, keyring, c.startSettings[settings.ServerPublicURL])
 	c.users.Mailer, c.users.Keyring = c.mailer, keyring
 	c.resets = services.NewPasswordResets(c.users, c.mailer, c.files)
+	c.resets.VerifySecondFactor = c.totp.VerifySecondFactor
 	c.logs = services.NewLogs(c.users)
 	c.statusPage = services.NewStatusPage(c.users, c.storages, c.dataDir, c.startSettings[settings.ServerPublicURL], c.startTime)
 	c.statusPage.LogFiles = files

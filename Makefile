@@ -181,10 +181,12 @@ idle-test: frontend
 db-load-test:
 	SECURE_HANDS_DB_LOAD_TEST=1 go test ./app/modules -run '^TestDatabaseLoad$$' -count=1 -v -timeout 10m
 
-# Browser tests (Playwright: Chromium, Firefox and WebKit) against the built
-# binary, served at the root and under the base path /share on
-# 127.0.0.1:18080 and 127.0.0.1:18081; the one at the root sends its mail to
-# tools/smtpsink and the other has no SMTP. Install the browsers once with
+# Browser tests (Playwright: Chromium, Firefox and WebKit, and the main flows
+# on Pixel 7 and iPhone 15) against the built binary, served at the root on
+# 127.0.0.1:18080, under the base path /share on 127.0.0.1:18081 and at the
+# root with password resets turned off on 127.0.0.1:18082; the ones at the
+# root send their mail to tools/smtpsink and the other has no SMTP. Install
+# the browsers once with
 #   cd frontend && yarn playwright install --with-deps
 E2E_BIN=$(BIN_DIR)/e2e/$(EXECUTABLE)
 E2E_SMTPSINK=$(BIN_DIR)/e2e/smtpsink
@@ -204,7 +206,10 @@ linux: check-toolchain frontend prepare $(LINUX_AMD64) $(LINUX_ARM64)
 darwin: check-toolchain frontend prepare $(DARWIN_AMD64) $(DARWIN_ARM64)
 
 # Build target macro
+# CGO_ENABLED=0 makes every binary a static one without cgo, also when the
+# build machine has the same OS and architecture as the target.
 define build-target
+$(1): export CGO_ENABLED=0
 $(1): export GOOS=$(2)
 $(1): export GOARCH=$(3)
 $(1):

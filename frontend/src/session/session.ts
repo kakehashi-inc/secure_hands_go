@@ -97,10 +97,17 @@ export function endSession(opts: { notifyTabs?: boolean; next?: string } = {}): 
     location.replace(opts.next ?? `${BASE_PATH}/login`);
 }
 
-/** Logs out: removes the session on the server, then ends it in every tab. */
+/**
+ * Logs out: removes the session on the server, then ends it in every tab.
+ * It never rejects: the session ends in the browser also when the request
+ * fails or the page leaves before the answer (such as on the notification
+ * that the session ended).
+ */
 export async function logout(): Promise<void> {
     try {
         await api('/auth/logout', { method: 'POST', anonymous: true });
+    } catch {
+        // Nothing is left to report once the session ends below.
     } finally {
         endSession({ notifyTabs: true });
     }

@@ -1,6 +1,0 @@
-disableTotp
-enableTotp
-regenerateRecoveryCodes
-resetUserTotp
-startTotpSetup
-verifyTotp

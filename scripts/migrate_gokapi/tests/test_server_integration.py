@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 <COPYRIGHT HOLDER>
 """Integration test with the SecureHands server: a synthetic Gokapi v2.2.4
 installation is migrated into a data directory made by the setup command of
 the server built from the repository, and the running server then forwards

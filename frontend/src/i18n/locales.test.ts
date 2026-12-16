@@ -89,6 +89,19 @@ describe('translation files', () => {
         expect([...byBase(texts.en).keys()].sort()).toEqual([...jaBase.keys()].sort());
     });
 
+    it('name Shared in en wherever ja names 共用', () => {
+        let checked = 0;
+        for (const [key, value] of Object.entries(texts.en)) {
+            const base = baseKey(key);
+            const jaText = ja[jaBase.get(base)?.has('') ? base : `${base}_other`] ?? '';
+            if (jaText.includes('共用')) {
+                checked++;
+                expect(value, `en: ${key}`).toMatch(/\bShared\b/);
+            }
+        }
+        expect(checked).toBeGreaterThan(0);
+    });
+
     it.each(LANGUAGES.map(l => l.code))('%s has no key that ja lacks and no empty text', lang => {
         const t = texts[lang];
         for (const [key, value] of Object.entries(t)) {

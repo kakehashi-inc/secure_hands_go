@@ -30,6 +30,18 @@
       "subject": "Ihr Passwort wurde geändert",
       "body": "Das Passwort Ihres Kontos bei {{site}} wurde am {{changed_at}} geändert. Wenn Sie diese Änderung nicht vorgenommen haben, wenden Sie sich sofort an den Administrator der Website."
     },
+    "twoFactorDisabled": {
+      "subject": "Die Zwei-Faktor-Authentifizierung wurde ausgeschaltet",
+      "body": "Die Zwei-Faktor-Authentifizierung Ihres Kontos bei {{site}} wurde am {{changed_at}} ausgeschaltet. Für die Anmeldung genügt jetzt das Passwort. Wenn Sie diese Änderung nicht vorgenommen haben, wenden Sie sich sofort an den Administrator der Website."
+    },
+    "twoFactorReset": {
+      "subject": "Die Zwei-Faktor-Authentifizierung wurde zurückgesetzt",
+      "body": "Ein Administrator hat die Zwei-Faktor-Authentifizierung Ihres Kontos bei {{site}} am {{changed_at}} zurückgesetzt. Alle Browsersitzungen des Kontos wurden abgemeldet. Richten Sie die Zwei-Faktor-Authentifizierung nach der Anmeldung in den persönlichen Einstellungen erneut ein. Wenn Sie dies nicht veranlasst haben, wenden Sie sich sofort an den Administrator der Website."
+    },
+    "twoFactorLocked": {
+      "subject": "Anmeldungen nach falschen Codes gestoppt",
+      "body": "Es wurden mehrmals falsche Codes der Zwei-Faktor-Authentifizierung eingegeben, daher sind Anmeldungen bei Ihrem Konto bei {{site}} ab {{locked_at}} für eine Weile gestoppt. Für die Eingabe eines Codes sind das Passwort oder ein an diese Adresse gesendeter Link zum Zurücksetzen des Passworts nötig. Wenn das nicht Sie waren, ändern Sie Ihr Passwort, sobald Sie sich anmelden können, und wenden Sie sich an den Administrator der Website."
+    },
     "test": {
       "subject": "Test-E-Mail",
       "body": "Dies ist eine Test-E-Mail zur Prüfung der E-Mail-Einstellungen von {{site}}. Wenn Sie sie erhalten haben, funktioniert der E-Mail-Versand."

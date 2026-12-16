@@ -478,6 +478,11 @@ func (b *RemoteBackend) RevokeUserSessions(ctx context.Context, id int64) error 
 	return err
 }
 
+func (b *RemoteBackend) ResetUserTOTP(ctx context.Context, id int64) error {
+	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: idPath("/users", id, "/totp-reset")}, nil, nil)
+	return err
+}
+
 func (b *RemoteBackend) DeleteUser(ctx context.Context, id int64, in services.UserDelete) error {
 	q := ownedQuery("files", in.Files, in.ToUserID, in.ToUserEmail, in.ToGroupID, in.Received, in.AcceptE2ELoss)
 	_, err := b.critical(ctx, client.Request{Method: http.MethodDelete, Path: idPath("/users", id, ""), Query: q}, nil, nil)
@@ -681,6 +686,44 @@ func (b *RemoteBackend) ChangePassword(ctx context.Context, in services.Password
 	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: "/me/password", Body: &in},
 		func(r *services.Reauth) { in.Reauth = r }, nil)
 	return err
+}
+
+// StartTOTPSetup starts the two-factor enrollment of the key owner and
+// returns the new secret.
+func (b *RemoteBackend) StartTOTPSetup(ctx context.Context) (services.TOTPSetup, error) {
+	var in services.ReauthOnly
+	var setup services.TOTPSetup
+	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: "/me/totp/setup", Body: &in},
+		func(r *services.Reauth) { in.Reauth = r }, &setup)
+	return setup, err
+}
+
+// EnableTOTP finishes the two-factor enrollment of the key owner with a
+// code of the new secret and returns the recovery codes.
+func (b *RemoteBackend) EnableTOTP(ctx context.Context, code string) (services.RecoveryCodes, error) {
+	in := services.TOTPEnableInput{Code: services.Value(code)}
+	var codes services.RecoveryCodes
+	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: "/me/totp/enable", Body: &in},
+		func(r *services.Reauth) { in.Reauth = r }, &codes)
+	return codes, err
+}
+
+// DisableTOTP turns off two-factor authentication of the key owner.
+func (b *RemoteBackend) DisableTOTP(ctx context.Context) error {
+	var in services.ReauthOnly
+	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: "/me/totp/disable", Body: &in},
+		func(r *services.Reauth) { in.Reauth = r }, nil)
+	return err
+}
+
+// RegenerateRecoveryCodes replaces the recovery codes of the key owner and
+// returns the new ones.
+func (b *RemoteBackend) RegenerateRecoveryCodes(ctx context.Context) (services.RecoveryCodes, error) {
+	var in services.ReauthOnly
+	var codes services.RecoveryCodes
+	_, err := b.critical(ctx, client.Request{Method: http.MethodPost, Path: "/me/totp/recovery-codes", Body: &in},
+		func(r *services.Reauth) { in.Reauth = r }, &codes)
+	return codes, err
 }
 
 // RequestEmailChange starts the change of the email address of the key

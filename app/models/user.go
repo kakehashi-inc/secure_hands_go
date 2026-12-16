@@ -216,6 +216,72 @@ func ReplaceUserPasswordHash(ctx context.Context, q Querier, id int64, oldHash, 
 	return n == 1, err
 }
 
+// SetUserTOTPPending stores secretEnc as the pending secret of the
+// two-factor enrollment of the active user with id until expiresAt, without
+// changing row_version. It reports false, changing nothing, when the user is
+// deleted or already uses two-factor authentication.
+func SetUserTOTPPending(ctx context.Context, q Querier, id int64, secretEnc []byte, expiresAt int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET totp_pending_secret_enc = ?, totp_pending_expires_at = ?
+		  WHERE id = ? AND deleted_at IS NULL AND totp_enabled = 0`, secretEnc, expiresAt, id)
+	return n == 1, err
+}
+
+// EnableUserTOTP turns on two-factor authentication of the active user with
+// id while its pending secret is still pendingEnc: secretEnc becomes the
+// secret, lastStep the last accepted time step, the pending secret is
+// removed, row_version grows by 1 and updated_at becomes at. It reports
+// false, changing nothing, otherwise.
+func EnableUserTOTP(ctx context.Context, q Querier, id int64, pendingEnc, secretEnc []byte, lastStep, at int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET totp_enabled = 1, totp_secret_enc = ?, totp_last_step = ?,
+		     totp_pending_secret_enc = NULL, totp_pending_expires_at = NULL,
+		     updated_at = ?, row_version = row_version + 1
+		  WHERE id = ? AND deleted_at IS NULL AND totp_enabled = 0 AND totp_pending_secret_enc = ?`,
+		secretEnc, lastStep, at, id, pendingEnc)
+	return n == 1, err
+}
+
+// ClearUserTOTP turns off two-factor authentication of the active user with
+// id: the secret, the last accepted time step and any pending secret are
+// removed, row_version grows by 1 and updated_at becomes at. It reports
+// false, changing nothing, when the user is deleted or does not use
+// two-factor authentication.
+func ClearUserTOTP(ctx context.Context, q Querier, id, at int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET totp_enabled = 0, totp_secret_enc = NULL, totp_last_step = NULL,
+		     totp_pending_secret_enc = NULL, totp_pending_expires_at = NULL,
+		     updated_at = ?, row_version = row_version + 1
+		  WHERE id = ? AND deleted_at IS NULL AND totp_enabled = 1`, at, id)
+	return n == 1, err
+}
+
+// ClearAllUserTOTPPending removes the pending secret of every user, without
+// changing row_version, and returns how many it removed.
+func ClearAllUserTOTPPending(ctx context.Context, q Querier) (int64, error) {
+	return execAffected(ctx, q,
+		`UPDATE users SET totp_pending_secret_enc = NULL, totp_pending_expires_at = NULL
+		  WHERE totp_pending_secret_enc IS NOT NULL`)
+}
+
+// ListActiveTOTPUserIDs returns the ids of the active users that use
+// two-factor authentication, ordered by id.
+func ListActiveTOTPUserIDs(ctx context.Context, q Querier) ([]int64, error) {
+	return queryIDs(ctx, q, `SELECT id FROM users WHERE totp_enabled = 1 AND deleted_at IS NULL ORDER BY id`)
+}
+
+// UseUserTOTPStep records step as the last accepted time step of the user
+// with id, who uses two-factor authentication, without changing
+// row_version. It reports false, changing nothing, when step is not later
+// than the last accepted one (the code was already used) or the user does
+// not use two-factor authentication.
+func UseUserTOTPStep(ctx context.Context, q Querier, id, step int64) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE users SET totp_last_step = ?
+		  WHERE id = ? AND totp_enabled = 1 AND (totp_last_step IS NULL OR totp_last_step < ?)`, step, id, step)
+	return n == 1, err
+}
+
 // ListUserEncryptedHeads returns the distinct first n bytes of the non-NULL
 // totp_secret_enc and totp_pending_secret_enc values.
 func ListUserEncryptedHeads(ctx context.Context, q Querier, n int) ([][]byte, error) {

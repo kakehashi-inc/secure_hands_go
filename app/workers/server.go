@@ -87,13 +87,15 @@ type core struct {
 	// read at start.
 	clientIPs *security.ClientIPResolver
 	// authLog, limits, sessions and reauth are the authentication of the
-	// public listener, auth the login, users the account operations and
-	// groups the group operations (initAuth).
+	// public listener, auth the login, totp the two-factor authentication,
+	// users the account operations and groups the group operations
+	// (initAuth).
 	authLog  *services.AuthLog
 	limits   *services.AuthLimits
 	sessions *services.Sessions
 	reauth   *services.Reauthenticator
 	auth     *services.Auth
+	totp     *services.TOTP
 	users    *services.Users
 	groups   *services.Groups
 	// apiKeys authenticates API keys; while it is nil every key is

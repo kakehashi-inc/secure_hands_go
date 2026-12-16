@@ -20,6 +20,7 @@ import { UsersPage } from './pages/admin/users/UsersPage';
 import { ApiKeysPage } from './pages/apikeys/ApiKeysPage';
 import { FileDetailDialog } from './pages/files/FileDetailDialog';
 import { FilesPage } from './pages/files/FilesPage';
+import { LegalPage } from './pages/legal/LegalPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { NotFoundPage } from './pages/notfound/NotFoundPage';
 import { PasswordChangePage } from './pages/password/PasswordChangePage';
@@ -29,6 +30,7 @@ import { RequestDetailPage } from './pages/requests/RequestDetailPage';
 import { EditRequestDialog, NewRequestDialog } from './pages/requests/RequestFormDialog';
 import { RequestsPage } from './pages/requests/RequestsPage';
 import { SharePage } from './pages/share/SharePage';
+import { TwoFactorSetupPage } from './pages/twofactor/TwoFactorSetupPage';
 import { RequestUploadPage } from './pages/upload/RequestUploadPage';
 import { RequireAdmin, RequireLogsAccess } from './session/RequireAdmin';
 import { SessionGate } from './session/SessionGate';
@@ -50,9 +52,11 @@ export default function App() {
                         <Route path='password/reset' element={<PasswordResetPage />} />
                         <Route path='s/:token' element={<SharePage />} />
                         <Route path='r/:token' element={<RequestUploadPage />} />
+                        <Route path='legal' element={<LegalPage />} />
                     </Route>
                     <Route element={<SessionGate />}>
                         <Route path='password/change' element={<PasswordChangePage />} />
+                        <Route path='two-factor/setup' element={<TwoFactorSetupPage />} />
                         <Route element={<AppShell />}>
                             <Route index element={<Navigate to='/files' replace />} />
                             <Route path='files' element={<FilesPage />}>

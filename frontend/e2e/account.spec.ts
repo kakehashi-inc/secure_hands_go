@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import languages from '../src/i18n/languages.json' with { type: 'json' };
 import {
     adminTest as test,
     apiSession,
@@ -41,12 +42,23 @@ test('personal settings save the display name, the language and the theme', asyn
     await p.getByRole('listbox', { name: 'Time zone' }).selectOption('Asia/Tokyo');
     await expect.poll(async () => (await (await p.request.get('api/v1/me')).json()).timezone).toBe('Asia/Tokyo');
 
+    // Every language other than ja and en is marked as machine translated
+    // in the language of the page.
+    const choices = await p
+        .getByLabel('Language')
+        .locator('option')
+        .evaluateAll(options => options.map(o => `${o.getAttribute('value')}=${o.textContent}`));
+    expect(choices).toEqual(
+        languages.map(l => `${l.code}=${l.status === 'machine' ? `${l.name} (machine translation)` : l.name}`)
+    );
     await p.getByLabel('Language').selectOption('ja');
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('個人設定');
     await expect(p.locator('html')).toHaveAttribute('lang', 'ja');
 
     await p.reload();
     await expect(p.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(p.getByLabel('言語', { exact: true }).locator('option[value="de"]')).toHaveText('Deutsch（機械翻訳）');
+    await expect(p.getByLabel('言語', { exact: true }).locator('option[value="en"]')).toHaveText('English');
     await expect(p.locator('meta[name="sh-theme"]')).toHaveAttribute('content', 'dark');
     await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(p.getByLabel('表示名')).toHaveValue('Hanako Test');
@@ -99,7 +111,7 @@ test('the security page offers the email address change or its guidance and ends
         await expect(p.getByText('Ask an administrator to change your email address.')).toBeVisible();
         await expect(p.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0);
     }
-    await expect(p.getByText('This browser').filter({ visible: true })).toBeVisible();
+    await expect(p.getByText('This browser', { exact: true }).filter({ visible: true })).toBeVisible();
     await p.getByRole('button', { name: 'Log out all other sessions' }).click();
     await p.getByRole('dialog').getByRole('button', { name: 'Log out all other sessions' }).click();
     await expect(p.getByText('All other sessions have been logged out')).toBeVisible();

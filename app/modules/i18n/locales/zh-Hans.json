@@ -6,7 +6,7 @@
       "request": "发送文件 - {{siteName}}"
     },
     "ogDescription": {
-      "share": "已共享文件",
+      "share": "已分享一个文件",
       "request": "正在接收文件"
     },
     "unsupportedBrowser": "您的浏览器无法显示此页面。请使用最新版本的 Chrome、Edge、Firefox 或 Safari 打开。"
@@ -29,6 +29,18 @@
     "passwordChanged": {
       "subject": "您的密码已更改",
       "body": "您在 {{site}} 的账户的密码已于 {{changed_at}} 更改。如果这不是您本人的操作，请立即联系网站管理员。"
+    },
+    "twoFactorDisabled": {
+      "subject": "两步验证已关闭",
+      "body": "您在 {{site}} 的账户的两步验证已于 {{changed_at}} 关闭。现在只需密码即可登录。如果这不是您本人的操作，请立即联系网站管理员。"
+    },
+    "twoFactorReset": {
+      "subject": "两步验证已被重置",
+      "body": "管理员已于 {{changed_at}} 重置了您在 {{site}} 的账户的两步验证。该账户的所有浏览器会话均已退出登录。登录后，请在个人设置中重新设置两步验证。如果您没有提出此请求，请立即联系网站管理员。"
+    },
+    "twoFactorLocked": {
+      "subject": "因代码错误已暂停登录",
+      "body": "由于多次输入错误的两步验证代码，自 {{locked_at}} 起暂时停止登录您在 {{site}} 的账户。输入代码需要密码，或发送到此地址的密码重置链接。如果这不是您本人的操作，请在可以登录后立即更改密码，并联系网站管理员。"
     },
     "test": {
       "subject": "测试邮件",

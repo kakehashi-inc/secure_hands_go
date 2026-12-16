@@ -16,19 +16,31 @@
     "machineTranslated": "Email ini diterjemahkan oleh mesin.",
     "passwordReset": {
       "subject": "Atur ulang kata sandi Anda",
-      "body": "Pengaturan ulang kata sandi diminta untuk akun {{site}} yang menggunakan alamat email ini sebagai ID login.\n\nBuka tautan di bawah untuk mengatur kata sandi baru. Tautan hanya dapat digunakan satu kali dan berlaku hingga {{expires_at}}.\n\n{{link}}\n\nJika Anda tidak memintanya, abaikan email ini. Kata sandi Anda tidak akan berubah."
+      "body": "Pengaturan ulang kata sandi diminta untuk akun {{site}} yang menggunakan alamat email ini sebagai ID masuk.\n\nBuka tautan di bawah untuk mengatur kata sandi baru. Tautan hanya dapat digunakan satu kali dan berlaku hingga {{expires_at}}.\n\n{{link}}\n\nJika Anda tidak memintanya, abaikan email ini. Kata sandi Anda tidak akan berubah."
     },
     "emailCode": {
       "subject": "Kode verifikasi Anda",
-      "body": "Gunakan kode ini untuk mengubah ID login (alamat email) akun {{site}} Anda ke alamat ini.\n\nKode verifikasi: {{code}}\n\nMasukkan kode di layar perubahan untuk menyelesaikan perubahan. Kode berlaku hingga {{expires_at}}.\n\nJika Anda tidak memintanya, abaikan email ini. Tidak ada yang akan berubah."
+      "body": "Gunakan kode ini untuk mengubah ID masuk (alamat email) akun {{site}} Anda ke alamat ini.\n\nKode verifikasi: {{code}}\n\nMasukkan kode di layar perubahan untuk menyelesaikan perubahan. Kode berlaku hingga {{expires_at}}.\n\nJika Anda tidak memintanya, abaikan email ini. Tidak ada yang akan berubah."
     },
     "emailChanged": {
       "subject": "Alamat email Anda telah diubah",
-      "body": "ID login (alamat email) akun {{site}} Anda telah diubah pada {{changed_at}}.\n\nAlamat baru: {{masked}}\n\nEmail untuk akun ini tidak akan lagi dikirim ke alamat ini. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
+      "body": "ID masuk (alamat email) akun {{site}} Anda telah diubah pada {{changed_at}}.\n\nAlamat baru: {{masked}}\n\nEmail untuk akun ini tidak akan lagi dikirim ke alamat ini. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
     },
     "passwordChanged": {
       "subject": "Kata sandi Anda telah diubah",
       "body": "Kata sandi akun {{site}} Anda telah diubah pada {{changed_at}}. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
+    },
+    "twoFactorDisabled": {
+      "subject": "Autentikasi dua faktor telah dinonaktifkan",
+      "body": "Autentikasi dua faktor akun {{site}} Anda telah dinonaktifkan pada {{changed_at}}. Sekarang masuk hanya memerlukan kata sandi. Jika Anda tidak melakukan perubahan ini, segera hubungi administrator situs."
+    },
+    "twoFactorReset": {
+      "subject": "Autentikasi dua faktor telah diatur ulang",
+      "body": "Seorang administrator telah mengatur ulang autentikasi dua faktor akun {{site}} Anda pada {{changed_at}}. Semua sesi browser akun ini telah dikeluarkan. Setelah masuk, siapkan kembali autentikasi dua faktor di pengaturan pribadi. Jika Anda tidak memintanya, segera hubungi administrator situs."
+    },
+    "twoFactorLocked": {
+      "subject": "Proses masuk dihentikan karena kode salah",
+      "body": "Kode autentikasi dua faktor yang salah dimasukkan beberapa kali, sehingga proses masuk ke akun {{site}} Anda dihentikan sementara sejak {{locked_at}}. Untuk memasukkan kode diperlukan kata sandi atau tautan atur ulang kata sandi yang dikirim ke alamat ini. Jika itu bukan Anda, segera ubah kata sandi begitu Anda dapat masuk, dan hubungi administrator situs."
     },
     "test": {
       "subject": "Email uji",

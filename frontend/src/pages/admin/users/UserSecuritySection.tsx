@@ -137,13 +137,17 @@ function ReissueDialog({ user, open, onClose }: { user: AdminUserDetail; open: b
     );
 }
 
-/** The password reissue, the browser sessions and the API keys of a user. */
+/**
+ * The password reissue, the reset of two-factor authentication, the browser
+ * sessions and the API keys of a user.
+ */
 export function UserSecuritySection({ user, self }: { user: AdminUserDetail; self: boolean }) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
     const [reissuing, setReissuing] = useState(false);
     const [revokingAll, setRevokingAll] = useState(false);
+    const [resettingTotp, setResettingTotp] = useState(false);
     const sessionsKey = `${userKey(user.id)}/sessions`;
     const sessions = useQuery<SessionPage>(sessionsKey, () => api<SessionPage>(`/users/${user.id}/sessions`));
     const keys = useQuery<ApiKeyPage>(`api-keys?user_id=${user.id}`, () =>
@@ -162,7 +166,29 @@ export function UserSecuritySection({ user, self }: { user: AdminUserDetail; sel
                         </Button>
                     </div>
                 )}
+                {!self && user.totp_enabled && (
+                    <div className='flex flex-wrap items-center justify-between gap-3'>
+                        <p className='text-sm text-muted'>{t('users.resetTotpHelp')}</p>
+                        <Button variant='danger' icon='restart_alt' onClick={() => setResettingTotp(true)}>
+                            {t('users.resetTotp')}
+                        </Button>
+                    </div>
+                )}
                 <ReissueDialog user={user} open={reissuing} onClose={() => setReissuing(false)} />
+                <ConfirmDialog
+                    open={resettingTotp}
+                    title={t('users.resetTotp')}
+                    confirmLabel={t('users.resetTotp')}
+                    danger
+                    onClose={() => setResettingTotp(false)}
+                    onConfirm={async () => {
+                        await api(`/users/${user.id}/totp-reset`, { method: 'POST' });
+                        invalidate(userKey(user.id));
+                        toast.success(t('users.resetTotpDone'));
+                    }}
+                >
+                    {t('users.resetTotpConfirm')}
+                </ConfirmDialog>
             </Section>
             <Section
                 title={t('users.sessions')}

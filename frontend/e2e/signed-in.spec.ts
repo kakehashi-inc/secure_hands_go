@@ -87,10 +87,7 @@ test('the menu shows the administration and its bottom links', async ({ page }) 
         'href',
         /\/api\/v1\/openapi\.json$/
     );
-    await expect(page.getByRole('link', { name: 'Licenses' })).toHaveAttribute(
-        'href',
-        /\/legal\/THIRD_PARTY_LICENSES\.txt$/
-    );
+    await expect(page.getByRole('link', { name: 'Licenses' })).toHaveAttribute('href', /\/legal$/);
 });
 
 test('the drawer holds the menu below the lg width', async ({ page }) => {

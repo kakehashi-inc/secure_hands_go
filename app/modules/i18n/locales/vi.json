@@ -30,6 +30,18 @@
       "subject": "Mật khẩu của bạn đã được thay đổi",
       "body": "Mật khẩu của tài khoản {{site}} của bạn đã được thay đổi vào {{changed_at}}. Nếu bạn không thực hiện thay đổi này, hãy liên hệ ngay với quản trị viên của trang."
     },
+    "twoFactorDisabled": {
+      "subject": "Xác thực hai yếu tố đã bị tắt",
+      "body": "Xác thực hai yếu tố của tài khoản {{site}} của bạn đã bị tắt vào {{changed_at}}. Từ giờ chỉ cần mật khẩu để đăng nhập. Nếu bạn không thực hiện thay đổi này, hãy liên hệ ngay với quản trị viên của trang."
+    },
+    "twoFactorReset": {
+      "subject": "Xác thực hai yếu tố đã được đặt lại",
+      "body": "Quản trị viên đã đặt lại xác thực hai yếu tố của tài khoản {{site}} của bạn vào {{changed_at}}. Mọi phiên trình duyệt của tài khoản đã được đăng xuất. Sau khi đăng nhập, hãy thiết lập lại xác thực hai yếu tố trong cài đặt cá nhân. Nếu bạn không yêu cầu việc này, hãy liên hệ ngay với quản trị viên của trang."
+    },
+    "twoFactorLocked": {
+      "subject": "Đã tạm dừng đăng nhập do nhập sai mã",
+      "body": "Mã xác thực hai yếu tố đã bị nhập sai nhiều lần, nên việc đăng nhập vào tài khoản {{site}} của bạn bị tạm dừng một thời gian từ {{locked_at}}. Để nhập mã cần có mật khẩu hoặc liên kết đặt lại mật khẩu được gửi đến địa chỉ này. Nếu đó không phải là bạn, hãy đổi mật khẩu ngay khi có thể đăng nhập và liên hệ với quản trị viên của trang."
+    },
     "test": {
       "subject": "Email thử nghiệm",
       "body": "Đây là email thử nghiệm để kiểm tra cài đặt gửi email của {{site}}. Nếu bạn nhận được email này, việc gửi email đang hoạt động."

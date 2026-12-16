@@ -30,6 +30,18 @@
       "subject": "Votre mot de passe a été modifié",
       "body": "Le mot de passe de votre compte {{site}} a été modifié le {{changed_at}}. Si vous n'êtes pas à l'origine de cette modification, contactez immédiatement l'administrateur du site."
     },
+    "twoFactorDisabled": {
+      "subject": "L'authentification à deux facteurs a été désactivée",
+      "body": "L'authentification à deux facteurs de votre compte {{site}} a été désactivée le {{changed_at}}. La connexion ne demande plus que le mot de passe. Si vous n'êtes pas à l'origine de cette modification, contactez immédiatement l'administrateur du site."
+    },
+    "twoFactorReset": {
+      "subject": "L'authentification à deux facteurs a été réinitialisée",
+      "body": "Un administrateur a réinitialisé l'authentification à deux facteurs de votre compte {{site}} le {{changed_at}}. Toutes les sessions de navigateur du compte ont été déconnectées. Après vous être connecté, configurez de nouveau l'authentification à deux facteurs dans les paramètres personnels. Si vous ne l'avez pas demandé, contactez immédiatement l'administrateur du site."
+    },
+    "twoFactorLocked": {
+      "subject": "Connexions arrêtées après des codes erronés",
+      "body": "Des codes d'authentification à deux facteurs erronés ont été saisis plusieurs fois ; les connexions à votre compte {{site}} sont donc arrêtées pendant un moment à partir du {{locked_at}}. La saisie d'un code demande le mot de passe ou un lien de réinitialisation du mot de passe envoyé à cette adresse. Si ce n'était pas vous, changez votre mot de passe dès que vous pouvez vous connecter et contactez l'administrateur du site."
+    },
     "test": {
       "subject": "E-mail de test",
       "body": "Ceci est un e-mail de test pour vérifier les paramètres d'envoi d'e-mails de {{site}}. Si vous l'avez reçu, l'envoi d'e-mails fonctionne."

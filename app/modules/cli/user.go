@@ -25,6 +25,7 @@ type UserCmd struct {
 	ReissuePassword UserReissuePasswordCmd `cmd:"" name:"reissue-password" help:"Set a new password for a user, who must change it at the next login"`
 	Sessions        UserSessionsCmd        `cmd:"" help:"List the browser sessions of a user"`
 	RevokeSessions  UserRevokeSessionsCmd  `cmd:"" name:"revoke-sessions" help:"Remove the browser sessions of a user, or of every user (--all, local mode only)"`
+	ResetTwoFA      UserResetTwoFACmd      `cmd:"" name:"reset-2fa" help:"Turn off two-factor authentication of a user, or of every user (--all, local mode only)"`
 	Unlock          UserUnlockCmd          `cmd:"" help:"Clear the failed logins of an email address in the running server (local mode only)"`
 	Delete          UserDeleteCmd          `cmd:"" help:"Delete a user"`
 	Anonymize       UserAnonymizeCmd       `cmd:"" help:"Make a deleted user anonymous: remove the address, the display name and the addresses in the audit log of the user"`
@@ -537,6 +538,61 @@ func (c *UserRevokeSessionsCmd) Run(env *Env) error {
 		return err
 	}
 	env.Text("Removed the sessions of user %d.", id)
+	env.Quiet(idText(id))
+	return env.JSON(map[string]int64{"user_id": id})
+}
+
+// UserResetTwoFACmd turns off two-factor authentication of a user or of
+// every user.
+type UserResetTwoFACmd struct {
+	User   string      `arg:"" optional:"" placeholder:"USER" help:"Email address or ID of the user"`
+	All    bool        `help:"Turn it off for every user (local mode only)"`
+	Yes    bool        `short:"y" help:"Do not ask for confirmation (--all)"`
+	Reauth ReauthFlags `embed:""`
+}
+
+func (c *UserResetTwoFACmd) stdinArgs() []*string {
+	return []*string{c.Reauth.ReauthPasswordFile}
+}
+
+// Run turns it off; the sessions of each user it applies to are removed.
+// --all prints the number of users.
+func (c *UserResetTwoFACmd) Run(env *Env) error {
+	ctx := context.Background()
+	if (c.User == "") == !c.All {
+		return argumentErrorf("give USER or --all")
+	}
+	if c.All {
+		if env.Conn.Remote {
+			return argumentErrorf("--all can be used only in the local mode")
+		}
+		b, err := env.localBackend()
+		if err != nil {
+			return err
+		}
+		if err := env.confirm(c.Yes, "Turn off two-factor authentication of every user and sign them out?"); err != nil {
+			return err
+		}
+		n, err := b.ResetAllTOTP(ctx)
+		if err != nil {
+			return err
+		}
+		env.Text("Turned off two-factor authentication of %d users.", n)
+		env.Quiet(idText(int64(n)))
+		return env.JSON(map[string]int{"reset": n})
+	}
+	b, err := env.Backend(&c.Reauth)
+	if err != nil {
+		return err
+	}
+	id, err := b.UserID(ctx, c.User)
+	if err != nil {
+		return err
+	}
+	if err := b.ResetUserTOTP(ctx, id); err != nil {
+		return err
+	}
+	env.Text("Turned off two-factor authentication of user %d and removed the sessions of the user.", id)
 	env.Quiet(idText(id))
 	return env.JSON(map[string]int64{"user_id": id})
 }

@@ -92,6 +92,26 @@ export async function watchPage(page: Page): Promise<PageWatch> {
     return watch;
 }
 
+/**
+ * Waits for the fonts that page loads, so that leaving the page does not
+ * abort a font download (which Firefox reports as a console error).
+ */
+export async function fontsLoaded(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+    });
+}
+
+/** Returns the text of the key (such as "page.files") in the web interface's locale file of the language code. */
+export function localeText(code: string, key: string): string {
+    const file = new URL(`../src/i18n/locales/${code}.json`, import.meta.url);
+    let value: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    for (const part of key.split('.')) {
+        value = (value as Record<string, unknown>)[part];
+    }
+    return String(value);
+}
+
 /** Returns the data directory of the server of the project (written by e2e/serve.mjs). */
 export function dataDir(info: TestInfo): string {
     const port = new URL(String(info.project.use.baseURL)).port;
@@ -240,6 +260,13 @@ export async function apiSession(request: APIRequestContext, password: string) {
             expect(res.status(), await res.text()).toBe(status);
             return (await res.json()) as T;
         },
+        async put(path: string, body: Buffer, status = 204): Promise<void> {
+            const res = await request.put(`api/v1/${path}`, {
+                headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+                data: body,
+            });
+            expect(res.status(), await res.text()).toBe(status);
+        },
         async delete(path: string, status = 204): Promise<void> {
             const res = await request.delete(`api/v1/${path}`, { headers });
             expect(res.status(), await res.text()).toBe(status);
@@ -256,11 +283,19 @@ export interface TestUser {
 
 /**
  * Creates a user through the API in the administrator session of request;
- * the user must change the password at the first login when mustChange.
+ * the user must change the password at the first login when mustChange. The
+ * language is English and the time zone is the site default unless given.
  */
 export async function createUser(
     request: APIRequestContext,
-    opts: { prefix: string; role?: 'admin' | 'user'; mustChange?: boolean; permissions?: string[] }
+    opts: {
+        prefix: string;
+        role?: 'admin' | 'user';
+        mustChange?: boolean;
+        permissions?: string[];
+        language?: string;
+        timezone?: string;
+    }
 ): Promise<TestUser> {
     const email = uniqueEmail(opts.prefix);
     const password = `T3st-${randomUUID()}`;
@@ -271,10 +306,13 @@ export async function createUser(
         password,
         role: opts.role ?? 'user',
         must_change_password: opts.mustChange ?? false,
-        language: 'en',
+        language: opts.language ?? 'en',
     };
     if (opts.permissions !== undefined) {
         body.permissions = opts.permissions;
+    }
+    if (opts.timezone !== undefined) {
+        body.timezone = opts.timezone;
     }
     const user = await session.post<{ id: number }>('users', body, 201);
     return { id: user.id, email, password };

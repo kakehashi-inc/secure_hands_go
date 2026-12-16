@@ -42,6 +42,9 @@ const (
 	mailTextEmailCode       = "emailCode"
 	mailTextEmailChanged    = "emailChanged"
 	mailTextPasswordChanged = "passwordChanged"
+	mailTextTOTPDisabled    = "twoFactorDisabled"
+	mailTextTOTPReset       = "twoFactorReset"
+	mailTextTOTPLocked      = "twoFactorLocked"
 	mailTextTest            = "test"
 )
 
@@ -345,6 +348,23 @@ func emailChangedMail(snap *settings.Snapshot, user *models.User, previous, newE
 func passwordChangedMail(snap *settings.Snapshot, user *models.User, changedAt time.Time) Mail {
 	msg := userMail(snap, user, MailKindNotice, mailTextPasswordChanged, map[string]string{})
 	msg.params["changed_at"] = i18n.MailTime(changedAt, msg.Location)
+	return msg
+}
+
+// totpChangedMail returns the notice to user that two-factor
+// authentication was turned off (mailTextTOTPDisabled) or reset by an
+// administrator (mailTextTOTPReset) at changedAt.
+func totpChangedMail(snap *settings.Snapshot, user *models.User, text string, changedAt time.Time) Mail {
+	msg := userMail(snap, user, MailKindNotice, text, map[string]string{})
+	msg.params["changed_at"] = i18n.MailTime(changedAt, msg.Location)
+	return msg
+}
+
+// totpLockedMail returns the notice to user that wrong second factors
+// blocked the login ID at lockedAt.
+func totpLockedMail(snap *settings.Snapshot, user *models.User, lockedAt time.Time) Mail {
+	msg := userMail(snap, user, MailKindNotice, mailTextTOTPLocked, map[string]string{})
+	msg.params["locked_at"] = i18n.MailTime(lockedAt, msg.Location)
 	return msg
 }
 

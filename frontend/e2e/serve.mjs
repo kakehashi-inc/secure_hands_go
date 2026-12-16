@@ -2,16 +2,17 @@
 // data directory, with the administrator of e2e/accounts.json, then "service
 // start" in the foreground. The path of the data directory is written to
 // secure-hands-e2e-<port>.datadir in the temporary directory for the tests
-// that check its files. With --smtp, tools/smtpsink (the binary of
-// SECURE_HANDS_E2E_SMTPSINK_BIN) runs on a free port of 127.0.0.1 next to
-// the server, which sends its mail there (smtp.security none) and offers
-// password resets (security.password_reset_enabled), and the directory of
-// the received messages is written to secure-hands-e2e-<port>.maildir;
-// without it the server has no SMTP. All of them are removed when the
-// server stops.
+// that check its files. With --smtp or --smtp-without-reset,
+// tools/smtpsink (the binary of SECURE_HANDS_E2E_SMTPSINK_BIN) runs on a
+// free port of 127.0.0.1 next to the server, which sends its mail there
+// (smtp.security none), and the directory of the received messages is
+// written to secure-hands-e2e-<port>.maildir; --smtp also offers password
+// resets (security.password_reset_enabled), which --smtp-without-reset
+// leaves off. Without either the server has no SMTP. All of them are
+// removed when the server stops.
 //
 //   SECURE_HANDS_E2E_BIN=<binary> node e2e/serve.mjs <public URL>
-//   SECURE_HANDS_E2E_BIN=<binary> SECURE_HANDS_E2E_SMTPSINK_BIN=<binary> node e2e/serve.mjs <public URL> --smtp
+//   SECURE_HANDS_E2E_BIN=<binary> SECURE_HANDS_E2E_SMTPSINK_BIN=<binary> node e2e/serve.mjs <public URL> --smtp|--smtp-without-reset
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,10 +24,11 @@ const ADMIN = accounts.admin;
 
 const bin = process.env.SECURE_HANDS_E2E_BIN;
 const [publicURL, option] = process.argv.slice(2);
-const sinkBin = option === '--smtp' ? process.env.SECURE_HANDS_E2E_SMTPSINK_BIN : '';
-if (!bin || !publicURL || (option !== undefined && option !== '--smtp') || sinkBin === undefined) {
+const SMTP_OPTIONS = ['--smtp', '--smtp-without-reset'];
+const sinkBin = SMTP_OPTIONS.includes(option) ? process.env.SECURE_HANDS_E2E_SMTPSINK_BIN : '';
+if (!bin || !publicURL || (option !== undefined && !SMTP_OPTIONS.includes(option)) || sinkBin === undefined) {
     console.error(
-        'usage: SECURE_HANDS_E2E_BIN=<binary> [SECURE_HANDS_E2E_SMTPSINK_BIN=<binary>] node e2e/serve.mjs <public URL> [--smtp]'
+        'usage: SECURE_HANDS_E2E_BIN=<binary> [SECURE_HANDS_E2E_SMTPSINK_BIN=<binary>] node e2e/serve.mjs <public URL> [--smtp | --smtp-without-reset]'
     );
     process.exit(2);
 }
@@ -78,10 +80,11 @@ if (sinkBin) {
         '--set',
         'smtp.security=none',
         '--set',
-        'smtp.from_address=noreply@example.test',
-        '--set',
-        'security.password_reset_enabled=true'
+        'smtp.from_address=noreply@example.test'
     );
+    if (option === '--smtp') {
+        smtpArgs.push('--set', 'security.password_reset_enabled=true');
+    }
 }
 
 const secretDir = mkdtempSync(join(tmpdir(), 'secure-hands-e2e-secret-'));

@@ -1,6 +1,10 @@
 package models
 
-import "context"
+import (
+	"context"
+	"database/sql"
+	"errors"
+)
 
 // States of sessions.state.
 const (
@@ -26,19 +30,22 @@ type Session struct {
 	IdleExpiresAt       int64
 	AbsoluteExpiresAt   int64
 	ReauthAt            *int64
-	IP                  *string
-	UserAgent           *string
+	// FailedAttempts counts the tries of a second factor taken by a session
+	// waiting for its second factor.
+	FailedAttempts int64
+	IP             *string
+	UserAgent      *string
 }
 
 const sessionColumns = `id, user_id, token_hash, prev_token_hash, prev_token_valid_until, state,
 	csrf_secret, created_at, rotated_at, last_seen_at, idle_expires_at, absolute_expires_at,
-	reauth_at, ip, user_agent`
+	reauth_at, failed_attempts, ip, user_agent`
 
 func scanSession(r rowScanner) (Session, error) {
 	var s Session
 	err := r.Scan(&s.ID, &s.UserID, &s.TokenHash, &s.PrevTokenHash, &s.PrevTokenValidUntil,
 		&s.State, &s.CSRFSecret, &s.CreatedAt, &s.RotatedAt, &s.LastSeenAt, &s.IdleExpiresAt,
-		&s.AbsoluteExpiresAt, &s.ReauthAt, &s.IP, &s.UserAgent)
+		&s.AbsoluteExpiresAt, &s.ReauthAt, &s.FailedAttempts, &s.IP, &s.UserAgent)
 	return s, err
 }
 
@@ -104,16 +111,18 @@ func RotateSessionToken(ctx context.Context, q Querier, id int64, oldHash, newHa
 	return n == 1, err
 }
 
-// CompleteSessionLogin replaces the token of the session from oldHash to
-// newHash without keeping the old one, and sets its state, its use, its
+// CompleteSessionLogin replaces the token of the session, which waits for
+// its second factor, from oldHash to newHash without keeping the old one,
+// clears its failed attempts, and sets its state, its use, its
 // re-authentication and its deadlines as of a login completed at now. It
 // reports false, changing nothing, when the current token of the session
-// is no longer oldHash.
+// is no longer oldHash or the session does not wait for a second factor.
 func CompleteSessionLogin(ctx context.Context, q Querier, id int64, oldHash, newHash, state string, now, idleExpires, absoluteExpires int64) (bool, error) {
 	n, err := execAffected(ctx, q,
 		`UPDATE sessions SET token_hash = ?, prev_token_hash = NULL, prev_token_valid_until = NULL, state = ?,
-		     rotated_at = ?, last_seen_at = ?, reauth_at = ?, idle_expires_at = ?, absolute_expires_at = ?
-		 WHERE id = ? AND token_hash = ?`,
+		     rotated_at = ?, last_seen_at = ?, reauth_at = ?, idle_expires_at = ?, absolute_expires_at = ?,
+		     failed_attempts = 0
+		 WHERE id = ? AND token_hash = ? AND state = 'mfa_pending'`,
 		newHash, state, now, now, now, min(idleExpires, absoluteExpires), absoluteExpires, id, oldHash)
 	return n == 1, err
 }
@@ -122,6 +131,31 @@ func CompleteSessionLogin(ctx context.Context, q Querier, id int64, oldHash, new
 func SetSessionState(ctx context.Context, q Querier, id int64, state string) error {
 	_, err := q.ExecContext(ctx, `UPDATE sessions SET state = ? WHERE id = ?`, state, id)
 	return err
+}
+
+// TakeSessionAttempt takes, before a second factor of the session with id
+// is checked, one of the maxAttempts tries of the session, which waits for
+// its second factor, and returns the number of the try (1 to
+// maxAttempts). Tries taken at the same time get different numbers. It
+// returns 0, changing nothing, when there is no such session or its tries
+// are all taken. Completing the login clears the tries.
+func TakeSessionAttempt(ctx context.Context, q Querier, id, maxAttempts int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`UPDATE sessions SET failed_attempts = failed_attempts + 1
+		  WHERE id = ? AND state = 'mfa_pending' AND failed_attempts < ? RETURNING failed_attempts`,
+		id, maxAttempts).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return n, err
+}
+
+// DeletePendingSession removes the session with id when it still waits for
+// its second factor and reports whether it did.
+func DeletePendingSession(ctx context.Context, q Querier, id int64) (bool, error) {
+	n, err := execAffected(ctx, q, `DELETE FROM sessions WHERE id = ? AND state = 'mfa_pending'`, id)
+	return n == 1, err
 }
 
 // SetSessionReauth records a re-authentication of the session at at.

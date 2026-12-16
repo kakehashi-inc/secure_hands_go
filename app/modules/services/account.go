@@ -52,7 +52,12 @@ func (u *Users) me(ctx context.Context, q models.Querier, actor *Actor, user *mo
 	if err != nil {
 		return Me{}, err
 	}
-	quota, err := quotaOf(ctx, q, u.snapshot(ctx), user)
+	snap := u.snapshot(ctx)
+	quota, err := quotaOf(ctx, q, snap, user)
+	if err != nil {
+		return Me{}, err
+	}
+	remaining, err := models.CountUnusedUserTOTPRecoveryCodes(ctx, q, user.ID)
 	if err != nil {
 		return Me{}, err
 	}
@@ -61,6 +66,7 @@ func (u *Users) me(ctx context.Context, q models.Querier, actor *Actor, user *mo
 		Permissions: direct, GroupPermissions: groupPerms, EffectivePermissions: effective,
 		Groups: newGroupRefs(groups[user.ID]), HasRequestAccess: access, Language: user.Language,
 		Timezone: user.Timezone, Theme: user.Theme, TOTPEnabled: user.TOTPEnabled,
+		TOTPRequired: TOTPRequired(snap, user), RecoveryCodesRemaining: remaining,
 		MustChangePassword: user.MustChangePassword, UploadLastValues: jsontext.Value(user.UploadLastValues),
 		ListPreferences: jsontext.Value(user.ListPreferences), Quota: quota,
 		RowVersion: user.RowVersion,

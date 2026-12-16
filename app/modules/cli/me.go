@@ -25,6 +25,7 @@ type MeCmd struct {
 	E2E       MeE2ECmd       `cmd:"" name:"e2e" help:"Manage your end-to-end key"`
 	Sessions  MeSessionsCmd  `cmd:"" help:"List or remove your browser sessions"`
 	Filters   MeFiltersCmd   `cmd:"" help:"Manage your saved filters of the file list"`
+	TwoFA     MeTwoFACmd     `cmd:"" name:"2fa" help:"Manage your two-factor authentication"`
 }
 
 // rawText renders a JSON value of an answer on one line, "-" for none.
@@ -58,12 +59,23 @@ func mePairs(me services.Me, loc *time.Location) [][2]string {
 		{"Effective permissions", joinOrDash(effectivePermissions(me.EffectivePermissions, me.Permissions, me.GroupPermissions, me.Groups))},
 		{"Request access", onOff(me.HasRequestAccess)},
 		{"2FA", onOff(me.TOTPEnabled)},
+		{"2FA required", onOff(me.TOTPRequired)},
+		{"Recovery codes left", recoveryCodesText(me)},
 		{"Must change password", onOff(me.MustChangePassword)},
 		{"Pending email", pending},
 		{"Upload last values", rawText(me.UploadLastValues)},
 		{"List display", rawText(me.ListPreferences)},
 		{"Storage", quotaText(me.Quota)},
 	}
+}
+
+// recoveryCodesText renders the number of unused recovery codes, "-"
+// without two-factor authentication.
+func recoveryCodesText(me services.Me) string {
+	if !me.TOTPEnabled {
+		return "-"
+	}
+	return strconv.FormatInt(me.RecoveryCodesRemaining, 10)
 }
 
 // MeShowCmd shows the account.

@@ -12,6 +12,7 @@ import { SessionList } from '../../components/SessionList';
 import { useToast } from '../../components/Toast';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { EmailChangeSection } from './EmailChangeSection';
+import { TwoFactorSection } from './TwoFactorSection';
 
 /** The browser sessions of the signed-in user with their revocation. */
 function SessionsSection() {
@@ -81,7 +82,10 @@ function SessionsSection() {
     );
 }
 
-/** /account/security: the login ID, the password and the browser sessions. */
+/**
+ * /account/security: the login ID, the password, two-factor authentication
+ * and the browser sessions.
+ */
 export function SecurityPage() {
     const { t } = useTranslation();
     useDocumentTitle(t('page.security'));
@@ -93,6 +97,7 @@ export function SecurityPage() {
                     <PasswordChangeForm />
                 </div>
             </Section>
+            <TwoFactorSection />
             <SessionsSection />
         </div>
     );

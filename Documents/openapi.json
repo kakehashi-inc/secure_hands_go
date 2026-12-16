@@ -280,7 +280,7 @@
       "post": {
         "operationId": "completePasswordReset",
         "summary": "Set a new password with a reset token",
-        "description": "Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.",
+        "description": "Invalid, expired and used tokens are all 404 not_found, also a token that expires while the request runs; of two completions with the same token only one succeeds. A missing or wrong two-factor code is 401 totp_failed. A token checks at most five two-factor codes, also when they arrive at once: the fifth wrong code removes the token, and a code beyond the fifth is 404 not_found without a check. Every session of the user is revoked and nobody is signed in. 403 forbidden (reason feature_disabled) when password reset is unavailable. A pending reset ends when the password is changed or reissued or the email address changes.",
         "tags": [
           "auth"
         ],
@@ -335,7 +335,7 @@
       "post": {
         "operationId": "verifyTotp",
         "summary": "Complete sign-in with a two-factor code",
-        "description": "The only route a mfa_pending session may call besides logout.",
+        "description": "The only route a mfa_pending session may call besides logout. A session checks at most five codes, also when they arrive at once: a wrong code is 401 totp_failed, the fifth wrong code ends the session with 401 unauthenticated, and a code beyond the fifth is 401 unauthenticated without a check.",
         "tags": [
           "auth"
         ],
@@ -11091,13 +11091,14 @@
       },
       "ErrorReason": {
         "type": "string",
-        "description": "params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required. state_conflict: chunk_in_progress through user_not_deleted. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).",
+        "description": "params.reason. forbidden: e2e_key_unavailable, feature_disabled, cannot_delete_self, not_group_member, self_service_required, totp_required. state_conflict: chunk_in_progress through totp_not_enabled. unauthenticated (API keys only): invalid, revoked, expired. not_found: no_route (no operation has the path of the request; the server is older than the client).",
         "enum": [
           "e2e_key_unavailable",
           "feature_disabled",
           "cannot_delete_self",
           "not_group_member",
           "self_service_required",
+          "totp_required",
           "chunk_in_progress",
           "chunk_conflict",
           "upload_finalizing",
@@ -11116,6 +11117,8 @@
           "verification_expired",
           "hotlink_not_allowed",
           "user_not_deleted",
+          "totp_enabled",
+          "totp_not_enabled",
           "invalid",
           "revoked",
           "expired",
@@ -11665,6 +11668,15 @@
           "totp_enabled": {
             "type": "boolean"
           },
+          "totp_required": {
+            "type": "boolean",
+            "description": "security.totp_policy requires two-factor authentication of the user."
+          },
+          "recovery_codes_remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unused recovery codes; 0 without two-factor authentication."
+          },
           "must_change_password": {
             "type": "boolean"
           },
@@ -11716,6 +11728,8 @@
           "timezone",
           "theme",
           "totp_enabled",
+          "totp_required",
+          "recovery_codes_remaining",
           "must_change_password",
           "upload_last_values",
           "list_preferences",

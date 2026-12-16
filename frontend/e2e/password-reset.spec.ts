@@ -10,12 +10,19 @@ import {
     sinkMails,
     watchPage,
 } from './support';
+import { NO_RESET_URL } from './servers';
 
 test.use({ locale: 'en-US' });
 
 adminTest('a user sets a new password with the link of the reset mail', async ({ page, browser }) => {
     adminTest.skip(!hasMail(adminTest.info()), 'the server under /share has no SMTP');
     const user = await createUser(page.request, { prefix: 'reset' });
+    // A session from before the reset, which the reset ends.
+    const before = await signedOutContext(browser, { locale: 'en-US' });
+    const beforePage = await before.newPage();
+    await logIn(beforePage, user);
+    await expect(beforePage.getByRole('heading', { level: 1 })).toHaveText('Files');
+
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const p = await context.newPage();
     const watch = await watchPage(p);
@@ -57,6 +64,11 @@ adminTest('a user sets a new password with the link of the reset mail', async ({
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
     await watch.expectClean();
     await context.close();
+
+    await beforePage.goto('account/preferences');
+    await expect(beforePage).toHaveURL(/\/login\?next=/);
+    await expect(beforePage.getByRole('heading', { level: 1 })).toHaveText('Log in');
+    await before.close();
 });
 
 test('a reset link with an unknown token says that it cannot be used', async ({ page }) => {
@@ -68,6 +80,22 @@ test('a reset link with an unknown token says that it cannot be used', async ({ 
     await page.getByRole('link', { name: 'Request a new link' }).click();
     await expect(page).toHaveURL(/\/password\/forgot$/);
     await watch.expectClean(/status of 404/, /^404 \S*\/api\/v1\/auth\/password-reset\/check$/);
+});
+
+test('with SMTP but password resets turned off the login page offers no password reset', async ({ page }) => {
+    // The server of NO_RESET_URL serves no project; the projects at the root
+    // check it once per browser.
+    test.skip(!hasMail(test.info()), 'checked by the projects at the root');
+    const watch = await watchPage(page);
+    const checked = page.waitForResponse(res => res.url() === `${NO_RESET_URL}/api/v1/auth/password-reset`);
+    await page.goto(`${NO_RESET_URL}/login`);
+    expect(await (await checked).json()).toEqual({ available: false });
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Forgot your password?' })).toHaveCount(0);
+    await page.goto(`${NO_RESET_URL}/password/forgot`);
+    await expect(page.getByText('This feature is unavailable.')).toBeVisible();
+    await expect(page.getByLabel('Login ID', { exact: true })).toHaveCount(0);
+    await watch.expectClean();
 });
 
 test('without SMTP the login page offers no password reset', async ({ page }) => {

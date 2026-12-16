@@ -44,6 +44,15 @@ func UseUserTOTPRecoveryCode(ctx context.Context, q Querier, userID int64, codeH
 	return n == 1, err
 }
 
+// CountUnusedUserTOTPRecoveryCodes returns the number of recovery codes of
+// the user that were not used.
+func CountUnusedUserTOTPRecoveryCodes(ctx context.Context, q Querier, userID int64) (int64, error) {
+	var n int64
+	err := q.QueryRowContext(ctx,
+		`SELECT count(*) FROM user_totp_recovery_codes WHERE user_id = ? AND used_at IS NULL`, userID).Scan(&n)
+	return n, err
+}
+
 // DeleteUserTOTPRecoveryCodes removes every recovery code of the user.
 func DeleteUserTOTPRecoveryCodes(ctx context.Context, q Querier, userID int64) error {
 	_, err := q.ExecContext(ctx, `DELETE FROM user_totp_recovery_codes WHERE user_id = ?`, userID)

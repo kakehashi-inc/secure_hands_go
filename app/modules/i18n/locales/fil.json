@@ -30,8 +30,20 @@
       "subject": "Napalitan ang iyong password",
       "body": "Napalitan ang password ng iyong account sa {{site}} noong {{changed_at}}. Kung hindi ikaw ang gumawa ng pagbabagong ito, makipag-ugnayan kaagad sa administrator ng site."
     },
+    "twoFactorDisabled": {
+      "subject": "Na-off ang two-factor authentication",
+      "body": "Na-off ang two-factor authentication ng iyong account sa {{site}} noong {{changed_at}}. Password na lang ang kailangan para mag-log in. Kung hindi ikaw ang gumawa ng pagbabagong ito, makipag-ugnayan kaagad sa administrator ng site."
+    },
+    "twoFactorReset": {
+      "subject": "Na-reset ang two-factor authentication",
+      "body": "Ni-reset ng isang administrator ang two-factor authentication ng iyong account sa {{site}} noong {{changed_at}}. Na-log out ang lahat ng browser session ng account. Pagkatapos mong mag-log in, i-set up muli ang two-factor authentication sa mga personal na setting. Kung hindi mo ito hiniling, makipag-ugnayan kaagad sa administrator ng site."
+    },
+    "twoFactorLocked": {
+      "subject": "Itinigil ang pag-log in dahil sa maling code",
+      "body": "Ilang beses na naipasok ang maling code ng two-factor authentication, kaya itinigil nang ilang sandali ang pag-log in sa iyong account sa {{site}} mula {{locked_at}}. Kailangan ang password o ang link sa pag-reset ng password na ipinadala sa address na ito para makapagpasok ng code. Kung hindi ikaw ito, palitan ang iyong password sa sandaling makapag-log in ka, at makipag-ugnayan sa administrator ng site."
+    },
     "test": {
-      "subject": "Test email",
+      "subject": "Pansubok na email",
       "body": "Ito ay isang test email para suriin ang mga setting ng pagpapadala ng email ng {{site}}. Kung natanggap mo ito, gumagana ang pagpapadala ng email."
     }
   }

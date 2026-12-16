@@ -233,14 +233,34 @@ func TestSessionStates(t *testing.T) {
 	expect(t, "mfa_pending without CSRF", f.send(http.MethodPost, "/api/v1/test/second-factor", "{}", "Cookie", pending), 403, "csrf_failed")
 	expect(t, "mfa_pending", f.send(http.MethodPost, "/api/v1/test/second-factor", "{}", "Cookie", pending, "X-CSRF-Token", csrf), 200, "session=true")
 
-	for state, code := range map[string]string{
-		models.SessionPasswordChangeRequired: "password_change_required",
-		models.SessionTOTPEnrollmentRequired: "totp_enrollment_required",
+	// The other states come from the user as read for each request, so
+	// that a change of the user or of the policy applies at once.
+	ctx := context.Background()
+	token, _, _ := f.login(t, models.SessionActive)
+	for _, c := range []struct {
+		change, code string
+	}{
+		{`UPDATE users SET must_change_password = 1 WHERE id = ?`, "password_change_required"},
+		{`UPDATE users SET must_change_password = 0, role = 'admin' WHERE id = ?`, "totp_enrollment_required"},
 	} {
-		token, _, _ := f.login(t, state)
-		expect(t, state, f.send(http.MethodGet, "/api/v1/test/session", "", "Cookie", token), 403, `"code":"`+code+`"`)
-		expect(t, state+" on /me", f.send(http.MethodGet, "/api/v1/test/me", "", "Cookie", token), 200, "session=true")
+		if _, err := f.c.db.ExecContext(ctx, c.change, f.user.ID); err != nil {
+			t.Fatal(err)
+		}
+		if c.code == "totp_enrollment_required" {
+			if err := models.SetSetting(ctx, f.c.db, "security.totp_policy", "admins"); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.c.settings.Reload(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		expect(t, c.code, f.send(http.MethodGet, "/api/v1/test/session", "", "Cookie", token), 403, `"code":"`+c.code+`"`)
+		expect(t, c.code+" on /me", f.send(http.MethodGet, "/api/v1/test/me", "", "Cookie", token), 200, "session=true")
 	}
+	if _, err := f.c.db.ExecContext(ctx, `UPDATE users SET totp_enabled = 1, totp_secret_enc = x'00' WHERE id = ?`, f.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, "enrolled", f.send(http.MethodGet, "/api/v1/test/session", "", "Cookie", token), 200, "session=true")
 }
 
 func TestAPIKeyAuthentication(t *testing.T) {

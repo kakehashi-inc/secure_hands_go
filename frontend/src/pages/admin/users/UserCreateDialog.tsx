@@ -9,6 +9,7 @@ import { CopyField } from '../../../components/CopyField';
 import { Dialog } from '../../../components/Dialog';
 import { Checkbox, EMAIL_INPUT, RadioGroup, SelectField, TextField } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
+import { LanguageOption } from '../../../components/LanguageOption';
 import { PermissionChecks } from '../../../components/PermissionChecks';
 import { QuotaField, quotaBytes, type QuotaValue } from '../../../components/QuotaField';
 import { TimezonePicker } from '../../../components/TimezonePicker';
@@ -230,9 +231,7 @@ export function UserCreateDialog() {
             >
                 <option value=''>{t('users.siteDefault')}</option>
                 {LANGUAGES.map(l => (
-                    <option key={l.code} value={l.code} lang={l.code}>
-                        {l.name}
-                    </option>
+                    <LanguageOption key={l.code} language={l} />
                 ))}
             </SelectField>
             <TimezonePicker

@@ -4,6 +4,7 @@ import { PERMISSIONS, type SettingDefinition } from '../../../api/types';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Checkbox, EMAIL_INPUT, SelectField, TextAreaField, TextField } from '../../../components/Field';
+import { LanguageOption } from '../../../components/LanguageOption';
 import { INPUT } from '../../../components/styles';
 import { TimezonePicker } from '../../../components/TimezonePicker';
 import { formatBytes, formatNumber } from '../../../i18n/format';
@@ -267,9 +268,11 @@ export function SettingField({
             >
                 {options.map(v => {
                     const language = def.key === LANGUAGE_KEY ? LANGUAGES.find(l => l.code === v) : undefined;
-                    return (
-                        <option key={v} value={v} lang={language?.code}>
-                            {language?.name ?? choiceLabel(t, def.key, v)}
+                    return language !== undefined ? (
+                        <LanguageOption key={v} language={language} />
+                    ) : (
+                        <option key={v} value={v}>
+                            {choiceLabel(t, def.key, v)}
                         </option>
                     );
                 })}

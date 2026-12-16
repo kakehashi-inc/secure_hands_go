@@ -7,6 +7,7 @@ import type { Me, MeUpdate, MyGroupList, Permission, Theme } from '../../api/typ
 import { Badge } from '../../components/Badge';
 import { RadioGroup, SelectField, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
+import { LanguageOption } from '../../components/LanguageOption';
 import { LoadError, Skeleton } from '../../components/Loading';
 import { Section } from '../../components/PageHeader';
 import { QuotaSummary } from '../../components/QuotaSummary';
@@ -185,9 +186,7 @@ export function PreferencesPage() {
                     onChange={e => void chooseLanguage(e.currentTarget.value as Me['language'])}
                 >
                     {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code} lang={l.code}>
-                            {l.name}
-                        </option>
+                        <LanguageOption key={l.code} language={l} />
                     ))}
                 </SelectField>
                 <TimezonePicker label={t('settings.timezone')} value={zone} onChange={setZone} />

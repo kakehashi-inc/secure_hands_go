@@ -15,7 +15,7 @@ import (
 
 // TOTPEnrollmentMessage is the error of totp_enrollment_required: the owner
 // of the API key must enable two-factor authentication first.
-const TOTPEnrollmentMessage = "two-factor authentication must be enabled: enroll on the web"
+const TOTPEnrollmentMessage = `two-factor authentication must be enabled: run "secure_hands --remote me 2fa enable" or enroll on the web`
 
 // APIError is an error answer of the API: the HTTP status and the body
 // {"error":{"code","message","params"}}, with the Retry-After header.

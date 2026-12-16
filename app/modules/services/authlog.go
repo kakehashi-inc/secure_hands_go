@@ -34,6 +34,14 @@ const (
 	authFailureMessage = "auth failure"
 	authSuccessMessage = "auth success"
 	rateLimitedMessage = "rate limited"
+	twoFactorMessage   = "two-factor changed"
+)
+
+// Actions of the two-factor changed lines of the auth log file.
+const (
+	TwoFactorEnable  = "enable"
+	TwoFactorDisable = "disable"
+	TwoFactorReset   = "reset"
 )
 
 // AuthLog writes the authentication events to the auth log file as text
@@ -60,6 +68,12 @@ func (l *AuthLog) Failure(ip netip.Addr, kind string) {
 func (l *AuthLog) Success(ip netip.Addr, kind string, userID int64) {
 	l.write(slog.LevelInfo, authSuccessMessage, slog.String("ip", ip.String()), slog.String("kind", kind),
 		slog.Int64("user_id", userID))
+}
+
+// TwoFactorChanged writes "INFO two-factor changed user_id=<ID>
+// action=<action>" (TwoFactorEnable, TwoFactorDisable or TwoFactorReset).
+func (l *AuthLog) TwoFactorChanged(userID int64, action string) {
+	l.write(slog.LevelInfo, twoFactorMessage, slog.Int64("user_id", userID), slog.String("action", action))
 }
 
 // RateLimited writes "WARN rate limited ip=<IP> kind=<kind>" when a limit

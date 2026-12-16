@@ -77,6 +77,8 @@ export interface SessionHooks {
     unauthenticated?: () => void;
     /** The user must change the password first (403 password_change_required). */
     passwordChange?: () => void;
+    /** The user must enable two-factor authentication first (403 totp_enrollment_required). */
+    totpEnrollment?: () => void;
 }
 
 let csrfToken: string | null = null;
@@ -162,9 +164,9 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
  * Sends a request to the JSON API and returns the decoded body (undefined
  * for 204), the ETag and the headers. On the signed-in pages a 403 csrf_failed reads the
  * CSRF token again and a 403 reauth_required asks for the re-authentication,
- * and either sends the request once more; a 401 and a 403
- * password_change_required run their hooks. Any other error answer is
- * thrown as ApiError.
+ * and either sends the request once more; a 401, a 403
+ * password_change_required and a 403 totp_enrollment_required run their
+ * hooks. Any other error answer is thrown as ApiError.
  */
 export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Promise<ApiResponse<T>> {
     let res = await send(path, opts);
@@ -181,6 +183,8 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
                 hooks.unauthenticated?.();
             } else if (err.code === 'password_change_required') {
                 hooks.passwordChange?.();
+            } else if (err.code === 'totp_enrollment_required') {
+                hooks.totpEnrollment?.();
             }
             throw err;
         }

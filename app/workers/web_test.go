@@ -374,8 +374,14 @@ func TestIndexPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m.Name != `A "B" <C> & D` || m.StartURL != "/share/" || m.Scope != "/share/" || len(m.Icons) != 8 ||
-		m.Icons[0].Src != "/share/icons/icon-72x72.png" || m.Icons[7].Purpose != "any" {
+		m.Icons[0].Src != "/share/icons/icon-72x72.png" {
 		t.Errorf("manifest: %+v", m)
+	}
+	// Every icon is for any purpose: the template icons are not maskable.
+	for _, icon := range m.Icons {
+		if icon.Purpose != "any" {
+			t.Errorf("manifest icon %s has purpose %q", icon.Src, icon.Purpose)
+		}
 	}
 	// The manifest is JSON outside HTML: "<", ">" and "&" are not escaped.
 	if !strings.Contains(rec.Body.String(), `"name":"A \"B\" <C> & D"`) {

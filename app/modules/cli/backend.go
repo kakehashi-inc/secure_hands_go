@@ -188,6 +188,8 @@ type Backend interface {
 	ReissuePassword(ctx context.Context, id int64, in services.PasswordReissue) (services.GeneratedPassword, error)
 	ListUserSessions(ctx context.Context, id int64) (services.SessionList, error)
 	RevokeUserSessions(ctx context.Context, id int64) error
+	// ResetUserTOTP turns off two-factor authentication of the user.
+	ResetUserTOTP(ctx context.Context, id int64) error
 	DeleteUser(ctx context.Context, id int64, in services.UserDelete) error
 
 	ListGroups(ctx context.Context, q services.GroupQuery) (services.GroupPage, error)
@@ -306,6 +308,7 @@ type LocalBackend struct {
 	users   *services.Users
 	group   *services.Groups
 	keys    *services.APIKeys
+	totp    *services.TOTP
 	actor   *services.Actor
 	// files and store are the file operations and their storage, opened
 	// by the first file operation.
@@ -387,7 +390,7 @@ func NewLocalBackend(dataDir string, db *sql.DB, keyring *encryption.Keyring, sn
 	return &LocalBackend{
 		dataDir: dataDir, db: db, keyring: keyring, snap: snap, logs: logs,
 		users: users, group: services.NewGroups(users), keys: services.NewAPIKeys(users, keyring),
-		actor: services.LocalActor(),
+		totp: services.NewTOTP(users, keyring, nil), actor: services.LocalActor(),
 	}, nil
 }
 
@@ -500,6 +503,17 @@ func (b *LocalBackend) RevokeUserSessions(ctx context.Context, id int64) error {
 // RevokeAllSessions removes the sessions of every user and returns how many.
 func (b *LocalBackend) RevokeAllSessions(ctx context.Context) (int, error) {
 	n, err := b.users.RevokeAllSessions(ctx, b.actor)
+	return n, b.wrote(err)
+}
+
+func (b *LocalBackend) ResetUserTOTP(ctx context.Context, id int64) error {
+	return b.wrote(b.totp.Reset(ctx, b.actor, id))
+}
+
+// ResetAllTOTP turns off two-factor authentication of every user and
+// returns how many users used it.
+func (b *LocalBackend) ResetAllTOTP(ctx context.Context) (int, error) {
+	n, err := b.totp.ResetAll(ctx, b.actor)
 	return n, b.wrote(err)
 }
 

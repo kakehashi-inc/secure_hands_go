@@ -177,9 +177,17 @@ const (
 	// ReasonUserNotDeleted: an operation that applies only to a deleted
 	// user was asked for a user that is not deleted.
 	ReasonUserNotDeleted = "user_not_deleted"
-	// ReasonVerificationExpired: there is no email address change waiting
-	// for its confirmation code, or it expired.
+	// ReasonVerificationExpired: there is no email address change or
+	// two-factor enrollment waiting for its code, or it expired.
 	ReasonVerificationExpired = "verification_expired"
+	// ReasonTOTPEnabled: the user already uses two-factor authentication.
+	ReasonTOTPEnabled = "totp_enabled"
+	// ReasonTOTPNotEnabled: the user does not use two-factor
+	// authentication.
+	ReasonTOTPNotEnabled = "totp_not_enabled"
+	// ReasonTOTPRequired: the policy security.totp_policy requires
+	// two-factor authentication of the user, who cannot turn it off.
+	ReasonTOTPRequired = "totp_required"
 	// ReasonE2ERequiresHTTPS: end-to-end encryption is unavailable because
 	// the public URL is not a secure connection.
 	ReasonE2ERequiresHTTPS = "e2e_requires_https"

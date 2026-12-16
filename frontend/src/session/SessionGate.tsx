@@ -7,6 +7,7 @@ import { PublicShell } from '../components/PublicShell';
 import { startNotifications } from '../events/notifications';
 import i18n, { changeLanguage } from '../i18n/i18n';
 import { isLanguage } from '../i18n/languages';
+import { mustEnrollTotp } from '../lib/twoFactor';
 import { SIGNED_IN } from '../site';
 import { loginPath } from './nextPath';
 import { ReauthDialog } from './ReauthDialog';
@@ -14,6 +15,9 @@ import { MeContext, applyTheme, endSession, fetchMe } from './session';
 
 /** The route that a user who must change the password is kept on. */
 export const PASSWORD_CHANGE_PATH = '/password/change';
+
+/** The route that a user who must enable two-factor authentication is kept on. */
+export const TWO_FACTOR_SETUP_PATH = '/two-factor/setup';
 
 /** Loads the login page with next set to the page now shown. */
 function toLogin(): void {
@@ -23,10 +27,11 @@ function toLogin(): void {
 /**
  * The frame of every page after login. It reads the signed-in user
  * (GET /me), answers the states of the session that the API reports (the
- * login page for an ended session, the password change, the
- * re-authentication dialog, a new CSRF token), shows the pages in the
- * language and theme of the user, keeps a user who must change the
- * password on that page, and runs the change notifications.
+ * login page for an ended session, the password change, the enrollment of
+ * two-factor authentication, the re-authentication dialog, a new CSRF
+ * token), shows the pages in the language and theme of the user, keeps a
+ * user who must change the password or enable two-factor authentication
+ * on that page, and runs the change notifications.
  */
 export function SessionGate() {
     if (SIGNED_IN === false) {
@@ -81,6 +86,10 @@ function SignedIn() {
                 invalidate('me');
                 void navigate(PASSWORD_CHANGE_PATH, { replace: true });
             },
+            totpEnrollment() {
+                invalidate('me');
+                void navigate(TWO_FACTOR_SETUP_PATH, { replace: true });
+            },
         });
         return () => setSessionHooks({});
     }, [navigate, requestReauth]);
@@ -100,7 +109,7 @@ function SignedIn() {
         }
     }, [theme]);
 
-    const active = me !== undefined && !me.must_change_password;
+    const active = me !== undefined && !me.must_change_password && !mustEnrollTotp(me);
     useEffect(() => {
         if (active) {
             return startNotifications(() => endSession());
@@ -123,6 +132,9 @@ function SignedIn() {
     }
     if (me.must_change_password && location.pathname !== PASSWORD_CHANGE_PATH) {
         return <Navigate to={PASSWORD_CHANGE_PATH} replace />;
+    }
+    if (mustEnrollTotp(me) && location.pathname !== TWO_FACTOR_SETUP_PATH) {
+        return <Navigate to={TWO_FACTOR_SETUP_PATH} replace />;
     }
     return (
         <MeContext value={me}>

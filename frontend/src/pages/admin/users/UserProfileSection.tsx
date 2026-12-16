@@ -7,6 +7,7 @@ import type { AdminUserDetail, UserUpdate } from '../../../api/types';
 import { Button } from '../../../components/Button';
 import { EMAIL_INPUT, SelectField, TextField } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
+import { LanguageOption } from '../../../components/LanguageOption';
 import { Section } from '../../../components/PageHeader';
 import { QuotaField, quotaBytes, quotaValue, type QuotaValue } from '../../../components/QuotaField';
 import { TEXT_LINK } from '../../../components/styles';
@@ -137,9 +138,7 @@ export function UserProfileSection({
                     onChange={e => setLanguage(e.currentTarget.value)}
                 >
                     {LANGUAGES.map(l => (
-                        <option key={l.code} value={l.code} lang={l.code}>
-                            {l.name}
-                        </option>
+                        <LanguageOption key={l.code} language={l} />
                     ))}
                 </SelectField>
                 <TimezonePicker label={t('settings.timezone')} value={timezone} onChange={setTimezone} />

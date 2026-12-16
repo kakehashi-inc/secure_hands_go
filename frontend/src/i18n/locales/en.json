@@ -11,6 +11,7 @@
         "account": "Personal settings",
         "preferences": "Profile and display",
         "security": "Login and security",
+        "twoFactorSetup": "Set up two-factor authentication",
         "apiKeys": "API keys",
         "users": "Users",
         "groups": "Groups",
@@ -23,7 +24,8 @@
         "logs": "Logs",
         "privacy": "Personal data requests",
         "passwordForgot": "Reset your password",
-        "passwordReset": "Set a new password"
+        "passwordReset": "Set a new password",
+        "legal": "Open source licenses"
     },
     "notFound": {
         "description": "Check the URL.",
@@ -95,7 +97,11 @@
         "password": "Password",
         "submit": "Log in",
         "failed": "The login ID or the password is incorrect.",
-        "secondFactorUnavailable": "This account needs two-factor authentication to log in, which this screen cannot accept. Contact the site administrator.",
+        "codeDescription": "Enter the 6-digit code shown in your authenticator app.",
+        "recoveryDescription": "If you cannot use your authenticator app, enter one of the recovery codes you saved. A used recovery code cannot be used again.",
+        "verify": "Verify",
+        "restart": "The login has expired or too many wrong codes were entered. Start again with your login ID and password.",
+        "back": "Back to the login ID and password",
         "forgot": "Forgot your password?"
     },
     "reauth": {
@@ -129,6 +135,7 @@
         "displayName": "Display name",
         "loginId": "Email address (login ID)",
         "language": "Language",
+        "languageMachine": "{{name}} (machine translation)",
         "timezone": "Time zone",
         "theme": "Theme",
         "themes": {
@@ -202,6 +209,45 @@
         "codeResent": "The verification code has been sent again",
         "cancelChange": "Cancel the change",
         "emailChanged": "Your email address has been changed"
+    },
+    "twoFactor": {
+        "title": "Two-factor authentication",
+        "description": "When you log in, you enter a code from an authenticator app in addition to your password.",
+        "statusOn": "On",
+        "statusOff": "Off",
+        "required": "Required",
+        "requiredDescription": "This site requires two-factor authentication, so it cannot be turned off.",
+        "setupDescription": "This site requires two-factor authentication. Turn it on with an authenticator app before you use the other pages.",
+        "start": "Start setup",
+        "intro": "Have an authenticator app that supports TOTP ready, for example on your phone, before you start. When it is turned on, your sessions other than this browser are logged out.",
+        "scan": "Scan this QR code with your authenticator app.",
+        "qrLabel": "QR code for the authenticator app",
+        "manual": "If you cannot scan it, enter this key in the authenticator app.",
+        "secret": "Setup key",
+        "enterCode": "Enter the 6-digit code shown in the app to turn on two-factor authentication.",
+        "code": "Code from the authenticator app",
+        "codeWrong": "The code is incorrect. Check that the time of your device is correct and enter a new code.",
+        "expiresAt": "Expires:",
+        "expired": "The setup has expired. Start again from the beginning.",
+        "enable": "Turn on",
+        "enabled": "Two-factor authentication is on",
+        "recoveryRemaining": "Unused recovery codes: {{remaining}}",
+        "recoveryLow": "Only a few unused recovery codes are left. Create new recovery codes.",
+        "recoveryLowLink": "Open Login and security",
+        "regenerate": "New recovery codes",
+        "regenerateConfirm": "Ten new recovery codes are created. All current recovery codes stop working at once.",
+        "disable": "Turn off",
+        "disableTitle": "Turn off two-factor authentication?",
+        "disableConfirm": "The recovery codes stop working too, and your sessions other than this browser are logged out. API keys are not revoked.",
+        "disabled": "Two-factor authentication is off",
+        "codes": {
+            "title": "Save your recovery codes",
+            "once": "The recovery codes are shown only now. When you cannot use your authenticator app, each one can be used once instead of a code to log in or to reset your password. Keep them in a safe place.",
+            "saveText": "Save as a text file",
+            "print": "Print",
+            "kept": "I saved them in a safe place",
+            "done": "Done"
+        }
     },
     "sessions": {
         "caption": "Browser sessions",
@@ -283,8 +329,8 @@
     },
     "permissions": {
         "shared": {
-            "view": "View shared",
-            "manage": "Manage shared"
+            "view": "View Shared",
+            "manage": "Manage Shared"
         },
         "others": {
             "view": "View data of other users",
@@ -301,8 +347,8 @@
         },
         "help": {
             "shared": {
-                "view": "Can view and download data without an owner (shared).",
-                "manage": "Can edit and delete shared data. Includes View shared."
+                "view": "Can view and download data without an owner (Shared).",
+                "manage": "Can edit and delete data in Shared. Includes View Shared."
             },
             "others": {
                 "view": "Can view and download the data of other users and groups.",
@@ -323,7 +369,7 @@
         "showDeleted": "Show deleted",
         "handling": "What happens to the owned files and file requests",
         "handlingDelete": "Delete them",
-        "handlingShared": "Move them to shared",
+        "handlingShared": "Move them to Shared",
         "handlingTransfer": "Move them to a user or a group",
         "transferTo": "Move to",
         "transferUser": "User",
@@ -419,6 +465,10 @@
         "newPassword": "New password",
         "reissueDone": "Password reissued",
         "reissueDoneText": "The user must change the password at the next login.",
+        "resetTotp": "Reset two-factor authentication",
+        "resetTotpHelp": "Turns off two-factor authentication of a user who lost the authenticator app and the recovery codes. Every session of this user is logged out.",
+        "resetTotpConfirm": "Two-factor authentication of this user is turned off, the recovery codes are removed and every browser of this user is logged out. When the site requires two-factor authentication, the user is asked to set it up again at the next login. API keys are not revoked.",
+        "resetTotpDone": "Two-factor authentication has been reset",
         "sessions": "Browser sessions",
         "noSessions": "No browser is logged in.",
         "revokeSessions": "Log out all sessions",
@@ -545,6 +595,9 @@
         "verificationFailed": "The verification code is incorrect. {{remaining}} attempts remain.",
         "verificationExpired": "The verification code has expired. Request a new one.",
         "totpFailed": "The two-factor authentication code or the recovery code is incorrect.",
+        "totpRequired": "This site requires two-factor authentication, so it cannot be turned off.",
+        "totpEnabled": "Two-factor authentication is already on.",
+        "totpNotEnabled": "Two-factor authentication is not on.",
         "unsupportedMediaType": "Files of this type cannot be used.",
         "userNotDeleted": "Only a deleted user can be anonymized."
     },
@@ -566,7 +619,7 @@
     },
     "owner": {
         "shared": "Shared",
-        "sharedDescription": "Data without an owner, handled by people with the shared permissions.",
+        "sharedDescription": "Data without an owner, handled by people with the Shared permissions.",
         "deletedGroup": "Deleted group: {{name}}",
         "noRecord": "No record"
     },
@@ -860,7 +913,7 @@
             "filtered": "No files match the filters.",
             "mine": "No files yet. Drop files on the panel above, or paste them on this page to upload.",
             "group": "Your groups have no files.",
-            "shared": "There are no shared files.",
+            "shared": "There are no files in Shared.",
             "others": "There are no files of others."
         },
         "bulk": {
@@ -1226,9 +1279,9 @@
             "passwordOn": "Set an access password",
             "passwordRequiredBySite": "This site requires an access password for every link.",
             "newPassword": "New access password",
-            "passwordHelp": "Tell it to the people who send files in a way other than the URL.",
+            "passwordHelp": "Give it to the people who upload through this link separately from the URL.",
             "noPasswordWarning": "Anyone who knows the URL can send files to a link without an access password.",
-            "e2eNote": "The sender's browser encrypts the files, their names and comments. Only recipients that have received the link key can open the received files. Creating or enabling it needs your E2E key.",
+            "e2eNote": "The browser that uploads the files encrypts them, their names and comments. Only recipients that have received the link key can open the received files. Creating or enabling it needs your E2E key.",
             "e2eUnlock": "Unlock your E2E key to make the key of the E2E link."
         },
         "members": {
@@ -2035,5 +2088,15 @@
         "useCode": "Use a two-factor authentication code",
         "submit": "Set password",
         "done": "Your password has been set. Log in with the new password."
+    },
+    "legal": {
+        "license": "{{product}} is licensed under the {{license}}.",
+        "licenseFile": "The full text of the license",
+        "noticeFile": "The copyright and attribution notices",
+        "thirdPartyFile": "The licenses of all third-party software in one text file",
+        "thirdParty": "Third-party software",
+        "thirdPartyDescription": "{{product}} includes the following software. Open a name to show its license; license texts are shown in their original language.",
+        "licenseOf": "License: {{license}}",
+        "qrTrademark": "QR Code is registered trademark of DENSO WAVE INCORPORATED."
     }
 }

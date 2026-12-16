@@ -28,11 +28,12 @@ func TestAuthLogFail2banFilter(t *testing.T) {
 	log.Failure(v6, AuthKindAPIKey)
 	log.Success(v4, AuthKindLogin, 3)
 	log.RateLimited(v4, AuthKindLogin)
+	log.TwoFactorChanged(3, TwoFactorReset)
 
 	re := fail2banRegexp(t)
 	var hosts []string
 	lines := strings.Split(strings.TrimSuffix(readFile(t, authLog), "\n"), "\n")
-	if len(lines) != 4 {
+	if len(lines) != 5 {
 		t.Fatalf("auth.log has %d lines:\n%s", len(lines), strings.Join(lines, "\n"))
 	}
 	for _, line := range lines {

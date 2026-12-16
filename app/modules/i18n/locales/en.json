@@ -30,6 +30,18 @@
       "subject": "Your password was changed",
       "body": "The password of your {{site}} account was changed at {{changed_at}}. If you did not make this change, contact the site administrator immediately."
     },
+    "twoFactorDisabled": {
+      "subject": "Two-factor authentication was turned off",
+      "body": "Two-factor authentication of your {{site}} account was turned off at {{changed_at}}. Signing in now needs only the password. If you did not make this change, contact the site administrator immediately."
+    },
+    "twoFactorReset": {
+      "subject": "Two-factor authentication was reset",
+      "body": "An administrator reset the two-factor authentication of your {{site}} account at {{changed_at}}. Every browser session of the account was logged out. After you log in, set up two-factor authentication again in the personal settings. If you did not ask for this, contact the site administrator immediately."
+    },
+    "twoFactorLocked": {
+      "subject": "Logins were stopped after wrong codes",
+      "body": "Wrong two-factor authentication codes were entered several times, so logins to your {{site}} account are stopped for a while from {{locked_at}}. Entering a code needs the password or a password reset link sent to this address. If this was not you, change your password as soon as you can log in, and contact the site administrator."
+    },
     "test": {
       "subject": "Test email",
       "body": "This is a test email to check the email settings of {{site}}. If you received it, sending email works."

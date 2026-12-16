@@ -58,27 +58,29 @@ func UsePasswordResetToken(ctx context.Context, q Querier, userID int64, tokenHa
 	return n == 1, err
 }
 
-// AddPasswordResetFailure counts a wrong second factor on the pending reset
-// whose token has tokenHash: the count rises by one, and the reset is
-// removed when the count would reach maxFailures. Each step is one
-// statement on the row of tokenHash, so failures counted at the same time
-// are all counted and a reset with a new token keeps its own count. It
-// returns the new count (maxFailures when removed), or 0 when there is no
-// such reset.
-func AddPasswordResetFailure(ctx context.Context, q Querier, tokenHash string, maxFailures int64) (int64, error) {
+// TakePasswordResetAttempt takes, before a second factor is checked with
+// the pending reset whose token has tokenHash, one of the maxAttempts tries
+// of the reset and returns the number of the try (1 to maxAttempts). Tries
+// taken at the same time get different numbers, and a reset with a new
+// token has tries of its own. It returns 0, changing nothing, when there is
+// no such reset or its tries are all taken.
+func TakePasswordResetAttempt(ctx context.Context, q Querier, tokenHash string, maxAttempts int64) (int64, error) {
 	var n int64
 	err := q.QueryRowContext(ctx,
 		`UPDATE password_reset_tokens SET failed_attempts = failed_attempts + 1
 		  WHERE token_hash = ? AND failed_attempts < ? RETURNING failed_attempts`,
-		tokenHash, maxFailures-1).Scan(&n)
-	if !errors.Is(err, sql.ErrNoRows) {
-		return n, err
+		tokenHash, maxAttempts).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
 	}
-	removed, err := execAffected(ctx, q, `DELETE FROM password_reset_tokens WHERE token_hash = ?`, tokenHash)
-	if err != nil || removed == 0 {
-		return 0, err
-	}
-	return maxFailures, nil
+	return n, err
+}
+
+// DeletePasswordResetTokenByHash removes the pending reset whose token has
+// tokenHash and reports whether there was one.
+func DeletePasswordResetTokenByHash(ctx context.Context, q Querier, tokenHash string) (bool, error) {
+	n, err := execAffected(ctx, q, `DELETE FROM password_reset_tokens WHERE token_hash = ?`, tokenHash)
+	return n == 1, err
 }
 
 // NextPasswordResetExpiry returns the earliest expiry of the pending resets,

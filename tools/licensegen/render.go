@@ -21,7 +21,7 @@ license files that come with it.
 `
 
 // ecosystemOrder is the order of the ecosystems in the notices.
-var ecosystemOrder = map[string]int{ecosystemGoStdlib: 0, ecosystemGo: 1, ecosystemNpm: 2, ecosystemAsset: 3}
+var ecosystemOrder = map[string]int{ecosystemGoStdlib: 0, ecosystemGo: 1, ecosystemNpm: 2, ecosystemAsset: 3, ecosystemPypi: 4}
 
 // sortDependencies sorts deps by ecosystem (the Go distribution, Go modules,
 // npm packages, assets) and then by name.

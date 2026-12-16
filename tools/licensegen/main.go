@@ -1,8 +1,8 @@
 // Command licensegen writes THIRD_PARTY_LICENSES.txt, the license texts of
 // the third-party software in the release, and checks every dependency of
-// the release, the tests and the frontend build against the reviewed entries
-// of tools/licensegen/approved.json. It uses only the standard library and
-// the go command.
+// the release, the tests, the frontend build and the Python scripts below
+// scripts/ against the reviewed entries of tools/licensegen/approved.json.
+// It uses only the standard library and the go command.
 //
 // The release consists of the packages linked into the binaries of the six
 // release targets (go list -deps), the Go distribution, the npm packages
@@ -38,6 +38,7 @@ const (
 	noticeFile   = "NOTICE"
 	frontendDir  = "frontend"
 	reportFile   = "frontend/.license-report.json"
+	scriptsDir   = "scripts"
 )
 
 // Exit codes.
@@ -105,6 +106,11 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 		return fail(err)
 	}
 	deps = append(deps, npmDeps...)
+	pyDeps, err := pythonDependencies(filepath.Join(o.root, scriptsDir))
+	if err != nil {
+		return fail(err)
+	}
+	deps = append(deps, pyDeps...)
 	sortDependencies(deps)
 	installed, err := installedPackages(filepath.Join(o.root, frontendDir, "node_modules"))
 	if err != nil {
@@ -168,15 +174,16 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 }
 
 // entryFor returns a draft entry for the dependency or installed npm package
-// named name, with the hashes of its license files and the license that its
-// package.json declares. The license of a Go module and the review date are
-// left for the reviewer.
+// named name, with the hashes of its license files, the license that its
+// package.json declares and, for a pypi package, the pinned version. The
+// license of a Go module or a pypi package and the review date are left for
+// the reviewer.
 func entryFor(name string, deps []*dependency, installed []installedPackage) (entry, bool) {
 	for _, d := range deps {
 		if d.name != name {
 			continue
 		}
-		e := entry{Ecosystem: d.ecosystem, Name: d.name, License: d.declared, Scope: d.scope}
+		e := entry{Ecosystem: d.ecosystem, Name: d.name, Version: d.version, License: d.declared, Scope: d.scope}
 		if e.recordsFiles() {
 			e.Files = hashFiles(d.files)
 		}

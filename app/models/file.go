@@ -290,6 +290,16 @@ func UpdateFile(ctx context.Context, q Querier, f *File, updatedAt int64) (bool,
 	return true, nil
 }
 
+// ReplaceFilePasswordHash replaces the password hash of the file from
+// oldHash to newHash (the same password hashed in another form) without
+// counting it as a change of the file: row_version, updated_at and
+// password_version stay. It reports false, changing nothing, when the hash
+// is no longer oldHash.
+func ReplaceFilePasswordHash(ctx context.Context, q Querier, id int64, oldHash, newHash string) (bool, error) {
+	n, err := execAffected(ctx, q, `UPDATE files SET password_hash = ? WHERE id = ? AND password_hash = ?`, newHash, id, oldHash)
+	return n == 1, err
+}
+
 // GetFileByHotlinkToken returns the file with the hotlink token, or
 // sql.ErrNoRows.
 func GetFileByHotlinkToken(ctx context.Context, q Querier, token string) (File, error) {

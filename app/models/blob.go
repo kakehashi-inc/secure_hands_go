@@ -214,3 +214,33 @@ func ListBlobRefMismatches(ctx context.Context, q Querier) ([]BlobRefMismatch, e
 	}, `SELECT b.id, b.ref_count, COUNT(f.id) FROM blobs b LEFT JOIN files f ON f.blob_id = b.id
 	     GROUP BY b.id HAVING b.ref_count <> COUNT(f.id) ORDER BY b.id`)
 }
+
+// NextBlobToMove returns the blob with the lowest id above afterID that is
+// stored on the storage backend from, or, when from is 0, on any backend
+// other than to; sql.ErrNoRows when there is none.
+func NextBlobToMove(ctx context.Context, q Querier, to, from, afterID int64) (Blob, error) {
+	return scanBlob(q.QueryRowContext(ctx,
+		`SELECT `+blobColumns+` FROM blobs
+		 WHERE storage_backend_id <> ? AND (? = 0 OR storage_backend_id = ?) AND id > ?
+		 ORDER BY id LIMIT 1`, to, from, from, afterID))
+}
+
+// CountBlobsToMove returns the number and the total stored size of the
+// blobs that NextBlobToMove goes through.
+func CountBlobsToMove(ctx context.Context, q Querier, to, from int64) (n, bytes int64, err error) {
+	err = q.QueryRowContext(ctx,
+		`SELECT COUNT(*), coalesce(sum(stored_size), 0) FROM blobs
+		 WHERE storage_backend_id <> ? AND (? = 0 OR storage_backend_id = ?)`, to, from, from).Scan(&n, &bytes)
+	return n, bytes, err
+}
+
+// MoveBlob makes the object newKey of the storage backend to the stored
+// object of the blob with id, provided that it is still the object oldKey
+// of the backend from, and reports whether it did. The old object is queued
+// for deletion by the schema trigger.
+func MoveBlob(ctx context.Context, q Querier, id, from int64, oldKey string, to int64, newKey string) (bool, error) {
+	n, err := execAffected(ctx, q,
+		`UPDATE blobs SET storage_backend_id = ?, object_key = ?
+		 WHERE id = ? AND storage_backend_id = ? AND object_key = ?`, to, newKey, id, from, oldKey)
+	return n == 1, err
+}

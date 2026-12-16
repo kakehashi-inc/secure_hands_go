@@ -53,9 +53,12 @@ type EncryptExistingResult struct {
 // It runs while the server runs; the blobs are chosen again on every run,
 // so a run that stops continues on the next one. A blob that fails, and
 // every blob of a storage that cannot be opened, is logged and counted, and
-// the run goes on. A dry run only counts. A run that encrypted blobs is
-// audited (storage.encrypt_existing). progress, when set, receives the
-// blobs done so far and the total.
+// the run goes on. A blob whose temporary ciphertext would leave the data
+// directory too little free space (checkTempSpace) stops the run with a
+// *TempSpaceError, before anything of that blob is written. A dry run only
+// counts. A run that encrypted blobs is audited (storage.encrypt_existing),
+// also when it stops. progress, when set, receives the blobs done so far
+// and the total.
 func (s *Files) EncryptExisting(ctx context.Context, actor *Actor, dryRun bool, progress func(done, total int64)) (EncryptExistingResult, error) {
 	var out EncryptExistingResult
 	rows, err := models.ListStorageBackends(ctx, s.db)
@@ -85,18 +88,17 @@ func (s *Files) EncryptExisting(ctx context.Context, actor *Actor, dryRun bool, 
 			continue
 		}
 		if err := s.encryptBackend(ctx, backend, rows[i].ID, &out, total, progress); err != nil {
-			return out, err
+			return out, s.finishEncrypt(ctx, actor, &out, err)
 		}
 	}
-	if out.Blobs > 0 {
-		err := s.audit.Record(ctx, s.db, actor, AuditEvent{Action: ActionStorageEncryptExisting,
-			Details: map[string]any{"blobs": out.Blobs, "bytes": out.Bytes, "failed": out.Failed}})
-		if err != nil {
-			return out, err
-		}
-		s.recompute()
-	}
-	return out, nil
+	return out, s.finishEncrypt(ctx, actor, &out, nil)
+}
+
+// finishEncrypt audits the run of out when it encrypted blobs, also when it
+// stops with cause, and returns cause, or the failure to audit.
+func (s *Files) finishEncrypt(ctx context.Context, actor *Actor, out *EncryptExistingResult, cause error) error {
+	return s.finishBlobRun(ctx, actor, ActionStorageEncryptExisting, out.Blobs,
+		map[string]any{"blobs": out.Blobs, "bytes": out.Bytes, "failed": out.Failed}, cause)
 }
 
 // encryptBackend encrypts the plain blobs of the storage backend (the row
@@ -114,6 +116,8 @@ func (s *Files) encryptBackend(ctx context.Context, backend storage.Backend, bac
 		after = blob.ID
 		done, err := s.encryptBlob(ctx, backend, &blob)
 		switch {
+		case isTempSpaceError(err):
+			return err
 		case err != nil:
 			if ctx.Err() != nil {
 				return ctx.Err()
@@ -131,12 +135,17 @@ func (s *Files) encryptBackend(ctx context.Context, backend storage.Backend, bac
 }
 
 // encryptBlob encrypts the object of blob, stored on backend, into a new
-// object and records it, reporting false when the blob changed meanwhile
-// (the new object is then removed).
+// object and records it, reporting false when the blob changed meanwhile.
+// Before writing it checks the free space for the temporary file
+// (checkTempSpace). The new object is removed unless the blob points at it.
 func (s *Files) encryptBlob(ctx context.Context, backend storage.Backend, blob *models.Blob) (bool, error) {
 	chunkSize := int64(encryption.SHC1ChunkSize)
 	if blob.E2EHeader != nil {
 		chunkSize = encryption.SHC1DoubleChunkSize
+	}
+	storedSize := encryption.SHC1StoredSize(blob.StoredSize, chunkSize)
+	if err := s.checkTempSpace(ctx, storedSize); err != nil {
+		return false, err
 	}
 	dek, err := encryption.NewDataKey()
 	if err != nil {
@@ -154,8 +163,7 @@ func (s *Files) encryptBlob(ctx context.Context, backend storage.Backend, blob *
 	if err != nil {
 		return false, err
 	}
-	enc := models.EncryptedBlob{ObjectKey: key, ServerHeader: header.Bytes(),
-		StoredSize:       encryption.SHC1StoredSize(blob.StoredSize, chunkSize),
+	enc := models.EncryptedBlob{ObjectKey: key, ServerHeader: header.Bytes(), StoredSize: storedSize,
 		DigestChunkBytes: encryptDigestChunks * (chunkSize + encryption.TagSize)}
 	temp := encryptTempPrefix + key
 	if enc.StoredDigest, err = s.writeEncrypted(ctx, backend, blob, c, temp, enc.DigestChunkBytes); err != nil {
@@ -179,10 +187,8 @@ func (s *Files) encryptBlob(ctx context.Context, backend storage.Backend, blob *
 		done, err = models.SetBlobEncrypted(ctx, tx, blob.ID, blob.ObjectKey, enc)
 		return err
 	})
-	if err != nil || !done {
-		if derr := backend.Delete(context.WithoutCancel(ctx), key); derr != nil {
-			slog.Warn("failed to remove an unused encrypted object", "key", key, "error", derr)
-		}
+	if (err != nil || !done) && s.removeUnusedObject(ctx, backend, blob.StorageBackendID, blob.ID, key) {
+		return true, nil
 	}
 	return done, err
 }

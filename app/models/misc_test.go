@@ -131,6 +131,34 @@ func TestLegacyLinks(t *testing.T) {
 			t.Errorf("legacy ID %q = %v, want a CHECK constraint failure", id, err)
 		}
 	}
+	// ValidLegacyID accepts exactly the IDs that the CHECK constraint
+	// accepts.
+	for i, id := range []string{"a", strings.Repeat("Z", 128), strings.Repeat("b", 129), ".", "..", "...", ".a",
+		"a..b", "~-_.", "a/b", "a\\b", "a%41", "\u00e9t\u00e9", "a\x00", " a", "A+B", ""} {
+		row := models.LegacyLink{Kind: models.LegacyLinkHotlink, LegacyID: id, FileID: &file, ImportedAt: int64(i)}
+		err := models.InsertLegacyLink(ctx, db, row)
+		if valid := models.ValidLegacyID(id); valid != (err == nil) || !valid && !models.IsCheckViolation(err) {
+			t.Errorf("legacy ID %q: ValidLegacyID %v, insert %v", id, valid, err)
+		}
+	}
+	links, err := models.ListLegacyLinks(ctx, db, models.LegacyLinkDownload)
+	if err != nil || len(links) != 2 || links[0].LegacyID != "Ab_9.~-x" || links[1].LegacyID != "ab_9.~-x" ||
+		links[0].Kind != models.LegacyLinkDownload || *links[0].FileID != file || links[0].ImportedAt != 1 {
+		t.Errorf("download links = %+v, %v", links, err)
+	}
+	all, err := models.ListLegacyLinks(ctx, db, "")
+	if err != nil || len(all) != 2+6 || all[0].Kind != models.LegacyLinkDownload || all[2].Kind != models.LegacyLinkHotlink {
+		t.Errorf("all links = %+v, %v", all, err)
+	}
+	if err := models.ClearLegacyLinks(ctx, db, file, models.LegacyLinkHotlink); err != nil {
+		t.Fatal(err)
+	}
+	counts, err := models.CountLegacyLinks(ctx, db)
+	if err != nil || counts[models.LegacyLinkDownload] != (models.LegacyLinkCount{Total: 2}) ||
+		counts[models.LegacyLinkHotlink] != (models.LegacyLinkCount{Total: 6, Detached: 6}) {
+		t.Errorf("counts = %+v, %v", counts, err)
+	}
+
 	// Removing the file keeps the link, which then points nowhere.
 	if err := models.DeleteFile(ctx, db, file); err != nil {
 		t.Fatal(err)

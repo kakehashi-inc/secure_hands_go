@@ -125,6 +125,58 @@ func TestBlobReferencesAndGarbage(t *testing.T) {
 		StoredDigest: hex64(1), DigestChunkBytes: 1, ServerHeader: []byte{1}, CreatedAt: 1}))
 }
 
+func TestMoveBlob(t *testing.T) {
+	db := openDB(t)
+	owner := newUser(t, db, "owner@example.test", models.RoleUser)
+	s3 := models.StorageBackend{Kind: models.StorageKindS3, Name: "s3", Location: `{"bucket":"b"}`, Options: "{}", CreatedAt: 1}
+	if err := models.InsertStorageBackend(ctx, db, &s3); err != nil {
+		t.Fatal(err)
+	}
+	first, second := newBlob(t, db, 1, 10), newBlob(t, db, 2, 20)
+	newFile(t, db, 1, first, 10, owner)
+	newFile(t, db, 2, second, 20, owner)
+
+	if n, size, err := models.CountBlobsToMove(ctx, db, s3.ID, 0); err != nil || n != 2 || size != 30 {
+		t.Errorf("to move to S3 = %d %d %v", n, size, err)
+	}
+	if n, _, err := models.CountBlobsToMove(ctx, db, models.LocalStorageBackendID, s3.ID); err != nil || n != 0 {
+		t.Errorf("to move from S3 = %d %v", n, err)
+	}
+	b, err := models.NextBlobToMove(ctx, db, s3.ID, models.LocalStorageBackendID, 0)
+	if err != nil || b.ID != first {
+		t.Fatalf("next blob = %+v, %v", b, err)
+	}
+	// The move is refused once the blob points at another object.
+	if ok, err := models.MoveBlob(ctx, db, first, models.LocalStorageBackendID, hex32(7), s3.ID, hex32(8)); err != nil || ok {
+		t.Errorf("move from a stale key = %v %v", ok, err)
+	}
+	if ok, err := models.MoveBlob(ctx, db, first, s3.ID, b.ObjectKey, s3.ID, hex32(8)); err != nil || ok {
+		t.Errorf("move from a stale storage = %v %v", ok, err)
+	}
+	if ok, err := models.MoveBlob(ctx, db, first, models.LocalStorageBackendID, b.ObjectKey, s3.ID, hex32(8)); err != nil || !ok {
+		t.Fatalf("move = %v %v", ok, err)
+	}
+	moved, err := models.GetBlob(ctx, db, first)
+	if err != nil || moved.StorageBackendID != s3.ID || moved.ObjectKey != hex32(8) || moved.StoredDigest != b.StoredDigest {
+		t.Errorf("moved blob = %+v, %v", moved, err)
+	}
+	var reason string
+	var backend int64
+	if err := db.QueryRowContext(ctx, `SELECT storage_backend_id, reason FROM storage_garbage WHERE object_key = ?`,
+		b.ObjectKey).Scan(&backend, &reason); err != nil || backend != models.LocalStorageBackendID || reason != models.GarbageRewritten {
+		t.Errorf("old object: backend %d, reason %q, %v", backend, reason, err)
+	}
+	if b, err := models.NextBlobToMove(ctx, db, s3.ID, 0, first); err != nil || b.ID != second {
+		t.Errorf("next blob after the first = %+v, %v", b, err)
+	}
+	if _, err := models.NextBlobToMove(ctx, db, s3.ID, 0, second); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("next blob after the last = %v", err)
+	}
+	if b, err := models.NextBlobToMove(ctx, db, models.LocalStorageBackendID, 0, 0); err != nil || b.ID != first {
+		t.Errorf("next blob back to the local storage = %+v, %v", b, err)
+	}
+}
+
 func TestFileChecks(t *testing.T) {
 	db := openDB(t)
 	owner := newUser(t, db, "owner@example.test", models.RoleUser)
@@ -209,6 +261,35 @@ func TestFileChecks(t *testing.T) {
 	expectCheck(t, err)
 	mustExec(t, db, `UPDATE files SET downloads_remaining = downloads_remaining - 1,
 		download_count = download_count + 1, last_downloaded_at = 9 WHERE id = ?`, limited.ID)
+}
+
+func TestReplaceFilePasswordHash(t *testing.T) {
+	db := openDB(t)
+	owner := newUser(t, db, "owner@example.test", models.RoleUser)
+	blob := newBlob(t, db, 1, 10)
+	legacy := "$sh-legacy-sha1-scrypt$v=1$ln=15,r=8,p=3$AAECAwQFBgcICQoLDA0ODw$" +
+		"i0ZVreXexxn4Byr1nCxmB8vBRKchn3SEXzYzIcVz75M"
+	argon := "$argon2id$v=19$m=19456,t=2,p=1$gIGCg4SFhoeIiYqLjI2Ojw$9VKgJhlL59LqLILJtUjKRj+hKfOvvbS8V9aBI5kKE/M"
+	f := sentFile(1, blob, 10, owner)
+	f.PasswordHash, f.PasswordVersion = &legacy, 2
+	if err := models.InsertFile(ctx, db, &f); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := models.ReplaceFilePasswordHash(ctx, db, f.ID, legacy, argon); err != nil || !ok {
+		t.Fatalf("ReplaceFilePasswordHash = %v, %v", ok, err)
+	}
+	got, err := models.GetFile(ctx, db, f.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *got.PasswordHash != argon || got.PasswordVersion != 2 || got.RowVersion != f.RowVersion || got.UpdatedAt != f.UpdatedAt {
+		t.Errorf("after the replacement: hash %s version %d row %d updated %d", *got.PasswordHash,
+			got.PasswordVersion, got.RowVersion, got.UpdatedAt)
+	}
+	// The hash is no longer the legacy one: nothing changes.
+	if ok, err := models.ReplaceFilePasswordHash(ctx, db, f.ID, legacy, "$argon2id$other"); err != nil || ok {
+		t.Errorf("second ReplaceFilePasswordHash = %v, %v", ok, err)
+	}
 }
 
 func TestEndToEndFileColumns(t *testing.T) {

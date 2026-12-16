@@ -417,12 +417,13 @@ func TestMaintenanceNotSetUp(t *testing.T) {
 
 func TestLocalOnlyCommands(t *testing.T) {
 	for _, cmd := range []any{&MaintenanceVerifyCmd{}, &MaintenanceBackupCmd{}, &KeyRotateCmd{},
-		&StorageEncryptExistingCmd{}, &StorageDeleteCmd{}} {
+		&StorageEncryptExistingCmd{}, &StorageDeleteCmd{}, &StorageMoveCmd{}, &CompatLinksCmd{}} {
 		if err := CheckCommand(cmd, ConnFlags{Remote: true}); modules.ExitCodeOf(err) != modules.ExitArgument {
 			t.Errorf("%T in the remote mode = %v", cmd, err)
 		}
 	}
-	for _, cmd := range []any{&StorageStatusCmd{}, &StorageTestCmd{}, &StorageSetCmd{}, &StorageUpdateCmd{}} {
+	for _, cmd := range []any{&StorageStatusCmd{}, &StorageTestCmd{}, &StorageSetCmd{}, &StorageUpdateCmd{},
+		&CompatStatusCmd{}, &CompatEnableCmd{}, &CompatDisableCmd{}} {
 		if err := CheckCommand(cmd, ConnFlags{Remote: true}); err != nil {
 			t.Errorf("%T in the remote mode = %v", cmd, err)
 		}

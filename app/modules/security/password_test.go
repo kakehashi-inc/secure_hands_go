@@ -141,6 +141,7 @@ func TestArgon2Hashes(t *testing.T) {
 		{"leading zero", "$argon2id$v=19$m=065536,t=3,p=4$" + salt + "$" + key, false},
 		{"order", "$argon2id$v=19$t=3,m=65536,p=4$" + salt + "$" + key, false},
 		{"padding", "$argon2id$v=19$m=65536,t=3,p=4$" + salt + "==$" + key, false},
+		{"line break", "$argon2id$v=19$m=65536,t=3,p=4$" + salt[:8] + "\n" + salt[8:] + "$" + key, false},
 		{"short salt", "$argon2id$v=19$m=65536,t=3,p=4$AAAA$" + key, false},
 		{"short hash", "$argon2id$v=19$m=65536,t=3,p=4$" + salt + "$AAAA", false},
 		{"extra part", "$argon2id$v=19$m=65536,t=3,p=4$" + salt + "$" + key + "$", false},

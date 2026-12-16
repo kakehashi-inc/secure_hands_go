@@ -38,6 +38,7 @@ type cliRoot struct {
 	Request cli.RequestCmd `cmd:""`
 	Upload  cli.UploadCmd  `cmd:""`
 	Storage cli.StorageCmd `cmd:""`
+	Compat  cli.CompatCmd  `cmd:""`
 }
 
 // cliCall is one request of a command that is not auxiliary: the operation

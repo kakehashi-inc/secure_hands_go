@@ -18,13 +18,17 @@ const (
 	ecosystemGoStdlib = "go-stdlib"
 	ecosystemNpm      = "npm"
 	ecosystemAsset    = "asset"
+	ecosystemPypi     = "pypi"
 )
 
-// Scopes of the entries.
+// Scopes of the entries. script is a package that an operator script below
+// scripts/ needs to run (its requirements.txt); such a script is not part of
+// the release.
 const (
-	scopeDist  = "dist"
-	scopeTest  = "test"
-	scopeBuild = "build"
+	scopeDist   = "dist"
+	scopeTest   = "test"
+	scopeBuild  = "build"
+	scopeScript = "script"
 )
 
 // approved is the content of approved.json: the licenses allowed in the
@@ -44,9 +48,14 @@ type approved struct {
 // entry is the reviewed license of one dependency.
 type entry struct {
 	Ecosystem string `json:"ecosystem"`
-	// Name is the module path (go), the package name (npm, asset) or the
-	// name of the Go distribution (go-stdlib).
+	// Name is the module path (go), the package name (npm, asset), the
+	// normalized project name (pypi) or the name of the Go distribution
+	// (go-stdlib).
 	Name string `json:"name"`
+	// Version is, for a pypi package only, the version that the review
+	// covers; the requirements files pin one version of each package, and
+	// the wheels that hold its license files are not in the repository.
+	Version string `json:"version,omitempty"`
 	// License is an SPDX expression with AND and OR.
 	License string `json:"license"`
 	Scope   string `json:"scope"`
@@ -134,7 +143,11 @@ var allowedScopes = map[string][]string{
 	ecosystemGoStdlib: {scopeDist},
 	ecosystemNpm:      {scopeDist, scopeTest, scopeBuild},
 	ecosystemAsset:    {scopeDist},
+	ecosystemPypi:     {scopeScript, scopeBuild},
 }
+
+// pypiVersion matches a version pinned in a requirements file.
+var pypiVersion = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+!_-]*$`)
 
 // validate checks the fields of e.
 func (e *entry) validate() error {
@@ -158,12 +171,19 @@ func (e *entry) validate() error {
 	if _, err := time.Parse(time.DateOnly, e.Reviewed); err != nil {
 		return fmt.Errorf("reviewed %q is not a date (YYYY-MM-DD)", e.Reviewed)
 	}
+	if e.Ecosystem == ecosystemPypi {
+		if !pypiVersion.MatchString(e.Version) {
+			return fmt.Errorf("version %q is not the version of a pypi package", e.Version)
+		}
+	} else if e.Version != "" {
+		return fmt.Errorf("only a pypi package records a version")
+	}
 	if e.recordsFiles() {
 		if len(e.Files) == 0 {
 			return fmt.Errorf("files is empty")
 		}
 	} else if len(e.Files) != 0 {
-		return fmt.Errorf("an npm package of scope %s records no files", e.Scope)
+		return fmt.Errorf("an entry of %s scope %s records no files", e.Ecosystem, e.Scope)
 	}
 	paths := map[string]bool{}
 	for _, f := range e.Files {
@@ -213,9 +233,16 @@ func isLocalSlashPath(p string) bool {
 }
 
 // recordsFiles reports whether e records the hashes of its license files:
-// every entry except the npm packages used only by the build or the tests.
+// every entry except the npm packages used only by the build or the tests
+// and the pypi packages.
 func (e *entry) recordsFiles() bool {
-	return e.Ecosystem != ecosystemNpm || e.Scope == scopeDist
+	switch e.Ecosystem {
+	case ecosystemPypi:
+		return false
+	case ecosystemNpm:
+		return e.Scope == scopeDist
+	}
+	return true
 }
 
 // expression is a parsed SPDX license expression: a single identifier, or

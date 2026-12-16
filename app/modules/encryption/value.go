@@ -165,11 +165,11 @@ func EncodeText(sealed []byte) string {
 }
 
 // DecodeText returns the encrypted value of a text form. A text without
-// TextPrefix, with characters outside base64url without padding, or shorter
-// than SealedOverhead bytes is ErrMalformed.
+// TextPrefix, with characters outside base64url without padding (line breaks
+// included), or shorter than SealedOverhead bytes is ErrMalformed.
 func DecodeText(text string) ([]byte, error) {
 	rest, ok := strings.CutPrefix(text, TextPrefix)
-	if !ok {
+	if !ok || strings.ContainsAny(rest, "\r\n") {
 		return nil, ErrMalformed
 	}
 	sealed, err := base64.RawURLEncoding.Strict().DecodeString(rest)

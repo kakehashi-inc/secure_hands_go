@@ -85,7 +85,8 @@ func TestSealText(t *testing.T) {
 	if _, err := k.OpenSetting("smtp.username", text); !errors.Is(err, ErrDecrypt) {
 		t.Errorf("OpenSetting under another key = %v", err)
 	}
-	for _, bad := range []string{"", "pw", "enc:v1:", "enc:v1:@@@@", TextPrefix + "AAAA", "enc:v2:" + text[len(TextPrefix):], text + "="} {
+	for _, bad := range []string{"", "pw", "enc:v1:", "enc:v1:@@@@", TextPrefix + "AAAA", "enc:v2:" + text[len(TextPrefix):], text + "=", text + "\n",
+		text[:len(TextPrefix)+8] + "\r\n" + text[len(TextPrefix)+8:]} {
 		if _, err := DecodeText(bad); !errors.Is(err, ErrMalformed) {
 			t.Errorf("DecodeText(%q) = %v", bad, err)
 		}

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -40,11 +41,16 @@ var assetSources = []struct {
 type dependency struct {
 	ecosystem string
 	name      string
-	// scope is dist, test (Go modules used only by tests) or build (npm
-	// packages that are installed but not in the bundle).
+	// scope is dist, test (Go modules used only by tests), build (npm
+	// packages that are installed but not in the bundle, and pypi packages
+	// that only the development tools of a script need) or script (pypi
+	// packages that a script needs to run).
 	scope string
-	// dir is the root directory of the module or package.
+	// dir is the root directory of the module or package; for a pypi
+	// package, the requirements file that pins it.
 	dir string
+	// version is the version that the requirements files pin (pypi).
+	version string
 	// files are the license files, sorted by path.
 	files []licenseFile
 	// declared is the license field of package.json (npm and assets).
@@ -518,4 +524,87 @@ func installedPackages(nodeModules string) ([]installedPackage, error) {
 	}
 	err := walk(nodeModules)
 	return pkgs, err
+}
+
+// Requirements files of the Python scripts, in each directory below
+// scripts/. A package of requirementsFile has scope script; a package that
+// only requirementsDevFile adds has scope build.
+const (
+	requirementsFile    = "requirements.txt"
+	requirementsDevFile = "requirements-dev.txt"
+)
+
+// pinnedRequirement matches a requirement that pins one version: a project
+// name, "==" and a version.
+var pinnedRequirement = regexp.MustCompile(`^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)==([0-9A-Za-z][0-9A-Za-z.+!_-]*)$`)
+
+// pypiNameSeparators are the runs of characters that a normalized project
+// name replaces with "-".
+var pypiNameSeparators = regexp.MustCompile(`[-_.]+`)
+
+// pythonDependencies returns the pypi packages that the requirements files
+// of the directories below scriptsDir pin, each once, with scope script
+// when a requirementsFile pins it and build otherwise. Every requirement
+// must pin one version with "==", and all files must pin the same version
+// of a package.
+func pythonDependencies(scriptsDir string) ([]*dependency, error) {
+	byName := map[string]*dependency{}
+	var deps []*dependency
+	for _, f := range []struct{ name, scope string }{{requirementsFile, scopeScript}, {requirementsDevFile, scopeBuild}} {
+		files, err := filepath.Glob(filepath.Join(scriptsDir, "*", f.name))
+		if err != nil {
+			return nil, err
+		}
+		sort.Strings(files)
+		for _, file := range files {
+			pins, err := readRequirements(file)
+			if err != nil {
+				return nil, err
+			}
+			for _, pin := range pins {
+				if d := byName[pin.name]; d != nil {
+					if d.version != pin.version {
+						return nil, fmt.Errorf("pypi %s is pinned to %s in %s and to %s in %s", pin.name, d.version, d.dir, pin.version, file)
+					}
+					continue
+				}
+				d := &dependency{ecosystem: ecosystemPypi, name: pin.name, version: pin.version, scope: f.scope, dir: file}
+				byName[pin.name] = d
+				deps = append(deps, d)
+			}
+		}
+	}
+	return deps, nil
+}
+
+// pypiPin is a package and the version that a requirements file pins.
+type pypiPin struct{ name, version string }
+
+// readRequirements returns the packages that the requirements file at path
+// pins, with their names normalized (lower case, each run of "-", "_" and
+// "." as "-"). A line ending in a backslash continues on the next one;
+// comments, empty lines and option lines (such as -r and --hash) are
+// skipped, and so are the options after a requirement.
+func readRequirements(path string) ([]pypiPin, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	text := strings.ReplaceAll(strings.ReplaceAll(string(data), "\r\n", "\n"), "\\\n", " ")
+	var pins []pypiPin
+	for line := range strings.SplitSeq(text, "\n") {
+		if i := strings.Index(line, "#"); i >= 0 && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t') {
+			line = line[:i]
+		}
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "-") {
+			continue
+		}
+		m := pinnedRequirement.FindStringSubmatch(fields[0])
+		if m == nil {
+			return nil, fmt.Errorf("%s: %q does not pin one version with ==", path, fields[0])
+		}
+		pins = append(pins, pypiPin{name: strings.ToLower(pypiNameSeparators.ReplaceAllString(m[1], "-")), version: m[2]})
+	}
+	return pins, nil
 }

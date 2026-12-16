@@ -33,6 +33,43 @@ TOOLS_DIR=.tools
 # tools are built with it so that they read the Go version of the sources.
 GO_TOOLCHAIN=$(firstword $(filter go1.%,$(file < go.mod)))
 
+# The directories below scripts/ that hold a Python script of their own,
+# found by their requirements-dev.txt. make lint runs ruff check and ruff
+# format --check in each of them, and make test runs its unittest tests.
+PY_DIRS=$(patsubst %/requirements-dev.txt,%,$(wildcard scripts/*/requirements-dev.txt))
+
+# PY_VENV_ONLY=1 (make lint PY_VENV_ONLY=1, make test PY_VENV_ONLY=1) makes
+# the Python checks use only the venv of each directory, with the versions
+# and hashes of its requirements files, and fail without one; CI sets it.
+PY_VENV_ONLY ?=
+
+# The tool $(2) of the venv (.venv) of the directory $(1) when the venv has
+# it, otherwise $(3) from PATH (nothing with PY_VENV_ONLY=1).
+py_tool=$(firstword $(abspath $(wildcard $(1)/.venv/bin/$(2) $(1)/.venv/Scripts/$(2).exe)) $(if $(PY_VENV_ONLY),,$(3)))
+
+# Fails, with PY_VENV_ONLY=1, when the directory $(1) has no venv with the
+# tool $(2).
+define python_venv_check
+	$(if $(PY_VENV_ONLY),@test -n "$(call py_tool,$(1),$(2),)" || { echo "$(1)/.venv has no $(2): create it with python3 -m venv .venv and .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-dev.txt in $(1)" >&2; exit 1; })
+endef
+
+# ruff check and ruff format --check in the directory $(1); fails with the
+# way to install ruff when there is none.
+define python_lint
+	$(call python_venv_check,$(1),ruff)
+	@command -v $(call py_tool,$(1),ruff,ruff) >/dev/null || { echo "ruff is not installed: install $(1)/requirements-dev.txt into $(1)/.venv, or put ruff on PATH" >&2; exit 1; }
+	cd $(1) && $(call py_tool,$(1),ruff,ruff) check . && $(call py_tool,$(1),ruff,ruff) format --check .
+
+endef
+
+# The unittest tests of the directory $(1), with the Python of its venv or
+# python3 from PATH.
+define python_test
+	$(call python_venv_check,$(1),python)
+	cd $(1) && $(call py_tool,$(1),python,python3) -m unittest discover
+
+endef
+
 # OS detection for shell commands
 ifeq ($(OS),Windows_NT)
     MKDIR = powershell -Command "New-Item -ItemType Directory -Force -Path $(BIN_DIR) | Out-Null"
@@ -80,15 +117,17 @@ format:
 # macOS (the data directory lock, the file permission checks and the control
 # socket have OS-specific files), staticcheck, govulncheck, the modernc.org/libc
 # version, the third-party licenses, the absolute URLs of the frontend build
-# (they break a site under a base path), yarn lint (tsc and ESLint) and the
-# npm audit. staticcheck, govulncheck and the audit need access to
-# proxy.golang.org, vuln.go.dev and the npm registry.
+# (they break a site under a base path), yarn lint (tsc and ESLint), the
+# npm audit and ruff on the Python scripts (PY_DIRS). staticcheck,
+# govulncheck and the audit need access to proxy.golang.org, vuln.go.dev and
+# the npm registry.
 lint: frontend vet vet-windows vet-darwin staticcheck govulncheck
 	go test -run '^TestModerncLibcVersion$$' -count=1 .
 	go run ./tools/licensegen -check
 	go test -run '^TestFrontendDistRelativeURLs$$' -count=1 .
 	cd $(FRONTEND_DIR) && yarn lint
 	cd $(FRONTEND_DIR) && yarn npm audit --all --recursive --severity high
+	$(foreach d,$(PY_DIRS),$(call python_lint,$(d)))
 
 vet:
 	go vet ./...
@@ -115,9 +154,12 @@ govulncheck:
 licenses: frontend
 	go run ./tools/licensegen
 
+# The Go tests, the Vitest tests of the frontend and the unittest tests of
+# the Python scripts (PY_DIRS).
 test: frontend
 	go test ./...
 	cd $(FRONTEND_DIR) && yarn test
+	$(foreach d,$(PY_DIRS),$(call python_test,$(d)))
 
 # Integration tests of the S3 storage against versitygw, which the tests
 # start on 127.0.0.1 with a POSIX backend in a temporary directory, over http

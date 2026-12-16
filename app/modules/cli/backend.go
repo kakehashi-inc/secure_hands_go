@@ -233,6 +233,7 @@ type Backend interface {
 	uploadBackend
 	storageBackend
 	requestBackend
+	compatBackend
 }
 
 // Backend returns the Backend of the run, opening it on the first call: the

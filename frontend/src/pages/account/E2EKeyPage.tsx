@@ -293,11 +293,14 @@ export function E2EKeyPage() {
                 onDone={() => {
                     setRecoveryKey(null);
                     key.refetch();
-                    void distributePendingShares().then(r => {
-                        if (r.groupKeys > 0 || r.shares > 0) {
-                            toast.success(sharedText(t, r));
-                        }
-                    });
+                    void distributePendingShares().then(
+                        r => {
+                            if (r.groupKeys > 0 || r.shares > 0) {
+                                toast.success(sharedText(t, r));
+                            }
+                        },
+                        () => {}
+                    );
                 }}
             />
         </div>

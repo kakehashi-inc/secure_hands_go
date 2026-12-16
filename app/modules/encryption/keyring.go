@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -277,10 +278,11 @@ func Parse(data []byte) (*Keyring, error) {
 	return newKeyring(k), nil
 }
 
-// decodeBytes decodes s as base64url without padding and checks its length.
+// decodeBytes decodes s as base64url without padding, without line breaks,
+// and checks its length.
 func decodeBytes(s string, size int) ([]byte, error) {
 	b, err := base64.RawURLEncoding.Strict().DecodeString(s)
-	if err != nil {
+	if err != nil || strings.ContainsAny(s, "\r\n") {
 		return nil, errors.New("not base64url without padding")
 	}
 	if len(b) != size {

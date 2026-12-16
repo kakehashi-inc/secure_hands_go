@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import { adminTest as test, createUser, logIn, signedOutContext, watchPage } from './support';
 
 test.use({ locale: 'en-US' });
@@ -104,6 +104,40 @@ test('an E2E file is uploaded, its link opens it without a sign-in and its key i
 
     await watch.expectClean();
     await visitor.close();
+    await context.close();
+});
+
+test('leaving the personal settings while the new key hands out the pending keys leaves no error', async ({
+    request,
+    browser,
+}) => {
+    test.setTimeout(90_000);
+    const user = await createUser(request, { prefix: 'e2e-leave' });
+    const context = await signedOutContext(browser, { locale: 'en-US' });
+    const own = await context.newPage();
+    const watch = await watchPage(own);
+    await logIn(own, user);
+    await expect(own.getByRole('heading', { level: 1 })).toHaveText('Files');
+
+    // The pending keys that the new key hands out wait until the page is left, so leaving it cancels the request.
+    const held: Route[] = [];
+    let asked: () => void = () => undefined;
+    const requested = new Promise<void>(resolve => {
+        asked = resolve;
+    });
+    await own.route(/\/api\/v1\/me\/e2e-key\/pending-shares(\?|$)/, route => {
+        held.push(route);
+        asked();
+    });
+    await createKey(own);
+    await requested;
+    await own.goto('files');
+    await expect(own.getByRole('heading', { level: 1 })).toHaveText('Files');
+    for (const route of held) {
+        await route.abort().catch(() => undefined);
+    }
+
+    await watch.expectClean();
     await context.close();
 });
 

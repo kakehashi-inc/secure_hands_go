@@ -728,11 +728,14 @@ func hotlinkProblem(f *models.File) string {
 }
 
 // recheckHotlink drops the hotlink of f when f no longer meets the
-// conditions of one.
-func recheckHotlink(f *models.File) {
-	if f.HotlinkToken != nil && hotlinkProblem(f) != "" {
-		f.HotlinkToken = nil
+// conditions of one, and with it detaches the imported hotlinks of f
+// through q.
+func recheckHotlink(ctx context.Context, q models.Querier, f *models.File) error {
+	if f.HotlinkToken == nil || hotlinkProblem(f) == "" {
+		return nil
 	}
+	f.HotlinkToken = nil
+	return models.ClearLegacyLinks(ctx, q, f.ID, models.LegacyLinkHotlink)
 }
 
 // fileName returns the sanitized name of field, or the field error.
@@ -1071,7 +1074,9 @@ func (s *Files) UpdateFile(ctx context.Context, actor *Actor, id int64, in FileU
 		if len(changed) == 0 {
 			return AuditEvent{}, nil
 		}
-		recheckHotlink(f)
+		if err := recheckHotlink(ctx, tx, f); err != nil {
+			return AuditEvent{}, err
+		}
 		if err := saveFile(ctx, tx, f, now); err != nil {
 			return AuditEvent{}, err
 		}
@@ -1738,7 +1743,9 @@ func (s *Files) ReplaceFile(ctx context.Context, actor *Actor, id int64, in File
 		}
 		f.BlobID, f.SizeBytes, f.ContentType, f.TypeCategory = src.BlobID, src.SizeBytes, src.ContentType, src.TypeCategory
 		f.Name, f.NameFold, f.UploadedByUserID = name, FoldName(name), actorUserID(actor)
-		recheckHotlink(f)
+		if err := recheckHotlink(ctx, tx, f); err != nil {
+			return AuditEvent{}, err
+		}
 		if err := saveFile(ctx, tx, f, now); err != nil {
 			return AuditEvent{}, err
 		}

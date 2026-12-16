@@ -178,10 +178,11 @@ const (
 	minSealedTextBytes = 32
 )
 
-// validSealedText reports whether s has the text form of an encrypted value.
+// validSealedText reports whether s has the text form of an encrypted value:
+// the prefix and base64url without padding or line breaks.
 func validSealedText(s string) bool {
 	rest, ok := strings.CutPrefix(s, sealedTextPrefix)
-	if !ok {
+	if !ok || strings.ContainsAny(rest, "\r\n") {
 		return false
 	}
 	b, err := base64.RawURLEncoding.Strict().DecodeString(rest)

@@ -173,9 +173,10 @@ func checkNoticeSections(notice string, texts []string) []string {
 // checkDependencies checks deps against a and returns every problem found:
 // a dependency without an entry or with an entry of another scope, a
 // license that the release does not allow or that is denied, missing or
-// changed license files, a NOTICE of the release that the root NOTICE does
-// not reproduce, text in the root NOTICE that no NOTICE of the release
-// accounts for (checkNoticeSections), and entries that match no dependency.
+// changed license files, a pypi package pinned to another version than the
+// reviewed one, a NOTICE of the release that the root NOTICE does not
+// reproduce, text in the root NOTICE that no NOTICE of the release accounts
+// for (checkNoticeSections), and entries that match no dependency.
 func checkDependencies(a *approved, deps []*dependency, installed []installedPackage, notice string) []string {
 	entries := map[entryKey]*entry{}
 	for i := range a.Entries {
@@ -211,6 +212,13 @@ func checkDependencies(a *approved, deps []*dependency, installed []installedPac
 		}
 		if d.scope == scopeDist && !expr.satisfiedBy(a.DistLicenses) {
 			problems = append(problems, fmt.Sprintf("%s %s: license %s is not allowed in the release", d.ecosystem, d.name, e.License))
+		}
+		if d.ecosystem == ecosystemPypi {
+			if e.Version != d.version {
+				problems = append(problems, fmt.Sprintf("pypi %s: %s pins %s, but its entry reviewed %s; review its license and update approved.json",
+					d.name, d.dir, d.version, e.Version))
+			}
+			continue
 		}
 		if len(d.files) == 0 {
 			problems = append(problems, fmt.Sprintf("%s %s: no license file found in %s", d.ecosystem, d.name, d.dir))

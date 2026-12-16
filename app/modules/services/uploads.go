@@ -1442,7 +1442,9 @@ func (s *Files) finishUpload(ctx context.Context, actor *Actor, id int64, chunks
 			f.BlobID, f.SizeBytes, f.ContentType, f.TypeCategory = blob.ID, cur.DeclaredSize, contentType, security.TypeCategory(contentType)
 			f.Name, f.NameFold, f.UploadedByUserID = cur.Name, FoldName(cur.Name), cur.UserID
 			setFileE2E(&f, &cur)
-			recheckHotlink(&f)
+			if err := recheckHotlink(ctx, tx, &f); err != nil {
+				return err
+			}
 			if err := saveFile(ctx, tx, &f, now); err != nil {
 				return err
 			}

@@ -468,7 +468,11 @@ func (s *Files) UnlockShare(ctx context.Context, req PublicRequest, password str
 		return ShareUnlocked{}, RateLimited(security.RetryAfterSeconds(wait))
 	}
 	ok := false
-	if p, err := security.NormalizePassword(password); err == nil {
+	if security.IsLegacyHash(*f.PasswordHash) {
+		if ok, err = s.verifyLegacyPassword(ctx, &f, password); err != nil {
+			return ShareUnlocked{}, passwordPoolError(err)
+		}
+	} else if p, err := security.NormalizePassword(password); err == nil {
 		ok, _, err = s.passwords.Verify(ctx, p, *f.PasswordHash)
 		if err != nil {
 			return ShareUnlocked{}, passwordPoolError(err)
@@ -481,6 +485,30 @@ func (s *Files) UnlockShare(ctx context.Context, req PublicRequest, password str
 	s.limits.pairSucceeded(pairKey)
 	token, exp, err := s.signToken(encryption.PurposeUnlock, tokenKindUnlock, &f, "", now.Unix(), UnlockTokenSeconds)
 	return ShareUnlocked{UnlockToken: token, ExpiresAt: utcTime(exp), FileID: f.ID}, err
+}
+
+// verifyLegacyPassword checks password, as received, against the legacy
+// hash of f with the legacy salt of the settings (compat.legacy_password_salt;
+// none when it is not set or does not open, which fails the check). On a
+// match the hash is replaced by the Argon2id hash of the NFKC form of
+// password, keeping the password version, so that the unlock tokens already
+// issued stay valid; a failed replacement is logged, the check still
+// succeeds, and the next match tries again.
+func (s *Files) verifyLegacyPassword(ctx context.Context, f *models.File, password string) (bool, error) {
+	var salt []byte
+	if s.keyring != nil {
+		if opened, err := s.snapshot(ctx).OpenSecret(settings.CompatLegacyPasswordSalt, s.keyring); err == nil {
+			salt = opened
+		}
+	}
+	ok, newHash, err := s.passwords.VerifyLegacy(ctx, password, *f.PasswordHash, salt)
+	if err != nil || !ok || newHash == "" {
+		return ok, err
+	}
+	if _, err := models.ReplaceFilePasswordHash(context.WithoutCancel(ctx), s.db, f.ID, *f.PasswordHash, newHash); err != nil {
+		slog.Warn("failed to replace a legacy password hash", "file_id", f.ID, "error", err)
+	}
+	return true, nil
 }
 
 // unlockFailed records a wrong password for f from req.

@@ -101,6 +101,22 @@ func TestApprovedValidate(t *testing.T) {
 	if err := validApproved(ok, build).validate(); err != nil {
 		t.Fatal(err)
 	}
+	py := entry{Ecosystem: ecosystemPypi, Name: "lib", Version: "1.2.3", License: "MIT", Scope: scopeScript, Reviewed: "2026-12-15"}
+	if err := validApproved(ok, py).validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(e *entry){
+		"no version":  func(e *entry) { e.Version = "" },
+		"bad version": func(e *entry) { e.Version = "1 2" },
+		"files":       func(e *entry) { e.Files = []fileHash{{"LICENSE", hashA}} },
+		"dist scope":  func(e *entry) { e.Scope = scopeDist },
+	} {
+		e := py
+		change(&e)
+		if err := validApproved(e).validate(); err == nil {
+			t.Errorf("pypi %s: validate succeeded", name)
+		}
+	}
 	for name, change := range map[string]func(e *entry){
 		"ecosystem":       func(e *entry) { e.Ecosystem = "pip" },
 		"empty name":      func(e *entry) { e.Name = "" },
@@ -114,6 +130,7 @@ func TestApprovedValidate(t *testing.T) {
 		"uppercase hash":  func(e *entry) { e.Files = []fileHash{{"LICENSE", strings.ToUpper("ab" + hashA[2:])}} },
 		"short hash":      func(e *entry) { e.Files = []fileHash{{"LICENSE", "abc"}} },
 		"npm build files": func(e *entry) { e.Ecosystem, e.Scope = ecosystemNpm, scopeBuild },
+		"go version":      func(e *entry) { e.Version = "1.0.0" },
 		"supplied outside": func(e *entry) {
 			e.Supplied = &supplied{Path: "../LICENSE", Source: fileHash{"dist/a.js", hashA}}
 		},
@@ -381,10 +398,12 @@ func hashEntry(d *dependency, license string) entry {
 func TestCheckDependencies(t *testing.T) {
 	lib := &dependency{ecosystem: ecosystemNpm, name: "lib", scope: scopeDist, dir: "/n/lib", files: []licenseFile{{"LICENSE", []byte("mit")}, {"NOTICE", []byte("Lib\r\nCopyright X  \r\n")}}}
 	mod := &dependency{ecosystem: ecosystemGo, name: "example.com/m", scope: scopeTest, dir: "/m", files: []licenseFile{{"LICENSE", []byte("bsd")}}}
+	pylib := &dependency{ecosystem: ecosystemPypi, name: "pylib", version: "2.0", scope: scopeScript, dir: "scripts/x/requirements.txt"}
 	installed := []installedPackage{{name: "lib", declared: "MIT"}, {name: "tool", declared: "MPL-2.0"}}
 	notice := "Product\n\n" + noticeIntro + "\n\nLib\nCopyright X\n"
-	entries := []entry{hashEntry(lib, "MIT"), hashEntry(mod, "BSD-3-Clause")}
-	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod}, installed, notice); len(problems) != 0 {
+	entries := []entry{hashEntry(lib, "MIT"), hashEntry(mod, "BSD-3-Clause"),
+		{Ecosystem: ecosystemPypi, Name: "pylib", Version: "2.0", License: "MPL-2.0", Scope: scopeScript, Reviewed: "2026-12-15"}}
+	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod, pylib}, installed, notice); len(problems) != 0 {
 		t.Fatalf("problems = %q", problems)
 	}
 
@@ -428,9 +447,15 @@ func TestCheckDependencies(t *testing.T) {
 		"no declared license": {func(_ *approved, _ []*dependency, installed *[]installedPackage, _ *string) {
 			*installed = append(*installed, installedPackage{name: "anon", dir: "/n/anon"})
 		}, "npm anon (/n/anon) declares no license; review it and add an entry of scope build: go run ./tools/licensegen -print-entry anon"},
+		"pypi version": {func(a *approved, deps []*dependency, _ *[]installedPackage, _ *string) {
+			a.Entries[2].Version = "1.0"
+		}, "pypi pylib: scripts/x/requirements.txt pins 2.0, but its entry reviewed 1.0; review its license and update approved.json"},
+		"denied pypi": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+			a.Entries[2].License = "GPL-3.0-only"
+		}, "pypi pylib: license GPL-3.0-only is denied (GPL-3.0-only)"},
 	} {
 		a := validApproved(append([]entry(nil), entries...)...)
-		deps := []*dependency{lib, mod}
+		deps := []*dependency{lib, mod, pylib}
 		inst := append([]installedPackage(nil), installed...)
 		n := notice
 		c.change(a, deps, &inst, &n)
@@ -446,13 +471,13 @@ func TestCheckDependencies(t *testing.T) {
 
 	// A NOTICE may name each notice in a heading line before it.
 	headed := "Product\nCopyright Y\n\n" + noticeIntro + "\n\nlib\nLib\nCopyright X\n"
-	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod}, installed, headed); len(problems) != 0 {
+	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod, pylib}, installed, headed); len(problems) != 0 {
 		t.Errorf("notice with a heading: %q", problems)
 	}
 
 	// A package without a declared license passes with a build entry.
 	a := validApproved(append(entries, entry{Ecosystem: ecosystemNpm, Name: "anon", License: "MIT", Scope: scopeBuild, Reviewed: "2026-12-15"})...)
-	if problems := checkDependencies(a, []*dependency{lib, mod}, append(installed, installedPackage{name: "anon"}), notice); len(problems) != 0 {
+	if problems := checkDependencies(a, []*dependency{lib, mod, pylib}, append(installed, installedPackage{name: "anon"}), notice); len(problems) != 0 {
 		t.Errorf("anon with a build entry: %q", problems)
 	}
 
@@ -583,11 +608,13 @@ func testRoot(t *testing.T) (string, goRunner) {
 	t.Helper()
 	root := t.TempDir()
 	tree := map[string]string{
-		"goroot/LICENSE":    "go license",
-		"mod/LICENSE":       "mod license",
-		"NOTICE":            "SecureHands\nCopyright 2026 " + holderPlaceholder + "\n",
-		approvedFile:        "{}",
-		"frontend/src/x.ts": "",
+		"goroot/LICENSE":                    "go license",
+		"mod/LICENSE":                       "mod license",
+		"NOTICE":                            "SecureHands\nCopyright 2026 " + holderPlaceholder + "\n",
+		approvedFile:                        "{}",
+		"frontend/src/x.ts":                 "",
+		"scripts/tool/requirements.txt":     "# runtime\nLib_One==1.0 \\\n    --hash=sha256:" + hashA + "\n",
+		"scripts/tool/requirements-dev.txt": "-r requirements.txt\nchecker==2.0  # lint\n",
 	}
 	for p, content := range frontendTree() {
 		tree["frontend/"+p] = content
@@ -612,7 +639,9 @@ func testRoot(t *testing.T) (string, goRunner) {
 		}
 		a.Entries = append(a.Entries, hashEntry(d, license))
 	}
-	a.Entries = append(a.Entries, entry{Ecosystem: ecosystemNpm, Name: "nolicense", License: "MIT", Scope: scopeBuild, Reviewed: "2026-12-15"})
+	a.Entries = append(a.Entries, entry{Ecosystem: ecosystemNpm, Name: "nolicense", License: "MIT", Scope: scopeBuild, Reviewed: "2026-12-15"},
+		entry{Ecosystem: ecosystemPypi, Name: "lib-one", Version: "1.0", License: "MIT", Scope: scopeScript, Reviewed: "2026-12-15"},
+		entry{Ecosystem: ecosystemPypi, Name: "checker", Version: "2.0", License: "MIT", Scope: scopeBuild, Reviewed: "2026-12-15"})
 	b, _ := json.Marshal(a)
 	writeTree(t, root, map[string]string{approvedFile: string(b)})
 	return root, goCmd
@@ -670,6 +699,57 @@ func TestOptionsRun(t *testing.T) {
 	}
 	if code, _, errOut = exec(options{printEntry: "absent"}); code != exitFailed || !strings.Contains(errOut, "no dependency is named absent") {
 		t.Errorf("print-entry absent = %d %q", code, errOut)
+	}
+	code, out, _ = exec(options{printEntry: "checker"})
+	var checker entry
+	if code != exitSuccess || json.Unmarshal([]byte(out), &checker) != nil || checker.Ecosystem != ecosystemPypi ||
+		checker.Version != "2.0" || checker.Scope != scopeBuild || checker.Files != nil {
+		t.Errorf("print-entry checker = %d %q", code, out)
+	}
+
+	writeTree(t, root, map[string]string{"frontend/node_modules/lib/LICENSE": "lib license",
+		"scripts/tool/requirements-dev.txt": "-r requirements.txt\nchecker==2.1\n"})
+	code, _, errOut = exec(options{check: true})
+	if code != exitFailed || !strings.Contains(errOut, "Error: pypi checker: "+filepath.Join(root, "scripts", "tool", "requirements-dev.txt")+
+		" pins 2.1, but its entry reviewed 2.0") {
+		t.Errorf("check after a version change = %d %q", code, errOut)
+	}
+}
+
+func TestPythonDependencies(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{
+		"a/requirements.txt":     "# comment\nZope.Interface==6.0 \\\n    --hash=sha256:" + hashA + " \\\n    --hash=sha256:" + hashA + "\r\nshared==1.0\n\n",
+		"a/requirements-dev.txt": "-r requirements.txt\nruff==0.1  # lint\nshared==1.0\n",
+		"b/requirements.txt":     "shared==1.0\n",
+		"b/other.txt":            "ignored\n",
+	})
+	deps, err := pythonDependencies(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, d := range deps {
+		got = append(got, d.ecosystem+" "+d.name+" "+d.version+" "+d.scope)
+	}
+	want := []string{"pypi zope-interface 6.0 script", "pypi shared 1.0 script", "pypi ruff 0.1 build"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("dependencies = %q, want %q", got, want)
+	}
+	if deps, err := pythonDependencies(filepath.Join(dir, "none")); err != nil || len(deps) != 0 {
+		t.Errorf("without scripts = %v, %v", deps, err)
+	}
+
+	for name, c := range map[string]struct{ file, want string }{
+		"unpinned":    {"lib>=1.0\n", `"lib>=1.0" does not pin one version with ==`},
+		"bare":        {"lib\n", `"lib" does not pin one version with ==`},
+		"two version": {"shared==2.0\n", "pypi shared is pinned to 1.0 in "},
+	} {
+		bad := t.TempDir()
+		writeTree(t, bad, map[string]string{"a/requirements.txt": "shared==1.0\n", "b/requirements.txt": c.file})
+		if _, err := pythonDependencies(bad); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want %q", name, err, c.want)
+		}
 	}
 }
 

@@ -3,18 +3,23 @@ package security
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
+	"golang.org/x/crypto/scrypt"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -218,15 +223,24 @@ func parseArgon2Hash(s string) (argon2Hash, error) {
 	if !okM || !okT || !okP || m < 8*p {
 		return argon2Hash{}, invalid
 	}
-	salt, err := base64.RawStdEncoding.Strict().DecodeString(parts[2])
+	salt, err := decodeHashBase64(parts[2])
 	if err != nil || len(salt) < minArgon2Salt || len(salt) > maxArgon2Salt {
 		return argon2Hash{}, invalid
 	}
-	key, err := base64.RawStdEncoding.Strict().DecodeString(parts[3])
+	key, err := decodeHashBase64(parts[3])
 	if err != nil || len(key) < minArgon2Key || len(key) > maxArgon2Key {
 		return argon2Hash{}, invalid
 	}
 	return argon2Hash{params: Argon2Params{Memory: uint32(m), Time: uint32(t), Threads: uint8(p)}, salt: salt, key: key}, nil
+}
+
+// decodeHashBase64 decodes a salt or hash of a stored password hash: strict
+// standard base64 without padding or line breaks.
+func decodeHashBase64(s string) ([]byte, error) {
+	if strings.ContainsAny(s, "\r\n") {
+		return nil, errors.New("line break in base64")
+	}
+	return base64.RawStdEncoding.Strict().DecodeString(s)
 }
 
 // phcUint reads "<name><decimal>" with a value from lo to hi and no leading
@@ -251,7 +265,7 @@ const (
 	// UserPasswordSlots bounds the concurrent hashes of user passwords.
 	UserPasswordSlots = 2
 	// PublicPasswordSlots bounds the concurrent hashes of download and
-	// access passwords.
+	// access passwords, legacy hashes included.
 	PublicPasswordSlots = 4
 	// PasswordSlotWait is the longest wait for a free slot.
 	PasswordSlotWait = 3 * time.Second
@@ -286,7 +300,8 @@ var (
 	// password changes, user creation, reissued passwords and the dummy
 	// verification of logins without a password to check.
 	UserPasswords = NewPasswordPool(UserArgon2, UserPasswordSlots, PasswordSlotWait)
-	// PublicPasswords hashes download and access passwords.
+	// PublicPasswords hashes download and access passwords and checks
+	// legacy hashes.
 	PublicPasswords = NewPasswordPool(PublicArgon2, PublicPasswordSlots, PasswordSlotWait)
 )
 
@@ -400,6 +415,152 @@ func (l *PasswordLease) VerifyDummy(password string) {
 		p.dummy = argon2Hash{params: p.params, salt: salt, key: key}
 	})
 	_ = subtle.ConstantTimeCompare(p.dummy.derive(password), p.dummy.key)
+}
+
+// Legacy password hashes: a salted SHA-1 digest registered by the migration,
+// wrapped in scrypt. The stored form is
+// $sh-legacy-sha1-scrypt$v=1$ln=15,r=8,p=3$<salt>$<hash> with standard base64
+// without padding, a 16-byte salt and a 32-byte hash. The legacy salt that
+// the digest was made with is not part of it.
+const (
+	// LegacyHashPrefix starts every stored legacy password hash.
+	LegacyHashPrefix = "$sh-legacy-sha1-scrypt$"
+	// LegacySaltMissing is the ERROR logged once per process when a legacy
+	// hash is checked without a legacy salt.
+	LegacySaltMissing = "legacy password salt is missing"
+	// legacyHashHead is the only version and parameters a legacy hash may
+	// have.
+	legacyHashHead  = LegacyHashPrefix + "v=1$ln=15,r=8,p=3$"
+	legacyScryptN   = 1 << 15
+	legacyScryptR   = 8
+	legacyScryptP   = 3
+	legacySaltBytes = 16
+	legacyKeyBytes  = 32
+)
+
+// IsLegacyHash reports whether encoded is stored in the legacy form, which
+// starts with LegacyHashPrefix; it may still be malformed.
+func IsLegacyHash(encoded string) bool {
+	return strings.HasPrefix(encoded, LegacyHashPrefix)
+}
+
+// legacyHash is a parsed legacy password hash.
+type legacyHash struct {
+	salt []byte
+	key  []byte
+}
+
+// parseLegacyHash parses a legacy hash with exactly the version and
+// parameters of legacyHashHead, a 16-byte salt and a 32-byte hash
+// (decodeHashBase64).
+func parseLegacyHash(s string) (legacyHash, error) {
+	invalid := errors.New("not a legacy password hash")
+	rest, ok := strings.CutPrefix(s, legacyHashHead)
+	if !ok {
+		return legacyHash{}, invalid
+	}
+	saltText, keyText, ok := strings.Cut(rest, "$")
+	if !ok {
+		return legacyHash{}, invalid
+	}
+	salt, err := decodeHashBase64(saltText)
+	if err != nil || len(salt) != legacySaltBytes {
+		return legacyHash{}, invalid
+	}
+	key, err := decodeHashBase64(keyText)
+	if err != nil || len(key) != legacyKeyBytes {
+		return legacyHash{}, invalid
+	}
+	return legacyHash{salt: salt, key: key}, nil
+}
+
+// derive computes the key of h for password, used as received, and
+// legacySalt: scrypt of the lower-case hexadecimal SHA-1 of password
+// followed by legacySalt. An scrypt failure, which the constant parameters
+// never cause, returns nil, which matches no key.
+func (h legacyHash) derive(password string, legacySalt []byte) []byte {
+	d := sha1.New()
+	d.Write([]byte(password))
+	d.Write(legacySalt)
+	inner := hex.AppendEncode(nil, d.Sum(nil))
+	key, err := scrypt.Key(inner, h.salt, legacyScryptN, legacyScryptR, legacyScryptP, legacyKeyBytes)
+	if err != nil {
+		return nil
+	}
+	return key
+}
+
+// legacySaltReported records that LegacySaltMissing was logged.
+var legacySaltReported atomic.Bool
+
+// legacyCandidate parses encoded for a check of password with legacySalt.
+// It reports false, without computing, for a password longer than
+// MaxPasswordInputBytes, a hash that parseLegacyHash rejects and an empty
+// legacySalt; the last logs LegacySaltMissing once per process.
+func legacyCandidate(password, encoded string, legacySalt []byte) (legacyHash, bool) {
+	if len(password) > MaxPasswordInputBytes {
+		return legacyHash{}, false
+	}
+	h, err := parseLegacyHash(encoded)
+	if err != nil {
+		return legacyHash{}, false
+	}
+	if len(legacySalt) == 0 {
+		if legacySaltReported.CompareAndSwap(false, true) {
+			slog.Error(LegacySaltMissing)
+		}
+		return legacyHash{}, false
+	}
+	return h, true
+}
+
+// VerifyLegacy reports whether password, used as received without
+// normalization, matches the legacy hash encoded made with legacySalt. On a
+// match it also returns newHash, the Argon2id hash of the NFKC form of
+// password with the parameters of the pool, which is to replace the legacy
+// hash; newHash is "" when password fails NormalizePassword, and the legacy
+// hash then stays. The inputs that legacyCandidate rejects never match.
+func (l *PasswordLease) VerifyLegacy(password, encoded string, legacySalt []byte) (ok bool, newHash string) {
+	h, ok := legacyCandidate(password, encoded, legacySalt)
+	if !ok {
+		return false, ""
+	}
+	return l.verifyLegacy(h, password, legacySalt)
+}
+
+// verifyLegacy checks password against the parsed legacy hash h and, on a
+// match, hashes the NFKC form of password with the parameters of the pool
+// (see VerifyLegacy).
+func (l *PasswordLease) verifyLegacy(h legacyHash, password string, legacySalt []byte) (bool, string) {
+	if subtle.ConstantTimeCompare(h.derive(password, legacySalt), h.key) != 1 {
+		return false, ""
+	}
+	normalized, err := NormalizePassword(password)
+	if err != nil {
+		return true, ""
+	}
+	newHash, err := l.Hash(normalized)
+	if err != nil {
+		return true, ""
+	}
+	return true, newHash
+}
+
+// VerifyLegacy checks a legacy hash under a slot of the pool (see
+// PasswordLease.VerifyLegacy). The inputs that never match return at once
+// without taking a slot.
+func (p *PasswordPool) VerifyLegacy(ctx context.Context, password, encoded string, legacySalt []byte) (ok bool, newHash string, err error) {
+	h, ok := legacyCandidate(password, encoded, legacySalt)
+	if !ok {
+		return false, "", nil
+	}
+	l, err := p.Acquire(ctx)
+	if err != nil {
+		return false, "", err
+	}
+	defer l.Release()
+	ok, newHash = l.verifyLegacy(h, password, legacySalt)
+	return ok, newHash, nil
 }
 
 // Hash hashes password under a slot of the pool (see PasswordLease.Hash).

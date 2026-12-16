@@ -89,6 +89,21 @@ func (b *LocalBackend) EncryptExisting(ctx context.Context, dryRun bool, progres
 	return out, err
 }
 
+// MoveStorage moves the stored files from the storage from (0 for every
+// other storage) to the storage to (0 for the storage of new uploads), or
+// only counts them with dryRun, reporting the progress to progress.
+func (b *LocalBackend) MoveStorage(ctx context.Context, to, from int64, dryRun bool, progress func(done, total int64)) (services.StorageMoveResult, error) {
+	f, err := b.fileOps()
+	if err != nil {
+		return services.StorageMoveResult{}, err
+	}
+	out, err := f.MoveStorage(ctx, b.actor, to, from, dryRun, progress)
+	if out.Blobs > 0 {
+		b.changed = true
+	}
+	return out, err
+}
+
 func (b *RemoteBackend) StorageStatus(ctx context.Context) (services.StorageBackends, error) {
 	var out services.StorageBackends
 	err := b.get(ctx, "/system/storage", nil, &out)

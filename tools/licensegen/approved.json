@@ -830,6 +830,42 @@
       ],
       "reviewed": "2026-12-15",
       "note": "The Material Icons fonts are copied to frontend/src/assets/fonts/material-icons and served by the web interface."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "cffi",
+      "version": "2.1.1",
+      "license": "MIT-0",
+      "scope": "script",
+      "reviewed": "2026-12-16",
+      "note": "Needed to run the migration script below scripts/, which the release does not contain; installed by the operator from PyPI. Reviewed against the License-Expression and the license files of the wheels of this version."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "scope": "script",
+      "reviewed": "2026-12-16",
+      "note": "Needed to run the migration script below scripts/, which the release does not contain; installed by the operator from PyPI. Reviewed against the License-Expression and the license files of the wheels of this version."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "pycparser",
+      "version": "3.12",
+      "license": "BSD-3-Clause",
+      "scope": "script",
+      "reviewed": "2026-12-16",
+      "note": "Needed to run the migration script below scripts/, which the release does not contain; installed by the operator from PyPI. Reviewed against the License-Expression and the license files of the wheels of this version."
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "ruff",
+      "version": "0.17.7",
+      "license": "MIT",
+      "scope": "build",
+      "reviewed": "2026-12-16",
+      "note": "Lint and format checker of the Python scripts below scripts/ (requirements-dev.txt); not in the release. Reviewed against the License-Expression and the license file of the wheels of this version, which also lists the MIT licenses of the code it includes."
     }
   ]
 }

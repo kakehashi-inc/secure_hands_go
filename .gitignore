@@ -44,3 +44,7 @@ __debug_bin*
 
 # Developer tools installed by make (test-s3)
 /.tools/
+
+# venvs and bytecode of the Python scripts below scripts/
+scripts/*/.venv/
+__pycache__/

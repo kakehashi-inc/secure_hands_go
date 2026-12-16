@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -528,7 +529,8 @@ func (s *Files) sweepTemps(ctx context.Context, _ int64) error {
 }
 
 // removeOrphanTemps removes the temporary files of uploads that have no
-// open or completing session.
+// open or completing session. It leaves the temporary files of storage move
+// and storage encrypt-existing that are in use (maintenanceTempInUse).
 func (s *Files) removeOrphanTemps(ctx context.Context) error {
 	active, err := models.ListActiveUploadPublicIDs(ctx, s.db)
 	if err != nil {
@@ -539,18 +541,31 @@ func (s *Files) removeOrphanTemps(ctx context.Context) error {
 		return err
 	}
 	for _, name := range names {
-		if !slices.Contains(active, tempSession(name)) {
+		if !slices.Contains(active, tempSession(name)) && !s.maintenanceTempInUse(name) {
 			s.removeFile(name)
 		}
 	}
 	return nil
 }
 
+// maintenanceTempInUse reports whether name is a temporary file of a storage
+// move or an encryption of the existing blobs (move- and encrypt-) that was
+// written within VerifyTempMinAge. These commands run in a process of their
+// own while the server runs, and write their files without a session; a
+// file left unwritten for longer belongs to a run that ended.
+func (s *Files) maintenanceTempInUse(name string) bool {
+	if !strings.HasPrefix(name, moveTempPrefix) && !strings.HasPrefix(name, encryptTempPrefix) {
+		return false
+	}
+	fi, err := s.store.StatUpload(name)
+	return err == nil && fi.ModTime().After(time.Now().Add(-VerifyTempMinAge))
+}
+
 // Startup prepares the storage when the server starts, before the expiry
 // timer: it opens the S3 storages (warning about the ones that cannot be
 // opened or are reached over plain HTTP), completes again every completing
 // session, then removes the temporary files without an open or completing
-// session and the temporary directories of imports.
+// session (removeOrphanTemps) and the temporary directories of imports.
 func (s *Files) Startup(ctx context.Context) error {
 	if err := s.backends.Prepare(ctx); err != nil {
 		return err

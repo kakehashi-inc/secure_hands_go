@@ -7,10 +7,12 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +27,8 @@ import (
 type fakeS3 struct {
 	backend *s3mem.Backend
 	srv     *httptest.Server
+	// onRequest, when set, runs before the service answers a request.
+	onRequest atomic.Pointer[func(*http.Request)]
 }
 
 // newFakeS3 starts a fake S3 service for the test.
@@ -34,9 +38,16 @@ func newFakeS3(t *testing.T) *fakeS3 {
 	if err := backend.CreateBucket("bkt"); err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(gofakes3.New(backend).Server())
-	t.Cleanup(srv.Close)
-	return &fakeS3{backend: backend, srv: srv}
+	s := &fakeS3{backend: backend}
+	inner := gofakes3.New(backend).Server()
+	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hook := s.onRequest.Load(); hook != nil {
+			(*hook)(r)
+		}
+		inner.ServeHTTP(w, r)
+	}))
+	t.Cleanup(s.srv.Close)
+	return s
 }
 
 // target returns the body of a change of the upload target to the bucket

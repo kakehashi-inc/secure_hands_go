@@ -15,7 +15,8 @@ SecureHands は開発中です。今の時点で使えるものは次のとお�
 - ファイルはデータディレクトリか S3 互換ストレージに保存します。既定では、サーバーがアップロードごとに別の鍵で暗号化し、その鍵を `secret.key` で守ります。暗号化しないアップロードを許すか、暗号化を必須にするかは、サイトの暗号化の方針で決めます。Web 画面で、ユーザーはファイルをドラッグ＆ドロップ、選択、貼り付けでアップロードし（アップロードごとに期限とダウンロードの回数を指定）、自分、グループ、共用のどれかに置き、一覧を絞り込み・並べ替え・編集し、ダウンロードページ、直接のダウンロードのリンク、画像と動画のホットリンク、QR コードで共有できます。リンクを知っている人は、ダウンロードページから（パスワードがあれば入力して）ファイルをダウンロードできます。`file` のコマンドで、同じ操作をサーバーのホストで、または `--remote` を付けて行えます。未完了のアップロードを表示・取り消す `upload` のコマンドには `--remote` が必要です。
 - 受け取り用リンクでは、URL を知っている人が、アカウントなしで（アクセスパスワードがあれば入力して）ファイルを送れます。作成を許されたユーザーは、題名、メモ、期限、受け付けるファイルの数と 1 ファイルの大きさの上限、所有者（自分、所属グループ、共用）と、受信ファイルを扱えるメンバーを決めます。受信ファイルは送信したファイルとは別に、リンクをまたいで、またはリンクごとに一覧でき、送った人は同じブラウザから名前とコメントの変更、ダウンロード、削除ができます。`request` のコマンドで、リンクと受信ファイルをサーバーのホストで、または `--remote` を付けて扱え、`file upload --to-request` と `request my-files` で、アカウントなしにリンクへファイルを送り、送ったファイルを扱えます。
 - エンドツーエンド暗号化（E2E）: ファイルとその名前を、送る前にブラウザで（`--remote` を付けた CLI でも）暗号化でき、サーバーは中身を読めません。鍵はリンクの `#k=` の後ろにあってサーバーには送られず、リンクを知っている人はダウンロードページで復号します。ユーザーは、端末の外に出ないパスフレーズと回復キーで守る E2E 鍵を作れば、自分のファイルのリンクを別の端末でも表示し直せます。グループの鍵で、グループの所属者全員がグループの E2E のファイルを開けます。E2E の受け取り用リンクで受け取ったファイル（名前とコメントを含む）は、その所有者、メンバー、管理者、グループが開けます。E2E には HTTPS（またはローカルホスト）の公開 URL が必要です。守れない範囲は `Documents/システム仕様.md` にあります。
-- `storage` のコマンドで、保存先の一覧、接続の確認、新しいアップロードの保存先の変更、S3 のアクセスキーと options の変更、サーバー側暗号化の無い既存のファイルの暗号化、何も残っていない保存先の削除を行えます。`key rotate` はサーバーを止めた状態で `secret.key` を新しい鍵に切り替えます。`maintenance verify` は DB、`secret.key`、保存した実体の整合を調べ、`maintenance backup` はサーバーを止めずに DB をコピーします。
+- `storage` のコマンドで、保存先の一覧、接続の確認、新しいアップロードの保存先の変更、S3 のアクセスキーと options の変更、サーバーを止めずに行う保存先の間のファイルの移動とサーバー側暗号化の無い既存のファイルの暗号化、何も残っていない保存先の削除を行えます。`key rotate` はサーバーを止めた状態で `secret.key` を新しい鍵に切り替えます。`maintenance verify` は DB、`secret.key`、保存した実体の整合を調べ、`maintenance backup` はサーバーを止めずに DB をコピーします。
+- ほかのファイル共有システムのファイルは、`scripts/` 配下の移行スクリプト（リリースの zip には含まれない。手順は `Documents/` の移行手順書）で取り込め、取り込んだファイルの旧 URL は新しいページへ転送されます。
 - サーバーは種類ごと・日ごとのログのファイルを自分で書き、待機中は裏で処理をしません。
 - Web 画面で、ユーザーはログインし、パスワード、表示名、言語、タイムゾーン、テーマを変え、ほかのブラウザのセッションを終わらせ、自分の API キーを管理できます。管理者はユーザーとグループを管理できます。開いている画面は、変更があると自動で更新されます。
 - Web 画面は OS のライト / ダークの設定（個人設定でテーマを選んだときはそのテーマ）に従い、15 言語で表示できます（日本語と英語以外は機械翻訳で、その旨を表示します）。
@@ -56,7 +57,7 @@ secure_hands service start
 - サイトは HTTPS で公開してください（SecureHands に証明書を指定するか、リバースプロキシを使います）。平文の HTTP では、パスワードと Cookie が暗号化されずに送られ、HSTS も使えません。この場合、サーバーは起動時に警告を出します。
 - ほかのホストからサイトを管理するときは、Web 画面で API キーを作り、`secure_hands remote login <公開 URL> --api-key-file <ファイル>` で保存して、`user`、`group`、`apikey`、`me`、`system`、`file`、`request`、`upload`、`storage` のコマンドに `--remote` を付けます。受け取り用リンクへのファイルの送信（`file upload --to-request`）と、送ったファイルの操作（`request my-files`）には、`--remote` も API キーも要りません。
 - アップロードは、既定で 8 MiB（`upload.chunk_bytes`。64 MiB まで）のチャンクに分けて送ります。サーバーの前にリバースプロキシを置くときは、要求の本文を少なくとも 1 チャンクの大きさまで受け付けるようにしてください。nginx と Apache の設定は `Documents/運用手順.md` にあります。
-- 運用の手順（直接公開、リバースプロキシ、起動と停止、ほかのホストからの CLI、ログインの締め出しと fail2ban、バックアップ、鍵の切り替え、S3 互換ストレージ、サーバー側暗号化、受け取り用リンク、エンドツーエンド暗号化、更新）は `Documents/運用手順.md` にあります。
+- 運用の手順（直接公開、リバースプロキシ、起動と停止、ほかのホストからの CLI、ログインの締め出しと fail2ban、バックアップ、鍵の切り替え、S3 互換ストレージと保存先の間の移動、サーバー側暗号化、受け取り用リンク、エンドツーエンド暗号化、取り込んだリンクの転送、更新）は `Documents/運用手順.md` にあります。
 
 ### プライバシーと法令
 
@@ -223,9 +224,9 @@ make lint
 make test
 ```
 
-`make lint`は`go vet`をLinux、Windows、macOS向けに実行し、続けてstaticcheck、govulncheck、modernc.org/libcの版の検査、ライセンスの検査（`go run ./tools/licensegen -check`）、ビルドした画面のURLの検査、`yarn lint`、`yarn npm audit`を実行します。staticcheckとgovulncheckは、Makefileに書いた版を`go run`で、go.modのtoolchainでビルドして動かします。`make lint`にはproxy.golang.org、vuln.go.dev、npmのレジストリへの接続が必要です。`make test`は`go test ./...`と`yarn test`を実行します。
+`make lint`は`go vet`をLinux、Windows、macOS向けに実行し、続けてstaticcheck、govulncheck、modernc.org/libcの版の検査、ライセンスの検査（`go run ./tools/licensegen -check`）、ビルドした画面のURLの検査、`yarn lint`、`yarn npm audit`、`scripts/`のサブディレクトリにあるPythonのスクリプトの`ruff check`と`ruff format --check`を実行します。staticcheckとgovulncheckは、Makefileに書いた版を`go run`で、go.modのtoolchainでビルドして動かします。`make lint`にはproxy.golang.org、vuln.go.dev、npmのレジストリへの接続が必要です。`make test`は`go test ./...`、`yarn test`、それらのPythonのスクリプトのunittestのテストを実行します。Pythonとruffはスクリプトごとにそのディレクトリのvenv（`.venv`）にあればそれを使い（作り方はそのディレクトリで`python3 -m venv .venv`の後に`.venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-dev.txt`）、無ければPATHの`python3`と`ruff`を使います。そのときの`python3`には`requirements.txt`のパッケージが必要です。requirementsの版とハッシュに従うのはvenvだけなので、CIなど、その版で確かめる場では先にvenvを作り、`make lint PY_VENV_ONLY=1`と`make test PY_VENV_ONLY=1`を実行します（venvが無ければ失敗します）。移行スクリプトのテストは、`go build`でサーバーをビルドして動かします。
 
-ライセンスの検査は、リリース・テスト・フロントエンドのビルドの依存に`tools/licensegen/approved.json`の審査済みのエントリが無いとき、許可していないライセンスを使うとき、ライセンスのファイルが変わったとき、依存のNOTICEが`NOTICE`に転記されていないとき、リリースのどの依存のNOTICEにも当たらない第三者の文が`NOTICE`にあるとき、`THIRD_PARTY_LICENSES.txt`が古いときに失敗します。依存を足したり更新したりしたら、次の手順で直します。
+ライセンスの検査は、リリース・テスト・フロントエンドのビルド・`scripts/`のPythonのスクリプトの依存に`tools/licensegen/approved.json`の審査済みのエントリ（Pythonのパッケージはrequirementsで固定した版のもの）が無いとき、許可していないライセンスを使うとき、ライセンスのファイルが変わったとき、依存のNOTICEが`NOTICE`に転記されていないとき、リリースのどの依存のNOTICEにも当たらない第三者の文が`NOTICE`にあるとき、`THIRD_PARTY_LICENSES.txt`が古いときに失敗します。依存を足したり更新したりしたら、次の手順で直します。
 
 ```bash
 make licenses                                    # エントリが無い依存を表示して失敗する

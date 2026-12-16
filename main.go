@@ -48,6 +48,7 @@ type CLI struct {
 	Request     cli.RequestCmd     `cmd:"" help:"Manage the file request links and the files received through them"`
 	Upload      cli.UploadCmd      `cmd:"" help:"List and cancel your unfinished uploads (remote mode only)"`
 	Me          cli.MeCmd          `cmd:"" help:"Manage your own account (remote mode only)"`
+	Compat      cli.CompatCmd      `cmd:"" help:"Switch and list the forwarding of imported links"`
 	Storage     cli.StorageCmd     `cmd:"" help:"Manage the storages of the files"`
 	Key         cli.KeyCmd         `cmd:"" help:"Rotate the keys of secret.key (local mode only)"`
 	Maintenance cli.MaintenanceCmd `cmd:"" help:"Check the data directory and back up the database (local mode only)"`

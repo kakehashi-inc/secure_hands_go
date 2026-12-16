@@ -695,6 +695,7 @@ CREATE TABLE legacy_links (
     kind        TEXT NOT NULL CHECK (kind IN ('download', 'hotlink')),
     legacy_id   TEXT NOT NULL
                 CHECK (length(legacy_id) BETWEEN 1 AND 128
+                       AND length(CAST(legacy_id AS BLOB)) = length(legacy_id)
                        AND legacy_id NOT GLOB '*[^A-Za-z0-9._~-]*'
                        AND legacy_id NOT IN ('.', '..')),
     file_id     INTEGER REFERENCES files (id) ON DELETE SET NULL,

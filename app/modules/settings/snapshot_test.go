@@ -63,6 +63,19 @@ func TestDefaultsSnapshot(t *testing.T) {
 	}
 }
 
+func TestSnapshotSealedTextWithLineBreak(t *testing.T) {
+	sealed := fakeSealed(CompatLegacyPasswordSalt)
+	for _, v := range []string{sealed + "\n", sealed[:12] + "\r\n" + sealed[12:]} {
+		s := FromRows(1, []models.Setting{{Key: CompatLegacyPasswordSalt, Value: v}})
+		if s.SecretSet(CompatLegacyPasswordSalt) || len(s.Problems()) != 1 {
+			t.Errorf("%q: set %v, problems %v", v, s.SecretSet(CompatLegacyPasswordSalt), s.Problems())
+		}
+	}
+	if s := FromRows(1, []models.Setting{{Key: CompatLegacyPasswordSalt, Value: sealed}}); !s.SecretSet(CompatLegacyPasswordSalt) {
+		t.Error("a valid encrypted value is not set")
+	}
+}
+
 func TestSnapshotRows(t *testing.T) {
 	sealed := fakeSealed(SMTPPassword)
 	s := FromRows(9, []models.Setting{

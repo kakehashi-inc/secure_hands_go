@@ -61,11 +61,14 @@ func TestParse(t *testing.T) {
 	}
 
 	for name, change := range map[string]func(m map[string]string){
-		"unknown member":      func(m map[string]string) { m["extra"] = `1` },
-		"wrong format":        func(m map[string]string) { m["format"] = `"other"` },
-		"wrong version":       func(m map[string]string) { m["version"] = `2` },
-		"short keyring_id":    func(m map[string]string) { m["keyring_id"] = `"AQEB"` },
-		"padded keyring_id":   func(m map[string]string) { m["keyring_id"] = `"` + testID + `=="` },
+		"unknown member":    func(m map[string]string) { m["extra"] = `1` },
+		"wrong format":      func(m map[string]string) { m["format"] = `"other"` },
+		"wrong version":     func(m map[string]string) { m["version"] = `2` },
+		"short keyring_id":  func(m map[string]string) { m["keyring_id"] = `"AQEB"` },
+		"padded keyring_id": func(m map[string]string) { m["keyring_id"] = `"` + testID + `=="` },
+		"line break in keyring_id": func(m map[string]string) {
+			m["keyring_id"] = `"` + testID[:8] + `\n` + testID[8:] + `"`
+		},
 		"current not in keys": func(m map[string]string) { m["current"] = `2` },
 		"no keys":             func(m map[string]string) { m["keys"] = `[]` },
 		"generation zero": func(m map[string]string) {

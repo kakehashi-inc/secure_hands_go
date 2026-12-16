@@ -28,6 +28,7 @@ type StorageCmd struct {
 	Set             StorageSetCmd             `cmd:"" help:"Make a storage the storage of new uploads (an S3 storage is checked first)"`
 	Update          StorageUpdateCmd          `cmd:"" help:"Change the access key or the options of an S3 storage (it is checked first)"`
 	EncryptExisting StorageEncryptExistingCmd `cmd:"" name:"encrypt-existing" help:"Encrypt on the server the stored files that have no server-side encryption (local mode only)"`
+	Move            StorageMoveCmd            `cmd:"" help:"Move the stored files to another storage while the server may keep running (local mode only)"`
 	Delete          StorageDeleteCmd          `cmd:"" help:"Delete a storage that holds nothing (local mode only)"`
 }
 
@@ -413,7 +414,8 @@ type StorageEncryptExistingCmd struct {
 
 // Run encrypts the files one at a time while the server may keep running,
 // printing the progress; an interrupted run continues on the next one. A
-// run where some files failed is ExitGeneral. -q prints the number of
+// run where some files failed is ExitGeneral, and a run stopped for the
+// free space of the data directory is ExitFileIO. -q prints the number of
 // files encrypted (or to encrypt with --dry-run).
 func (c *StorageEncryptExistingCmd) Run(env *Env) error {
 	b, err := env.localBackend()
@@ -434,6 +436,11 @@ func (c *StorageEncryptExistingCmd) Run(env *Env) error {
 		return modules.NewExitErrorf(modules.ExitExec,
 			"interrupted after encrypting %d files; run storage encrypt-existing again to continue", out.Blobs)
 	}
+	if space, ok := errors.AsType[*services.TempSpaceError](err); ok {
+		return modules.NewExitErrorf(modules.ExitFileIO,
+			"stopped after encrypting %d files: %v; free some space, then run storage encrypt-existing again to continue",
+			out.Blobs, space)
+	}
 	if err != nil {
 		return err
 	}
@@ -451,6 +458,106 @@ func (c *StorageEncryptExistingCmd) Run(env *Env) error {
 			"%d files could not be encrypted; see the errors above, then run storage encrypt-existing again", out.Failed)
 	}
 	return nil
+}
+
+// StorageMoveCmd moves the stored files between storages.
+type StorageMoveCmd struct {
+	localCommand
+	To     *string `placeholder:"ID" help:"ID of the storage to move to (default: the storage of new uploads)"`
+	From   *string `placeholder:"ID" help:"ID of the storage to move from (default: every storage other than the one moved to)"`
+	DryRun bool    `name:"dry-run" help:"Only count the files that would be moved"`
+}
+
+// storageIDFlag reads the value of the storage ID flag name, 0 when it is
+// not given.
+func storageIDFlag(name string, value *string) (int64, error) {
+	if value == nil {
+		return 0, nil
+	}
+	id, ok := parseID(*value)
+	if !ok {
+		return 0, argumentErrorf("invalid %s %q: give the numeric ID of a storage", name, *value)
+	}
+	return id, nil
+}
+
+// Run moves the files one at a time while the server may keep running,
+// printing the progress; an interrupted run continues on the next one. A
+// run where some files failed is ExitGeneral, and a run stopped for the
+// free space of the data directory is ExitFileIO. -q prints the number of
+// files moved (or to move with --dry-run).
+func (c *StorageMoveCmd) Run(env *Env) error {
+	to, err := storageIDFlag("--to", c.To)
+	if err != nil {
+		return err
+	}
+	from, err := storageIDFlag("--from", c.From)
+	if err != nil {
+		return err
+	}
+	b, err := env.localBackend()
+	if err != nil {
+		return err
+	}
+	ctx, stop := interruptContext()
+	defer stop()
+	last := time.Now()
+	progress := func(done, total int64) {
+		if now := time.Now(); now.Sub(last) >= progressInterval || done == total {
+			last = now
+			env.Text("  %d of %d files", done, total)
+		}
+	}
+	out, err := b.MoveStorage(ctx, to, from, c.DryRun, progress)
+	if ctx.Err() != nil {
+		return modules.NewExitErrorf(modules.ExitExec,
+			"interrupted after moving %d files; run storage move again to continue", out.Blobs)
+	}
+	if space, ok := errors.AsType[*services.TempSpaceError](err); ok {
+		return modules.NewExitErrorf(modules.ExitFileIO,
+			"stopped after moving %d files: %v; free some space, then run storage move again to continue",
+			out.Blobs, space)
+	}
+	if err != nil {
+		return storageMoveError(err)
+	}
+	env.Quiet(strconv.FormatInt(out.Blobs, 10))
+	if err := env.JSON(out); err != nil {
+		return err
+	}
+	if c.DryRun {
+		env.Text("%d files (%s) would move to the storage %d.", out.Blobs, formatBytes(uint64(out.Bytes)), out.To)
+		return nil
+	}
+	env.Text("Moved %d files (%s) to the storage %d.", out.Blobs, formatBytes(uint64(out.Bytes)), out.To)
+	if out.Failed > 0 {
+		return modules.NewExitErrorf(modules.ExitGeneral,
+			"%d files could not be moved; see the errors above, then run storage move again", out.Failed)
+	}
+	return nil
+}
+
+// storageMoveError converts the rejection of --to or --from by storage move
+// into an ExitError with ExitArgument; other errors are returned as they
+// are.
+func storageMoveError(err error) error {
+	fields, ok := invalidFields(err)
+	if !ok {
+		return err
+	}
+	parts := make([]string, len(fields))
+	for i, fe := range fields {
+		switch fe.Field {
+		case "to":
+			parts[i] = "invalid --to: no storage has this ID"
+		case "from":
+			parts[i] = "invalid --from: no storage has this ID, or it is the storage moved to"
+		default:
+			parts[i] = "invalid " + fe.Field + ": " + fe.Rule
+		}
+	}
+	return &modules.ExitError{Code: modules.ExitArgument, ErrorCode: services.CodeValidationFailed,
+		Message: strings.Join(parts, "; ")}
 }
 
 // StorageDeleteCmd deletes a storage.

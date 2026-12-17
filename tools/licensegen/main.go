@@ -13,7 +13,6 @@
 //
 //	go run ./tools/licensegen                    check and write THIRD_PARTY_LICENSES.txt
 //	go run ./tools/licensegen -check             check, and compare with THIRD_PARTY_LICENSES.txt
-//	go run ./tools/licensegen -check -release    also require the copyright holder in NOTICE
 //	go run ./tools/licensegen -print-entry NAME  print an approved.json entry for NAME
 //
 // Exit codes: 0 success, 1 a check failed or a dependency could not be
@@ -57,7 +56,6 @@ func main() {
 type options struct {
 	root       string
 	check      bool
-	release    bool
 	printEntry string
 }
 
@@ -68,7 +66,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.root, "root", ".", "repository root")
 	fs.BoolVar(&o.check, "check", false, "check and compare with "+noticesFile+" instead of writing it")
-	fs.BoolVar(&o.release, "release", false, "with -check, also fail while NOTICE contains "+holderPlaceholder)
 	fs.StringVar(&o.printEntry, "print-entry", "", "print an approved.json entry for the dependency `NAME`")
 	if err := fs.Parse(args); err != nil {
 		return exitArgument
@@ -76,9 +73,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case fs.NArg() != 0:
 		fmt.Fprintln(stderr, "Error: unexpected argument", fs.Arg(0))
-		return exitArgument
-	case o.release && !o.check:
-		fmt.Fprintln(stderr, "Error: -release requires -check")
 		return exitArgument
 	case o.printEntry != "" && o.check:
 		fmt.Fprintln(stderr, "Error: -print-entry cannot be used with -check")
@@ -133,9 +127,6 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 	}
 	problems := supplyTexts(a, deps, filepath.Join(o.root, filepath.Dir(approvedFile)))
 	problems = append(problems, checkDependencies(a, deps, installed, string(notice))...)
-	if o.release {
-		problems = append(problems, checkRelease(string(notice))...)
-	}
 	if len(problems) > 0 {
 		for _, p := range problems {
 			fmt.Fprintln(stderr, "Error:", p)

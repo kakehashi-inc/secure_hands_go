@@ -480,10 +480,6 @@ func TestCheckDependencies(t *testing.T) {
 	if problems := checkDependencies(a, []*dependency{lib, mod, pylib}, append(installed, installedPackage{name: "anon"}), notice); len(problems) != 0 {
 		t.Errorf("anon with a build entry: %q", problems)
 	}
-
-	if checkRelease("Copyright 2026 "+holderPlaceholder) == nil || checkRelease("Copyright 2026 Example") != nil {
-		t.Error("checkRelease")
-	}
 }
 
 func TestSupplyTexts(t *testing.T) {
@@ -610,7 +606,7 @@ func testRoot(t *testing.T) (string, goRunner) {
 	tree := map[string]string{
 		"goroot/LICENSE":                    "go license",
 		"mod/LICENSE":                       "mod license",
-		"NOTICE":                            "SecureHands\nCopyright 2026 " + holderPlaceholder + "\n",
+		"NOTICE":                            "SecureHands\nCopyright 2026 Kakehashi Inc.\n",
 		approvedFile:                        "{}",
 		"frontend/src/x.ts":                 "",
 		"scripts/tool/requirements.txt":     "# runtime\nLib_One==1.0 \\\n    --hash=sha256:" + hashA + "\n",
@@ -671,14 +667,6 @@ func TestOptionsRun(t *testing.T) {
 	code, out, errOut = exec(options{check: true})
 	if code != exitSuccess || !strings.Contains(out, "up to date (5 components)") || errOut != "" {
 		t.Errorf("check = %d %q %q", code, out, errOut)
-	}
-	code, _, errOut = exec(options{check: true, release: true})
-	if code != exitFailed || !strings.Contains(errOut, "NOTICE still contains "+holderPlaceholder) {
-		t.Errorf("release check = %d %q", code, errOut)
-	}
-	writeTree(t, root, map[string]string{"NOTICE": "SecureHands\nCopyright 2026 Example\n"})
-	if code, _, errOut = exec(options{check: true, release: true}); code != exitSuccess {
-		t.Errorf("release check with a holder = %d %q", code, errOut)
 	}
 
 	writeTree(t, root, map[string]string{"frontend/node_modules/lib/LICENSE": "changed"})
@@ -754,7 +742,7 @@ func TestPythonDependencies(t *testing.T) {
 }
 
 func TestRunArguments(t *testing.T) {
-	for _, args := range [][]string{{"extra"}, {"-release"}, {"-check", "-print-entry", "x"}, {"-unknown"}} {
+	for _, args := range [][]string{{"extra"}, {"-check", "-print-entry", "x"}, {"-unknown"}} {
 		var out, errOut bytes.Buffer
 		if code := run(args, &out, &errOut); code != exitArgument || out.Len() != 0 || errOut.Len() == 0 {
 			t.Errorf("run(%q) = %d %q %q", args, code, out.String(), errOut.String())

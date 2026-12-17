@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 <COPYRIGHT HOLDER>
+# Copyright 2026 Kakehashi Inc.
 """Test helpers: a stopped Gokapi v2.2.4 installation made of a minimal
 schema with synthetic rows, a set-up SecureHands data directory made from
 the schema migrations of the repository, and a runner of migrate.main."""

@@ -307,7 +307,7 @@ Build (also builds the frontend; requires the Go version of the `toolchain` line
 make
 ```
 
-Release (checks the licenses, fails while `NOTICE` still contains `<COPYRIGHT HOLDER>`, builds the six binaries with `-trimpath` and `CGO_ENABLED=0` and writes one zip per OS and architecture to `release/`, each with the executable, `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.txt`, plus `release/SHA256SUMS`; on Linux and macOS it needs the `zip` command)
+Release (checks the licenses, builds the six binaries with `-trimpath` and `CGO_ENABLED=0` and writes one zip per OS and architecture to `release/`, each with the executable, `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.txt`, plus `release/SHA256SUMS`; on Linux and macOS it needs the `zip` command)
 
 ```bash
 make pack
@@ -315,4 +315,4 @@ make pack
 
 The version is `VERSION` in the Makefile (SemVer); the git tag is `v<version>`.
 
-Before each release, run the checks in `Documents/システム仕様.md` 9.5: every automated test, the manual checks on the operating systems, reverse proxies, S3 services and browsers, the manual accessibility checks and the similarity check against third-party code. Before the first public release, the copyright holder, the trademark search and the legal review listed there also have to be done. Version 1.0.0 is given when all of these checks pass and the Japanese and English texts are complete.
+Before each release, run the checks in `Documents/システム仕様.md` 9.5: every automated test, the manual checks on the operating systems, reverse proxies, S3 services and browsers, the manual accessibility checks and the similarity check against third-party code. Before the first public release, the trademark search and the legal review listed there also have to be done. Version 1.0.0 is given when all of these checks pass and the Japanese and English texts are complete.

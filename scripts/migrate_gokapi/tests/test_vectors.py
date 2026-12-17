@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 <COPYRIGHT HOLDER>
+# Copyright 2026 Kakehashi Inc.
 """Tests of the conversions that must give the same results as SecureHands:
 file names against testdata/sanitize_vectors.json, link tokens against
 testdata/token_vectors.json, and media types, digests, old IDs and the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 <COPYRIGHT HOLDER>
+# Copyright 2026 Kakehashi Inc.
 """Tests of the legacy password hashes and of the encrypted legacy salt
 against testdata/legacy_password_vectors.json, which the Go tests share."""
 

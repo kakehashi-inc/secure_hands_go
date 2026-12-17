@@ -12,10 +12,6 @@ import (
 	"strings"
 )
 
-// holderPlaceholder is the copyright holder of NOTICE until the holder is
-// named.
-const holderPlaceholder = "<COPYRIGHT HOLDER>"
-
 // noticeIntro is the paragraph of NOTICE that introduces the notices of the
 // third-party software, after the notice of the product itself.
 const noticeIntro = "This product includes third-party software. The following notices are\n" +
@@ -263,13 +259,4 @@ func checkDependencies(a *approved, deps []*dependency, installed []installedPac
 		}
 	}
 	return problems
-}
-
-// checkRelease returns a problem when notice still names the placeholder
-// instead of the copyright holder.
-func checkRelease(notice string) []string {
-	if strings.Contains(notice, holderPlaceholder) {
-		return []string{"NOTICE still contains " + holderPlaceholder + "; replace it with the copyright holder before a release"}
-	}
-	return nil
 }

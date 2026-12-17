@@ -223,10 +223,9 @@ $(eval $(call build-target,$(LINUX_ARM64),linux,arm64))
 $(eval $(call build-target,$(DARWIN_AMD64),darwin,amd64))
 $(eval $(call build-target,$(DARWIN_ARM64),darwin,arm64))
 
-# Checks the licenses of the release and that NOTICE names the copyright
-# holder.
+# Checks the licenses of the release.
 release-licenses: frontend
-	go run ./tools/licensegen -check -release
+	go run ./tools/licensegen -check
 
 # Builds the release: the binaries, one zip per binary with the license
 # files in $(RELEASE_DIR), and $(RELEASE_DIR)/SHA256SUMS.

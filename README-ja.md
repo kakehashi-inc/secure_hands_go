@@ -307,7 +307,7 @@ go test -tags s3integration -count=1 ./app/modules/storage/ -run IntegrationServ
 make
 ```
 
-リリース（ライセンスを検査し、`NOTICE`に`<COPYRIGHT HOLDER>`が残っていれば失敗する。6つのバイナリを`-trimpath`と`CGO_ENABLED=0`でビルドし、OSとアーキテクチャごとに、実行ファイル、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`を入れたzipを`release/`に作り、`release/SHA256SUMS`も書く。LinuxとmacOSでは`zip`コマンドが必要）
+リリース（ライセンスを検査し、6つのバイナリを`-trimpath`と`CGO_ENABLED=0`でビルドし、OSとアーキテクチャごとに、実行ファイル、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.txt`を入れたzipを`release/`に作り、`release/SHA256SUMS`も書く。LinuxとmacOSでは`zip`コマンドが必要）
 
 ```bash
 make pack
@@ -315,4 +315,4 @@ make pack
 
 版はMakefileの`VERSION`（SemVer）で、gitのタグは`v<版>`です。
 
-各リリースの前に、`Documents/システム仕様.md`の9.5の確認（すべての自動のテスト、OS・リバースプロキシ・S3のサービス・ブラウザの手動の確認、アクセシビリティの手動の確認、第三者のコードとの類似性検査）を行います。最初の一般公開の前には、そこに挙げた著作権者の名義、商標の調査、法令への適合の確認も済ませます。1.0.0は、これらの確認がすべて済み、日本語と英語の文言がそろったときに付けます。
+各リリースの前に、`Documents/システム仕様.md`の9.5の確認（すべての自動のテスト、OS・リバースプロキシ・S3のサービス・ブラウザの手動の確認、アクセシビリティの手動の確認、第三者のコードとの類似性検査）を行います。最初の一般公開の前には、そこに挙げた商標の調査と法令への適合の確認も済ませます。1.0.0は、これらの確認がすべて済み、日本語と英語の文言がそろったときに付けます。

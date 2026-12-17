@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 <COPYRIGHT HOLDER>
+# Copyright 2026 Kakehashi Inc.
 """End-to-end tests of migrate.main on a synthetic Gokapi v2.2.4
 installation and a SecureHands data directory made from the schema
 migrations of the repository."""

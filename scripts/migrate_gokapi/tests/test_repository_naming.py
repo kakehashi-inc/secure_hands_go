@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 <COPYRIGHT HOLDER>
+# Copyright 2026 Kakehashi Inc.
 """Test that the name of the source of the migration appears in the
 repository only in the migration script and in its guide."""
 

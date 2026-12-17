@@ -30,7 +30,7 @@ import (
 	"secure_hands/app/modules/settings"
 )
 
-// The idle test runs only when idleTestEnv is "1" (make idle-test).
+// The idle test runs only when idleTestEnv is "1".
 const idleTestEnv = "SECURE_HANDS_IDLE_TEST"
 
 const (
@@ -100,7 +100,7 @@ type idleStatus struct {
 // connections, of which there must be none.
 func TestIdle(t *testing.T) {
 	if os.Getenv(idleTestEnv) != "1" {
-		t.Skip("set " + idleTestEnv + "=1 to run the idle test (make idle-test)")
+		t.Skip("set " + idleTestEnv + "=1 to run the idle test")
 	}
 	work := t.TempDir()
 	bin := filepath.Join(work, "secure_hands")

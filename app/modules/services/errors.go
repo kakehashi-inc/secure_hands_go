@@ -9,7 +9,7 @@ import (
 	"secure_hands/app/modules/security"
 )
 
-// Error codes of the API (the ErrorCode enum of Documents/openapi.json).
+// Error codes of the API (the ErrorCode enum of app/openapi.json).
 const (
 	CodeBadRequest             = "bad_request"
 	CodeValidationFailed       = "validation_failed"
@@ -113,7 +113,7 @@ const (
 )
 
 // Values of params.reason of forbidden and state_conflict (the ErrorReason
-// enum of Documents/openapi.json).
+// enum of app/openapi.json).
 const (
 	// ReasonFeatureDisabled: the function is turned off by the settings.
 	ReasonFeatureDisabled = "feature_disabled"
@@ -202,7 +202,7 @@ const (
 const uploadFinalizingRetryAfter = 2
 
 // Rules of the entries of params.errors of validation_failed (the
-// ValidationRule enum of Documents/openapi.json).
+// ValidationRule enum of app/openapi.json).
 const (
 	RuleRequired      = "required"
 	RuleTooShort      = "too_short"

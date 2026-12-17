@@ -151,7 +151,7 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 			return fail(err)
 		}
 		if !bytes.Equal(current, text) {
-			return fail(fmt.Errorf("%s is out of date; run make licenses and commit it", noticesFile))
+			return fail(fmt.Errorf("%s is out of date; run go run ./tools/licensegen and commit it", noticesFile))
 		}
 		fmt.Fprintf(stdout, "third-party licenses are approved and %s is up to date (%d components)\n", noticesFile, count)
 		return exitSuccess

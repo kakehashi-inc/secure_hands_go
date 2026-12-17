@@ -20,7 +20,7 @@ var (
 )
 
 // OpenAPIFile is the name of the API description (OpenAPI 3.1) in APIFS.
-const OpenAPIFile = "Documents/openapi.json"
+const OpenAPIFile = "app/openapi.json"
 
 // LegalFiles are the names of the license texts in LegalFS, in the order the
 // licenses command prints them.

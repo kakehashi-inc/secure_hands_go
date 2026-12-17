@@ -12,7 +12,7 @@ import (
 
 // This file holds the values that the operations take and return: the
 // request and response bodies of the API (the schemas of the same names in
-// Documents/openapi.json), which the CLI uses as well.
+// app/openapi.json), which the CLI uses as well.
 
 // Optional is a member of a request body that distinguishes an absent
 // member (Set false) from null (Null true) and a value.

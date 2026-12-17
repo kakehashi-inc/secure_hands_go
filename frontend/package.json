@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "gen:api": "openapi-typescript ../Documents/openapi.json -o src/api/schema.d.ts",
+    "gen:api": "openapi-typescript ../app/openapi.json -o src/api/schema.d.ts",
     "lint": "yarn gen:api --check && tsc -p tsconfig.json && tsc -p tsconfig.node.json && eslint .",
     "test": "vitest run",
     "e2e": "node e2e/run.mjs",

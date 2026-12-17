@@ -173,9 +173,7 @@ func TestEveryAdminSettingChangeable(t *testing.T) {
 			}
 		}
 	}
-	admin := caller{f: f, key: f.addKey(t, f.admin, models.AllScopes...)}
 	local := localRunner(t, f)
-	remote := remoteRunner(t, newRecordingTransport(f), admin.key)
 	pw := writeSecret(t, apiPassword)
 	for _, d := range defs {
 		i := slices.IndexFunc(schema.Items, func(it struct {
@@ -195,6 +193,12 @@ func TestEveryAdminSettingChangeable(t *testing.T) {
 			t.Errorf("%s has no sample value", d.Key)
 			continue
 		}
+		// Each setting has an API key of its own: the request rate is
+		// limited per key, and the requests for all settings together
+		// exceed it.
+		admin := caller{f: f, key: f.addKey(t, f.admin, models.AllScopes...)}
+		remote := remoteRunner(t, newRecordingTransport(f), admin.key)
+
 		// The settings that are stored before the change get their value
 		// back afterwards, and the others are reset to their defaults.
 		before := load(t)

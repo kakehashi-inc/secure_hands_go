@@ -10,7 +10,7 @@ import (
 )
 
 // pendingOperationsFile lists, one per line in sorted order, the operation
-// ids of Documents/openapi.json that have no route yet.
+// ids of app/openapi.json that have no route yet.
 const pendingOperationsFile = "../../testdata/pending_operations.txt"
 
 // routeOperation is what the route table must match of an operation.
@@ -44,7 +44,7 @@ var (
 	reauthNames = map[reauthMode]string{reauthNone: "", reauthBody: "body", reauthHeader: "header"}
 )
 
-// TestRoutesMatchOpenAPI checks the route table against Documents/openapi.json
+// TestRoutesMatchOpenAPI checks the route table against app/openapi.json
 // in both directions: the table registers on a new ServeMux without a
 // conflict; every API route is an operation with the same method, path,
 // x-sh-auth, x-sh-scope (in the same order) and x-sh-reauth; every
@@ -59,7 +59,7 @@ func TestRoutesMatchOpenAPI(t *testing.T) {
 		mux.Handle(rt.pattern, http.NotFoundHandler())
 	}
 
-	raw, err := os.ReadFile("../../Documents/openapi.json")
+	raw, err := os.ReadFile("../../app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}

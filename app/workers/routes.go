@@ -15,7 +15,7 @@ type route struct {
 	pattern string
 	handler http.HandlerFunc
 	// auth is the authentication the route requires: the x-sh-auth of its
-	// operation in Documents/openapi.json for the API routes, authNone for
+	// operation in app/openapi.json for the API routes, authNone for
 	// the others.
 	auth     authKind
 	body     bodyRule

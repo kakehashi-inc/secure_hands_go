@@ -28,7 +28,7 @@ import (
 )
 
 // cliCall is one request of a command that is not auxiliary: the operation
-// ("METHOD /path" of Documents/openapi.json) and the command.
+// ("METHOD /path" of app/openapi.json) and the command.
 type cliCall struct{ op, command string }
 
 // recordingTransport serves the requests of the client with the web handler
@@ -630,7 +630,7 @@ const pendingCLICommandsFile = "../../testdata/pending_cli_commands.txt"
 // listed command (except those that pendingCLICommandsFile names for it)
 // called the operation, or its x-sh-cli-via operations.
 func checkCLIOperations(t *testing.T, rt *recordingTransport) {
-	raw, err := os.ReadFile("../../Documents/openapi.json")
+	raw, err := os.ReadFile("../../app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// fail2banFailRegex is the failregex of the fail2ban filter that
-// Documents/運用手順.md gives for auth.log.
+// fail2banFailRegex is the failregex of the fail2ban filter for auth.log.
 const fail2banFailRegex = `^.* WARN auth failure ip=<HOST> kind=`
 
 // fail2banRegexp returns fail2banFailRegex as a Go regular expression, with
@@ -43,10 +42,5 @@ func TestAuthLogFail2banFilter(t *testing.T) {
 	}
 	if want := []string{"192.0.2.7", "2001:db8::7"}; strings.Join(hosts, " ") != strings.Join(want, " ") {
 		t.Errorf("matched hosts %v, want %v in:\n%s", hosts, want, strings.Join(lines, "\n"))
-	}
-
-	doc := readFile(t, "../../../Documents/運用手順.md")
-	if !strings.Contains(doc, "failregex = "+fail2banFailRegex+"\n") {
-		t.Errorf("Documents/運用手順.md lacks the failregex %q", fail2banFailRegex)
 	}
 }

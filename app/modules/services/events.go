@@ -13,7 +13,7 @@ import (
 )
 
 // Kinds of the change notifications (the Event enum of
-// Documents/openapi.json).
+// app/openapi.json).
 const (
 	// EventFileChanged: a file was created, changed or removed.
 	EventFileChanged = "file.changed"

@@ -1,4 +1,4 @@
-// Names for the API types of Documents/openapi.json (src/api/schema.d.ts).
+// Names for the API types of app/openapi.json (src/api/schema.d.ts).
 import type { components } from './schema';
 
 type Schemas = components['schemas'];

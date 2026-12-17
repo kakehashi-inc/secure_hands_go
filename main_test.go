@@ -167,12 +167,12 @@ func TestGuidanceCommandsParse(t *testing.T) {
 }
 
 // TestCLIOperationCommandsExist checks that every command named in the
-// x-sh-cli of an operation of Documents/openapi.json that has a route
+// x-sh-cli of an operation of app/openapi.json that has a route
 // (it is not in testdata/pending_operations.txt) is a command of the CLI,
 // except the commands of testdata/pending_cli_commands.txt, which the
 // document names and the CLI does not have yet.
 func TestCLIOperationCommandsExist(t *testing.T) {
-	raw, err := os.ReadFile("Documents/openapi.json")
+	raw, err := os.ReadFile("app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}

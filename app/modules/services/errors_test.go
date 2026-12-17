@@ -13,9 +13,9 @@ import (
 )
 
 // TestErrorCodes checks that the error codes with an HTTP status are
-// exactly the ErrorCode enum of Documents/openapi.json.
+// exactly the ErrorCode enum of app/openapi.json.
 func TestErrorCodes(t *testing.T) {
-	raw, err := os.ReadFile("../../../Documents/openapi.json")
+	raw, err := os.ReadFile("../../../app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}

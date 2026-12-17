@@ -1,5 +1,5 @@
 // Checks that every request that the web interface sends to the API is an
-// operation of Documents/openapi.json. The requests are the calls of api,
+// operation of app/openapi.json. The requests are the calls of api,
 // apiFetch, apiURL and apiPath in the source files; their paths and methods
 // are worked out from the code: literals, templates, conditional
 // expressions, the constants in scope, the arguments of the calls of a
@@ -8,7 +8,7 @@
 // other part of a path is a path parameter.
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import doc from '../../../Documents/openapi.json';
+import doc from '../../../app/openapi.json';
 
 /** The functions of the API client whose first argument is an API path. */
 const CALLEES = new Set(['api', 'apiFetch', 'apiURL', 'apiPath']);

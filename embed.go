@@ -16,5 +16,5 @@ var legalFS embed.FS
 
 // apiFS holds the API description served at /api/v1/openapi.json.
 //
-//go:embed Documents/openapi.json
+//go:embed app/openapi.json
 var apiFS embed.FS

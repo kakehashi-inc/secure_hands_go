@@ -42,7 +42,7 @@ __debug_bin*
 /secure_hands
 /secure_hands_*
 
-# Developer tools installed by make (test-s3)
+# Developer tools installed with go install
 /.tools/
 
 # venvs and bytecode of the Python scripts below scripts/

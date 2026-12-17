@@ -88,10 +88,10 @@ func modeOf(c cliCommand) commandMode {
 }
 
 // operationCommands returns, for each command that the x-sh-cli of an
-// operation of Documents/openapi.json names, the ids of those operations.
+// operation of app/openapi.json names, the ids of those operations.
 func operationCommands(t *testing.T) map[string][]string {
 	t.Helper()
-	raw, err := os.ReadFile("../../Documents/openapi.json")
+	raw, err := os.ReadFile("../../app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func hasFlag(node *kong.Node, name string, short rune) bool {
 // TestCorrespondenceTable checks every row of the table of the screen
 // operations and the CLI commands against the API description and the
 // command tree: each operation of the API column is an operation of
-// Documents/openapi.json, and every operation is in the table; each command
+// app/openapi.json, and every operation is in the table; each command
 // of the CLI column is a command without subcommands that has the flags
 // that the row names, with the local and remote columns of its mode; every
 // row of a screen operation has a command, except the operations that only
@@ -280,7 +280,7 @@ func TestCorrespondenceTable(t *testing.T) {
 		modes[c.node] = modeOf(c)
 	}
 
-	raw, err := os.ReadFile("../../Documents/openapi.json")
+	raw, err := os.ReadFile("../../app/openapi.json")
 	if err != nil {
 		t.Fatal(err)
 	}

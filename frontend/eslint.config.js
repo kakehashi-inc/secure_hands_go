@@ -44,7 +44,7 @@ const dateDisplayRules = {
 };
 
 export default tseslint.config(
-    // src/api/schema.d.ts is written by yarn gen:api from Documents/openapi.json.
+    // src/api/schema.d.ts is written by yarn gen:api from app/openapi.json.
     { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', '.yarn/', 'src/api/schema.d.ts'] },
     js.configs.recommended,
     {

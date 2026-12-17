@@ -5,7 +5,7 @@ Gokapi で公開していたファイルを SecureHands に移し、配った UR
 - 対応する移行元: Gokapi v2.2.4（タグ v2.2.4、コミット 9a4b289）。判定は版番号ではなく、config.json の `ConfigVersion` が 22、SQLite の DB の `user_version` が 14 であることで行います。
   - これより古い版のデータは、先に Gokapi を v2.2.4 に更新し、一度起動して正常に停止してから移します。
   - `ConfigVersion` が 23 以上か `user_version` が 15 以上のデータ（v2.2.4 より新しい版）には対応していません。
-- 置き場所: このスクリプトは、AGENTS.md の「`scripts` のサブディレクトリには、配布物に含めない運用者用のスクリプトを恒久的に置く」という規則で `scripts/migrate_gokapi/` に置いています。リリースの zip には含まれません。リポジトリから取り出し、移行先のホストへ運んで手で実行します。
+- 置き場所: このスクリプトは `scripts/migrate_gokapi/` に置いています。一時的なスクリプトではないので、削除しません。リリースの zip には含まれません。リポジトリから取り出し、移行先のホストへ運んで手で実行します。
 - SecureHands は Gokapi のプロジェクトとは提携していません。Gokapi の開発者がこのスクリプトや手順を作ったり確かめたりしたものではありません。
 - スクリプトの性質
   - 移行元（Gokapi の config.json、DB、実体）には一切書き込みません。DB は読み取り専用で開き、実体はコピーするだけで、移行元の側に一時ファイルも作りません。読み取り専用でマウントしたデータも使えます。
@@ -320,13 +320,12 @@ python3 -m venv .venv
 .venv/bin/ruff format --check .
 ```
 
-- リポジトリのルートの `make lint` と `make test` も、同じ ruff の検査とテストを実行します（venv があればその Python と ruff、無ければ PATH の `python3` と `ruff`。`python3` には `requirements.txt` のパッケージが要ります）。PATH の道具は requirements の版とハッシュに縛られないので、CI など固定した版で確かめる場では、上の手順で venv を作ってから `make lint PY_VENV_ONLY=1` と `make test PY_VENV_ONLY=1` を実行します（venv が無ければ失敗します）。
-- 依存のライセンスの審査の記録は、SecureHands のほかの依存と同じ `tools/licensegen/approved.json` にあります（ecosystem `pypi`。`cryptography`、`cffi`、`pycparser` は scope `script`、`ruff` は scope `build`。審査した版を `version` に記録）。`make lint` のライセンスの検査が、requirements の各パッケージに同じ版のエントリがあり、禁止のライセンスでないことを確かめます。
+- 依存のライセンスの審査の記録は、SecureHands のほかの依存と同じ `tools/licensegen/approved.json` にあります（ecosystem `pypi`。`cryptography`、`cffi`、`pycparser` は scope `script`、`ruff` は scope `build`。審査した版を `version` に記録）。ライセンスの検査（`go run ./tools/licensegen -check`）が、requirements の各パッケージに同じ版のエントリがあり、禁止のライセンスでないことを確かめます。
 - テストは毎回、テストの中で合成のデータを作ります。Gokapi の DB は、8 節の表に載せた列だけを持つ自前の最小の表（`tests/support.py` の `SOURCE_DDL`）に `user_version` 14 を付けて作り、config.json も 8.4 節のキーだけを持たせます。SecureHands の DB は、結合テストのほかはリポジトリの `app/migrations` の SQL から作ります（Go のビルドは要りません）。
 - 結合テスト（`tests/test_server_integration.py`）は、リポジトリから `go build` で SecureHands を一時ディレクトリにビルドし、`setup --no-admin` で作ったデータディレクトリへ合成の Gokapi から `--apply` で移行してから `service start` で起動し、旧 URL の 302 と転送先、旧形式のパスワードでの解錠とダウンロードと Argon2id への置き換え、回数の制限、`compat disable` と `compat enable`、見つからない旧 URL の 404 がそろうこと、サーバーの稼働中に移行が止まること、スクリプトのロックを持つ間にサーバーが起動しないことを確かめます。`go` が PATH に無いときと `frontend/dist` が無いとき（`make frontend` で作る）は skip します。Gokapi を動かして作った DB や実データはコミットしません。Gokapi の CREATE 文や SQL 文は写しません。
 - SecureHands の Go の実装と同じ結果になることを、共通のテストベクタ（`testdata/sanitize_vectors.json`、`testdata/token_vectors.json`、`testdata/legacy_password_vectors.json`）で確かめます。
 - `tests/test_repository_naming.py` は、Gokapi の名前が `scripts/migrate_gokapi/` とこの手順書の外に無いことを確かめます（リポジトリが追跡しているファイルと、無視されていない追跡前のファイルの、内容とパス名）。
 - `Encryption` のテスト値の作り直し: `tests/gobfixture/main.go` は 8.3 節のフィールド名だけを持つ自前の型と、拒む型（余分なフィールドを持つ型、`DecryptionKey` が bool の型）を Go の encoding/gob で符号化し、16 進の JSON を出します。リポジトリのルートで `go run scripts/migrate_gokapi/tests/gobfixture/main.go` を実行し、8.3 節の型の値の出力を `tests/support.py` の `GOB_TYPE_HEX`（型の定義の部分。どの値も同じ）と `GOB_HEX`（値ごとの続き）に、拒む型の値の出力を `GOB_INVALID_HEX`（型の定義を含む全体）に写します。
-- 依存の版を上げるとき: `requirements.txt` と `requirements-dev.txt` の版と、PyPI に公開されているすべての wheel の `--hash=sha256:` を書き換え、新しい venv で `pip install --require-hashes --only-binary=:all:` が通ることと、テストと lint が通ることを確かめます。新しい版の wheel のライセンス（メタデータの `License-Expression` とライセンスのファイル）を読み直し、`tools/licensegen/approved.json` のエントリの `license`、`version`、`reviewed` を直します（直さなければ `make lint` が失敗します）。
+- 依存の版を上げるとき: `requirements.txt` と `requirements-dev.txt` の版と、PyPI に公開されているすべての wheel の `--hash=sha256:` を書き換え、新しい venv で `pip install --require-hashes --only-binary=:all:` が通ることと、テストと lint が通ることを確かめます。新しい版の wheel のライセンス（メタデータの `License-Expression` とライセンスのファイル）を読み直し、`tools/licensegen/approved.json` のエントリの `license`、`version`、`reviewed` を直します（直さなければライセンスの検査が失敗します）。
 - 対応する Gokapi の版を変えるとき: 先に、その版のタグで確かめた事実でこの手順書の 8 節を書き直し（冒頭の確認した版も変える）、それに合わせてスクリプトの `SOURCE_CONFIG_VERSION`、`SOURCE_USER_VERSION`、読む列とテストの表を直します。
 - SecureHands の DB の版が上がるとき: スクリプトが書く表と列（`TARGET_COLUMNS`）を確かめ、変わらなければ対応する版の集合（`SUPPORTED_SCHEMA_VERSIONS`）に新しい版を足します。

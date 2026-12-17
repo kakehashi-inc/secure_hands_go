@@ -24,8 +24,7 @@ import (
 	"time"
 )
 
-// versitygwDir is the directory of the versitygw executable (make test-s3
-// installs it into .tools).
+// versitygwDir is the directory of the versitygw executable.
 var versitygwDir = flag.String("versitygw-dir", "", "directory of the versitygw executable")
 
 // The credentials of the root user of versitygw.
@@ -41,7 +40,7 @@ const (
 func Start(t *testing.T, cert, key string) string {
 	t.Helper()
 	if *versitygwDir == "" {
-		t.Fatal("give -versitygw-dir (make test-s3 does)")
+		t.Fatal("give -versitygw-dir")
 	}
 	exe := filepath.Join(*versitygwDir, "versitygw")
 	if runtime.GOOS == "windows" {

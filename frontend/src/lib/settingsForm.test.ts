@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import doc from '../../../Documents/openapi.json';
+import doc from '../../../app/openapi.json';
 import type { SettingDefinition } from '../api/types';
 import {
     SETTING_SECTIONS,

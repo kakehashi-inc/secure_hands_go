@@ -84,9 +84,23 @@ test('a link receives a file with a comment through its URL, and the file is lis
     await expect(mine.getByText(name)).toBeVisible();
     await expect(mine.getByText(comment)).toBeVisible();
     await expectAccessible(sender);
+    // The acceptance cookie of the unlock keeps the link open after a reload.
     await sender.reload();
-    // The acceptance token lives only in the page, so a reload asks for the password again.
+    await expect(sender.getByText('Drop files here')).toBeVisible();
+    await expect(mine.getByText(name)).toBeVisible();
+    await expect(sender.getByLabel('Access password', { exact: true })).toHaveCount(0);
+
+    // A new access password makes the cookie stale, so the next reload asks for the password.
+    await page.getByRole('button', { name: 'Change settings' }).click();
+    const settings = page.getByRole('dialog', { name: 'Change link settings' });
+    await settings.getByRole('radio', { name: 'Change', exact: true }).check();
+    await settings.getByLabel('New access password', { exact: true }).fill(`${password}-new`);
+    await settings.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Settings saved.')).toBeVisible();
+    await sender.reload();
+    await expect(sender.getByText('This link is protected by an access password.')).toBeVisible();
     await expect(sender.getByLabel('Access password', { exact: true })).toBeVisible();
+    await expect(sender.getByText('Drop files here')).toHaveCount(0);
     await watch.expectClean();
     await sender.context().close();
 

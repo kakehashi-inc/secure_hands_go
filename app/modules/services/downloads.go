@@ -189,7 +189,7 @@ func (s *Files) missed(ip netip.Addr) {
 }
 
 // cookieID returns the 16 hexadecimal characters that name the cookies of
-// the file with id, or "" without a keyring.
+// the file or file request link with id, or "" without a keyring.
 func (s *Files) cookieID(id int64) string {
 	if s.keyring == nil {
 		return ""
@@ -203,8 +203,8 @@ func (s *Files) cookieID(id int64) string {
 	return hex.EncodeToString(m.Sum(nil)[:8])
 }
 
-// CookieName returns the name of the cookie of prefix for the file with
-// id.
+// CookieName returns the name of the cookie of prefix for the file or
+// file request link with id.
 func (s *Files) CookieName(prefix string, id int64) string {
 	return prefix + s.cookieID(id)
 }
@@ -286,8 +286,9 @@ type PublicRequest struct {
 	UserAgent string
 	Unlock    string
 	Resume    string
-	// Acceptance is the acceptance token of a file request link (the
-	// X-SH-Acceptance-Token header).
+	// Acceptance is the acceptance token of a file request link in the
+	// X-SH-Acceptance-Token header; without it, the token is the
+	// acceptance cookie of the link (Cookie).
 	Acceptance string
 	// Uploader is the uploader token of a file request link: the
 	// X-SH-Uploader header, else the uploader cookie of the link.
@@ -300,7 +301,7 @@ type PublicRequest struct {
 	// Range and IfRange are the headers of the request.
 	Range, IfRange string
 	// Cookie returns the value of the cookie with a name, used when the
-	// headers carry no unlock token or resume permit.
+	// headers carry no unlock token, resume permit or acceptance token.
 	Cookie func(name string) string
 	// Outcome, when set, receives the file and the event of the request
 	// for the access log.
@@ -308,13 +309,18 @@ type PublicRequest struct {
 }
 
 // PublicOutcome is what a public request did: the file and the file
-// request link it reached, its event of the access log, and a renewed
-// acceptance token for the X-SH-Acceptance-Token response header.
+// request link it reached, its event of the access log, and the acceptance
+// token of that link: a renewed one valid until AcceptanceExpires (UNIX
+// seconds) for the X-SH-Acceptance-Token response header and the
+// acceptance cookie, or AcceptanceStale when the acceptance cookie of the
+// request holds a token that is not valid.
 type PublicOutcome struct {
-	FileID        int64
-	FileRequestID int64
-	Event         string
-	Acceptance    string
+	FileID            int64
+	FileRequestID     int64
+	Event             string
+	Acceptance        string
+	AcceptanceExpires int64
+	AcceptanceStale   bool
 }
 
 // note records the file and the event of req.

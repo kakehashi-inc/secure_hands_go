@@ -8,14 +8,6 @@ import { COMPLETE_TIMEOUT_MS, contentDigest } from './transport';
 /** The header that carries the upload token of a public upload session. */
 const UPLOAD_TOKEN_HEADER = 'X-SH-Upload-Token';
 
-/** The headers of the file request link that a request of the upload page sends. */
-export interface LinkHeaders {
-    /** Returns the headers that authorize a request for the link (the acceptance token). */
-    headers(): Record<string, string>;
-    /** Takes the answer headers of a request for the link (a renewed acceptance token). */
-    answered(headers: Headers): void;
-}
-
 /** Returns the body of a public session from the body the queue builds. */
 export function publicCreateBody(body: CreateBody): PublicUploadCreate {
     const out: PublicUploadCreate = { name: body.name, size: body.size };
@@ -36,7 +28,7 @@ export function publicCreateBody(body: CreateBody): PublicUploadCreate {
  * upload tokens of the sessions stay in memory only, so the sessions of a
  * page that went away expire on the server.
  */
-export function publicTransport(token: string, link: LinkHeaders): UploadTransport<MyFile> {
+export function publicTransport(token: string): UploadTransport<MyFile> {
     const tokens = new Map<string, string>();
     const base = '/public/uploads/';
     const auth = (id: string): Record<string, string> => {
@@ -48,10 +40,8 @@ export function publicTransport(token: string, link: LinkHeaders): UploadTranspo
             const res = await apiFetch<UploadCreated>(`/public/requests/${encodeURIComponent(token)}/uploads`, {
                 method: 'POST',
                 body: publicCreateBody(body),
-                headers: link.headers(),
                 anonymous: true,
             });
-            link.answered(res.headers);
             if (res.data.upload_token !== undefined) {
                 tokens.set(res.data.id, res.data.upload_token);
             }

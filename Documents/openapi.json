@@ -10232,7 +10232,7 @@
       "post": {
         "operationId": "unlockPublicRequest",
         "summary": "Unlock an upload link with its access password",
-        "description": "401 password_incorrect.",
+        "description": "Sets the acceptance cookie of the link (sh_accept_<f>: HttpOnly, SameSite=Strict, Path=<base path>/, Secure on https, kept until expires_at) and returns the same value for X-SH-Acceptance-Token. 401 password_incorrect.",
         "tags": [
           "public"
         ],
@@ -17442,7 +17442,7 @@
         "properties": {
           "acceptance_token": {
             "type": "string",
-            "description": "Value of X-SH-Acceptance-Token."
+            "description": "Value of X-SH-Acceptance-Token, also set as the acceptance cookie of the link."
           },
           "expires_at": {
             "$ref": "#/components/schemas/UTCTime"
@@ -18123,7 +18123,7 @@
       "AcceptanceToken": {
         "name": "X-SH-Acceptance-Token",
         "in": "header",
-        "description": "Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password.",
+        "description": "Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response.",
         "schema": {
           "type": "string"
         }
@@ -18216,7 +18216,7 @@
         }
       },
       "AcceptanceToken": {
-        "description": "Renewed acceptance token.",
+        "description": "Renewed acceptance token, also set in the acceptance cookie of the link.",
         "schema": {
           "type": "string"
         }

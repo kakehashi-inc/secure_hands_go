@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { useParams } from 'react-router';
 import { apiFetch, isApiError } from '../../api/client';
 import { invalidate, useQuery } from '../../api/query';
-import type { MyFile, PublicRequest, PublicRequestLocked, RequestUnlocked } from '../../api/types';
+import type { MyFile, PublicRequest, PublicRequestLocked } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
@@ -20,7 +20,6 @@ import { useNow } from '../../hooks/useNow';
 import { browserTimeZone, formatBytes, formatDuration, formatNumber } from '../../i18n/format';
 import { errorMessage, uploadErrorMessage } from '../../lib/errors';
 import type { QueueView, RowError, RowView } from '../../uploads/queue';
-import { linkAccess, type LinkAccess } from './linkAccess';
 import { MyFilesSection } from './MyFilesSection';
 import { publicQueue, publicRequestKey, usePublicQueue } from './publicQueue';
 import { SendForm } from './SendForm';
@@ -38,8 +37,11 @@ function rowErrorMessage(t: TFunction, error: RowError): string {
     return uploadErrorMessage(t, error, false);
 }
 
-/** The password form of a link with an access password. */
-function UnlockForm({ token, access }: { token: string; access: LinkAccess }) {
+/**
+ * The password form of a link with an access password; relocked tells that
+ * the link asks for it again after it was open on this page.
+ */
+function UnlockForm({ token, relocked }: { token: string; relocked: boolean }) {
     const { t } = useTranslation();
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -52,12 +54,11 @@ function UnlockForm({ token, access }: { token: string; access: LinkAccess }) {
         setBusy(true);
         setError(null);
         try {
-            const res = await apiFetch<RequestUnlocked>(`/public/requests/${encodeURIComponent(token)}/unlock`, {
+            await apiFetch(`/public/requests/${encodeURIComponent(token)}/unlock`, {
                 method: 'POST',
                 body: { password },
                 anonymous: true,
             });
-            access.keep(res.data.acceptance_token);
             invalidate(publicRequestKey(token));
         } catch (e) {
             setError(errorMessage(t, e));
@@ -74,7 +75,7 @@ function UnlockForm({ token, access }: { token: string; access: LinkAccess }) {
                 void submit();
             }}
         >
-            {access.relocked() ? (
+            {relocked ? (
                 <InlineAlert tone='warning'>{t('requestUpload.relocked')}</InlineAlert>
             ) : (
                 <p className='flex items-center gap-2 text-sm'>
@@ -223,7 +224,7 @@ function QueueSection({
 }
 
 /** The link after the password (or without one): the conditions, the sending and the sent files. */
-function OpenRequest({ request, token, access }: { request: PublicRequest; token: string; access: LinkAccess }) {
+function OpenRequest({ request, token }: { request: PublicRequest; token: string }) {
     const { t, i18n } = useTranslation();
     const lang = i18n.language;
     const zone = browserTimeZone() ?? 'UTC';
@@ -310,13 +311,7 @@ function OpenRequest({ request, token, access }: { request: PublicRequest; token
             />
             {/* Asking for the files of a visitor without any counts as a guess on the server. */}
             {request.has_my_files && (
-                <MyFilesSection
-                    token={token}
-                    access={access}
-                    zone={zone}
-                    e2e={request.e2e}
-                    blobMax={request.e2e_blob_max_bytes}
-                />
+                <MyFilesSection token={token} zone={zone} e2e={request.e2e} blobMax={request.e2e_blob_max_bytes} />
             )}
             <p className='text-xs text-muted'>{t('download.timeZoneNote', { zone })}</p>
         </div>
@@ -326,29 +321,29 @@ function OpenRequest({ request, token, access }: { request: PublicRequest; token
 /**
  * /r/:token: the upload page of a file request link for anyone who knows
  * the URL. A link with an access password shows only the site name, its
- * title and the password field until it is unlocked. A link that does not
+ * title and the password field until it is unlocked; the acceptance cookie
+ * of the unlock keeps it open across reloads and tabs. A link that does not
  * accept files shows one notice whatever the reason. Times are in the time
  * zone of the browser.
  */
 export function RequestUploadPage() {
     const { t } = useTranslation();
     const { token = '' } = useParams();
-    const [access] = useState(() => linkAccess(token));
     const { data, error, refetch } = useQuery<PublicRequest | PublicRequestLocked>(
         token === '' ? null : publicRequestKey(token),
         async () => {
             const res = await apiFetch<PublicRequest | PublicRequestLocked>(
                 `/public/requests/${encodeURIComponent(token)}`,
-                { headers: access.headers(), anonymous: true }
+                { anonymous: true }
             );
-            if (res.data.password_required) {
-                access.locked();
-            } else {
-                access.answered(res.headers);
-            }
             return res.data;
         }
     );
+    // The link that was open on this page: asking for its password after that means that its settings changed.
+    const [opened, setOpened] = useState<string | null>(null);
+    if (data !== undefined && !data.password_required && opened !== token) {
+        setOpened(token);
+    }
     useDocumentTitle(data?.title ?? t('page.requestUpload'));
     // The file keys kept for a link that is gone are of no use any more.
     const gone = error !== undefined && isApiError(error, 'not_found');
@@ -371,9 +366,9 @@ export function RequestUploadPage() {
     } else if (data === undefined) {
         body = <Skeleton lines={4} />;
     } else if (data.password_required) {
-        body = <UnlockForm token={token} access={access} />;
+        body = <UnlockForm token={token} relocked={opened === token} />;
     } else {
-        body = <OpenRequest request={data} token={token} access={access} />;
+        body = <OpenRequest request={data} token={token} />;
     }
     return (
         <>

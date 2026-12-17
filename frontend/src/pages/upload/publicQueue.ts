@@ -11,7 +11,6 @@ import { pendingStore } from '../../uploads/pending';
 import { publicTransport } from '../../uploads/publicTransport';
 import { UploadQueue, type QueueView } from '../../uploads/queue';
 import { DEFAULT_PARALLEL } from '../../uploads/uploadQueue';
-import { linkAccess } from './linkAccess';
 
 const queues = new Map<string, UploadQueue<MyFile>>();
 let hooked = false;
@@ -40,7 +39,7 @@ export function publicQueue(token: string): UploadQueue<MyFile> {
     let queue = queues.get(token);
     if (queue === undefined) {
         hookPage();
-        const transport = publicTransport(token, linkAccess(token));
+        const transport = publicTransport(token);
         queue = new UploadQueue<MyFile>({
             transport: {
                 ...transport,

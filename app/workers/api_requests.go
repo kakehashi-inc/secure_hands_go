@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"secure_hands/app/modules/services"
 )
@@ -240,25 +241,49 @@ func (c *core) handleListReceivedFiles(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, r, http.StatusOK, page, err)
 }
 
-// writePublic writes the answer of a public route of a link, with the
-// renewed acceptance token of the request, when there is one, in
-// X-SH-Acceptance-Token.
-func writePublic(w http.ResponseWriter, r *http.Request, status int, v any, err error) {
-	if a := recordOf(r).outcome.Acceptance; err == nil && a != "" {
-		w.Header().Set(headerAcceptance, a)
+// acceptanceCookie returns the acceptance cookie of the link with id
+// holding value: linkCookie with SameSite=Strict, kept until exp (UNIX
+// seconds) through Max-Age and Expires; exp 0 deletes the cookie.
+func (c *core) acceptanceCookie(id int64, value string, exp int64) *http.Cookie {
+	ck := c.linkCookie(services.AcceptanceCookiePrefix, id, value, -1)
+	ck.SameSite = http.SameSiteStrictMode
+	if exp > 0 {
+		ck.MaxAge, ck.Expires = int(max(exp-timeNow().Unix(), 1)), time.Unix(exp, 0)
 	}
+	return ck
+}
+
+// writeAcceptance sends what a public request of a link did to its
+// acceptance token: after a success, the renewed token in
+// X-SH-Acceptance-Token and in the acceptance cookie; and the deletion of
+// an acceptance cookie that holds a token that is not valid.
+func (c *core) writeAcceptance(w http.ResponseWriter, r *http.Request, err error) {
+	o := &recordOf(r).outcome
+	switch {
+	case o.AcceptanceStale:
+		http.SetCookie(w, c.acceptanceCookie(o.FileRequestID, "", 0))
+	case err == nil && o.Acceptance != "":
+		w.Header().Set(headerAcceptance, o.Acceptance)
+		http.SetCookie(w, c.acceptanceCookie(o.FileRequestID, o.Acceptance, o.AcceptanceExpires))
+	}
+}
+
+// writePublic writes the answer of a public route of a link with what the
+// request did to the acceptance token (writeAcceptance).
+func (c *core) writePublic(w http.ResponseWriter, r *http.Request, status int, v any, err error) {
+	c.writeAcceptance(w, r, err)
 	writeResult(w, r, status, v, err)
 }
 
 // handleGetPublicRequest answers GET /api/v1/public/requests/{token}.
 func (c *core) handleGetPublicRequest(w http.ResponseWriter, r *http.Request) {
 	out, err := c.files.GetPublicRequest(r.Context(), c.publicRequest(r, r.PathValue("token")))
-	writePublic(w, r, http.StatusOK, out, err)
+	c.writePublic(w, r, http.StatusOK, out, err)
 }
 
 // handleUnlockPublicRequest answers POST
-// /api/v1/public/requests/{token}/unlock with an acceptance token, which
-// is not set as a cookie.
+// /api/v1/public/requests/{token}/unlock with an acceptance token, also
+// set as the acceptance cookie of the link.
 func (c *core) handleUnlockPublicRequest(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Password string `json:"password"`
@@ -268,6 +293,9 @@ func (c *core) handleUnlockPublicRequest(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	out, err := c.files.UnlockRequest(r.Context(), c.publicRequest(r, r.PathValue("token")), in.Password)
+	if err == nil {
+		http.SetCookie(w, c.acceptanceCookie(out.FileRequestID, out.AcceptanceToken, out.ExpiresAt.Time().Unix()))
+	}
 	writeResult(w, r, http.StatusOK, out, err)
 }
 
@@ -285,13 +313,13 @@ func (c *core) handleCreatePublicUpload(w http.ResponseWriter, r *http.Request) 
 	if err == nil {
 		http.SetCookie(w, c.site.uploaderCookie(token, uploader))
 	}
-	writePublic(w, r, http.StatusCreated, out, err)
+	c.writePublic(w, r, http.StatusCreated, out, err)
 }
 
 // handleListMyFiles answers GET /api/v1/public/requests/{token}/my-files.
 func (c *core) handleListMyFiles(w http.ResponseWriter, r *http.Request) {
 	out, err := c.files.ListMyFiles(r.Context(), c.publicRequest(r, r.PathValue("token")), r.URL.Query().Get("cursor"))
-	writePublic(w, r, http.StatusOK, out, err)
+	c.writePublic(w, r, http.StatusOK, out, err)
 }
 
 // handleDownloadMyFile answers GET
@@ -326,7 +354,7 @@ func (c *core) handleUpdateMyFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := c.files.UpdateMyFile(r.Context(), c.publicRequest(r, r.PathValue("token")), id, in, ifMatch(r))
-	writePublic(w, r, http.StatusOK, out, err)
+	c.writePublic(w, r, http.StatusOK, out, err)
 }
 
 // handleDeleteMyFile answers DELETE
@@ -336,9 +364,7 @@ func (c *core) handleDeleteMyFile(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = c.files.DeleteMyFile(r.Context(), c.publicRequest(r, r.PathValue("token")), id)
 	}
-	if a := recordOf(r).outcome.Acceptance; err == nil && a != "" {
-		w.Header().Set(headerAcceptance, a)
-	}
+	c.writeAcceptance(w, r, err)
 	writeNoContent(w, r, err)
 }
 
@@ -351,7 +377,7 @@ func (c *core) handleRestoreMyFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := c.files.RestoreMyFile(r.Context(), c.publicRequest(r, r.PathValue("token")), id)
-	writePublic(w, r, http.StatusOK, out, err)
+	c.writePublic(w, r, http.StatusOK, out, err)
 }
 
 // handleGetPublicUpload answers GET /api/v1/public/uploads/{id}.

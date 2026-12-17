@@ -23,7 +23,6 @@ import { formatBytes, formatNumber } from '../../i18n/format';
 import { commentFits, commentLength, MAX_COMMENT, normalizeComment } from '../../lib/comment';
 import { errorMessage } from '../../lib/errors';
 import { sanitizeFileName } from '../../lib/fileName';
-import type { LinkAccess } from './linkAccess';
 import { publicRequestKey } from './publicQueue';
 
 let hidden: ReadonlySet<string> = new Set();
@@ -128,13 +127,11 @@ function useSentKeys(
  */
 export function MyFilesSection({
     token,
-    access,
     zone,
     e2e,
     blobMax,
 }: {
     token: string;
-    access: LinkAccess;
     zone: string;
     /** The link takes end-to-end files. */
     e2e: boolean;
@@ -150,10 +147,8 @@ export function MyFilesSection({
     const { data, error, refetch } = useQuery<MyFiles>(key, async () => {
         const res = await apiFetch<MyFiles>(base, {
             query: { cursor: pages.cursor },
-            headers: access.headers(),
             anonymous: true,
         });
-        access.answered(res.headers);
         return res.data;
     });
     const hiddenFiles = useHiddenMyFiles();
@@ -166,12 +161,10 @@ export function MyFilesSection({
 
     const restore = async (f: MyFile) => {
         try {
-            const res = await apiFetch(`${base}/${f.id}/restore`, {
+            await apiFetch(`${base}/${f.id}/restore`, {
                 method: 'POST',
-                headers: access.headers(),
                 anonymous: true,
             });
-            access.answered(res.headers);
             const next = new Set(hidden);
             next.delete(`${token}/${f.id}`);
             setHidden(next);
@@ -184,12 +177,10 @@ export function MyFilesSection({
 
     const remove = async (f: MyFile) => {
         try {
-            const res = await apiFetch(`${base}/${f.id}`, {
+            await apiFetch(`${base}/${f.id}`, {
                 method: 'DELETE',
-                headers: access.headers(),
                 anonymous: true,
             });
-            access.answered(res.headers);
             setHidden(new Set([...hidden, `${token}/${f.id}`]));
             refresh();
             toast.success(t('requestUpload.deleted', { name: nameOf(f) }), {
@@ -294,10 +285,7 @@ export function MyFilesSection({
                                         header: opened.header,
                                         fileKey: opened.key,
                                         fetchCiphertext: signal =>
-                                            fetchCiphertext(apiURL(`${base}/${f.id}/content`), {
-                                                signal,
-                                                headers: access.headers(),
-                                            }),
+                                            fetchCiphertext(apiURL(`${base}/${f.id}/content`), { signal }),
                                         blobMax,
                                     }}
                                 />
@@ -322,7 +310,6 @@ export function MyFilesSection({
                     field={editing.field}
                     opened={editing.opened}
                     path={`${base}/${editing.file.id}`}
-                    access={access}
                     onClose={() => setEditing(null)}
                     onDone={() => {
                         setEditing(null);
@@ -340,7 +327,6 @@ function EditDialog({
     field,
     opened,
     path,
-    access,
     onClose,
     onDone,
 }: {
@@ -349,7 +335,6 @@ function EditDialog({
     /** The opened end-to-end file, whose envelopes are made again with its key. */
     opened: OpenedSent | null;
     path: string;
-    access: LinkAccess;
     onClose: () => void;
     onDone: () => void;
 }) {
@@ -396,14 +381,12 @@ function EditDialog({
                                 await sealComment(opened.key, opened.header, normalizeComment(value))
                             ),
                         };
-            const res = await apiFetch<MyFile>(path, {
+            await apiFetch(path, {
                 method: 'PATCH',
                 body,
                 ifMatch: file.etag,
-                headers: access.headers(),
                 anonymous: true,
             });
-            access.answered(res.headers);
             toast.success(field === 'name' ? t('requestUpload.renamed') : t('requestUpload.commentSaved'));
             onDone();
         } catch (e) {

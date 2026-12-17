@@ -472,8 +472,9 @@ func (c *core) handleUnlockPublicShare(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, r, http.StatusOK, out, err)
 }
 
-// linkCookie returns the unlock or resume cookie of the file with id:
-// HttpOnly, SameSite=Lax, on the base path, Secure over HTTPS.
+// linkCookie returns the cookie of prefix for the file or file request link
+// with id (services.Files.CookieName): HttpOnly, SameSite=Lax, on the base
+// path, Secure over HTTPS.
 func (c *core) linkCookie(prefix string, id int64, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name: c.files.CookieName(prefix, id), Value: value, Path: c.site.basePath + "/", MaxAge: maxAge,

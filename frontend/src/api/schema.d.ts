@@ -2108,7 +2108,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock an upload link with its access password
-         * @description 401 password_incorrect.
+         * @description Sets the acceptance cookie of the link (sh_accept_<f>: HttpOnly, SameSite=Strict, Path=<base path>/, Secure on https, kept until expires_at) and returns the same value for X-SH-Acceptance-Token. 401 password_incorrect.
          */
         post: operations["unlockPublicRequest"];
         delete?: never;
@@ -4105,7 +4105,7 @@ export interface components {
             expires_at: components["schemas"]["UTCTime"];
         };
         RequestUnlocked: {
-            /** @description Value of X-SH-Acceptance-Token. */
+            /** @description Value of X-SH-Acceptance-Token, also set as the acceptance cookie of the link. */
             acceptance_token: string;
             expires_at: components["schemas"]["UTCTime"];
         };
@@ -4397,7 +4397,7 @@ export interface components {
         IfMatchRequired: string;
         /** @description API keys: {password, totp_code?} as JSON in base64url without padding, up to 2 KiB. Sessions must not send it (400 bad_request); they use POST /auth/reauth. */
         Reauth: string;
-        /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+        /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
         AcceptanceToken: string;
         /** @description Uploader token for clients without the uploader cookie. */
         Uploader: string;
@@ -4422,7 +4422,7 @@ export interface components {
         Location: string;
         /** @description Seconds to wait. */
         RetryAfter: number;
-        /** @description Renewed acceptance token. */
+        /** @description Renewed acceptance token, also set in the acceptance cookie of the link. */
         AcceptanceToken: string;
     };
     pathItems: never;
@@ -8970,7 +8970,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];
@@ -9037,7 +9037,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];
@@ -9082,7 +9082,7 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
             };
             header?: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];
@@ -9159,7 +9159,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];
@@ -9191,7 +9191,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];
@@ -9235,7 +9235,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Acceptance token from POST /public/requests/{token}/unlock. Required for links with an access password. */
+                /** @description Acceptance token from POST /public/requests/{token}/unlock. Links with an access password need it here or in the acceptance cookie of the link (sh_accept_<f>, set by the unlock); this header wins over the cookie. Without this header, an acceptance cookie that holds a token that is not valid (expired, of another link, or issued before the access password changed) is deleted in the response. */
                 "X-SH-Acceptance-Token"?: components["parameters"]["AcceptanceToken"];
                 /** @description Uploader token for clients without the uploader cookie. */
                 "X-SH-Uploader"?: components["parameters"]["Uploader"];

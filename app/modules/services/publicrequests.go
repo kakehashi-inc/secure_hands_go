@@ -43,6 +43,9 @@ const (
 	// MaxCommentLength is the longest comment of a received file, in code
 	// points.
 	MaxCommentLength = 1000
+	// AcceptanceCookiePrefix starts the name of the acceptance cookie of a
+	// link (CookieName with the ID of the link).
+	AcceptanceCookiePrefix = "sh_accept_"
 	// UploaderCookiePrefix starts the name of the uploader cookie of a link.
 	UploaderCookiePrefix = "sh_uploader_"
 	// UploaderCookieSeconds is the Max-Age of the uploader cookie.
@@ -222,6 +225,8 @@ type PublicRequestView struct {
 type RequestUnlocked struct {
 	AcceptanceToken string       `json:"acceptance_token"`
 	ExpiresAt       i18n.UTCTime `json:"expires_at"`
+	// FileRequestID names the acceptance cookie of the token.
+	FileRequestID int64 `json:"-"`
 }
 
 // PublicUploadCreate is the body of POST /public/requests/{token}/uploads.
@@ -399,9 +404,11 @@ func requestEncrypts(snap *settings.Snapshot, r *models.FileRequest) bool {
 
 // accepted reports whether req may use the link r at now: r has no access
 // password, or req carries a valid acceptance token (at most
-// AcceptanceTokenSeconds left and AcceptanceMaxSeconds after its unlock).
-// A token with less than acceptanceRenewSeconds left is renewed in
-// req.Outcome, keeping its time of issue.
+// AcceptanceTokenSeconds left and AcceptanceMaxSeconds after its unlock)
+// in X-SH-Acceptance-Token or, without that header, in the acceptance
+// cookie of r. A token with less than acceptanceRenewSeconds left is
+// renewed in req.Outcome, keeping its time of issue; a token of the cookie
+// that is not valid marks the cookie stale in req.Outcome.
 func (s *Files) accepted(req *PublicRequest, r *models.FileRequest, now int64) bool {
 	if r.PasswordHash == nil {
 		return true
@@ -413,14 +420,18 @@ func (s *Files) accepted(req *PublicRequest, r *models.FileRequest, now int64) b
 	if err != nil {
 		return false
 	}
-	iat, exp, ok := parseSignedToken(key, tokenKindAccept, r.ID, r.PasswordVersion, "", req.Acceptance, now)
+	value := s.token(req, req.Acceptance, AcceptanceCookiePrefix, r.ID)
+	iat, exp, ok := parseSignedToken(key, tokenKindAccept, r.ID, r.PasswordVersion, "", value, now)
 	if !ok || exp > iat+AcceptanceMaxSeconds+tokenSkew || exp-now > AcceptanceTokenSeconds+tokenSkew {
+		if req.Acceptance == "" && value != "" && req.Outcome != nil {
+			req.Outcome.AcceptanceStale = true
+		}
 		return false
 	}
 	if next := min(now+AcceptanceTokenSeconds, iat+AcceptanceMaxSeconds); exp-now < acceptanceRenewSeconds &&
 		next > exp && req.Outcome != nil {
 		if token, err := signedToken(key, tokenKindAccept, r.ID, r.PasswordVersion, "", iat, next); err == nil {
-			req.Outcome.Acceptance = token
+			req.Outcome.Acceptance, req.Outcome.AcceptanceExpires = token, next
 		}
 	}
 	return true
@@ -530,7 +541,7 @@ func (s *Files) UnlockRequest(ctx context.Context, req PublicRequest, password s
 	}
 	exp := now.Unix() + AcceptanceTokenSeconds
 	token, err := signedToken(key, tokenKindAccept, r.ID, r.PasswordVersion, "", now.Unix(), exp)
-	return RequestUnlocked{AcceptanceToken: token, ExpiresAt: utcTime(exp)}, err
+	return RequestUnlocked{AcceptanceToken: token, ExpiresAt: utcTime(exp), FileRequestID: r.ID}, err
 }
 
 // requestUnlockFailed records a wrong access password for r from req.

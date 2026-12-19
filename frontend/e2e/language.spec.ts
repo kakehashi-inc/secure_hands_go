@@ -20,7 +20,7 @@ test.describe('de', () => {
         const watch = await watchPage(page);
         await page.goto(`s/${UNKNOWN_SHARE.token}`);
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datei herunterladen');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diese Datei ist nicht verfügbar');
         await expect(page).toHaveTitle('Datei herunterladen - SecureHands');
         await expect(page.getByText('Diese Seite wird maschinell übersetzt angezeigt')).toBeVisible();
         await watch.expectClean(UNKNOWN_SHARE.errors, UNKNOWN_SHARE.responses);

@@ -9,8 +9,6 @@
         "notFound": "페이지를 찾을 수 없습니다",
         "passwordChange": "비밀번호 변경",
         "account": "개인 설정",
-        "preferences": "프로필 및 표시",
-        "security": "로그인 및 보안",
         "twoFactorSetup": "2단계 인증 설정",
         "apiKeys": "API 키",
         "users": "사용자",
@@ -25,7 +23,9 @@
         "privacy": "개인 정보 요청",
         "passwordForgot": "비밀번호 재설정",
         "passwordReset": "새 비밀번호 설정",
-        "legal": "오픈 소스 라이선스"
+        "legal": "오픈 소스 라이선스",
+        "sessions": "로그인된 기기",
+        "access": "저장 공간 및 권한"
     },
     "notFound": {
         "description": "URL을 확인하세요.",
@@ -65,7 +65,10 @@
         "pagination": "페이지 이동",
         "page": "{{page}}페이지",
         "previous": "이전",
-        "next": "다음"
+        "next": "다음",
+        "moreActions": "기타 작업",
+        "advanced": "고급 설정",
+        "optional": "선택"
     },
     "nav": {
         "label": "메뉴",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "표시 이름",
-        "loginId": "이메일 주소(로그인 ID)",
         "language": "언어",
         "languageMachine": "{{name}} (기계 번역)",
         "timezone": "시간대",
@@ -151,17 +153,11 @@
         "admin": "관리자",
         "user": "일반 사용자"
     },
-    "timezone": {
-        "search": "시간대 검색"
-    },
     "preferences": {
         "profile": "프로필",
-        "autoSave": "변경 사항은 바로 저장됩니다.",
         "saved": "저장했습니다",
-        "emailOnSecurity": "로그인 및 보안에서 보기",
         "display": "표시",
         "access": "역할 및 권한",
-        "permissions": "유효 권한",
         "adminHasAll": "관리자는 모든 권한을 가집니다.",
         "noPermissions": "권한이 없습니다.",
         "direct": "본인에게 직접 부여됨",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "이 그룹은 권한을 부여하지 않습니다.",
         "members": "그룹 구성원",
         "list": "파일 목록",
-        "listDescription_other": "목록 위에 표시할 자주 쓰는 필터를 최대 {{count}}개까지 선택할 수 있습니다.",
         "chips": "자주 쓰는 필터 칩",
         "chipsCount_other": "{{max}}개 중 {{count}}개 선택됨",
         "shortcuts": "키보드 단축키",
         "shortcutsDescription": "목록에서 \"/\"를 누르면 검색창으로, \"?\"를 누르면 단축키 목록이 열립니다."
     },
     "security": {
-        "email": "이메일 주소(로그인 ID)",
+        "email": "이메일 주소",
         "emailChangeAsk": "이메일 주소를 변경하려면 관리자에게 요청하세요.",
         "emailChangeAdmin": "이메일 주소를 변경하려면 다른 관리자에게 요청하거나 서버 호스트에서 secure_hands user update를 실행하세요.",
         "password": "비밀번호",
@@ -195,7 +190,7 @@
         "revokeOthers": "다른 모든 세션 로그아웃",
         "revokeOthersConfirm": "이 브라우저를 제외한 모든 세션이 로그아웃됩니다. API 키는 폐기되지 않습니다.",
         "revokedOthers": "다른 모든 세션을 로그아웃했습니다",
-        "changeEmail": "변경",
+        "changeEmail": "이메일 주소 변경",
         "newEmail": "새 이메일 주소",
         "newEmailHelp": "새 주소로 인증 코드를 보냅니다. 코드를 입력할 때까지 주소는 그대로입니다.",
         "sendCode": "인증 코드 보내기",
@@ -208,7 +203,8 @@
         "resendCode": "코드 다시 보내기",
         "codeResent": "인증 코드를 다시 보냈습니다",
         "cancelChange": "변경 취소",
-        "emailChanged": "이메일 주소를 변경했습니다"
+        "emailChanged": "이메일 주소를 변경했습니다",
+        "change": "변경"
     },
     "twoFactor": {
         "title": "2단계 인증",
@@ -233,7 +229,7 @@
         "enabled": "2단계 인증을 켰습니다",
         "recoveryRemaining": "사용하지 않은 복구 코드: {{remaining}}개",
         "recoveryLow": "사용하지 않은 복구 코드가 얼마 남지 않았습니다. 새 복구 코드를 발급하세요.",
-        "recoveryLowLink": "로그인 및 보안 열기",
+        "recoveryLowLink": "개인 설정 열기",
         "regenerate": "복구 코드 재발급",
         "regenerateConfirm": "새 복구 코드 10개를 발급합니다. 현재 복구 코드는 모두 즉시 사용할 수 없게 됩니다.",
         "disable": "끄기",
@@ -247,7 +243,8 @@
             "print": "인쇄",
             "kept": "안전한 곳에 저장했습니다",
             "done": "완료"
-        }
+        },
+        "open": "설정"
     },
     "sessions": {
         "caption": "브라우저 세션",
@@ -272,15 +269,11 @@
         "nameHelp": "키의 용도를 알 수 있는 이름을 입력하세요(최대 100자).",
         "owner": "사용자",
         "scopes": "범위",
-        "customScopes": "허용할 작업",
         "scopesReduce": "범위(제거만 가능)",
         "presets": {
             "readOnly": "읽기 전용",
-            "readOnlyHelp": "파일, 파일 요청, 본인 계정을 읽습니다.",
             "upload": "업로드",
-            "uploadHelp": "파일을 읽고 업로드합니다.",
             "all": "본인의 모든 권한",
-            "allHelp": "본인이 할 수 있는 모든 작업을 허용합니다.",
             "custom": "개별 선택"
         },
         "lifetime": "만료",
@@ -297,9 +290,7 @@
             "revoked": "폐기됨",
             "expired": "만료됨"
         },
-        "showing": "표시할 키",
-        "showOwn": "내 키",
-        "showAll": "모든 사용자의 키",
+        "showAll": "모든 사용자의 키 표시",
         "empty": "API 키가 없습니다.",
         "edit": "API 키 편집",
         "revoke": "폐기",
@@ -393,7 +384,6 @@
         "deleted": "삭제된 사용자: {{name}}",
         "anonymized": "삭제된 사용자 #{{id}}",
         "permissions": "권한",
-        "allPermissions": "전체",
         "groups": "그룹",
         "totp": "2단계 인증",
         "totpOn": "켜짐",
@@ -401,9 +391,7 @@
         "lastLogin": "마지막 로그인",
         "neverLoggedIn": "없음",
         "files": "파일",
-        "state": "상태",
         "states": {
-            "active": "사용 중",
             "passwordChange": "비밀번호 변경 대기",
             "deleted": "삭제됨"
         },
@@ -417,12 +405,8 @@
         "password": "비밀번호",
         "mustChange": "다음 로그인 시 비밀번호 변경 요구",
         "adminHelp": "관리자는 모든 권한을 가지며 사용자와 설정을 관리합니다.",
-        "permissionsDefault": "사이트 기본값",
-        "permissionsCustom": "선택",
-        "permissionsChoose": "부여할 권한",
         "siteDefault": "사이트 기본값",
         "quota": "저장 공간 한도",
-        "quotaDefault": "사이트 기본값",
         "quotaUnlimited": "제한 없음",
         "quotaCustom": "한도 설정",
         "quotaAmount": "저장 공간 한도의 값",
@@ -438,7 +422,6 @@
         "deletedAt": "삭제일",
         "deletedReadOnly": "삭제된 사용자는 변경할 수 없습니다.",
         "profile": "프로필",
-        "selfEmail": "본인의 이메일 주소는 개인 설정에서 변경하세요",
         "emailChangeHelp": "변경 사항은 바로 적용됩니다. 확인 메일은 보내지 않습니다.",
         "access": "역할 및 권한",
         "changeRole": "역할 변경",
@@ -458,8 +441,7 @@
         "removeTitle": "{{group}}에서 제거할까요?",
         "removeConfirm": "그룹이 소유한 것은 그룹에 그대로 남습니다.",
         "removedFromGroup": "{{group}}에서 제거했습니다",
-        "security": "비밀번호",
-        "selfPassword": "본인의 비밀번호는 개인 설정에서 변경하세요.",
+        "security": "비밀번호와 2단계 인증",
         "reissue": "비밀번호 재발급",
         "reissueHelp": "새 비밀번호를 발급하고 다음 로그인 시 변경을 요구합니다. 이 사용자의 모든 세션이 로그아웃됩니다.",
         "newPassword": "새 비밀번호",
@@ -477,7 +459,6 @@
         "sessionsRevoked": "모든 세션을 로그아웃했습니다",
         "apiKeys": "API 키",
         "noApiKeys": "이 사용자에게는 API 키가 없습니다.",
-        "danger": "위험 구역",
         "delete": "사용자 삭제",
         "deleteHelp": "삭제한 사용자는 복원할 수 없습니다.",
         "deleteTitle": "{{name}}을(를) 삭제할까요?",
@@ -487,7 +468,14 @@
         "anonymizeHelp": "이메일 주소와 표시 이름을 지우고, 이 사용자의 조작 기록에서 IP 주소와 User-Agent를 지웁니다. 되돌릴 수 없습니다.",
         "anonymize": "익명화",
         "anonymizeConfirm": "이 사용자를 익명화할까요? 이메일 주소, 표시 이름, 2단계 인증 정보, 세션, API 키를 지우고 감사 로그의 조작자 이름을 바꿉니다. 되돌릴 수 없습니다.",
-        "anonymizedToast": "사용자를 익명화했습니다"
+        "anonymizedToast": "사용자를 익명화했습니다",
+        "tabsLabel": "사용자 설정 구분",
+        "tabs": {
+            "basic": "기본",
+            "access": "권한과 그룹",
+            "login": "로그인과 API 키"
+        },
+        "ownSettings": "개인 설정에서 변경하세요"
     },
     "groups": {
         "description": "그룹에 권한을 부여하여 그룹 구성원이 함께 사용하게 합니다.",
@@ -501,11 +489,10 @@
         "memberCount": "그룹 구성원",
         "permissions": "권한",
         "permissionsHelp": "모든 그룹 구성원이 이 권한을 받습니다.",
-        "permissionsChoose": "부여할 권한",
         "savePermissions": "권한 저장",
-        "files": "소유한 파일",
-        "requests": "소유한 파일 요청",
-        "totalSize": "소유한 파일의 전체 크기",
+        "files": "파일",
+        "requests": "파일 요청",
+        "totalSize": "전체 크기",
         "groupKey": "그룹 키 지문",
         "noGroupKey": "만들지 않음",
         "keyHolders": "그룹 키를 가진 그룹 구성원",
@@ -513,7 +500,6 @@
         "deletedAt": "삭제일",
         "empty": "그룹이 없습니다.",
         "noMatch": "일치하는 그룹이 없습니다.",
-        "initialMembers": "그룹 구성원의 이메일 주소",
         "initialMembersHelp": "한 줄에 하나씩 또는 쉼표로 구분하세요. 나중에 추가할 수도 있습니다.",
         "memberNotFound": "이 이메일 주소를 사용하는 사용자가 없습니다.",
         "backToList": "그룹 목록으로 돌아가기",
@@ -530,7 +516,6 @@
         "removeTitle": "{{name}}을(를) 그룹에서 제거할까요?",
         "removeConfirm": "그룹이 소유한 것은 그룹에 그대로 남습니다.",
         "memberRemoved": "{{name}}을(를) 제거했습니다",
-        "danger": "위험 구역",
         "delete": "그룹 삭제",
         "deleteHelp": "삭제된 그룹은 복원할 수 없습니다.",
         "deleteTitle": "{{name}}을(를) 삭제할까요?",
@@ -615,7 +600,9 @@
         "timeInvalid": "시는 0~23, 분은 0~59로 입력하세요.",
         "timeZone": "시간대: {{zone}}",
         "timeZoneOffset": "시간대: {{zone}}({{offset}})",
-        "startOfDay": "시간을 생략하면 그날 0:00:00이 됩니다."
+        "startOfDay": "시간을 생략하면 그날 0:00:00이 됩니다.",
+        "from": "시작",
+        "to": "끝"
     },
     "owner": {
         "shared": "공용",
@@ -641,55 +628,51 @@
         "images": "이미지"
     },
     "limits": {
-        "choose": "선택하세요",
-        "count": "횟수",
-        "countInvalid": "허용된 범위의 정수를 입력하세요.",
-        "countRange": "1~{{max}}회",
-        "customCount": "횟수 지정",
         "customDate": "날짜와 시각 지정",
         "days_other": "{{count}}일",
-        "times_other": "{{count}}회",
         "downloads": "다운로드 횟수 제한",
         "expiry": "만료",
         "expiryDate": "만료 날짜와 시각",
-        "group": "그룹",
-        "noExpiry": "만료 없음",
         "unlimited": "무제한",
-        "owner": "소유자",
-        "ownerGroup": "내가 속한 그룹",
-        "ownerMine": "나",
+        "owner": "저장 위치",
+        "ownerGroup": "그룹",
+        "ownerMine": "내 파일",
         "password": "비밀번호",
-        "passwordOn": "비밀번호로 보호",
-        "passwordPerBatch": "한 번에 끌어다 놓거나 선택해 추가한 파일에는 같은 비밀번호가 설정됩니다. 비밀번호는 이후 업로드를 위해 저장되지 않습니다.",
         "tooLate_other": "만료는 {{count}}일 이내로 선택하세요.",
-        "tooSoon": "만료는 지금부터 1분 이후로 선택하세요."
+        "tooSoon": "만료는 지금부터 1분 이후로 선택하세요.",
+        "unitDays_other": "일",
+        "unitTimes_other": "회",
+        "label": "제한",
+        "expiryUnit": "만료 단위",
+        "outOfRange": "{{min}}~{{max}}의 정수를 입력하세요.",
+        "passwordGenerate": "비밀번호 생성",
+        "passwordAgain": "다시 생성",
+        "passwordCopy": "비밀번호 복사",
+        "passwordShow": "비밀번호 표시",
+        "passwordHide": "비밀번호 숨기기"
     },
     "upload": {
         "adjusted": {
             "expiry": "지난번 만료 {{from}}이(가) 상한을 넘으므로 {{to}}(으)로 설정했습니다.",
             "downloads": "지난번 다운로드 횟수 제한 {{from}}이(가) 상한을 넘으므로 {{to}}(으)로 설정했습니다.",
-            "noExpiryNotAllowed": "만료 없음은 더 이상 허용되지 않습니다. 만료를 선택하세요.",
-            "unlimitedNotAllowed": "무제한 다운로드는 더 이상 허용되지 않습니다. 다운로드 횟수 제한을 선택하세요.",
-            "sharedNotAllowed": "공용에 저장할 권한이 없으므로 소유자를 나로 설정했습니다.",
-            "groupNotAllowed": "지난번 업로드의 그룹을 선택할 수 없으므로 소유자를 나로 설정했습니다.",
+            "noExpiryNotAllowed": "만료 없음은 더 이상 허용되지 않아 만료를 설정했습니다.",
+            "unlimitedNotAllowed": "무제한 다운로드는 더 이상 허용되지 않아 다운로드 횟수 제한을 설정했습니다.",
+            "sharedNotAllowed": "공용에 저장할 권한이 없으므로 저장 위치를 내 파일로 설정했습니다.",
+            "groupNotAllowed": "지난번 업로드의 그룹을 선택할 수 없으므로 저장 위치를 내 파일로 설정했습니다.",
             "serverEncryptionRequired": "서버 측 암호화가 사이트 설정에서 필수가 되어 켰습니다.",
             "serverEncryptionUnavailable": "서버 측 암호화를 더 이상 사용할 수 없어 껐습니다."
         },
         "button": "업로드",
-        "hidePanel": "업로드 패널 숨기기",
         "panel": "업로드",
         "choose": "파일 선택",
-        "chooseLimits": "만료와 다운로드 횟수 제한을 선택하세요.",
         "enterPassword": "비밀번호를 입력하세요.",
-        "dropHere": "여기에 파일을 끌어다 놓으세요",
+        "dropHere": "여기에 파일을 끌어다 놓거나",
         "pasteHint": "이 페이지에 파일이나 텍스트를 붙여 넣어 업로드할 수도 있습니다.",
         "pasteEmpty": "붙여 넣은 내용이 비어 있습니다.",
         "foldersSkipped_other": "폴더는 지원되지 않으므로 폴더 {{count}}개를 건너뛰었습니다.",
         "tooMany_other": "한 번에 최대 {{count}}개 파일까지 업로드할 수 있습니다.",
         "limitsNote_other": "파일당 최대 {{size}}, 한 번에 최대 {{count}}개",
-        "confirmTitle": "여러 파일 업로드",
         "confirmStart": "업로드",
-        "confirmMany_other": "파일 {{count}}개(총 {{size}})를 업로드할까요?",
         "queue": "업로드 목록",
         "summary": "{{total}}개 중 {{done}}개 완료",
         "summaryRemaining": "{{total}}개 중 {{done}}개 완료, 약 {{duration}} 남음",
@@ -746,7 +729,11 @@
         "e2eNoKey": "E2E 키가 없으므로 링크는 업로드가 끝났을 때 한 번만 표시됩니다.",
         "e2eUnlock": "E2E로 업로드하려면 E2E 키를 잠금 해제하세요.",
         "e2eNoGroupKeyTitle": "그룹에 아직 키가 없습니다",
-        "e2eNoGroupKey": "그룹에 아직 키가 없으므로 다른 멤버는 이 파일의 링크를 다시 표시할 수 없습니다. 링크는 업로드가 끝났을 때 한 번만 표시됩니다."
+        "e2eNoGroupKey": "그룹에 아직 키가 없으므로 다른 멤버는 이 파일의 링크를 다시 표시할 수 없습니다. 링크는 업로드가 끝났을 때 한 번만 표시됩니다.",
+        "chosen": "선택한 파일",
+        "removeChosen": "{{name}} 제거",
+        "removeAll": "모두 제거",
+        "chosenCount_other": "파일 {{count}}개({{size}})"
     },
     "encryption": {
         "server": "서버에서 암호화",
@@ -754,7 +741,8 @@
         "serverRequired": "사이트 설정에서 필수입니다.",
         "e2e": "종단 간 암호화(E2E)",
         "e2eHelp": "파일을 전송 전에 이 브라우저에서 암호화합니다. 서버는 내용도 이름도 읽을 수 없습니다. 미리 보기와 핫링크는 사용할 수 없습니다.",
-        "e2eRequired": "사이트 설정에 따라 필수입니다."
+        "e2eRequired": "사이트 설정에 따라 필수입니다.",
+        "label": "암호화"
     },
     "share": {
         "title": "{{name}} 공유",
@@ -765,7 +753,6 @@
             "hotlink": "이미지 직접 표시 링크(핫링크)"
         },
         "url": "URL 주소",
-        "qr": "QR 코드",
         "qrLabel": "{{name}} 링크의 QR 코드",
         "saveQr": "이미지로 저장",
         "otherApps": "다른 앱으로 공유",
@@ -857,8 +844,7 @@
             "password": "비밀번호",
             "server": "서버 측 암호화",
             "e2e": "E2E 암호화",
-            "hotlink": "핫링크",
-            "group": "그룹"
+            "hotlink": "핫링크"
         },
         "status": {
             "expired": "비활성(만료됨)",
@@ -880,9 +866,7 @@
             "other": "기타"
         },
         "copyLink": "링크 복사",
-        "copyLinkOf": "{{name}}의 링크 복사",
         "share": "공유",
-        "shareOf": "{{name}} 공유",
         "moreOf": "{{name}}에 대한 작업",
         "details": "세부 정보",
         "download": "다운로드",
@@ -899,7 +883,7 @@
         "empty": {
             "search": "\"{{q}}\"와(과) 일치하는 파일이 없습니다.",
             "filtered": "필터와 일치하는 파일이 없습니다.",
-            "mine": "아직 파일이 없습니다. 위 패널에 파일을 끌어다 놓거나 이 페이지에 붙여 넣어 업로드하세요.",
+            "mine": "아직 파일이 없습니다.",
             "group": "내가 속한 그룹에 파일이 없습니다.",
             "shared": "공용 파일이 없습니다.",
             "others": "다른 사용자의 파일이 없습니다."
@@ -967,7 +951,6 @@
         "owner": "소유자",
         "ownerGroup": "소유자 그룹",
         "uploadedBy": "업로드한 사람",
-        "byEmail": "이메일 주소로 사용자를 찾습니다.",
         "find": "찾기",
         "userNotFound": "이 이메일 주소를 쓰는 사용자가 없습니다.",
         "userId": "사용자 #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "파일 세부 정보",
         "preview": "{{name}} 미리 보기",
-        "sections": {
-            "share": "공유",
-            "limits": "제한",
-            "hotlink": "이미지 직접 표시 링크(핫링크)",
-            "replace": "내용 바꾸기",
-            "info": "정보",
-            "owner": "소유자",
-            "e2e": "종단 간 암호화(E2E)"
-        },
         "inactive": {
             "expired": "만료되어 다운로드할 수 없습니다. 만료를 변경하면 다시 사용할 수 있습니다.",
             "exhausted": "남은 다운로드 횟수가 없어 다운로드할 수 없습니다. 다운로드 횟수 제한을 변경하면 다시 사용할 수 있습니다."
@@ -1033,13 +1007,6 @@
         "regenerated": "링크를 재발급했습니다.",
         "name": "이름",
         "nameRequired": "이름을 입력하세요.",
-        "keep": "변경 안 함",
-        "passwordKeep": "변경 안 함",
-        "passwordNone": "없음",
-        "passwordSet": "설정",
-        "passwordChange": "변경",
-        "passwordRemove": "해제",
-        "newPassword": "새 비밀번호",
         "type": "종류",
         "updated": "업데이트 일시",
         "downloadCount": "다운로드 수",
@@ -1049,16 +1016,13 @@
         "discardBody": "저장하지 않은 변경 사항을 버릴까요?",
         "discard": "버리기",
         "hotlinkLossTitle": "핫링크가 삭제됩니다",
-        "hotlinkLossBody": "이 변경을 저장하면 이 파일에 더 이상 핫링크를 둘 수 없으므로 핫링크가 삭제됩니다."
+        "hotlinkLossBody": "이 변경을 저장하면 이 파일에 더 이상 핫링크를 둘 수 없으므로 핫링크가 삭제됩니다.",
+        "passwordKept": "설정됨",
+        "link": "링크"
     },
     "duplicate": {
         "title": "파일 복제",
         "description": "{{name}}({{size}})을(를) 새 URL을 가진 다른 파일로 복제합니다. 다운로드 수는 0부터 셉니다.",
-        "required": "원본에 이어받을 만료나 남은 다운로드 횟수가 없으므로 선택하세요.",
-        "keepExpiry": "원본과 같음",
-        "keepNoExpiry": "원본과 같음(만료 없음)",
-        "keepDownloads_other": "원본과 같음({{value}}회 남음)",
-        "keepUnlimited": "원본과 같음(무제한)",
         "expiryCapped_other": "원본의 만료가 상한을 넘으므로 지금부터 {{count}}일 후가 됩니다.",
         "downloadsCapped_other": "원본의 남은 다운로드 횟수가 상한을 넘으므로 {{count}}회가 됩니다.",
         "passwordKept": "비밀번호는 원본과 같습니다.",
@@ -1068,8 +1032,6 @@
     "transfer": {
         "title": "소유자 변경",
         "target": "새 소유자",
-        "toMe": "나",
-        "toGroup": "그룹",
         "toUser": "다른 사용자",
         "email": "사용자의 이메일 주소",
         "note": "변경할 수 있는지는 권한과 소속 그룹에 따라 정해집니다.",
@@ -1085,9 +1047,6 @@
     "replace": {
         "keeps": "URL, 만료, 남은 다운로드 횟수, 다운로드 수, 비밀번호는 그대로 유지됩니다. 이름은 새 내용의 이름이 됩니다.",
         "keepsEncryption": "암호화는 선택한 파일과 같아집니다.",
-        "upload": "새 파일로 바꾸기",
-        "fromFile": "내 다른 파일로 바꾸기",
-        "fromFileTitle": "내 다른 파일로 바꾸기",
         "searchMine": "내 파일을 이름으로 검색",
         "source": "바꿀 원본",
         "sourceDescription": "{{size}}, 암호화: {{encryption}}",
@@ -1096,21 +1055,21 @@
         "done": "내용을 바꿨습니다.",
         "started": "{{name}}(으)로 바꾸기를 시작했습니다.",
         "e2eNewKey": "새 내용은 새 키로 종단 간 암호화되므로 링크의 #k= 뒤 부분(키)이 바뀝니다. 키가 포함된 URL을 다시 보내세요. URL의 나머지 부분은 그대로입니다.",
-        "e2eToPlain": "교체 후에는 파일이 더 이상 종단 간 암호화되지 않으며, 키가 없는 URL로도 내용을 읽을 수 있습니다."
+        "e2eToPlain": "교체 후에는 파일이 더 이상 종단 간 암호화되지 않으며, 키가 없는 URL로도 내용을 읽을 수 있습니다.",
+        "fromNew": "새 파일",
+        "fromExisting": "업로드된 파일",
+        "title": "내용 바꾸기"
     },
     "download": {
-        "locked": "이 파일은 비밀번호로 보호되어 있습니다.",
+        "locked": "이 파일은 비밀번호로 보호되어 있습니다",
         "password": "다운로드 비밀번호",
         "passwordRequired": "비밀번호를 입력하세요.",
-        "unlock": "잠금 해제",
+        "unlock": "열기",
         "expiry": "만료",
         "remaining": "남은 다운로드 횟수",
-        "remainingCount_other": "{{value}}회 남음",
-        "unlimited": "제한 없음",
         "lastOne": "이 파일은 앞으로 한 번만 다운로드할 수 있습니다.",
         "button": "다운로드",
-        "timeZoneNote": "시각은 이 브라우저의 시간대({{zone}}) 기준으로 표시됩니다.",
-        "unavailable": "이 파일은 사용할 수 없습니다. URL을 확인하거나 이 파일의 소유자에게 문의하세요.",
+        "unavailable": "이 파일은 사용할 수 없습니다",
         "e2eButton": "복호화하여 다운로드",
         "e2eProgress": "복호화 진행률",
         "e2eSaved": "복호화한 파일을 저장했습니다.",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "E2E로 보호할 수 없는 것",
         "e2eLimitHistory": "키가 포함된 링크는 브라우저 기록, 동기화된 데이터, 링크를 보낸 메시지나 메일에 남을 수 있습니다. 링크를 아는 사람은 누구나 파일을 복호화할 수 있습니다.",
         "e2eLimitDevice": "복호화는 이 기기에서 이루어집니다. 신뢰할 수 없는 기기나 브라우저로부터는 보호하지 못합니다. 저장된 파일은 암호화되어 있지 않습니다.",
-        "e2eLimitServer": "서버는 파일의 크기, 시각, 다운로드 횟수를 다루고 이 페이지의 프로그램을 제공합니다. 서버가 변조된 프로그램을 제공하면 보호가 무력화됩니다."
+        "e2eLimitServer": "서버는 파일의 크기, 시각, 다운로드 횟수를 다루고 이 페이지의 프로그램을 제공합니다. 서버가 변조된 프로그램을 제공하면 보호가 무력화됩니다.",
+        "unavailableHelp": "URL을 확인하거나 이 파일의 소유자에게 문의하세요."
     },
     "received": {
-        "badge": "받음",
-        "badgeTitle": "파일 요청으로 받은 파일",
         "caption": "받은 파일",
         "caution": "파일 요청으로 들어온 파일입니다. 열기 전에 내용을 확인하세요.",
         "downloadTitle": "받은 파일 다운로드",
-        "downloadOf": "{{name}} 다운로드",
         "columns": {
             "comment": "코멘트",
             "link": "링크",
@@ -1192,8 +1149,7 @@
         "caption": "파일 요청",
         "columns": {
             "title": "제목",
-            "received": "받은 수",
-            "status": "상태"
+            "received": "받은 수"
         },
         "status": {
             "accepting": "받는 중",
@@ -1203,11 +1159,8 @@
         "noPassword": "비밀번호 없음",
         "noPasswordNote": "이 링크에는 접근 비밀번호가 없습니다. URL을 아는 사람은 누구나 파일을 보낼 수 있습니다.",
         "rekeySuggested": "키 재생성 권장",
-        "receivedCount_other": "{{value}}개",
         "files_other": "파일 {{value}}개",
         "copyUrl": "URL 복사",
-        "copyUrlOf": "{{title}}의 URL 복사",
-        "detailsOf": "{{title}} 상세",
         "copied": "URL을 복사했습니다.",
         "empty": "아직 파일 요청이 없습니다.",
         "emptyFiltered": "조건에 맞는 링크가 없습니다.",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "제목은 1~{{limit}}자로 입력하세요.",
             "note": "메모",
             "noteHelp": "파일을 보내는 페이지에 그대로 표시됩니다(HTML이나 Markdown은 사용할 수 없습니다). {{length}} / {{limit}}자",
-            "siteDefault": "사이트 기본값 ({{value}})",
-            "keepExpiry": "현재대로 ({{at}}까지)",
-            "keepNoExpiry": "현재대로 (만료 없음)",
-            "keepValue": "현재대로 ({{value}})",
-            "keepUnlimited": "현재대로 (무제한)",
             "maxFiles": "최대 파일 수",
             "maxFileBytes": "파일 1개의 상한",
-            "filesValue": "개수 지정",
-            "filesAmount": "최대 파일 수",
             "filesUnit": "개",
-            "filesInvalid": "1 이상의 정수를 입력하세요.",
             "filesAtMost": "{{limit}} 이하로 입력하세요.",
-            "bytesValue": "크기 지정",
-            "bytesAmount": "파일 1개의 크기 상한",
             "bytesUnit": "단위",
             "bytesInvalid": "0보다 큰 수를 입력하세요.",
             "bytesAtMost": "{{limit}} 이하로 입력하세요.",
             "limitsNote": "사이트 상한을 넘는 값과 무제한은 관리자만 지정할 수 있습니다.",
-            "encryption": "암호화",
             "encryptionLater": "변경은 앞으로 받는 파일에만 적용됩니다.",
             "password": "접근 비밀번호",
-            "passwordOn": "접근 비밀번호 설정",
             "passwordRequiredBySite": "이 사이트에서는 모든 링크에 접근 비밀번호가 필요합니다.",
-            "newPassword": "새 접근 비밀번호",
             "passwordHelp": "이 링크로 업로드하는 사람에게 URL과는 다른 방법으로 알려 주세요.",
             "noPasswordWarning": "접근 비밀번호가 없는 링크에는 URL을 아는 사람은 누구나 파일을 보낼 수 있습니다.",
             "e2eNote": "파일을 업로드하는 브라우저가 파일과 파일 이름, 코멘트를 암호화합니다. 링크 키를 받은 수신자만 받은 파일을 열 수 있습니다. 만들거나 켜려면 E2E 키가 필요합니다.",
@@ -1261,17 +1201,13 @@
             "title": "멤버",
             "help": "멤버인 사용자와 멤버 그룹의 그룹 구성원은 받은 파일을 다루고 링크 설정을 변경할 수 있습니다. 사용자와 그룹을 합쳐 50개까지 지정할 수 있습니다.",
             "none": "멤버가 없습니다.",
-            "addUser": "사용자 추가",
-            "addGroup": "그룹 추가",
             "searchUsers": "사용자 검색",
             "searchGroups": "그룹 검색",
             "noMatch": "일치하는 항목이 없습니다.",
             "email": "사용자의 이메일 주소",
             "lookUp": "조회",
             "userNotFound": "이 이메일 주소의 사용자를 찾을 수 없습니다.",
-            "myGroups": "소속 그룹",
             "groupName": "그룹 이름",
-            "lookUpAndAdd": "조회하여 추가",
             "groupNotFound": "이 이름의 그룹을 찾을 수 없습니다.",
             "groupCount_other": "(그룹 구성원 {{count}}명)",
             "remove": "제외",
@@ -1283,7 +1219,6 @@
             "back": "파일 요청 목록으로",
             "edit": "설정 변경",
             "stopped": "이 링크는 지금 파일을 받지 않습니다. 사이트 설정(파일 요청 기능, 접근 비밀번호 필수, 암호화)에 맞는지 확인하세요.",
-            "url": "URL 주소",
             "urlHelp": "이 URL을 아는 사람은 누구나 이 링크로 파일을 보낼 수 있습니다.",
             "urlLabel": "파일 요청 링크",
             "regenerate": "URL 재발급",
@@ -1293,21 +1228,17 @@
             "createdBy": "만든 사람",
             "sharedBy": "공용으로 옮긴 사람",
             "passwordSet": "설정됨",
-            "e2e": "종단 간 암호화(E2E)",
-            "on": "켜짐",
-            "off": "꺼짐",
             "created": "생성 일시",
             "updated": "업데이트 일시",
-            "noNote": "메모가 없습니다.",
             "files": "받은 파일",
             "filesHidden": "이 링크의 받은 파일은 소유자, 멤버, 관리자만 볼 수 있습니다.",
             "noFiles": "이 링크에는 아직 파일이 들어오지 않았습니다.",
             "zipAll": "모두 ZIP으로 다운로드",
-            "owner": "소유자",
             "ownerHelp": "링크의 소유자를 변경합니다. 받은 파일도 함께 옮겨집니다.",
             "moveToShared": "공용으로 옮기기",
             "moveToSharedTitle": "링크를 공용으로 옮기기",
-            "moveToSharedBody": "이 링크를 공용으로 옮깁니다. 받은 파일도 함께 옮겨집니다."
+            "moveToSharedBody": "이 링크를 공용으로 옮깁니다. 받은 파일도 함께 옮겨집니다.",
+            "returnToMe": "나에게 되돌리기"
         },
         "delete": {
             "title": "{{title}} 삭제",
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "이 링크는 접근 비밀번호로 보호되어 있습니다.",
         "relocked": "링크 설정이 바뀌었습니다. 접근 비밀번호를 다시 입력하세요.",
-        "unavailable": "이 링크는 현재 파일을 받지 않습니다. URL을 확인하거나 이 링크의 소유자에게 확인하세요.",
+        "unavailable": "이 링크는 현재 파일을 받지 않습니다",
         "owner": "소유자",
         "full": "이 링크는 받을 수 있는 파일 수의 상한에 도달했습니다. 보낸 파일을 삭제하면 그만큼 보낼 수 있습니다.",
         "until": "받는 기한",
@@ -1355,7 +1286,6 @@
         "encrypted": "보낸 파일은 암호화되어 보관됩니다.",
         "noFolders": "폴더는 보낼 수 없습니다. 여러 파일을 선택할 수 있습니다.",
         "tooLargeSkipped_other": "파일 1개의 상한({{limit}})을 넘는 {{count}}개를 제외했습니다.",
-        "staged_other": "보낼 파일({{value}}개)",
         "sameComment": "모든 파일에 같은 코멘트",
         "applyToAll": "모든 파일에 적용",
         "commentOf": "{{name}}의 코멘트",
@@ -1373,10 +1303,8 @@
         "myFilesHelp": "이 링크가 파일을 받는 동안에는 보낸 파일의 이름과 코멘트를 변경하거나 삭제할 수 있습니다.",
         "downloadOf": "{{name}} 다운로드",
         "rename": "이름 변경",
-        "renameOf": "{{name}} 이름 변경",
         "renamed": "이름을 변경했습니다.",
         "editComment": "코멘트 편집",
-        "editCommentOf": "{{name}} 코멘트 편집",
         "commentSaved": "코멘트를 저장했습니다.",
         "deleteOf": "{{name}} 삭제",
         "deleted": "{{name}}을(를) 삭제했습니다.",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "이 링크의 키가 아직 만들어지지 않아 지금은 파일을 보낼 수 없습니다. 이 링크의 소유자에게 문의하세요.",
         "e2eNoStorage": "이 브라우저는 보낸 파일의 키를 보관할 수 없으므로, 나중에 여기서 이름 변경, 코멘트, 다운로드를 할 수 없습니다.",
         "e2eNoDeviceKey": "이 기기에는 이 파일을 복호화할 키가 없습니다. 삭제만 할 수 있습니다.",
-        "e2eKeysHelp": "암호화된 파일의 키는 파일을 보낸 브라우저에만, 꺼내 읽을 수 없는 형태로 보관됩니다. 다른 브라우저에서나 브라우저 데이터를 지운 후에는 파일의 이름 변경, 코멘트, 다운로드를 할 수 없습니다."
+        "e2eKeysHelp": "암호화된 파일의 키는 파일을 보낸 브라우저에만, 꺼내 읽을 수 없는 형태로 보관됩니다. 다른 브라우저에서나 브라우저 데이터를 지운 후에는 파일의 이름 변경, 코멘트, 다운로드를 할 수 없습니다.",
+        "unavailableHelp": "URL을 확인하거나 이 링크의 소유자에게 확인하세요.",
+        "commentPlaceholder": "코멘트(선택)",
+        "stagedLabel": "보낼 파일"
     },
     "e2e": {
         "intro": "E2E(종단 간 암호화)를 사용하면 파일과 파일 이름이 전송 전에 이 브라우저에서 암호화됩니다. 서버는 내용도 이름도 읽을 수 없습니다. E2E 키가 있으면 다른 기기에서도 파일 링크를 다시 표시할 수 있고, 그룹 키와 파일 요청 링크의 키를 받을 수 있습니다.",
@@ -1444,7 +1375,6 @@
             "fingerprint": "지문",
             "created": "생성",
             "updated": "업데이트",
-            "state": "이 탭에서",
             "unlocked": "잠금 해제됨",
             "locked": "잠김",
             "lock": "잠그기",
@@ -1539,7 +1469,6 @@
             "storage": "파일의 내용을 저장하는 곳입니다. 새 업로드는 업로드 대상에 저장합니다."
         },
         "required": "필수",
-        "optional": "선택",
         "requiredWithAuth": "인증을 사용할 때 필수",
         "requiredWhen": "{{setting}}이(가) {{value}}일 때 필수",
         "range": "범위: {{min}}~{{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "기존 기록에도 적용",
         "applyIpModeHelp": "데이터베이스에 남아 있는 IP 주소도 선택한 방식에 맞춰 지우거나 줄입니다. 되돌릴 수 없습니다.",
         "links": {
-            "none": "링크가 없습니다.",
             "label": "링크 {{n}}의 표시 이름",
             "url": "링크 {{n}}의 URL",
             "up": "링크 {{n}}을(를) 위로",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "{{name}}을(를) 업로드 대상으로 지정할까요?",
         "makeTargetConfirm": "새 업로드를 이 저장소에 저장합니다. 기존 파일은 지금 위치 그대로입니다.",
         "switched": "{{name}}을(를) 업로드 대상으로 지정했습니다",
-        "hostOnly": "저장소 삭제와 저장소 간 객체 이동은 서버 호스트에서 CLI(storage delete, storage move)를 사용합니다."
+        "hostOnly": "저장소 삭제와 저장소 간 객체 이동은 서버 호스트에서 CLI(storage delete, storage move)를 사용합니다.",
+        "connection": "연결",
+        "credentials": "자격 증명"
     },
     "status": {
         "reload": "다시 불러오기",
@@ -1916,7 +1846,7 @@
         "garbage": "삭제 대기 중인 객체",
         "garbageValue": "{{count}}(3회 이상 실패: {{failing}})",
         "mail": "메일",
-        "mailConfigured": "SMTP 서버 설정",
+        "mailConfigured": "SMTP 서버 설정됨",
         "mailSent": "시작 후 보낸 수",
         "mailFailed": "시작 후 실패한 수",
         "mailLastFailure": "마지막 실패",
@@ -1976,8 +1906,6 @@
         "request": "파일 요청",
         "filter": {
             "label": "로그 필터",
-            "from": "시작",
-            "to": "끝",
             "ip": "IP 주소",
             "ipHelp": "주소 또는 192.0.2.0/24 같은 네트워크입니다.",
             "fileId": "파일 ID",
@@ -1991,7 +1919,10 @@
             "apply": "필터 적용",
             "clear": "조건 지우기",
             "timeInvalid": "날짜와 시간을 확인하세요.",
-            "toBeforeFrom": "끝은 시작보다 뒤여야 합니다."
+            "toBeforeFrom": "끝은 시작보다 뒤여야 합니다.",
+            "period": "기간",
+            "more": "다른 조건",
+            "moreCount": "다른 조건 ({{count}})"
         },
         "purge": {
             "open": "오래된 기록 삭제",
@@ -2008,7 +1939,8 @@
             "submit": "삭제",
             "confirm": "{{kind}}: {{time}} 이전의 기록을 삭제합니다. 되돌릴 수 없습니다.",
             "done": "기록 {{count}}건을 삭제했습니다"
-        }
+        },
+        "export": "내보내기"
     },
     "privacy": {
         "description": "IP 주소 등으로 본인의 기록을 찾아 내보내기, 익명화, 삭제를 합니다.",
@@ -2018,7 +1950,6 @@
         "target": "찾을 기록",
         "targetHelp": "하나 이상 입력하세요.",
         "targetRequired": "IP 주소, 파일 ID, 파일 요청 ID 중 하나를 입력하세요.",
-        "events": "이벤트(선택하지 않으면 전체)",
         "search": "찾기",
         "morePages": "처음 100건을 표시하고 있습니다.",
         "openInLogs": "로그 화면에서 나머지 보기",

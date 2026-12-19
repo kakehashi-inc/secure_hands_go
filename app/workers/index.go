@@ -396,8 +396,8 @@ func (c *core) handleManifest(w http.ResponseWriter, r *http.Request) {
 		StartURL:        c.site.path("/"),
 		Scope:           c.site.path("/"),
 		Display:         "standalone",
-		BackgroundColor: "#f8fafc",
-		ThemeColor:      "#4f46e5",
+		BackgroundColor: "#f5f6f8",
+		ThemeColor:      "#1f5fb8",
 	}
 	for _, size := range manifestIconSizes {
 		s := strconv.Itoa(size)

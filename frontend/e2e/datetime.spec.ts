@@ -163,8 +163,13 @@ for (const { code, status } of languages) {
 
         await p.getByRole('link', { name }).click();
         const dialog = p.getByRole('dialog', { name });
-        await expectListTimes(dialog, TOKYO_AFTERNOON, 9);
-        await expectDetailTime(dialog.locator(`time[datetime="${iso(created)}"]`).first(), created, 9);
+        // The expiry is in the fields that change it.
+        const [date, time] = wallClock(TOKYO_AFTERNOON, 9).split(' ');
+        const field = (key: string) => dialog.getByLabel(localeText(code, `dateInput.${key}`), { exact: true });
+        await expect(field('date')).toHaveValue(date);
+        await expect(field('hour')).toHaveValue(time.slice(0, 2));
+        await expect(field('minute')).toHaveValue(time.slice(3));
+        await expectListTimes(dialog, created, 9);
         await watch.expectClean();
         await p.context().close();
 
@@ -173,10 +178,7 @@ for (const { code, status } of languages) {
         const pubWatch = await watchPage(pub);
         await pub.goto(file.share_url);
         await expect(pub.locator('html')).toHaveAttribute('lang', code);
-        const times = pub.locator(`time[datetime="${iso(TOKYO_AFTERNOON)}"]`);
-        await expect(times).toHaveCount(2);
-        await expect(times.first()).toHaveText(wallClock(TOKYO_AFTERNOON, 9));
-        await expectDetailTime(times.last(), TOKYO_AFTERNOON, 9);
+        await expectDetailTime(pub.locator(`time[datetime="${iso(TOKYO_AFTERNOON)}"]`), TOKYO_AFTERNOON, 9);
         await expectMachineTranslationNote(pub, code, machine);
         await fontsLoaded(pub);
         await pub.goto('login');
@@ -230,10 +232,7 @@ for (const { zone, offset } of ZONES) {
         const pubWatch = await watchPage(pub);
         for (const f of files) {
             await pub.goto(f.file.share_url);
-            const times = pub.locator(`time[datetime="${iso(f.utc)}"]`);
-            await expect(times).toHaveCount(2);
-            await expect(times.first()).toHaveText(wallClock(f.utc, offset(f.newYork)));
-            await expectDetailTime(times.last(), f.utc, offset(f.newYork));
+            await expectDetailTime(pub.locator(`time[datetime="${iso(f.utc)}"]`), f.utc, offset(f.newYork));
             await fontsLoaded(pub);
         }
         await pubWatch.expectClean();

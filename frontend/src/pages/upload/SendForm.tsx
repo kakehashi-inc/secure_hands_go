@@ -1,19 +1,15 @@
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MyFile, PublicRequest } from '../../api/types';
 import { Button } from '../../components/Button';
-import { TextAreaField } from '../../components/Field';
+import { DropZone } from '../../components/DropZone';
 import { Icon } from '../../components/Icon';
-import { FOCUS_RING } from '../../components/styles';
-import { formatBytes, formatNumber } from '../../i18n/format';
+import { ICON_BUTTON, INPUT } from '../../components/styles';
 import { SHC1_CHUNK_SIZE, shc1StoredSize } from '../../crypto/shc1';
 import { prepareE2EUpload } from '../../e2e/upload';
+import { formatBytes, formatNumber } from '../../i18n/format';
 import { commentFits, commentLength, MAX_COMMENT, normalizeComment } from '../../lib/comment';
-import { mimeCategory, typeIcon } from '../../lib/fileState';
-import { collectDropped } from '../../uploads/drop';
 import type { UploadQueue } from '../../uploads/queue';
-
-const ICON_BUTTON = `rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`;
 
 /** A file chosen to send with its comment. */
 interface Staged {
@@ -23,36 +19,80 @@ interface Staged {
 }
 
 /**
- * The files chosen on the upload page of a link before they are sent: the
- * drop zone and the file choice (folders are left out), a comment for each
- * file, one comment for all of them, and the send button. slots is how
- * many more files the link takes (null for no limit). For an end-to-end
- * link each file, its name and its comment are encrypted in the browser
- * and its file key is wrapped with the public key of the link; the size
- * limit applies to the ciphertext.
+ * A comment, which may be left empty: one line that grows with its text.
+ * Its length shows once it is over the limit.
+ */
+function CommentInput({
+    label,
+    placeholder,
+    value,
+    onChange,
+}: {
+    label: string;
+    placeholder?: string;
+    value: string;
+    onChange: (comment: string) => void;
+}) {
+    const { t, i18n } = useTranslation();
+    const id = useId();
+    const limit = formatNumber(MAX_COMMENT, i18n.language);
+    const fits = commentFits(value);
+    return (
+        <div className='min-w-0 flex-1'>
+            <textarea
+                rows={1}
+                dir='auto'
+                className={`field-sizing-content ${INPUT}`}
+                aria-label={label}
+                placeholder={placeholder}
+                value={value}
+                onChange={e => onChange(e.currentTarget.value)}
+                aria-invalid={!fits || undefined}
+                aria-describedby={fits ? undefined : id}
+            />
+            {!fits && (
+                <p id={id} className='mt-1 text-sm font-medium text-danger'>
+                    {t('validation.tooLong', { limit })}{' '}
+                    {t('requestUpload.commentCount', {
+                        length: formatNumber(commentLength(value), i18n.language),
+                        limit,
+                    })}
+                </p>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The files to send through a link: the drop zone (folders are left out)
+ * and, once files are chosen, each with its comment, one comment for
+ * several files and the send button. slots is how many more files the link
+ * takes (null for no limit). For an end-to-end link each file, its name and
+ * its comment are encrypted in the browser and its file key is wrapped with
+ * the public key of the link; the size limit applies to the ciphertext.
+ * With folded the form shows only while files are chosen, and keeps them.
  */
 export function SendForm({
     request,
     queue,
     slots,
+    folded,
 }: {
     request: PublicRequest;
     queue: UploadQueue<MyFile>;
     slots: number | null;
+    folded: boolean;
 }) {
     const { t, i18n } = useTranslation();
     const lang = i18n.language;
-    const input = useRef<HTMLInputElement>(null);
     const nextKey = useRef(1);
-    const hintId = useId();
     const [staged, setStaged] = useState<Staged[]>([]);
     const [sameComment, setSameComment] = useState('');
-    const [dragging, setDragging] = useState(false);
     const [notes, setNotes] = useState<string[]>([]);
     const maxBytes = request.max_file_bytes;
     const linkKey = request.e2e ? request.e2e_key : null;
 
-    const add = (files: readonly File[], folders = 0) => {
+    const add = (files: readonly File[], folders: number) => {
         const next: string[] = [];
         if (folders > 0) {
             next.push(t('upload.foldersSkipped', { count: folders }));
@@ -69,18 +109,6 @@ export function SendForm({
         }
         setNotes(next);
         setStaged(list => [...list, ...fits.map(file => ({ key: nextKey.current++, file, comment: '' }))]);
-    };
-
-    const onDrop = (e: DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        setDragging(false);
-        const items = e.dataTransfer.items;
-        if (items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
-            const { files, folders } = collectDropped(items);
-            add(files, folders);
-        } else {
-            add([...e.dataTransfer.files]);
-        }
     };
 
     const overSlots = slots !== null && staged.length > slots;
@@ -109,41 +137,17 @@ export function SendForm({
         setNotes([]);
     };
 
+    if (folded && staged.length === 0) {
+        return null;
+    }
     return (
-        <div className='space-y-4'>
-            <div
-                onDragOver={e => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
-                    setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-                aria-describedby={hintId}
-                className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${
-                    dragging ? 'border-accent bg-accent-soft' : 'border-line-strong'
-                }`}
-            >
-                <Icon name='cloud_upload' className='text-4xl text-muted' />
-                <p className='text-sm'>{t('upload.dropHere')}</p>
-                <Button variant='primary' icon='upload_file' onClick={() => input.current?.click()}>
-                    {t('upload.choose')}
-                </Button>
-                <input
-                    ref={input}
-                    type='file'
-                    multiple
-                    hidden
-                    data-testid='request-upload-input'
-                    onChange={e => {
-                        add([...(e.currentTarget.files ?? [])]);
-                        e.currentTarget.value = '';
-                    }}
-                />
-                <p id={hintId} className='text-xs text-muted'>
-                    {t('requestUpload.noFolders')}
-                </p>
-            </div>
+        <div className='w-full space-y-4 text-left'>
+            <DropZone
+                onFiles={add}
+                note={t('requestUpload.noFolders')}
+                primary={staged.length === 0}
+                testId='request-upload-input'
+            />
             {notes.length > 0 && (
                 <p role='status' className='text-sm text-warning'>
                     {notes.join(' ')}
@@ -151,94 +155,84 @@ export function SendForm({
             )}
 
             {staged.length > 0 && (
-                <section className='space-y-3' aria-labelledby={`${hintId}-staged`}>
-                    <h2 id={`${hintId}-staged`} className='text-base font-semibold'>
-                        {t('requestUpload.staged', {
-                            count: staged.length,
-                            value: formatNumber(staged.length, lang),
-                        })}
-                    </h2>
-                    <div className='space-y-2 rounded-md bg-subtle p-3'>
-                        <TextAreaField
-                            label={t('requestUpload.sameComment')}
-                            rows={2}
-                            dir='auto'
-                            value={sameComment}
-                            onChange={e => setSameComment(e.currentTarget.value)}
-                            error={
-                                commentFits(sameComment)
-                                    ? null
-                                    : t('validation.tooLong', { limit: formatNumber(MAX_COMMENT, lang) })
-                            }
-                        />
-                        <Button
-                            size='sm'
-                            icon='done_all'
-                            disabled={!commentFits(sameComment)}
-                            onClick={() => setStaged(list => list.map(s => ({ ...s, comment: sameComment })))}
-                        >
-                            {t('requestUpload.applyToAll')}
-                        </Button>
-                    </div>
-                    <ul className='divide-y divide-line rounded-md border border-line'>
-                        {staged.map(s => (
-                            <li key={s.key} className='space-y-2 px-3 py-3'>
-                                <div className='flex items-start gap-2'>
-                                    <Icon
-                                        name={typeIcon(mimeCategory(s.file.type))}
-                                        className='mt-0.5 text-lg text-muted'
-                                    />
-                                    <div className='min-w-0 flex-1'>
-                                        <p className='text-sm font-medium break-all' dir='auto'>
-                                            {s.file.name}
-                                        </p>
-                                        <p className='text-xs text-muted'>{formatBytes(s.file.size, lang)}</p>
-                                    </div>
-                                    <button
-                                        type='button'
-                                        className={ICON_BUTTON}
-                                        aria-label={t('requestUpload.removeStaged', { name: s.file.name })}
-                                        onClick={() => setStaged(list => list.filter(x => x.key !== s.key))}
-                                    >
-                                        <Icon name='close' className='text-lg' />
-                                    </button>
-                                </div>
-                                <TextAreaField
-                                    label={t('requestUpload.commentOf', { name: s.file.name })}
-                                    rows={2}
-                                    dir='auto'
-                                    value={s.comment}
-                                    onChange={e => {
-                                        const comment = e.currentTarget.value;
-                                        setStaged(list => list.map(x => (x.key === s.key ? { ...x, comment } : x)));
-                                    }}
-                                    description={t('requestUpload.commentCount', {
-                                        length: formatNumber(commentLength(s.comment), lang),
-                                        limit: formatNumber(MAX_COMMENT, lang),
-                                    })}
-                                    error={
-                                        commentFits(s.comment)
-                                            ? null
-                                            : t('validation.tooLong', { limit: formatNumber(MAX_COMMENT, lang) })
-                                    }
+                <>
+                    {staged.length > 1 && (
+                        <div className='flex flex-wrap items-start gap-2 rounded-md bg-subtle p-3'>
+                            <div className='flex min-w-52 flex-1'>
+                                <CommentInput
+                                    label={t('requestUpload.sameComment')}
+                                    placeholder={t('requestUpload.sameComment')}
+                                    value={sameComment}
+                                    onChange={setSameComment}
                                 />
+                            </div>
+                            <Button
+                                variant='ghost'
+                                className='max-sm:w-full'
+                                disabled={!commentFits(sameComment)}
+                                onClick={() => setStaged(list => list.map(s => ({ ...s, comment: sameComment })))}
+                            >
+                                {t('requestUpload.applyToAll')}
+                            </Button>
+                        </div>
+                    )}
+                    <ul
+                        aria-label={t('requestUpload.stagedLabel')}
+                        className='divide-y divide-line border-y border-line'
+                    >
+                        {staged.map(s => (
+                            <li key={s.key} className='flex items-start gap-2 py-3'>
+                                <div className='min-w-0 flex-1 gap-4 max-sm:space-y-2 sm:flex sm:items-start'>
+                                    <p className='min-w-0 flex-1 sm:py-1.5'>
+                                        <span className='text-base font-medium wrap-anywhere' dir='auto'>
+                                            {s.file.name}
+                                        </span>{' '}
+                                        <span className='text-sm whitespace-nowrap text-muted'>
+                                            {formatBytes(s.file.size, lang)}
+                                        </span>
+                                    </p>
+                                    <CommentInput
+                                        label={t('requestUpload.commentOf', { name: s.file.name })}
+                                        placeholder={t('requestUpload.commentPlaceholder')}
+                                        value={s.comment}
+                                        onChange={comment =>
+                                            setStaged(list => list.map(x => (x.key === s.key ? { ...x, comment } : x)))
+                                        }
+                                    />
+                                </div>
+                                <button
+                                    type='button'
+                                    className={ICON_BUTTON}
+                                    aria-label={t('requestUpload.removeStaged', { name: s.file.name })}
+                                    onClick={() => setStaged(list => list.filter(x => x.key !== s.key))}
+                                >
+                                    <Icon name='close' className='text-xl' />
+                                </button>
                             </li>
                         ))}
                     </ul>
                     {overSlots && (
-                        <p role='alert' className='text-sm font-medium text-danger'>
+                        <p role='alert' className='text-base font-medium text-danger'>
                             {t('requestUpload.overSlots', { count: slots ?? 0, value: formatNumber(slots ?? 0, lang) })}
                         </p>
                     )}
-                    <div className='flex flex-wrap gap-2'>
-                        <Button variant='primary' icon='send' disabled={!canSend} onClick={send}>
+                    <div className='flex items-center justify-end gap-2 max-sm:flex-col-reverse'>
+                        {staged.length > 1 && (
+                            <Button variant='ghost' onClick={() => setStaged([])}>
+                                {t('requestUpload.clearStaged')}
+                            </Button>
+                        )}
+                        <Button
+                            variant='primary'
+                            size='lg'
+                            className='max-sm:w-full'
+                            disabled={!canSend}
+                            onClick={send}
+                        >
                             {t('requestUpload.send', { count: staged.length })}
                         </Button>
-                        <Button variant='ghost' onClick={() => setStaged([])}>
-                            {t('requestUpload.clearStaged')}
-                        </Button>
                     </div>
-                </section>
+                </>
             )}
         </div>
     );

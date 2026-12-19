@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page, type Route } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page, type Route } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -8,59 +8,39 @@ import {
     createUser,
     dataDir,
     expectAccessible,
+    expectUploaded,
     logIn,
+    pasteText,
+    sendChosen,
+    sendFile,
     signedOutContext,
+    uploadPanel,
     watchPage,
 } from './support';
 
 test.use({ locale: 'en-US' });
 
-/** Opens /files with the expiry and download limit of the upload panel chosen. */
+/** Opens /files and sets an expiry of 7 days, a limit of 5 downloads and the password, or none. */
 async function openUpload(page: Page, opts: { password?: string } = {}): Promise<void> {
     await page.goto('files');
-    const panel = page.getByRole('region', { name: 'Upload', exact: true });
-    if (!(await panel.isVisible())) {
-        await page.getByRole('button', { name: 'Upload', exact: true }).first().click();
-    }
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-    const protect = panel.getByLabel('Protect with a password');
-    if ((await protect.isChecked()) !== (opts.password !== undefined)) {
-        await protect.click();
-    }
-    if (opts.password !== undefined) {
-        await panel.getByLabel('Password', { exact: true }).fill(opts.password);
+    const panel = uploadPanel(page);
+    await panel.getByRole('checkbox', { name: 'Expiry' }).check();
+    await panel.getByRole('textbox', { name: 'Expiry' }).fill('7');
+    await panel.getByRole('checkbox', { name: 'Download limit' }).check();
+    await panel.getByRole('textbox', { name: 'Download limit' }).fill('5');
+    if (opts.password === undefined) {
+        await panel.getByRole('checkbox', { name: 'Password' }).uncheck();
+    } else {
+        await panel.getByRole('textbox', { name: 'Password' }).fill(opts.password);
     }
 }
 
-/** Waits until the upload queue shows name as done. */
-async function expectUploaded(page: Page, name: string): Promise<void> {
-    const queue = page.getByRole('region', { name: 'Uploads', exact: true });
-    await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Done', { timeout: 30_000 });
-}
-
-test('a selected file is uploaded, listed and keeps the settings as the next initial values', async ({ page }) => {
-    const watch = await watchPage(page);
-    const name = `e2e-select-${Date.now()}.txt`;
-    await openUpload(page);
-    await expectAccessible(page);
-    await page
-        .getByTestId('upload-input')
-        .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('hello') });
-    await expectUploaded(page, name);
-    await expect(page.getByRole('link', { name })).toBeVisible();
-
-    await page.reload();
-    const panel = page.getByRole('region', { name: 'Upload', exact: true });
-    await expect(panel.getByLabel('Expiry')).toHaveValue(`s:${7 * 86_400}`);
-    await expect(panel.getByLabel('Download limit')).toHaveValue('n:5');
-    await watch.expectClean();
-});
-
-test('several dropped files are uploaded in one batch', async ({ page }) => {
-    await openUpload(page);
-    const stamp = Date.now();
-    const names = [`e2e-drop-a-${stamp}.txt`, `e2e-drop-b-${stamp}.txt`];
+/**
+ * Drops files on target and returns whether the page took the drop over
+ * from the browser, which would otherwise open the file in place of the
+ * page.
+ */
+async function dropFiles(page: Page, target: Locator, names: readonly string[]): Promise<boolean> {
     const transfer = await page.evaluateHandle(list => {
         const dt = new DataTransfer();
         for (const n of list) {
@@ -68,32 +48,46 @@ test('several dropped files are uploaded in one batch', async ({ page }) => {
         }
         return dt;
     }, names);
-    const zone = page.getByText('Drop files here');
-    await zone.dispatchEvent('dragover', { dataTransfer: transfer });
-    await zone.dispatchEvent('drop', { dataTransfer: transfer });
+    return target.evaluate((el, dataTransfer) => {
+        const init = { dataTransfer, bubbles: true, cancelable: true };
+        const over = el.dispatchEvent(new DragEvent('dragover', init));
+        const drop = el.dispatchEvent(new DragEvent('drop', init));
+        return !over && !drop;
+    }, transfer);
+}
+
+test('a selected file is uploaded, listed and keeps the settings as the next initial values', async ({ page }) => {
+    const watch = await watchPage(page);
+    const name = `e2e-select-${Date.now()}.txt`;
+    await openUpload(page);
+    await page
+        .getByTestId('upload-input')
+        .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('hello') });
+    await expect(page.getByRole('list', { name: 'Chosen files' })).toContainText(name);
+    await expectAccessible(page);
+    await sendChosen(page);
+    await expectUploaded(page, name);
+    await expect(page.getByRole('link', { name })).toBeVisible();
+
+    await page.reload();
+    const panel = uploadPanel(page);
+    await expect(panel.getByRole('checkbox', { name: 'Expiry' })).toBeChecked();
+    await expect(panel.getByRole('textbox', { name: 'Expiry' })).toHaveValue('7');
+    await expect(panel.getByRole('checkbox', { name: 'Download limit' })).toBeChecked();
+    await expect(panel.getByRole('textbox', { name: 'Download limit' })).toHaveValue('5');
+    await watch.expectClean();
+});
+
+test('several dropped files are uploaded in one batch', async ({ page }) => {
+    await openUpload(page);
+    const stamp = Date.now();
+    const names = [`e2e-drop-a-${stamp}.txt`, `e2e-drop-b-${stamp}.txt`];
+    expect(await dropFiles(page, page.getByText('Drop files here'), names)).toBe(true);
+    await sendChosen(page);
     for (const n of names) {
         await expectUploaded(page, n);
     }
 });
-
-/**
- * Dispatches a paste of text on the document. Firefox builds the clipboard
- * data of a constructed paste event from its own dataType and data members
- * and ignores clipboardData, so both are given.
- */
-async function pasteText(page: Page, text: string): Promise<void> {
-    await page.evaluate(value => {
-        const data = new DataTransfer();
-        data.setData('text/plain', value);
-        const init: ClipboardEventInit & { dataType: string; data: string } = {
-            clipboardData: data,
-            dataType: 'text/plain',
-            data: value,
-            bubbles: true,
-        };
-        document.dispatchEvent(new ClipboardEvent('paste', init));
-    }, text);
-}
 
 test('a dropped folder is skipped and counted, and the files beside it are uploaded', async ({ page }) => {
     await openUpload(page);
@@ -122,6 +116,7 @@ test('a dropped folder is skipped and counted, and the files beside it are uploa
     await zone.dispatchEvent('dragover', { dataTransfer: transfer });
     await zone.dispatchEvent('drop', { dataTransfer: transfer });
     await expect(page.getByText('Folders are not supported, so 1 folder was skipped.')).toBeVisible();
+    await sendChosen(page);
     await expectUploaded(page, file);
     const queue = page.getByRole('region', { name: 'Uploads', exact: true });
     await expect(queue.getByText(folder)).toHaveCount(0);
@@ -146,27 +141,60 @@ async function newUserPage(
     return p;
 }
 
-test('the first upload waits until an expiry and a download limit are chosen', async ({ page, browser }) => {
+test('a new user drops a file beside the drop zone and sends it without setting anything', async ({
+    page,
+    browser,
+}) => {
     const p = await newUserPage(page, browser, 'first-upload');
-    const panel = p.getByRole('region', { name: 'Upload', exact: true });
-    const choose = panel.getByRole('button', { name: 'Choose files' });
-    await expect(panel.getByLabel('Expiry')).toHaveValue('');
-    await expect(panel.getByLabel('Download limit')).toHaveValue('');
-    await expect(choose).toBeDisabled();
-    await expect(panel.getByText('Choose an expiry and a download limit.')).toBeVisible();
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await expect(choose).toBeDisabled();
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-    await expect(choose).toBeEnabled();
+    const watch = await watchPage(p);
+    await p.reload();
+    const panel = uploadPanel(p);
+    for (const name of ['Expiry', 'Download limit', 'Password']) {
+        await expect(panel.getByRole('checkbox', { name })).not.toBeChecked();
+    }
+    // Nobody but the user can own the files of this user, so there is no choice of it.
+    const name = `e2e-first-${Date.now()}.txt`;
+    expect(await dropFiles(p, p.getByRole('heading', { level: 1 }), [name])).toBe(true);
+    await expect(p.getByRole('list', { name: 'Chosen files' })).toContainText(name);
+    await expect(panel.getByRole('radiogroup', { name: 'Save to' })).toHaveCount(0);
+    await sendChosen(p);
+    await expectUploaded(p, name);
+    await expect(p.getByRole('row').filter({ hasText: name })).toContainText('No expiry');
+    const list = await p.request.get('api/v1/files', { params: { q: name } });
+    const [file] = ((await list.json()) as { items: { expires_at: unknown; downloads_remaining: unknown }[] }).items;
+    expect(file.expires_at).toBeNull();
+    expect(file.downloads_remaining).toBeNull();
+    await watch.expectClean();
+    await p.context().close();
+});
+
+test('a limit turns on by its check box or by typing, and the panel keeps its height', async ({ page, browser }) => {
+    const p = await newUserPage(page, browser, 'limits');
+    const panel = uploadPanel(p);
+    const height = async () => (await panel.boundingBox())?.height;
+    const expiry = panel.getByRole('checkbox', { name: 'Expiry' });
+    const downloads = panel.getByRole('checkbox', { name: 'Download limit' });
+    const password = panel.getByRole('checkbox', { name: 'Password' });
+    await expect(expiry).not.toBeChecked();
+    const off = await height();
+
+    await expiry.check();
+    await expect(panel.getByRole('textbox', { name: 'Expiry' })).toHaveValue('14');
+    await panel.getByRole('textbox', { name: 'Download limit' }).fill('3');
+    await expect(downloads).toBeChecked();
+    await panel.getByRole('textbox', { name: 'Password' }).fill('typed password');
+    await expect(password).toBeChecked();
+    expect(await height()).toBe(off);
+
+    for (const box of [expiry, downloads, password]) {
+        await box.uncheck();
+    }
+    expect(await height()).toBe(off);
     await p.context().close();
 });
 
 test('a reload during an upload cancels it, removes its data and releases the quota', async ({ page, browser }) => {
     const p = await newUserPage(page, browser, 'reload');
-    const panel = p.getByRole('region', { name: 'Upload', exact: true });
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-
     // The first chunk arrives; the others wait until the reload.
     const held: Route[] = [];
     await p.route(/\/api\/v1\/uploads\/[^/]+\/chunks\/[1-9]\d*$/, route => {
@@ -175,7 +203,7 @@ test('a reload during an upload cancels it, removes its data and releases the qu
     const created = p.waitForResponse(r => r.request().method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
     const first = p.waitForResponse(r => r.request().method() === 'PUT' && /\/chunks\/0$/.test(r.url()));
     const size = 20 * 1024 * 1024;
-    await p.getByTestId('upload-input').setInputFiles({
+    await sendFile(p, {
         name: `e2e-reload-${Date.now()}.bin`,
         mimeType: 'application/octet-stream',
         buffer: Buffer.alloc(size, 7),
@@ -213,10 +241,7 @@ test('the row menu offers only what the user may do with a shared file', async (
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const p = await context.newPage();
     await logIn(p, mover);
-    const panel = p.getByRole('region', { name: 'Upload', exact: true });
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-    await p.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('s') });
+    await sendFile(p, { name, mimeType: 'text/plain', buffer: Buffer.from('s') });
     await expectUploaded(p, name);
     const session = await apiSession(p.request, mover.password);
     const list = await session.get<{ items: { id: number }[] }>(`files?q=${encodeURIComponent(name)}`);
@@ -250,23 +275,42 @@ test('the row menu offers only what the user may do with a shared file', async (
     await context.close();
 });
 
+test('a paste adds a file from anywhere outside a field, and none behind a dialog', async ({ page }) => {
+    await openUpload(page);
+    const chosen = page.getByRole('list', { name: 'Chosen files' }).getByRole('listitem');
+    const panel = uploadPanel(page);
+    await panel.getByRole('checkbox', { name: 'Password' }).focus();
+    await pasteText(page, 'on a check box');
+    await expect(chosen).toHaveCount(1);
+
+    await panel.getByRole('textbox', { name: 'Password' }).focus();
+    await pasteText(page, 'in a field');
+    await panel.getByRole('button', { name: 'Generate a password' }).click();
+    await pasteText(page, 'behind a dialog');
+    await page.keyboard.press('Escape');
+    await panel.getByRole('checkbox', { name: 'Password' }).focus();
+    await pasteText(page, 'after the dialog');
+    await expect(chosen).toHaveCount(2);
+});
+
 test('pasted text becomes a text file named after the time', async ({ page }) => {
     await openUpload(page);
     await page.locator('body').click({ position: { x: 5, y: 5 } });
-    await pasteText(page, 'pasted from the clipboard');
-    const queue = page.getByRole('region', { name: 'Uploads', exact: true });
-    await expect(queue.getByText(/^pasted-text-\d{8}-\d{6}(-\d+)?\.txt$/).first()).toBeVisible();
-
     await pasteText(page, '   ');
     await expect(page.getByText('The pasted content is empty.')).toBeVisible();
+
+    await pasteText(page, 'pasted from the clipboard');
+    const name = /^pasted-text-\d{8}-\d{6}(-\d+)?\.txt$/;
+    await expect(page.getByRole('list', { name: 'Chosen files' }).getByText(name)).toBeVisible();
+    await sendChosen(page);
+    const queue = page.getByRole('region', { name: 'Uploads', exact: true });
+    await expect(queue.getByText(name).first()).toBeVisible();
 });
 
 test('the share dialog gives the download page, which unlocks with the password', async ({ page, browser }) => {
     const name = `e2e-share-${Date.now()}.txt`;
     await openUpload(page, { password: 'correct horse' });
-    await page
-        .getByTestId('upload-input')
-        .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('secret') });
+    await sendFile(page, { name, mimeType: 'text/plain', buffer: Buffer.from('secret') });
     await expectUploaded(page, name);
 
     await page
@@ -277,7 +321,6 @@ test('the share dialog gives the download page, which unlocks with the password'
     await expect(dialog.getByText('Send the password separately from this link.')).toBeVisible();
     const url = await dialog.getByLabel('URL').inputValue();
     expect(url).toMatch(/\/s\/[A-Za-z0-9_-]+$/);
-    await dialog.getByRole('button', { name: 'QR code' }).click();
     await expect(dialog.getByRole('img', { name: `QR code of the link to ${name}` })).toBeVisible();
     await expectAccessible(page);
     await dialog.getByRole('button', { name: 'Close' }).first().click();
@@ -285,15 +328,15 @@ test('the share dialog gives the download page, which unlocks with the password'
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const visitor = await context.newPage();
     await visitor.goto(url);
-    await expect(visitor.getByText('This file is protected by a password.')).toBeVisible();
+    await expect(visitor.getByText('This file is protected by a password')).toBeVisible();
     await expect(visitor.getByText(name)).toHaveCount(0);
     await visitor.getByLabel('Download password').fill('wrong');
-    await visitor.getByRole('button', { name: 'Unlock' }).click();
+    await visitor.getByRole('button', { name: 'Open' }).click();
     await expect(visitor.getByText('The password is incorrect.')).toBeVisible();
     await visitor.getByLabel('Download password').fill('correct horse');
-    await visitor.getByRole('button', { name: 'Unlock' }).click();
+    await visitor.getByRole('button', { name: 'Open' }).click();
     await expect(visitor.getByText(name)).toBeVisible();
-    await expect(visitor.getByText('5 left')).toBeVisible();
+    await expect(valueOf(visitor.getByRole('main'), 'Downloads left')).toHaveText('5');
     const download = visitor.waitForEvent('download');
     await visitor.getByRole('link', { name: 'Download' }).click();
     expect((await download).suggestedFilename()).toBe(name);
@@ -305,14 +348,10 @@ test('a chip narrows the list and is kept in the URL', async ({ page }) => {
     const locked = `e2e-chip-locked-${stamp}.txt`;
     const open = `e2e-chip-open-${stamp}.txt`;
     await openUpload(page, { password: 'chip password' });
-    await page
-        .getByTestId('upload-input')
-        .setInputFiles({ name: locked, mimeType: 'text/plain', buffer: Buffer.from('a') });
+    await sendFile(page, { name: locked, mimeType: 'text/plain', buffer: Buffer.from('a') });
     await expectUploaded(page, locked);
     await openUpload(page);
-    await page
-        .getByTestId('upload-input')
-        .setInputFiles({ name: open, mimeType: 'text/plain', buffer: Buffer.from('b') });
+    await sendFile(page, { name: open, mimeType: 'text/plain', buffer: Buffer.from('b') });
     await expectUploaded(page, open);
 
     // exact: the chip of the applied filter is "Remove With password".
@@ -335,12 +374,13 @@ test('a hotlink is created for an image and deleted again', async ({ page }) => 
         'base64'
     );
     await openUpload(page);
-    await page.getByTestId('upload-input').setInputFiles({ name, mimeType: 'image/png', buffer: png });
+    await sendFile(page, { name, mimeType: 'image/png', buffer: png });
     await expectUploaded(page, name);
     await page.getByRole('link', { name }).click();
     const dialog = page.getByRole('dialog', { name });
+    await dialog.getByText('More actions').click();
     await dialog.getByRole('button', { name: 'Create hotlink' }).click();
-    await expect(dialog.getByLabel('Hotlink')).toHaveValue(/\/i\/[A-Za-z0-9_-]+\.png$/);
+    await expect(dialog.getByRole('textbox', { name: 'Hotlink' })).toHaveValue(/\/i\/[A-Za-z0-9_-]+\.png$/);
     await dialog.getByRole('button', { name: 'Delete hotlink' }).click();
     await page
         .getByRole('dialog', { name: 'Delete the hotlink' })
@@ -370,8 +410,8 @@ test('an upload left in the tab storage is cancelled on the next load', async ({
 
 test('the expiry date input reads a 24-hour time in the time zone of the user', async ({ page }) => {
     await openUpload(page);
-    const panel = page.getByRole('region', { name: 'Upload', exact: true });
-    await panel.getByLabel('Expiry').selectOption({ label: 'Enter a date and time' });
+    const panel = uploadPanel(page);
+    await panel.getByLabel('Expiry unit').selectOption({ label: 'Enter a date and time' });
     const field = panel.getByRole('group', { name: 'Expiry date and time' });
     await expect(field.getByText(/^Time zone: /)).toBeVisible();
     await field.getByLabel('Date').fill('2001-02-30');
@@ -401,26 +441,23 @@ async function editSystemConfig(
     });
 }
 
-/** Chooses 7 days and 5 times in the upload panel of p and returns the panel. */
-async function chooseLimits(p: Page) {
-    const panel = p.getByRole('region', { name: 'Upload', exact: true });
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-    return panel;
+/** Chooses a small text file named name in the upload panel of p. */
+async function chooseText(p: Page, name: string): Promise<void> {
+    await p.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(name) });
 }
 
-/** Selects a small text file named name in the upload panel of p and returns the body that creates its upload. */
-async function uploadText(p: Page, name: string): Promise<Record<string, unknown>> {
+/** Sends the chosen file name and returns the body that creates its upload. */
+async function sendText(p: Page, name: string): Promise<Record<string, unknown>> {
     const created = p.waitForRequest(r => r.method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
-    await p.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(name) });
+    await sendChosen(p);
     const body = (await created).postDataJSON() as Record<string, unknown>;
     await expectUploaded(p, name);
     return body;
 }
 
-/** The value shown next to label in the information list of the file detail. */
-function detailInfo(p: Page, label: string) {
-    return p.getByRole('dialog').locator('dt', { hasText: label }).locator('xpath=following-sibling::dd[1]');
+/** The value shown next to label in a description list of root. */
+function valueOf(root: Locator, label: string): Locator {
+    return root.locator('dt', { hasText: label }).locator('xpath=following-sibling::dd[1]');
 }
 
 test('server-side encryption is chosen per upload, shown, filtered and chosen again for a replacement', async ({
@@ -429,23 +466,25 @@ test('server-side encryption is chosen per upload, shown, filtered and chosen ag
 }) => {
     const p = await newUserPage(page, browser, 'encrypt');
     const watch = await watchPage(p);
-    const panel = await chooseLimits(p);
-    const encrypt = panel.getByRole('checkbox', { name: 'Encrypt on the server' });
-    // The site of the tests uses the default policy: optional, on by default.
-    await expect(encrypt).toBeChecked();
-    await expect(encrypt).toBeEnabled();
+    const encrypt = uploadPanel(p).getByRole('checkbox', { name: 'Encrypt on the server' });
     const stamp = Date.now();
     const sealed = `e2e-sealed-${stamp}.txt`;
     const plain = `e2e-plain-${stamp}.txt`;
-    expect((await uploadText(p, sealed)).server_encryption).toBe(true);
+    await chooseText(p, sealed);
+    // The site of the tests uses the default policy: optional, on by default.
+    await expect(encrypt).toBeChecked();
+    await expect(encrypt).toBeEnabled();
+    expect((await sendText(p, sealed)).server_encryption).toBe(true);
+    await chooseText(p, plain);
     await encrypt.uncheck();
     await expectAccessible(p);
-    expect((await uploadText(p, plain)).server_encryption).toBe(false);
+    expect((await sendText(p, plain)).server_encryption).toBe(false);
 
     await expect(p.getByRole('row').filter({ hasText: sealed })).toContainText('Server-side encryption');
     await expect(p.getByRole('row').filter({ hasText: plain })).not.toContainText('Server-side encryption');
     await p.reload();
-    await expect(p.getByRole('checkbox', { name: 'Encrypt on the server' })).not.toBeChecked();
+    await chooseText(p, plain);
+    await expect(encrypt).not.toBeChecked();
 
     await p.goto('files?encryption=server');
     await expect(p.getByRole('link', { name: sealed })).toBeVisible();
@@ -456,18 +495,27 @@ test('server-side encryption is chosen per upload, shown, filtered and chosen ag
 
     await p.goto('files?encryption=server');
     await p.getByRole('link', { name: sealed }).click();
-    await expect(detailInfo(p, 'Encryption')).toHaveText('Server-side');
-    const replaceEncrypt = p.getByRole('dialog').getByRole('checkbox', { name: 'Encrypt on the server' });
+    await expect(valueOf(p.getByRole('dialog'), 'Encryption')).toHaveText('Server-side');
+    await p.getByRole('dialog').getByText('More actions').click();
+    await p.getByRole('dialog').getByRole('button', { name: 'Replace the content' }).click();
+    const replaceDialog = p.getByRole('dialog', { name: 'Replace the content' });
+    // Closing the file selection of the browser without a choice keeps the dialog open.
+    await replaceDialog
+        .getByTestId('replace-input')
+        .evaluate(el => el.dispatchEvent(new Event('cancel', { bubbles: true })));
+    const replaceEncrypt = replaceDialog.getByRole('checkbox', { name: 'Encrypt on the server' });
     await expect(replaceEncrypt).toBeChecked();
     await replaceEncrypt.uncheck();
     const replacement = `e2e-replacement-${stamp}.txt`;
-    const replaced = p.waitForRequest(r => r.method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
     await p
         .getByTestId('replace-input')
         .setInputFiles({ name: replacement, mimeType: 'text/plain', buffer: Buffer.from('new content') });
+    await expectAccessible(p);
+    const replaced = p.waitForRequest(r => r.method() === 'POST' && /\/api\/v1\/uploads$/.test(r.url()));
+    await replaceDialog.getByRole('button', { name: 'Replace', exact: true }).click();
     expect((await replaced).postDataJSON()).toMatchObject({ server_encryption: false });
     await expectUploaded(p, replacement);
-    await expect(detailInfo(p, 'Encryption')).toHaveText('None');
+    await expect(valueOf(p.getByRole('dialog'), 'Encryption')).toHaveText('None');
     await watch.expectClean();
     await p.context().close();
 });
@@ -482,20 +530,23 @@ test('a required server-side encryption is fixed on and an unavailable one is no
             config.encryption.server = policy;
         })
     );
-    let panel = await chooseLimits(p);
+    const panel = uploadPanel(p);
     const encrypt = panel.getByRole('checkbox', { name: 'Encrypt on the server' });
+    const required = `e2e-required-${Date.now()}.txt`;
+    await chooseText(p, required);
     await expect(encrypt).toBeChecked();
     await expect(encrypt).toBeDisabled();
     await expect(panel.getByText('The site requires this encryption.')).toBeVisible();
     await expectAccessible(p);
-    expect((await uploadText(p, `e2e-required-${Date.now()}.txt`)).server_encryption).toBe(true);
+    expect((await sendText(p, required)).server_encryption).toBe(true);
 
     policy = 'unavailable';
     await p.reload();
-    panel = await chooseLimits(p);
-    await expect(panel.getByRole('checkbox', { name: 'Encrypt on the server' })).toHaveCount(0);
+    const unavailable = `e2e-unavailable-${Date.now()}.txt`;
+    await chooseText(p, unavailable);
+    await expect(encrypt).toHaveCount(0);
     await expect(panel.getByText('Server-side encryption can no longer be used, so it is turned off.')).toBeVisible();
-    expect(await uploadText(p, `e2e-unavailable-${Date.now()}.txt`)).not.toHaveProperty('server_encryption');
+    expect(await sendText(p, unavailable)).not.toHaveProperty('server_encryption');
     await p.context().close();
 });
 
@@ -505,7 +556,6 @@ test('the upload queue sends as many chunks at once as the site allows', async (
             config.limits.parallel = 2;
         })
     );
-    await chooseLimits(p);
     const held: Route[] = [];
     let release = false;
     await p.route(/\/api\/v1\/uploads\/[^/]+\/chunks\/\d+$/, route => {
@@ -516,7 +566,7 @@ test('the upload queue sends as many chunks at once as the site allows', async (
         }
     });
     const name = `e2e-parallel-${Date.now()}.bin`;
-    await p.getByTestId('upload-input').setInputFiles({
+    await sendFile(p, {
         name,
         mimeType: 'application/octet-stream',
         buffer: Buffer.alloc(20 * 1024 * 1024, 3),
@@ -535,11 +585,11 @@ test('the upload queue sends as many chunks at once as the site allows', async (
 
 test('a file without downloads left shows when it is deleted', async ({ page, browser }) => {
     const p = await newUserPage(page, browser, 'exhausted');
-    const panel = p.getByRole('region', { name: 'Upload', exact: true });
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '1 time' });
+    await uploadPanel(p).getByRole('textbox', { name: 'Expiry' }).fill('7');
+    await uploadPanel(p).getByRole('textbox', { name: 'Download limit' }).fill('1');
     const name = `e2e-once-${Date.now()}.txt`;
-    await uploadText(p, name);
+    await chooseText(p, name);
+    await sendText(p, name);
     const list = await p.request.get('api/v1/files', { params: { q: name } });
     const [file] = ((await list.json()) as { items: { direct_url: string; purge_at: string | null }[] }).items;
     expect(file.purge_at).not.toBeNull();

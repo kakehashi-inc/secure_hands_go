@@ -58,13 +58,6 @@ export function LogoPanel() {
     const logoUrl = config?.logo_url ?? null;
     return (
         <Section title={t('adminSettings.logo.title')} description={t('adminSettings.logo.description')}>
-            <div className='flex min-h-12 items-center rounded-md border border-dashed border-line-strong p-3'>
-                {config === undefined ? null : logoUrl === null ? (
-                    <p className='text-sm text-muted'>{t('adminSettings.logo.none')}</p>
-                ) : (
-                    <SiteLogo name={config.site_name} logoUrl={logoUrl} size='header' />
-                )}
-            </div>
             <input
                 ref={fileRef}
                 type='file'
@@ -79,12 +72,19 @@ export function LogoPanel() {
                     }
                 }}
             />
-            <div className='flex flex-wrap gap-2'>
+            <div className='flex flex-wrap items-center gap-3'>
+                <div className='flex min-h-14 min-w-0 flex-1 basis-60 items-center rounded-md bg-subtle px-4 py-2'>
+                    {config === undefined ? null : logoUrl === null ? (
+                        <p className='text-muted'>{t('adminSettings.logo.none')}</p>
+                    ) : (
+                        <SiteLogo name={config.site_name} logoUrl={logoUrl} size='header' />
+                    )}
+                </div>
                 <Button icon='image' busy={busy} onClick={() => fileRef.current?.click()}>
                     {logoUrl === null ? t('adminSettings.logo.choose') : t('adminSettings.logo.replace')}
                 </Button>
                 {logoUrl !== null && (
-                    <Button variant='danger' icon='delete' onClick={() => setRemoving(true)}>
+                    <Button variant='danger' onClick={() => setRemoving(true)}>
                         {t('adminSettings.logo.remove')}
                     </Button>
                 )}

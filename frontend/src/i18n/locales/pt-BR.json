@@ -9,8 +9,6 @@
         "notFound": "Página não encontrada",
         "passwordChange": "Alterar senha",
         "account": "Configurações pessoais",
-        "preferences": "Perfil e exibição",
-        "security": "Login e segurança",
         "twoFactorSetup": "Configurar a autenticação de dois fatores",
         "apiKeys": "Chaves de API",
         "users": "Usuários",
@@ -25,7 +23,9 @@
         "privacy": "Solicitações de dados pessoais",
         "passwordForgot": "Redefinir a senha",
         "passwordReset": "Definir uma nova senha",
-        "legal": "Licenças de código aberto"
+        "legal": "Licenças de código aberto",
+        "sessions": "Dispositivos conectados",
+        "access": "Armazenamento e permissões"
     },
     "notFound": {
         "description": "Verifique o URL.",
@@ -65,7 +65,10 @@
         "pagination": "Paginação",
         "page": "Página {{page}}",
         "previous": "Anterior",
-        "next": "Próxima"
+        "next": "Próxima",
+        "moreActions": "Mais ações",
+        "advanced": "Configurações avançadas",
+        "optional": "Opcional"
     },
     "nav": {
         "label": "Menu principal",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "Nome de exibição",
-        "loginId": "Endereço de e-mail (ID de login)",
         "language": "Idioma",
         "languageMachine": "{{name}} (tradução automática)",
         "timezone": "Fuso horário",
@@ -151,17 +153,11 @@
         "admin": "Administrador",
         "user": "Usuário"
     },
-    "timezone": {
-        "search": "Pesquisar fusos horários"
-    },
     "preferences": {
         "profile": "Perfil",
-        "autoSave": "As alterações são salvas na hora.",
         "saved": "Salvo",
-        "emailOnSecurity": "Ver em Login e segurança",
         "display": "Exibição",
         "access": "Função e permissões",
-        "permissions": "Permissões efetivas",
         "adminHasAll": "Administradores têm todas as permissões.",
         "noPermissions": "Você não tem permissões.",
         "direct": "Concedida diretamente a você",
@@ -175,9 +171,6 @@
         "groupNoPermissions": "Este grupo não concede permissões.",
         "members": "Membros do grupo",
         "list": "Lista de arquivos",
-        "listDescription_one": "Escolha até {{count}} filtro frequente para o topo da lista.",
-        "listDescription_many": "Escolha até {{count}} filtros frequentes para o topo da lista.",
-        "listDescription_other": "Escolha até {{count}} filtros frequentes para o topo da lista.",
         "chips": "Filtros rápidos",
         "chipsCount_one": "{{count}} de {{max}} selecionado",
         "chipsCount_many": "{{count}} de {{max}} selecionados",
@@ -186,7 +179,7 @@
         "shortcutsDescription": "Na lista, pressione \"/\" para ir ao campo de pesquisa e \"?\" para ver a lista de atalhos."
     },
     "security": {
-        "email": "Endereço de e-mail (ID de login)",
+        "email": "Endereço de e-mail",
         "emailChangeAsk": "Peça a um administrador para alterar seu endereço de e-mail.",
         "emailChangeAdmin": "Para alterar seu endereço de e-mail, peça a outro administrador ou execute secure_hands user update no host do servidor.",
         "password": "Senha",
@@ -199,7 +192,7 @@
         "revokeOthers": "Encerrar todas as outras sessões",
         "revokeOthersConfirm": "Todas as sessões, exceto a deste navegador, são encerradas. As chaves de API não são revogadas.",
         "revokedOthers": "Todas as outras sessões foram encerradas",
-        "changeEmail": "Alterar",
+        "changeEmail": "Alterar endereço de e-mail",
         "newEmail": "Novo endereço de e-mail",
         "newEmailHelp": "Um código de confirmação é enviado ao novo endereço. Seu endereço continua o mesmo até você digitar o código.",
         "sendCode": "Enviar código de confirmação",
@@ -212,7 +205,8 @@
         "resendCode": "Enviar o código novamente",
         "codeResent": "O código de confirmação foi enviado novamente",
         "cancelChange": "Cancelar a alteração",
-        "emailChanged": "Seu endereço de e-mail foi alterado"
+        "emailChanged": "Seu endereço de e-mail foi alterado",
+        "change": "Alterar"
     },
     "twoFactor": {
         "title": "Autenticação de dois fatores",
@@ -237,7 +231,7 @@
         "enabled": "A autenticação de dois fatores está ativada",
         "recoveryRemaining": "Códigos de recuperação não usados: {{remaining}}",
         "recoveryLow": "Restam poucos códigos de recuperação não usados. Crie novos códigos de recuperação.",
-        "recoveryLowLink": "Abrir Login e segurança",
+        "recoveryLowLink": "Abrir Configurações pessoais",
         "regenerate": "Novos códigos de recuperação",
         "regenerateConfirm": "Dez novos códigos de recuperação são criados. Todos os códigos de recuperação atuais deixam de funcionar imediatamente.",
         "disable": "Desativar",
@@ -251,7 +245,8 @@
             "print": "Imprimir",
             "kept": "Salvei os códigos em um lugar seguro",
             "done": "Concluído"
-        }
+        },
+        "open": "Configurações"
     },
     "sessions": {
         "caption": "Sessões do navegador",
@@ -276,15 +271,11 @@
         "nameHelp": "Dê um nome que diga para que serve a chave (até 100 caracteres).",
         "owner": "Usuário",
         "scopes": "Escopos",
-        "customScopes": "Operações permitidas",
         "scopesReduce": "Escopos (você só pode removê-los)",
         "presets": {
             "readOnly": "Somente leitura",
-            "readOnlyHelp": "Lê arquivos, solicitações de arquivos e sua conta.",
             "upload": "Envio",
-            "uploadHelp": "Lê e envia arquivos.",
             "all": "Todas as suas permissões",
-            "allHelp": "Permite todas as operações que você pode realizar.",
             "custom": "Escolher individualmente"
         },
         "lifetime": "Validade",
@@ -301,9 +292,7 @@
             "revoked": "Revogada",
             "expired": "Expirada"
         },
-        "showing": "Chaves exibidas",
-        "showOwn": "Minhas chaves",
-        "showAll": "Chaves de todos os usuários",
+        "showAll": "Mostrar as chaves de todos os usuários",
         "empty": "Não há chaves de API.",
         "edit": "Editar chave de API",
         "revoke": "Revogar",
@@ -397,7 +386,6 @@
         "deleted": "Usuário excluído: {{name}}",
         "anonymized": "Usuário excluído #{{id}}",
         "permissions": "Permissões",
-        "allPermissions": "Todas",
         "groups": "Grupos",
         "totp": "Autenticação de dois fatores",
         "totpOn": "Ativada",
@@ -405,9 +393,7 @@
         "lastLogin": "Último login",
         "neverLoggedIn": "Nunca",
         "files": "Arquivos",
-        "state": "Status",
         "states": {
-            "active": "Ativo",
             "passwordChange": "Troca de senha pendente",
             "deleted": "Excluído"
         },
@@ -421,12 +407,8 @@
         "password": "Senha",
         "mustChange": "Exigir troca de senha no próximo login",
         "adminHelp": "Administradores têm todas as permissões e gerenciam usuários e configurações.",
-        "permissionsDefault": "Padrão do site",
-        "permissionsCustom": "Escolher",
-        "permissionsChoose": "Permissões a conceder",
         "siteDefault": "Padrão do site",
         "quota": "Limite de armazenamento",
-        "quotaDefault": "Padrão do site",
         "quotaUnlimited": "Sem limite",
         "quotaCustom": "Definir um limite",
         "quotaAmount": "Valor do limite de armazenamento",
@@ -442,7 +424,6 @@
         "deletedAt": "Excluído em",
         "deletedReadOnly": "Um usuário excluído não pode ser alterado.",
         "profile": "Perfil",
-        "selfEmail": "Altere seu próprio endereço de e-mail nas configurações pessoais",
         "emailChangeHelp": "A alteração vale na hora. Nenhum e-mail de confirmação é enviado.",
         "access": "Função e permissões",
         "changeRole": "Alterar função",
@@ -462,8 +443,7 @@
         "removeTitle": "Remover de {{group}}?",
         "removeConfirm": "O que pertence ao grupo continua com o grupo.",
         "removedFromGroup": "Removido de {{group}}",
-        "security": "Senha",
-        "selfPassword": "Altere sua própria senha nas configurações pessoais.",
+        "security": "Senha e autenticação de dois fatores",
         "reissue": "Reemitir senha",
         "reissueHelp": "Emite uma nova senha e exige a troca no próximo login. Todas as sessões deste usuário são encerradas.",
         "newPassword": "Nova senha",
@@ -481,7 +461,6 @@
         "sessionsRevoked": "Todas as sessões foram encerradas",
         "apiKeys": "Chaves de API",
         "noApiKeys": "Este usuário não tem chaves de API.",
-        "danger": "Zona de perigo",
         "delete": "Excluir usuário",
         "deleteHelp": "Um usuário excluído não pode ser restaurado.",
         "deleteTitle": "Excluir {{name}}?",
@@ -491,7 +470,14 @@
         "anonymizeHelp": "Remove o endereço de e-mail e o nome de exibição, e os endereços IP e User-Agents dos registros das ações deste usuário. Não pode ser desfeito.",
         "anonymize": "Anonimizar",
         "anonymizeConfirm": "Anonimizar este usuário? O endereço de e-mail, o nome de exibição, os dados da autenticação de dois fatores, as sessões e as chaves de API são removidos, e o nome do autor no log de auditoria é substituído. Não pode ser desfeito.",
-        "anonymizedToast": "O usuário foi anonimizado"
+        "anonymizedToast": "O usuário foi anonimizado",
+        "tabsLabel": "Seções do usuário",
+        "tabs": {
+            "basic": "Geral",
+            "access": "Permissões e grupos",
+            "login": "Login e chaves de API"
+        },
+        "ownSettings": "Altere nas configurações pessoais"
     },
     "groups": {
         "description": "Conceda permissões a um grupo e deixe que os membros do grupo trabalhem juntos com elas.",
@@ -505,11 +491,10 @@
         "memberCount": "Membros do grupo",
         "permissions": "Permissões",
         "permissionsHelp": "Todos os membros do grupo recebem estas permissões.",
-        "permissionsChoose": "Permissões a conceder",
         "savePermissions": "Salvar permissões",
-        "files": "Arquivos do grupo",
-        "requests": "Solicitações de arquivos do grupo",
-        "totalSize": "Tamanho total dos arquivos do grupo",
+        "files": "Arquivos",
+        "requests": "Solicitações de arquivos",
+        "totalSize": "Tamanho total",
         "groupKey": "Impressão digital da chave do grupo",
         "noGroupKey": "Não criada",
         "keyHolders": "Membros do grupo com a chave do grupo",
@@ -517,7 +502,6 @@
         "deletedAt": "Excluído em",
         "empty": "Não há grupos.",
         "noMatch": "Nenhum grupo corresponde.",
-        "initialMembers": "Endereços de e-mail dos membros do grupo",
         "initialMembersHelp": "Um por linha ou separados por vírgulas. Você também pode adicioná-los depois.",
         "memberNotFound": "Nenhum usuário tem este endereço de e-mail.",
         "backToList": "Voltar para grupos",
@@ -534,7 +518,6 @@
         "removeTitle": "Remover {{name}} do grupo?",
         "removeConfirm": "O que pertence ao grupo continua com o grupo.",
         "memberRemoved": "{{name}} foi removido",
-        "danger": "Zona de perigo",
         "delete": "Excluir grupo",
         "deleteHelp": "Um grupo excluído não pode ser restaurado.",
         "deleteTitle": "Excluir {{name}}?",
@@ -619,7 +602,9 @@
         "timeInvalid": "Digite a hora de 0 a 23 e os minutos de 0 a 59.",
         "timeZone": "Fuso horário: {{zone}}",
         "timeZoneOffset": "Fuso horário: {{zone}} ({{offset}})",
-        "startOfDay": "Sem horário, é usado o início do dia (00:00:00)."
+        "startOfDay": "Sem horário, é usado o início do dia (00:00:00).",
+        "from": "De",
+        "to": "Até"
     },
     "owner": {
         "shared": "Comum",
@@ -645,53 +630,53 @@
         "images": "Imagens"
     },
     "limits": {
-        "choose": "Escolher",
-        "count": "Quantidade",
-        "countInvalid": "Digite um número inteiro dentro do intervalo permitido.",
-        "countRange": "De 1 a {{max}} vezes",
-        "customCount": "Informar uma quantidade",
         "customDate": "Informar data e hora",
         "days_one": "{{count}} dia",
         "days_many": "{{count}} dias",
         "days_other": "{{count}} dias",
-        "times_one": "{{count}} vez",
-        "times_many": "{{count}} vezes",
-        "times_other": "{{count}} vezes",
         "downloads": "Limite de downloads",
         "expiry": "Validade",
         "expiryDate": "Data e hora de validade",
-        "group": "Grupo",
-        "noExpiry": "Sem validade",
         "unlimited": "Ilimitado",
-        "owner": "Proprietário",
-        "ownerGroup": "Um dos seus grupos",
-        "ownerMine": "Você",
+        "owner": "Salvar em",
+        "ownerGroup": "Grupo",
+        "ownerMine": "Meus arquivos",
         "password": "Senha",
-        "passwordOn": "Proteger com uma senha",
-        "passwordPerBatch": "Os arquivos adicionados de uma só vez, ao soltar ou selecionar, recebem a mesma senha. A senha não é guardada para envios posteriores.",
         "tooLate_one": "Escolha uma validade de até {{count}} dia.",
         "tooLate_many": "Escolha uma validade de até {{count}} dias.",
         "tooLate_other": "Escolha uma validade de até {{count}} dias.",
-        "tooSoon": "Escolha uma validade de pelo menos um minuto a partir de agora."
+        "tooSoon": "Escolha uma validade de pelo menos um minuto a partir de agora.",
+        "unitDays_one": "dia",
+        "unitDays_many": "dias",
+        "unitDays_other": "dias",
+        "unitTimes_one": "vez",
+        "unitTimes_many": "vezes",
+        "unitTimes_other": "vezes",
+        "label": "Limites",
+        "expiryUnit": "Unidade da validade",
+        "outOfRange": "Digite um número inteiro de {{min}} a {{max}}.",
+        "passwordGenerate": "Gerar uma senha",
+        "passwordAgain": "Gerar outra",
+        "passwordCopy": "Copiar a senha",
+        "passwordShow": "Mostrar a senha",
+        "passwordHide": "Ocultar a senha"
     },
     "upload": {
         "adjusted": {
             "expiry": "Sua última validade ({{from}}) ultrapassa o limite, por isso foi definida como {{to}}.",
             "downloads": "Seu último limite de downloads ({{from}}) ultrapassa o limite, por isso foi definido como {{to}}.",
-            "noExpiryNotAllowed": "\"Sem validade\" não é mais permitido. Escolha uma validade.",
-            "unlimitedNotAllowed": "Downloads ilimitados não são mais permitidos. Escolha um limite de downloads.",
-            "sharedNotAllowed": "Você não tem mais permissão para salvar em Comum, por isso o proprietário passou a ser você.",
-            "groupNotAllowed": "O grupo do seu último envio não pode ser escolhido, por isso o proprietário passou a ser você.",
+            "noExpiryNotAllowed": "\"Sem validade\" não é mais permitido, por isso uma validade foi definida.",
+            "unlimitedNotAllowed": "Downloads ilimitados não são mais permitidos, por isso um limite de downloads foi definido.",
+            "sharedNotAllowed": "Você não tem mais permissão para salvar em Comum, por isso os arquivos são salvos em Meus arquivos.",
+            "groupNotAllowed": "O grupo do seu último envio não pode ser escolhido, por isso os arquivos são salvos em Meus arquivos.",
             "serverEncryptionRequired": "O site agora exige a criptografia no servidor, então ela foi ativada.",
             "serverEncryptionUnavailable": "A criptografia no servidor não pode mais ser usada, então ela foi desativada."
         },
         "button": "Enviar",
-        "hidePanel": "Ocultar o painel de envio",
         "panel": "Envio de arquivos",
         "choose": "Escolher arquivos",
-        "chooseLimits": "Escolha uma validade e um limite de downloads.",
         "enterPassword": "Digite a senha.",
-        "dropHere": "Solte os arquivos aqui",
+        "dropHere": "Arraste e solte os arquivos aqui ou",
         "pasteHint": "Você também pode colar arquivos ou texto nesta página para enviá-los.",
         "pasteEmpty": "O conteúdo colado está vazio.",
         "foldersSkipped_one": "Pastas não são suportadas, por isso {{count}} pasta foi ignorada.",
@@ -703,11 +688,7 @@
         "limitsNote_one": "Até {{size}} por arquivo e {{count}} arquivo por vez",
         "limitsNote_many": "Até {{size}} por arquivo e {{count}} arquivos por vez",
         "limitsNote_other": "Até {{size}} por arquivo e {{count}} arquivos por vez",
-        "confirmTitle": "Enviar muitos arquivos",
         "confirmStart": "Enviar",
-        "confirmMany_one": "Enviar {{count}} arquivo ({{size}} no total)?",
-        "confirmMany_many": "Enviar {{count}} arquivos ({{size}} no total)?",
-        "confirmMany_other": "Enviar {{count}} arquivos ({{size}} no total)?",
         "queue": "Envios",
         "summary": "{{done}} de {{total}} concluídos",
         "summaryRemaining": "{{done}} de {{total}} concluídos, faltam cerca de {{duration}}",
@@ -766,7 +747,13 @@
         "e2eNoKey": "Você não tem chave E2E, então o link é mostrado só uma vez, quando o envio terminar.",
         "e2eUnlock": "Desbloqueie sua chave E2E para enviar com E2E.",
         "e2eNoGroupKeyTitle": "O grupo ainda não tem chave",
-        "e2eNoGroupKey": "Como o grupo ainda não tem chave, os outros membros não poderão mostrar de novo o link deste arquivo. O link é mostrado só uma vez, quando o envio terminar."
+        "e2eNoGroupKey": "Como o grupo ainda não tem chave, os outros membros não poderão mostrar de novo o link deste arquivo. O link é mostrado só uma vez, quando o envio terminar.",
+        "chosen": "Arquivos escolhidos",
+        "removeChosen": "Remover {{name}}",
+        "removeAll": "Remover todos",
+        "chosenCount_one": "{{count}} arquivo ({{size}})",
+        "chosenCount_many": "{{count}} arquivos ({{size}})",
+        "chosenCount_other": "{{count}} arquivos ({{size}})"
     },
     "encryption": {
         "server": "Criptografar no servidor",
@@ -774,7 +761,8 @@
         "serverRequired": "O site exige esta criptografia.",
         "e2e": "Criptografar de ponta a ponta (E2E)",
         "e2eHelp": "O arquivo é criptografado neste navegador antes do envio. O servidor não consegue ler nem o conteúdo nem o nome. Prévias e links diretos de imagem não ficam disponíveis.",
-        "e2eRequired": "Exigido pelas configurações do site."
+        "e2eRequired": "Exigido pelas configurações do site.",
+        "label": "Criptografia"
     },
     "share": {
         "title": "Compartilhar {{name}}",
@@ -785,7 +773,6 @@
             "hotlink": "Link direto de imagem (hotlink)"
         },
         "url": "URL",
-        "qr": "Código QR",
         "qrLabel": "Código QR do link para {{name}}",
         "saveQr": "Salvar como imagem",
         "otherApps": "Compartilhar com outro aplicativo",
@@ -828,7 +815,7 @@
         "scopeLabel": "Arquivos exibidos",
         "scopes": {
             "all": "Todos",
-            "mine": "Meus",
+            "mine": "Meus arquivos",
             "group": "Grupos",
             "shared": "Comum",
             "others": "Outros"
@@ -877,8 +864,7 @@
             "password": "Senha",
             "server": "Criptografia no servidor",
             "e2e": "E2E",
-            "hotlink": "Link direto de imagem",
-            "group": "Grupo"
+            "hotlink": "Link direto de imagem"
         },
         "status": {
             "expired": "Inativo (expirado)",
@@ -900,9 +886,7 @@
             "other": "Outro"
         },
         "copyLink": "Copiar link",
-        "copyLinkOf": "Copiar o link de {{name}}",
         "share": "Compartilhar",
-        "shareOf": "Compartilhar {{name}}",
         "moreOf": "Ações para {{name}}",
         "details": "Detalhes",
         "download": "Baixar",
@@ -927,7 +911,7 @@
         "empty": {
             "search": "Nenhum arquivo corresponde a \"{{q}}\".",
             "filtered": "Nenhum arquivo corresponde aos filtros.",
-            "mine": "Ainda não há arquivos. Solte arquivos no painel acima ou cole-os nesta página para enviá-los.",
+            "mine": "Ainda não há arquivos.",
             "group": "Seus grupos não têm arquivos.",
             "shared": "Não há arquivos em Comum.",
             "others": "Não há arquivos de outros usuários."
@@ -1005,7 +989,6 @@
         "owner": "Proprietário",
         "ownerGroup": "Grupo proprietário",
         "uploadedBy": "Enviado por",
-        "byEmail": "Encontre o usuário pelo endereço de e-mail.",
         "find": "Procurar",
         "userNotFound": "Nenhum usuário tem este endereço de e-mail.",
         "userId": "Usuário nº {{id}}",
@@ -1060,15 +1043,6 @@
     "detail": {
         "title": "Detalhes do arquivo",
         "preview": "Prévia de {{name}}",
-        "sections": {
-            "share": "Compartilhamento",
-            "limits": "Limites",
-            "hotlink": "Link direto de imagem (hotlink)",
-            "replace": "Substituir o conteúdo",
-            "info": "Informações",
-            "owner": "Proprietário",
-            "e2e": "Criptografia de ponta a ponta (E2E)"
-        },
         "inactive": {
             "expired": "Este arquivo expirou e não pode ser baixado. Altere a validade para usá-lo novamente.",
             "exhausted": "Não restam downloads, por isso ele não pode ser baixado. Altere o limite de downloads para usá-lo novamente."
@@ -1079,13 +1053,6 @@
         "regenerated": "Novo link gerado.",
         "name": "Nome",
         "nameRequired": "Digite um nome.",
-        "keep": "Manter como está",
-        "passwordKeep": "Manter",
-        "passwordNone": "Nenhuma",
-        "passwordSet": "Definir",
-        "passwordChange": "Alterar",
-        "passwordRemove": "Remover",
-        "newPassword": "Nova senha",
         "type": "Tipo",
         "updated": "Atualizado em",
         "downloadCount": "Número de downloads",
@@ -1095,18 +1062,13 @@
         "discardBody": "Descartar as alterações não salvas?",
         "discard": "Descartar",
         "hotlinkLossTitle": "O link direto de imagem será excluído",
-        "hotlinkLossBody": "Com esta alteração, o arquivo não pode mais ter um link direto de imagem, por isso ele será excluído."
+        "hotlinkLossBody": "Com esta alteração, o arquivo não pode mais ter um link direto de imagem, por isso ele será excluído.",
+        "passwordKept": "Definida",
+        "link": "Link"
     },
     "duplicate": {
         "title": "Duplicar o arquivo",
         "description": "Cria uma cópia de {{name}} ({{size}}) como outro arquivo com uma nova URL. Os downloads dele começam do 0.",
-        "required": "A origem não tem validade nem downloads restantes para manter, por isso escolha-os.",
-        "keepExpiry": "Igual à origem",
-        "keepNoExpiry": "Igual à origem (sem validade)",
-        "keepDownloads_one": "Igual à origem (resta {{value}})",
-        "keepDownloads_many": "Igual à origem (restam {{value}})",
-        "keepDownloads_other": "Igual à origem (restam {{value}})",
-        "keepUnlimited": "Igual à origem (ilimitado)",
         "expiryCapped_one": "A validade da origem ultrapassa o limite, por isso será daqui a {{count}} dia.",
         "expiryCapped_many": "A validade da origem ultrapassa o limite, por isso será daqui a {{count}} dias.",
         "expiryCapped_other": "A validade da origem ultrapassa o limite, por isso será daqui a {{count}} dias.",
@@ -1120,8 +1082,6 @@
     "transfer": {
         "title": "Alterar o proprietário",
         "target": "Novo proprietário",
-        "toMe": "Você",
-        "toGroup": "Um grupo",
         "toUser": "Outro usuário",
         "email": "Endereço de e-mail do usuário",
         "note": "A possibilidade de alterar depende das suas permissões e dos seus grupos.",
@@ -1137,9 +1097,6 @@
     "replace": {
         "keeps": "A URL, a validade, os downloads restantes, o número de downloads e a senha são mantidos. O nome passa a ser o nome do novo conteúdo.",
         "keepsEncryption": "A criptografia passa a ser a do arquivo escolhido.",
-        "upload": "Substituir por um novo arquivo",
-        "fromFile": "Substituir por outro arquivo seu",
-        "fromFileTitle": "Substituir por outro arquivo seu",
         "searchMine": "Pesquisar seus arquivos pelo nome",
         "source": "Origem",
         "sourceDescription": "{{size}}, criptografia: {{encryption}}",
@@ -1148,23 +1105,21 @@
         "done": "Conteúdo substituído.",
         "started": "Substituição por {{name}} iniciada.",
         "e2eNewKey": "O novo conteúdo é criptografado de ponta a ponta com uma nova chave, então a parte do link depois de #k= (a chave) muda. Envie de novo a URL com a chave; o restante da URL continua igual.",
-        "e2eToPlain": "Depois da substituição, o arquivo deixa de ser criptografado de ponta a ponta, e a URL sem chave permite ler o conteúdo."
+        "e2eToPlain": "Depois da substituição, o arquivo deixa de ser criptografado de ponta a ponta, e a URL sem chave permite ler o conteúdo.",
+        "fromNew": "Novo arquivo",
+        "fromExisting": "Arquivo já enviado",
+        "title": "Substituir o conteúdo"
     },
     "download": {
-        "locked": "Este arquivo está protegido por senha.",
+        "locked": "Este arquivo está protegido por senha",
         "password": "Senha de download",
         "passwordRequired": "Digite a senha.",
-        "unlock": "Desbloquear",
+        "unlock": "Abrir",
         "expiry": "Validade",
         "remaining": "Downloads restantes",
-        "remainingCount_one": "Resta {{value}}",
-        "remainingCount_many": "Restam {{value}}",
-        "remainingCount_other": "Restam {{value}}",
-        "unlimited": "Sem limite",
         "lastOne": "Este arquivo só pode ser baixado mais uma vez.",
         "button": "Baixar",
-        "timeZoneNote": "Os horários são exibidos no fuso horário deste navegador ({{zone}}).",
-        "unavailable": "Este arquivo não está disponível. Verifique a URL ou consulte o proprietário deste arquivo.",
+        "unavailable": "Este arquivo não está disponível",
         "e2eButton": "Descriptografar e baixar",
         "e2eProgress": "Progresso da descriptografia",
         "e2eSaved": "O arquivo descriptografado foi salvo.",
@@ -1175,15 +1130,13 @@
         "e2eLimitsTitle": "O que o E2E não consegue proteger",
         "e2eLimitHistory": "Um link com a chave pode ficar no histórico do navegador, nos dados sincronizados e nas mensagens ou e-mails em que foi enviado. Qualquer pessoa que conheça o link pode descriptografar o arquivo.",
         "e2eLimitDevice": "A descriptografia acontece neste dispositivo. Ela não protege contra um dispositivo ou navegador não confiável. Os arquivos salvos não ficam criptografados.",
-        "e2eLimitServer": "O servidor controla o tamanho, as datas e o número de downloads do arquivo e fornece o programa desta página. Um programa adulterado fornecido pelo servidor anula a proteção."
+        "e2eLimitServer": "O servidor controla o tamanho, as datas e o número de downloads do arquivo e fornece o programa desta página. Um programa adulterado fornecido pelo servidor anula a proteção.",
+        "unavailableHelp": "Verifique a URL ou consulte o proprietário deste arquivo."
     },
     "received": {
-        "badge": "Recebido",
-        "badgeTitle": "Arquivo recebido por uma solicitação de arquivos",
         "caption": "Arquivos recebidos",
         "caution": "Este arquivo chegou por uma solicitação de arquivos. Verifique o conteúdo antes de abri-lo.",
         "downloadTitle": "Baixar arquivos recebidos",
-        "downloadOf": "Baixar {{name}}",
         "columns": {
             "comment": "Comentário",
             "link": "Link",
@@ -1223,7 +1176,7 @@
         "scopeLabel": "Links a mostrar",
         "scopes": {
             "all": "Todos",
-            "mine": "Meus",
+            "mine": "Meus links",
             "group": "Grupos",
             "member": "Membro",
             "shared": "Comum",
@@ -1246,8 +1199,7 @@
         "caption": "Solicitações de arquivos",
         "columns": {
             "title": "Título",
-            "received": "Recebidos",
-            "status": "Status"
+            "received": "Recebidos"
         },
         "status": {
             "accepting": "Aceitando",
@@ -1257,15 +1209,10 @@
         "noPassword": "Sem senha",
         "noPasswordNote": "Este link não tem senha de acesso. Qualquer pessoa que conheça a URL pode enviar arquivos.",
         "rekeySuggested": "Nova chave recomendada",
-        "receivedCount_one": "{{value}} arquivo",
-        "receivedCount_many": "{{value}} arquivos",
-        "receivedCount_other": "{{value}} arquivos",
         "files_one": "{{value}} arquivo",
         "files_many": "{{value}} arquivos",
         "files_other": "{{value}} arquivos",
         "copyUrl": "Copiar URL",
-        "copyUrlOf": "Copiar a URL de {{title}}",
-        "detailsOf": "Detalhes de {{title}}",
         "copied": "URL copiada.",
         "empty": "Ainda não há solicitações de arquivos.",
         "emptyFiltered": "Nenhum link atende às condições.",
@@ -1286,30 +1233,17 @@
             "titleInvalid": "Digite um título de 1 a {{limit}} caracteres.",
             "note": "Observação",
             "noteHelp": "Mostrada como está na página de envio (sem HTML nem Markdown). {{length}} / {{limit}} caracteres",
-            "siteDefault": "Padrão do site ({{value}})",
-            "keepExpiry": "Manter (até {{at}})",
-            "keepNoExpiry": "Manter (sem validade)",
-            "keepValue": "Manter ({{value}})",
-            "keepUnlimited": "Manter (sem limite)",
             "maxFiles": "Número máximo de arquivos",
             "maxFileBytes": "Limite por arquivo",
-            "filesValue": "Definir um número",
-            "filesAmount": "Número máximo de arquivos",
             "filesUnit": "arquivos",
-            "filesInvalid": "Digite um número inteiro igual ou maior que 1.",
             "filesAtMost": "Digite {{limit}} ou menos.",
-            "bytesValue": "Definir um tamanho",
-            "bytesAmount": "Tamanho máximo por arquivo",
             "bytesUnit": "Unidade",
             "bytesInvalid": "Digite um número maior que 0.",
             "bytesAtMost": "Digite {{limit}} ou menos.",
             "limitsNote": "Somente administradores podem passar dos limites do site ou escolher sem limite.",
-            "encryption": "Criptografia",
             "encryptionLater": "Uma alteração vale apenas para os arquivos recebidos a partir de agora.",
             "password": "Senha de acesso",
-            "passwordOn": "Definir uma senha de acesso",
             "passwordRequiredBySite": "Este site exige uma senha de acesso para todos os links.",
-            "newPassword": "Nova senha de acesso",
             "passwordHelp": "Informe-a a quem envia arquivos por este link por um meio diferente da URL.",
             "noPasswordWarning": "Qualquer pessoa que conheça a URL pode enviar arquivos a um link sem senha de acesso.",
             "e2eNote": "O navegador que envia os arquivos criptografa os arquivos, seus nomes e comentários. Somente os destinatários que receberam a chave do link podem abrir os arquivos recebidos. Criar ou ativar exige sua chave E2E.",
@@ -1319,17 +1253,13 @@
             "title": "Membros",
             "help": "Os usuários membros e os membros dos grupos membros podem cuidar dos arquivos recebidos e alterar as configurações do link. Até 50 usuários e grupos no total.",
             "none": "Não há membros.",
-            "addUser": "Adicionar um usuário",
-            "addGroup": "Adicionar um grupo",
             "searchUsers": "Pesquisar usuários",
             "searchGroups": "Pesquisar grupos",
             "noMatch": "Nenhum resultado.",
             "email": "Endereço de e-mail do usuário",
             "lookUp": "Consultar",
             "userNotFound": "Nenhum usuário tem este endereço de e-mail.",
-            "myGroups": "Seus grupos",
             "groupName": "Nome do grupo",
-            "lookUpAndAdd": "Consultar e adicionar",
             "groupNotFound": "Nenhum grupo tem este nome.",
             "groupCount_one": "({{count}} membro do grupo)",
             "groupCount_many": "({{count}} membros do grupo)",
@@ -1343,7 +1273,6 @@
             "back": "Voltar para as solicitações de arquivos",
             "edit": "Alterar configurações",
             "stopped": "Este link não aceita arquivos no momento. Verifique se ele atende às configurações do site (solicitações de arquivos, senha de acesso obrigatória e criptografia).",
-            "url": "URL",
             "urlHelp": "Qualquer pessoa que conheça esta URL pode enviar arquivos a este link.",
             "urlLabel": "Link da solicitação de arquivos",
             "regenerate": "Emitir nova URL",
@@ -1353,21 +1282,17 @@
             "createdBy": "Criado por",
             "sharedBy": "Movido para Comum por",
             "passwordSet": "Definida",
-            "e2e": "Criptografia de ponta a ponta (E2E)",
-            "on": "Ativada",
-            "off": "Desativada",
             "created": "Criado em",
             "updated": "Atualizado em",
-            "noNote": "Sem observação.",
             "files": "Arquivos recebidos",
             "filesHidden": "Somente o proprietário, os membros e os administradores podem ver os arquivos recebidos deste link.",
             "noFiles": "Nenhum arquivo chegou a este link ainda.",
             "zipAll": "Baixar tudo em ZIP",
-            "owner": "Proprietário",
             "ownerHelp": "Altere o proprietário do link. Os arquivos recebidos vão junto.",
             "moveToShared": "Mover para Comum",
             "moveToSharedTitle": "Mover o link para Comum",
-            "moveToSharedBody": "Este link é movido para Comum. Os arquivos recebidos vão junto."
+            "moveToSharedBody": "Este link é movido para Comum. Os arquivos recebidos vão junto.",
+            "returnToMe": "Devolver para mim"
         },
         "delete": {
             "title": "Excluir {{title}}",
@@ -1408,7 +1333,7 @@
     "requestUpload": {
         "locked": "Este link é protegido por uma senha de acesso.",
         "relocked": "As configurações do link mudaram. Digite a senha de acesso novamente.",
-        "unavailable": "Este link não aceita arquivos no momento. Verifique a URL ou consulte o proprietário deste link.",
+        "unavailable": "Este link não aceita arquivos no momento",
         "owner": "Proprietário",
         "full": "Este link atingiu o número de arquivos que aceita. Excluir um arquivo que você enviou libera espaço para outro.",
         "until": "Aceita arquivos até",
@@ -1419,9 +1344,6 @@
         "tooLargeSkipped_one": "{{count}} arquivo acima do limite por arquivo ({{limit}}) foi deixado de fora.",
         "tooLargeSkipped_many": "{{count}} arquivos acima do limite por arquivo ({{limit}}) foram deixados de fora.",
         "tooLargeSkipped_other": "{{count}} arquivos acima do limite por arquivo ({{limit}}) foram deixados de fora.",
-        "staged_one": "Arquivo a enviar ({{value}})",
-        "staged_many": "Arquivos a enviar ({{value}})",
-        "staged_other": "Arquivos a enviar ({{value}})",
         "sameComment": "Mesmo comentário para todos os arquivos",
         "applyToAll": "Aplicar a todos os arquivos",
         "commentOf": "Comentário de {{name}}",
@@ -1445,10 +1367,8 @@
         "myFilesHelp": "Enquanto este link aceitar arquivos, você pode renomear os arquivos que enviou, alterar os comentários e excluí-los.",
         "downloadOf": "Baixar {{name}}",
         "rename": "Renomear",
-        "renameOf": "Renomear {{name}}",
         "renamed": "Nome alterado.",
         "editComment": "Editar comentário",
-        "editCommentOf": "Editar comentário de {{name}}",
         "commentSaved": "Comentário salvo.",
         "deleteOf": "Excluir {{name}}",
         "deleted": "{{name}} foi excluído.",
@@ -1458,7 +1378,10 @@
         "e2eNoKey": "A chave deste link ainda não foi criada, então não é possível enviar arquivos agora. Fale com quem enviou o link a você.",
         "e2eNoStorage": "Este navegador não consegue guardar as chaves dos arquivos enviados, então depois você não poderá renomeá-los, comentá-los nem baixá-los aqui.",
         "e2eNoDeviceKey": "Este dispositivo não tem chave para descriptografar este arquivo. Ele só pode ser excluído.",
-        "e2eKeysHelp": "As chaves dos arquivos criptografados ficam guardadas apenas no navegador que os enviou, em uma forma que não pode ser lida. Em outro navegador, ou depois de apagar os dados dele, os arquivos não podem mais ser renomeados, comentados nem baixados."
+        "e2eKeysHelp": "As chaves dos arquivos criptografados ficam guardadas apenas no navegador que os enviou, em uma forma que não pode ser lida. Em outro navegador, ou depois de apagar os dados dele, os arquivos não podem mais ser renomeados, comentados nem baixados.",
+        "unavailableHelp": "Verifique a URL ou consulte o proprietário deste link.",
+        "commentPlaceholder": "Comentário (opcional)",
+        "stagedLabel": "Arquivos a enviar"
     },
     "e2e": {
         "intro": "Com o E2E (criptografia de ponta a ponta), os arquivos e seus nomes são criptografados neste navegador antes do envio. O servidor não consegue ler nem o conteúdo nem os nomes. Sua chave E2E permite mostrar de novo os links dos seus arquivos em outros dispositivos e receber as chaves de grupos e de links de solicitações de arquivos.",
@@ -1516,7 +1439,6 @@
             "fingerprint": "Impressão digital",
             "created": "Criada",
             "updated": "Atualizada",
-            "state": "Nesta aba",
             "unlocked": "Desbloqueada",
             "locked": "Bloqueada",
             "lock": "Bloquear",
@@ -1611,7 +1533,6 @@
             "storage": "Onde o conteúdo dos arquivos é armazenado. Novos envios vão para o destino de envio."
         },
         "required": "Obrigatório",
-        "optional": "Opcional",
         "requiredWithAuth": "Obrigatório com autenticação",
         "requiredWhen": "Obrigatório quando {{setting}} é {{value}}",
         "range": "Intervalo: {{min}} a {{max}}",
@@ -1633,7 +1554,6 @@
         "applyIpMode": "Aplicar também aos registros existentes",
         "applyIpModeHelp": "Os endereços IP que já estão no banco de dados também são removidos ou encurtados conforme o modo escolhido. Não pode ser desfeito.",
         "links": {
-            "none": "Nenhum link.",
             "label": "Rótulo do link {{n}}",
             "url": "URL do link {{n}}",
             "up": "Mover o link {{n}} para cima",
@@ -1949,7 +1869,9 @@
         "makeTargetTitle": "Tornar {{name}} o destino de envio?",
         "makeTargetConfirm": "Novos envios são armazenados neste armazenamento. Os arquivos existentes ficam onde estão.",
         "switched": "{{name}} agora é o destino de envio",
-        "hostOnly": "Para excluir um armazenamento ou mover objetos entre armazenamentos, use a CLI no host do servidor (storage delete, storage move)."
+        "hostOnly": "Para excluir um armazenamento ou mover objetos entre armazenamentos, use a CLI no host do servidor (storage delete, storage move).",
+        "connection": "Conexão",
+        "credentials": "Credenciais"
     },
     "status": {
         "reload": "Recarregar",
@@ -2048,8 +1970,6 @@
         "request": "Solicitação de arquivos",
         "filter": {
             "label": "Filtro de log",
-            "from": "De",
-            "to": "Até",
             "ip": "Endereço IP",
             "ipHelp": "Um endereço ou uma rede como 192.0.2.0/24.",
             "fileId": "ID do arquivo",
@@ -2063,7 +1983,10 @@
             "apply": "Filtrar",
             "clear": "Limpar condições",
             "timeInvalid": "Verifique a data e o horário.",
-            "toBeforeFrom": "O fim deve ser depois do início."
+            "toBeforeFrom": "O fim deve ser depois do início.",
+            "period": "Período",
+            "more": "Mais condições",
+            "moreCount": "Mais condições ({{count}})"
         },
         "purge": {
             "open": "Excluir registros antigos",
@@ -2080,7 +2003,8 @@
             "submit": "Excluir",
             "confirm": "{{kind}}: os registros anteriores a {{time}} serão excluídos. Não pode ser desfeito.",
             "done": "{{count}} registros foram excluídos"
-        }
+        },
+        "export": "Exportar"
     },
     "privacy": {
         "description": "Encontre os registros de uma pessoa por endereço IP e outras condições, depois exporte, anonimize ou exclua-os.",
@@ -2090,7 +2014,6 @@
         "target": "Registros a encontrar",
         "targetHelp": "Informe pelo menos um.",
         "targetRequired": "Informe um endereço IP, um ID de arquivo ou um ID de solicitação de arquivos.",
-        "events": "Eventos (todos se nenhum for escolhido)",
         "search": "Pesquisar",
         "morePages": "Os primeiros 100 registros são exibidos.",
         "openInLogs": "Ver o restante na página de logs",

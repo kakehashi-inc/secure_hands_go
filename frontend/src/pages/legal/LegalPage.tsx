@@ -12,7 +12,7 @@ const LICENSE_NAME = 'Apache License, Version 2.0';
 /** The product name, for a NOTICE without a first paragraph. */
 const PRODUCT_NAME = 'SecureHands';
 
-const TEXT = 'whitespace-pre-wrap break-words font-mono text-xs leading-relaxed';
+const TEXT = 'whitespace-pre-wrap break-words font-mono text-sm leading-relaxed';
 
 /** The links to the three license texts, each with what it holds. */
 function LegalTextLinks() {
@@ -23,13 +23,13 @@ function LegalTextLinks() {
         { path: LEGAL_TEXT_PATHS.thirdParty, description: t('legal.thirdPartyFile') },
     ];
     return (
-        <ul className='mt-4 space-y-2 text-sm'>
+        <ul className='mt-4 space-y-2 text-base'>
             {links.map(link => (
-                <li key={link.path}>
+                <li key={link.path} className='wrap-anywhere'>
                     <a href={sitePath(link.path)} className={`font-mono ${TEXT_LINK}`}>
                         {link.path.slice(link.path.lastIndexOf('/') + 1)}
                     </a>
-                    <span className='ms-2 text-muted'>{link.description}</span>
+                    <span className='ms-2 text-sm text-muted'>{link.description}</span>
                 </li>
             ))}
         </ul>
@@ -57,7 +57,7 @@ export function LegalPage() {
 
     return (
         <>
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.legal')}</h1>
+            <h1 className='text-3xl font-semibold tracking-tight'>{t('page.legal')}</h1>
             {texts.data === undefined && (
                 <div className='mt-6'>
                     {texts.error !== undefined ? <LoadError error={texts.error} retry={texts.reload} /> : <Skeleton />}
@@ -66,26 +66,22 @@ export function LegalPage() {
             {texts.data !== undefined && (
                 <>
                     <section aria-labelledby='legal-product' className={`mt-6 p-6 ${CARD}`}>
-                        <h2 id='legal-product' className='text-lg font-semibold'>
+                        <h2 id='legal-product' className='text-xl font-semibold tracking-tight'>
                             {product}
                         </h2>
                         {notice?.copyright.map(line => (
-                            <p key={line} className='mt-1 text-sm'>
+                            <p key={line} className='mt-1 text-base'>
                                 {line}
                             </p>
                         ))}
-                        <p className='mt-4 text-sm leading-relaxed'>
-                            {t('legal.license', { product, license: LICENSE_NAME })}
-                        </p>
+                        <p className='mt-4 text-base'>{t('legal.license', { product, license: LICENSE_NAME })}</p>
                         <LegalTextLinks />
                     </section>
                     <section aria-labelledby='legal-third-party' className='mt-8'>
-                        <h2 id='legal-third-party' className='text-lg font-semibold'>
+                        <h2 id='legal-third-party' className='text-xl font-semibold tracking-tight'>
                             {t('legal.thirdParty')}
                         </h2>
-                        <p className='mt-2 text-sm leading-relaxed text-muted'>
-                            {t('legal.thirdPartyDescription', { product })}
-                        </p>
+                        <p className='mt-2 text-base text-muted'>{t('legal.thirdPartyDescription', { product })}</p>
                         {components === null ? (
                             <pre className={`mt-4 p-4 ${CARD} ${TEXT}`}>{texts.data[1]}</pre>
                         ) : (
@@ -94,10 +90,10 @@ export function LegalPage() {
                                     <li key={c.name}>
                                         <details>
                                             <summary
-                                                className={`flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-sm hover:bg-subtle ${FOCUS_RING}`}
+                                                className={`flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-base hover:bg-subtle ${FOCUS_RING}`}
                                             >
                                                 <span className='font-medium break-all'>{c.name}</span>
-                                                <span className='text-xs text-muted'>
+                                                <span className='text-sm text-muted'>
                                                     {t('legal.licenseOf', { license: c.license })}
                                                 </span>
                                             </summary>
@@ -110,7 +106,7 @@ export function LegalPage() {
                     </section>
                 </>
             )}
-            <p className='mt-8 text-xs text-muted'>{t('legal.qrTrademark')}</p>
+            <p className='mt-8 text-sm text-muted'>{t('legal.qrTrademark')}</p>
         </>
     );
 }

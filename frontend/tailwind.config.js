@@ -14,51 +14,79 @@ export default {
         icon: ['"Material Icons"', "sans-serif"],
       },
       colors: {
-        // Page background and raised surfaces (cards, header).
-        canvas: "light-dark(#f8fafc, #0b0f17)",
-        surface: "light-dark(#ffffff, #111827)",
+        // Page background, the surfaces on it (cards, header) and the panels
+        // over them (dialogs, menus). In the dark theme a nearer surface is
+        // lighter.
+        canvas: "light-dark(#f5f6f8, #17191e)",
+        surface: "light-dark(#ffffff, #20232a)",
+        raised: "light-dark(#ffffff, #2a2e37)",
         // Text: primary and secondary.
-        ink: "light-dark(#0f172a, #e5e7eb)",
-        muted: "light-dark(#475569, #9ca3af)",
-        // Background of hovered, focused and selected rows and of segments.
-        subtle: "light-dark(#f1f5f9, #172033)",
+        ink: "light-dark(#1c2028, #eceef1)",
+        muted: "light-dark(#4c5361, #b9bfca)",
+        // Background of hovered, focused and selected rows and of switches,
+        // and the chosen part of a switch on it.
+        subtle: "light-dark(#eceef2, #343944)",
+        chosen: "light-dark(#ffffff, #525a6a)",
         // Rules and borders only (never behind text); line-strong for the
         // borders of inputs and check boxes.
         line: {
-          DEFAULT: "light-dark(#e2e8f0, #1f2937)",
-          strong: "light-dark(#78869b, #6b7280)",
+          DEFAULT: "light-dark(#e1e4ea, #383d48)",
+          strong: "light-dark(#828998, #858d9c)",
         },
-        // Interactive accent with its hover state, the text drawn on it and
-        // the background of selected items.
+        // The one accent, for what can be operated, with its hover state, the
+        // text drawn on it and the background of selected items.
         accent: {
-          DEFAULT: "light-dark(#4f46e5, #818cf8)",
-          hover: "light-dark(#4338ca, #a5b4fc)",
-          contrast: "light-dark(#ffffff, #0b0f17)",
-          soft: "light-dark(#eef2ff, #1e1b4b)",
+          DEFAULT: "light-dark(#1f5fb8, #8ab6f5)",
+          hover: "light-dark(#184b93, #aecdf9)",
+          contrast: "light-dark(#ffffff, #10151d)",
+          soft: "light-dark(#e6eefa, #2a3b57)",
         },
         // Deletion and errors.
         danger: {
-          DEFAULT: "light-dark(#b91c1c, #f87171)",
-          soft: "light-dark(#fef2f2, #2a1215)",
-          contrast: "light-dark(#ffffff, #0b0f17)",
+          DEFAULT: "light-dark(#b3261e, #f4978e)",
+          soft: "light-dark(#fbeceb, #46292a)",
+          contrast: "light-dark(#ffffff, #1c0f0e)",
         },
         // Expiring soon and cautions.
         warning: {
-          DEFAULT: "light-dark(#b45309, #fbbf24)",
-          soft: "light-dark(#fffbeb, #2a1f0a)",
+          DEFAULT: "light-dark(#8a5200, #f0bd66)",
+          soft: "light-dark(#fdf3e0, #403420)",
         },
         // Completion.
         success: {
-          DEFAULT: "light-dark(#15803d, #4ade80)",
-          soft: "light-dark(#f0fdf4, #0f2418)",
+          DEFAULT: "light-dark(#1c6b3a, #86d49b)",
+          soft: "light-dark(#e8f5ec, #233b2c)",
         },
-        // Guidance.
+        // Guidance: neutral, because it is neither an operation nor a warning.
         info: {
-          DEFAULT: "light-dark(#0369a1, #38bdf8)",
-          soft: "light-dark(#eff6ff, #0c1f33)",
+          DEFAULT: "light-dark(#4c5361, #b9bfca)",
+          soft: "light-dark(#e9ecf1, #343944)",
         },
+        // What is chosen in forced colors: the system colors of a selection.
+        highlight: { DEFAULT: "Highlight", ink: "HighlightText" },
         // Backdrop behind dialogs.
-        overlay: "light-dark(rgb(15 23 42 / .5), rgb(0 0 0 / .6))",
+        overlay: "light-dark(rgb(28 32 40 / .4), rgb(0 0 0 / .6))",
+      },
+      // Inputs, cards and dialogs; buttons are pills (rounded-full).
+      borderRadius: {
+        md: "0.625rem",
+        lg: "1rem",
+        xl: "1.25rem",
+      },
+      // Cards and the panels over the page. The dark theme separates them by
+      // the lightness of the surface instead.
+      boxShadow: {
+        card: "0 1px 2px light-dark(rgb(28 32 40 / .05), transparent), 0 2px 8px light-dark(rgb(28 32 40 / .05), transparent)",
+        panel: "0 2px 6px light-dark(rgb(28 32 40 / .06), rgb(0 0 0 / .3)), 0 12px 32px light-dark(rgb(28 32 40 / .14), rgb(0 0 0 / .4))",
+      },
+      // The entrance of menus and dialogs.
+      keyframes: {
+        appear: {
+          from: { opacity: "0", transform: "translateY(0.375rem) scale(0.985)" },
+        },
+      },
+      animation: {
+        appear: "appear 180ms cubic-bezier(0.2, 0, 0, 1)",
       },
     },
   },

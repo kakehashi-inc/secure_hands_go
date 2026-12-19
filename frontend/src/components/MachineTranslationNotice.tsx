@@ -7,5 +7,5 @@ export function MachineTranslationNotice() {
     if (!isMachineTranslated(i18n.language)) {
         return null;
     }
-    return <p className='px-4 py-6 text-center text-xs text-muted'>{t('machineTranslation.notice')}</p>;
+    return <p className='px-4 py-6 text-center text-sm text-muted'>{t('machineTranslation.notice')}</p>;
 }

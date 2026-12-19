@@ -6,14 +6,15 @@ import type { SystemInfo } from '../api/types';
 import { sitePath } from '../basePath';
 import { canSeeRequests, useApiKeysAccess } from '../session/access';
 import { hasPermission, isAdmin, useMe } from '../session/session';
+import { PAGE_BRANDING } from '../site';
 import { Icon } from './Icon';
 import { LICENSES_PATH } from './PublicFooter';
-import { FOCUS_RING } from './styles';
+import { CHOSEN, CONTROL_HEIGHT, FOCUS_RING } from './styles';
 
 function itemClass({ isActive }: { isActive: boolean }): string {
     return (
-        `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${FOCUS_RING} ` +
-        (isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-subtle hover:text-ink')
+        `flex ${CONTROL_HEIGHT} items-center gap-3 rounded-md px-3 py-1.5 text-base font-medium transition-colors ${FOCUS_RING} ` +
+        (isActive ? CHOSEN : 'text-muted hover:bg-subtle hover:text-ink')
     );
 }
 
@@ -21,7 +22,7 @@ function Item({ to, icon, label, onNavigate }: { to: string; icon: string; label
     return (
         <li>
             <NavLink to={to} className={itemClass} onClick={onNavigate}>
-                <Icon name={icon} className='text-xl' />
+                <Icon name={icon} className='text-2xl' />
                 {label}
             </NavLink>
         </li>
@@ -34,7 +35,8 @@ const FOOT_LINK = `rounded hover:text-ink hover:underline underline-offset-2 ${F
  * The menu of the pages after login with the items that the user may open
  * (the administration for administrators, and its logs also for holders of
  * logs.view),
- * and at its bottom the version, the API description and the licenses.
+ * and at its bottom the version, the privacy policy of the site, the API
+ * description and the licenses.
  * onNavigate runs when an item is chosen.
  */
 export function NavMenu({ onNavigate }: { onNavigate?: () => void }) {
@@ -56,9 +58,7 @@ export function NavMenu({ onNavigate }: { onNavigate?: () => void }) {
                 </ul>
                 {hasPermission(me, 'logs.view') && (
                     <>
-                        <h2 className='mt-6 mb-2 px-3 text-xs font-semibold tracking-wide text-muted uppercase'>
-                            {t('nav.admin')}
-                        </h2>
+                        <h2 className='mt-6 mb-2 px-3 text-sm font-semibold text-muted'>{t('nav.admin')}</h2>
                         <ul className='space-y-1'>
                             {isAdmin(me) && (
                                 <>
@@ -93,9 +93,16 @@ export function NavMenu({ onNavigate }: { onNavigate?: () => void }) {
                     </>
                 )}
             </nav>
-            <div className='space-y-1 border-t border-line px-6 py-4 text-xs text-muted'>
+            <div className='space-y-1 border-t border-line px-6 py-4 text-sm text-muted'>
                 {info !== undefined && <p>{t('nav.version', { version: info.version })}</p>}
                 <ul className='flex flex-wrap gap-x-4 gap-y-1'>
+                    {PAGE_BRANDING.privacyPolicyUrl !== null && (
+                        <li>
+                            <a href={PAGE_BRANDING.privacyPolicyUrl} className={FOOT_LINK}>
+                                {t('footer.privacyPolicy')}
+                            </a>
+                        </li>
+                    )}
                     <li>
                         <a href={apiURL('/openapi.json')} className={FOOT_LINK}>
                             {t('nav.apiSpec')}

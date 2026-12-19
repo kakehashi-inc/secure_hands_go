@@ -16,11 +16,12 @@ test('an administrator creates a user, edits it, puts it in a group and deletes 
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(dialog.getByText('Enter a value.')).toBeVisible();
     await expectAccessible(page);
-    const loginId = dialog.getByLabel('Email address (login ID)');
+    const loginId = dialog.getByLabel('Email address');
     await expect(loginId).toHaveAttribute('autocomplete', 'email');
     await loginId.fill(email);
     await dialog.getByLabel('Display name').fill('Created User');
-    await dialog.getByRole('radio', { name: 'Choose' }).check();
+    await dialog.getByRole('radio', { name: 'Generate' }).check();
+    await dialog.getByText('Advanced settings').click();
     await dialog.getByRole('checkbox', { name: 'Manage Shared' }).check();
     await expect(dialog.getByRole('checkbox', { name: 'View Shared' })).toBeChecked();
     await dialog.getByRole('button', { name: 'Create' }).click();
@@ -37,11 +38,15 @@ test('an administrator creates a user, edits it, puts it in a group and deletes 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Renamed User');
 
+    await page.getByRole('link', { name: 'Permissions and groups' }).click();
+    await expect(page).toHaveURL(/\/access$/);
     await page.getByLabel('Add to group (group name)').fill(group);
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByRole('link', { name: group })).toBeVisible();
+    await expectAccessible(page);
 
-    await page.getByRole('button', { name: 'Delete user' }).click();
+    await page.getByRole('link', { name: 'General', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const del = page.getByRole('dialog');
     await expect(del.getByRole('button', { name: 'Delete user' })).toBeDisabled();
     await del.getByLabel(`Type "${email}" to confirm`).fill(email);
@@ -64,8 +69,9 @@ test('an administrator creates an administrator, promotes a user and demotes it 
     const email = uniqueEmail('web-admin');
     await page.goto('admin/users/new');
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Email address (login ID)').fill(email);
+    await dialog.getByLabel('Email address').fill(email);
     await dialog.getByRole('radio', { name: 'Administrator', exact: true }).check();
+    await dialog.getByText('Advanced settings').click();
     await expect(dialog.getByRole('checkbox', { name: 'Manage Shared' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(dialog.getByRole('heading', { name: 'User created' })).toBeVisible();
@@ -78,8 +84,7 @@ test('an administrator creates an administrator, promotes a user and demotes it 
 
     // Promoting a user removes its direct permissions.
     const user = await createUser(page.request, { prefix: 'promoted', permissions: ['requests.create'] });
-    await page.goto(`admin/users/${user.id}`);
-    await page.getByRole('radio', { name: 'Administrator', exact: true }).check();
+    await page.goto(`admin/users/${user.id}/access`);
     await page.getByRole('button', { name: 'Change role' }).click();
     const promote = page.getByRole('dialog');
     await expect(promote.getByRole('heading', { name: 'Make this user an administrator?' })).toBeVisible();
@@ -91,7 +96,6 @@ test('an administrator creates an administrator, promotes a user and demotes it 
     expect([promoted.role, promoted.permissions]).toEqual(['admin', []]);
 
     // Demoting gives the default permissions of the site.
-    await page.getByRole('radio', { name: 'User', exact: true }).check();
     await page.getByRole('button', { name: 'Change role' }).click();
     const demote = page.getByRole('dialog');
     await expect(demote.getByRole('heading', { name: 'Make this user a regular user?' })).toBeVisible();
@@ -101,6 +105,21 @@ test('an administrator creates an administrator, promotes a user and demotes it 
     const demoted = await session.get<Access>(`users/${user.id}`);
     expect([demoted.role, [...demoted.permissions].sort()]).toEqual(['user', ['api_keys.create', 'requests.create']]);
     await watch.expectClean();
+});
+
+test('a wrong value in the folded settings of a new user unfolds them and gets the focus', async ({ page }) => {
+    await page.goto('admin/users/new');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Email address').fill(uniqueEmail('web-folded'));
+    await dialog.getByText('Advanced settings').click();
+    const amount = dialog.getByRole('textbox', { name: 'Storage limit amount' });
+    await amount.fill('0');
+    await dialog.getByText('Advanced settings').click();
+    await expect(amount).toBeHidden();
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(amount).toBeFocused();
+    await expect(amount).toBeInViewport();
+    await expect(dialog.getByText('Enter a number greater than 0.')).toBeInViewport();
 });
 
 test('an administrator creates a group with a member, changes it and deletes it', async ({ page }) => {
@@ -117,7 +136,7 @@ test('an administrator creates a group with a member, changes it and deletes it'
     await dialog.getByLabel('Group name').fill(name);
     await dialog.getByLabel('Description').fill('Made by the browser test');
     await dialog.getByRole('checkbox', { name: 'Create file requests' }).check();
-    await dialog.getByLabel('Email addresses of group members').fill(memberEmail);
+    await dialog.getByLabel('Group members').fill(memberEmail);
     await expectAccessible(page);
     await dialog.getByRole('button', { name: 'Create' }).click();
 
@@ -134,7 +153,7 @@ test('an administrator creates a group with a member, changes it and deletes it'
     await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
     await expect(page.getByText('This group has no group members.')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Delete group' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const del = page.getByRole('dialog');
     await del.getByLabel(`Type "${name}" to confirm`).fill(name);
     await del.getByRole('button', { name: 'Delete group' }).click();
@@ -152,8 +171,10 @@ test('the administrator cannot delete or reissue the own account', async ({ page
         .first()
         .click();
     await expect(page.getByText('You', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Delete user' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Email address' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Sign-in and API keys' }).click();
+    await expect(page.getByRole('heading', { name: 'Password and two-factor authentication' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reissue password' })).toHaveCount(0);
-    await expect(page.getByLabel('Email address (login ID)')).toHaveCount(0);
     await watch.expectClean();
 });

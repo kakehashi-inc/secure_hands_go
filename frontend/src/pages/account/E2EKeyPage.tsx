@@ -7,10 +7,12 @@ import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Dialog } from '../../components/Dialog';
 import { E2EUnlockDialog, NewPassphraseFields, newPassphraseProblem } from '../../components/E2EUnlockDialog';
+import { Icon } from '../../components/Icon';
+import { Info, InfoList } from '../../components/InfoList';
 import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
+import { Section } from '../../components/PageHeader';
 import { RecoveryKeyDialog } from '../../components/RecoveryKeyDialog';
-import { CARD } from '../../components/styles';
 import { DetailTime } from '../../components/TimeText';
 import { useToast } from '../../components/Toast';
 import { lockE2E, useUnlocked } from '../../e2e/keyState';
@@ -57,9 +59,7 @@ function CreateKeySection({ onCreated }: { onCreated: (recoveryKey: string) => v
         }
     };
     return (
-        <section className={`space-y-4 p-5 ${CARD}`}>
-            <h2 className='text-lg font-semibold'>{t('e2e.create.title')}</h2>
-            <p className='text-sm'>{t('e2e.create.text')}</p>
+        <Section title={t('e2e.create.title')} description={t('e2e.create.text')}>
             <form
                 noValidate
                 className='max-w-md space-y-4'
@@ -75,12 +75,12 @@ function CreateKeySection({ onCreated }: { onCreated: (recoveryKey: string) => v
                     onConfirm={setConfirm}
                     error={error}
                 />
-                <Button variant='primary' type='submit' busy={busy} icon='key'>
+                <Button variant='primary' type='submit' busy={busy}>
                     {t('e2e.create.submit')}
                 </Button>
-                {busy && <p className='text-xs text-muted'>{t('e2e.unlock.slow')}</p>}
+                {busy && <p className='text-sm text-muted'>{t('e2e.unlock.slow')}</p>}
             </form>
-        </section>
+        </Section>
     );
 }
 
@@ -134,7 +134,7 @@ function PassphraseDialog({ open, k, onClose }: { open: boolean; k: UserE2EKey; 
                 </>
             }
         >
-            <p className='text-sm'>{t('e2e.passphrase.changeText')}</p>
+            <p className='text-base'>{t('e2e.passphrase.changeText')}</p>
             <NewPassphraseFields
                 value={value}
                 confirm={confirm}
@@ -142,12 +142,12 @@ function PassphraseDialog({ open, k, onClose }: { open: boolean; k: UserE2EKey; 
                 onConfirm={setConfirm}
                 error={error}
             />
-            {busy && <p className='text-xs text-muted'>{t('e2e.unlock.slow')}</p>}
+            {busy && <p className='text-sm text-muted'>{t('e2e.unlock.slow')}</p>}
         </Dialog>
     );
 }
 
-/** The state of the key, unlocking in this tab, and the operations on the key. */
+/** The state of the key in this tab with the button that unlocks or locks it, its facts and the operations on it. */
 function KeySection({ k }: { k: UserE2EKey }) {
     const { t } = useTranslation();
     const me = useMe();
@@ -157,7 +157,6 @@ function KeySection({ k }: { k: UserE2EKey }) {
     const [unlocking, setUnlocking] = useState(false);
     const [changing, setChanging] = useState(false);
     const [rotating, setRotating] = useState(false);
-    const [resetting, setResetting] = useState(false);
     const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
     const [sharing, setSharing] = useState(false);
 
@@ -179,53 +178,52 @@ function KeySection({ k }: { k: UserE2EKey }) {
     };
 
     return (
-        <section className={`space-y-4 p-5 ${CARD}`}>
-            <h2 className='text-lg font-semibold'>{t('e2e.key.title')}</h2>
-            <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm'>
-                <dt className='text-muted'>{t('e2e.key.fingerprint')}</dt>
-                <dd className='font-mono break-all' data-testid='e2e-fingerprint'>
-                    {k.fingerprint}
-                </dd>
-                <dt className='text-muted'>{t('e2e.key.created')}</dt>
-                <dd>
-                    <DetailTime value={k.created_at} timeZone={me.timezone} />
-                </dd>
-                <dt className='text-muted'>{t('e2e.key.updated')}</dt>
-                <dd>
-                    <DetailTime value={k.updated_at} timeZone={me.timezone} />
-                </dd>
-                <dt className='text-muted'>{t('e2e.key.state')}</dt>
-                <dd data-testid='e2e-state'>{open ? t('e2e.key.unlocked') : t('e2e.key.locked')}</dd>
-            </dl>
-            <p className='text-xs text-muted'>{t('e2e.unlock.tabOnly')}</p>
-            <div className='flex flex-wrap gap-2'>
+        <Section title={t('e2e.key.title')}>
+            <div className='flex flex-wrap items-center gap-x-6 gap-y-3'>
+                <div className='min-w-60 flex-1'>
+                    <p className='flex items-center gap-2 text-base font-medium'>
+                        <Icon
+                            name={open ? 'lock_open' : 'lock'}
+                            className={`text-2xl ${open ? 'text-success' : 'text-muted'}`}
+                        />
+                        <span data-testid='e2e-state'>{open ? t('e2e.key.unlocked') : t('e2e.key.locked')}</span>
+                    </p>
+                    <p className='mt-1 text-sm text-muted'>{t('e2e.unlock.tabOnly')}</p>
+                </div>
                 {open ? (
-                    <Button icon='lock' onClick={lockE2E}>
-                        {t('e2e.key.lock')}
-                    </Button>
+                    <Button onClick={lockE2E}>{t('e2e.key.lock')}</Button>
                 ) : (
-                    <Button variant='primary' icon='lock_open' onClick={() => setUnlocking(true)}>
+                    <Button variant='primary' onClick={() => setUnlocking(true)}>
                         {t('e2e.unlock.submit')}
                     </Button>
                 )}
-                <Button icon='password' disabled={!open} onClick={() => setChanging(true)}>
-                    {t('e2e.passphrase.changeTitle')}
-                </Button>
-                <Button icon='key' disabled={!open} onClick={() => setRotating(true)}>
-                    {t('e2e.recovery.rotate')}
-                </Button>
-                <Button icon='share' disabled={!open} busy={sharing} onClick={() => void share()}>
-                    {t('e2e.shareKeys')}
-                </Button>
             </div>
-            {!open && <p className='text-xs text-muted'>{t('e2e.key.unlockFirst')}</p>}
-
+            <InfoList>
+                <Info label={t('e2e.key.fingerprint')}>
+                    <span className='font-mono break-all' data-testid='e2e-fingerprint'>
+                        {k.fingerprint}
+                    </span>
+                </Info>
+                <Info label={t('e2e.key.created')}>
+                    <DetailTime value={k.created_at} timeZone={me.timezone} />
+                </Info>
+                <Info label={t('e2e.key.updated')}>
+                    <DetailTime value={k.updated_at} timeZone={me.timezone} />
+                </Info>
+            </InfoList>
             <div className='space-y-2 border-t border-line pt-4'>
-                <h3 className='font-medium'>{t('e2e.reset.title')}</h3>
-                <p className='text-sm text-muted'>{t('e2e.reset.text')}</p>
-                <Button variant='danger' icon='restart_alt' onClick={() => setResetting(true)}>
-                    {t('e2e.reset.button')}
-                </Button>
+                <div className='flex flex-wrap gap-2'>
+                    <Button disabled={!open} onClick={() => setChanging(true)}>
+                        {t('e2e.passphrase.changeTitle')}
+                    </Button>
+                    <Button disabled={!open} onClick={() => setRotating(true)}>
+                        {t('e2e.recovery.rotate')}
+                    </Button>
+                    <Button disabled={!open} busy={sharing} onClick={() => void share()}>
+                        {t('e2e.shareKeys')}
+                    </Button>
+                </div>
+                {!open && <p className='text-sm text-muted'>{t('e2e.key.unlockFirst')}</p>}
             </div>
 
             <E2EUnlockDialog open={unlocking} onClose={() => setUnlocking(false)} />
@@ -239,24 +237,43 @@ function KeySection({ k }: { k: UserE2EKey }) {
             >
                 {t('e2e.recovery.rotateText')}
             </ConfirmDialog>
+            <RecoveryKeyDialog recoveryKey={recoveryKey} onDone={() => setRecoveryKey(null)} />
+        </Section>
+    );
+}
+
+/** The replacement of a key whose passphrase and recovery key are lost. */
+function ResetSection() {
+    const { t } = useTranslation();
+    const [asking, setAsking] = useState(false);
+    return (
+        <Section
+            danger
+            title={t('e2e.reset.title')}
+            description={t('e2e.reset.text')}
+            actions={
+                <Button variant='danger' onClick={() => setAsking(true)}>
+                    {t('e2e.reset.button')}
+                </Button>
+            }
+        >
             <ConfirmDialog
-                open={resetting}
+                open={asking}
                 danger
                 title={t('e2e.reset.title')}
                 confirmLabel={t('e2e.reset.button')}
-                onClose={() => setResetting(false)}
+                onClose={() => setAsking(false)}
                 onConfirm={resetMyKey}
             >
                 <p>{t('e2e.reset.confirm')}</p>
             </ConfirmDialog>
-            <RecoveryKeyDialog recoveryKey={recoveryKey} onDone={() => setRecoveryKey(null)} />
-        </section>
+        </Section>
     );
 }
 
 /**
- * /account/e2e: the end-to-end key of the user and the keys of the user's
- * groups. The recovery key of a new key is shown here, so the dialog stays
+ * /account/e2e: the end-to-end key of the user, the keys of the user's
+ * groups and the replacement of a lost key. The recovery key of a new key is shown here, so the dialog stays
  * open while the page switches from the form to the new key.
  */
 export function E2EKeyPage() {
@@ -278,7 +295,7 @@ export function E2EKeyPage() {
     const siteOff = config.data.encryption.e2e === 'unavailable';
     return (
         <div className='space-y-6'>
-            <p className='text-sm text-muted'>{t('e2e.intro')}</p>
+            <p className='text-base text-muted'>{t('e2e.intro')}</p>
             {siteOff && <InlineAlert tone='info'>{t('e2e.siteOff')}</InlineAlert>}
             {key.data === null ? (
                 !siteOff && <CreateKeySection onCreated={setRecoveryKey} />
@@ -286,6 +303,7 @@ export function E2EKeyPage() {
                 <>
                     <KeySection k={key.data} />
                     <GroupKeysSection />
+                    <ResetSection />
                 </>
             )}
             <RecoveryKeyDialog

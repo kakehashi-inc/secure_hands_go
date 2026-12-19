@@ -74,7 +74,7 @@ function NameDialog({
                 maxLength={MAX_NAME * 2}
                 onChange={e => setName(e.currentTarget.value)}
                 error={error}
-                autoFocus
+                data-autofocus
             />
         </Dialog>
     );
@@ -139,7 +139,7 @@ export function SavedFiltersDialog({
                         {t('savedFilters.saveCurrent')}
                     </Button>
                 </div>
-                {query === '' && <p className='text-xs text-muted'>{t('savedFilters.nothingToSave')}</p>}
+                {query === '' && <p className='text-sm text-muted'>{t('savedFilters.nothingToSave')}</p>}
                 {full && (
                     <InlineAlert tone='warning'>{t('savedFilters.full', { count: MAX_SAVED_FILTERS })}</InlineAlert>
                 )}
@@ -149,12 +149,12 @@ export function SavedFiltersDialog({
                     <p className='text-sm text-muted'>{t('savedFilters.empty')}</p>
                 )}
                 {items.length > 0 && (
-                    <ul className='divide-y divide-line rounded-lg border border-line'>
+                    <ul className='divide-y divide-line'>
                         {items.map(f => (
-                            <li key={f.id} className='flex flex-wrap items-center gap-2 px-3 py-2'>
+                            <li key={f.id} className='flex flex-wrap items-center gap-x-2 py-1'>
                                 <button
                                     type='button'
-                                    className={`${TEXT_LINK} min-w-0 flex-1 text-left text-sm break-words`}
+                                    className={`${TEXT_LINK} min-w-0 flex-1 basis-40 py-2 text-left text-base wrap-anywhere`}
                                     onClick={() => onApply(f.query)}
                                 >
                                     {f.name}
@@ -169,7 +169,7 @@ export function SavedFiltersDialog({
                         ))}
                     </ul>
                 )}
-                <p className='text-xs text-muted'>{t('savedFilters.shareNote')}</p>
+                <p className='text-sm text-muted'>{t('savedFilters.shareNote')}</p>
             </Dialog>
             {naming !== null && (
                 <NameDialog

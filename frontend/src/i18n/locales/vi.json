@@ -9,8 +9,6 @@
         "notFound": "Không tìm thấy trang",
         "passwordChange": "Đổi mật khẩu",
         "account": "Cài đặt cá nhân",
-        "preferences": "Hồ sơ và hiển thị",
-        "security": "Đăng nhập và bảo mật",
         "twoFactorSetup": "Thiết lập xác thực hai yếu tố",
         "apiKeys": "Khóa API",
         "users": "Người dùng",
@@ -25,7 +23,9 @@
         "privacy": "Yêu cầu về dữ liệu cá nhân",
         "passwordForgot": "Đặt lại mật khẩu",
         "passwordReset": "Đặt mật khẩu mới",
-        "legal": "Giấy phép mã nguồn mở"
+        "legal": "Giấy phép mã nguồn mở",
+        "sessions": "Thiết bị đang đăng nhập",
+        "access": "Dung lượng và quyền"
     },
     "notFound": {
         "description": "Vui lòng kiểm tra URL.",
@@ -65,7 +65,10 @@
         "pagination": "Phân trang",
         "page": "Trang {{page}}",
         "previous": "Trước",
-        "next": "Tiếp"
+        "next": "Tiếp",
+        "moreActions": "Thao tác khác",
+        "advanced": "Cài đặt nâng cao",
+        "optional": "Tùy chọn"
     },
     "nav": {
         "label": "Trình đơn",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "Tên hiển thị",
-        "loginId": "Địa chỉ email (ID đăng nhập)",
         "language": "Ngôn ngữ",
         "languageMachine": "{{name}} (bản dịch máy)",
         "timezone": "Múi giờ",
@@ -151,17 +153,11 @@
         "admin": "Quản trị viên",
         "user": "Người dùng"
     },
-    "timezone": {
-        "search": "Tìm múi giờ"
-    },
     "preferences": {
         "profile": "Hồ sơ",
-        "autoSave": "Thay đổi được lưu ngay.",
         "saved": "Đã lưu",
-        "emailOnSecurity": "Xem trong Đăng nhập và bảo mật",
         "display": "Hiển thị",
         "access": "Vai trò và quyền",
-        "permissions": "Quyền hiệu lực",
         "adminHasAll": "Quản trị viên có mọi quyền.",
         "noPermissions": "Bạn không có quyền nào.",
         "direct": "Được cấp trực tiếp cho bạn",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "Nhóm này không cấp quyền nào.",
         "members": "Thành viên nhóm",
         "list": "Danh sách tệp",
-        "listDescription_other": "Chọn tối đa {{count}} bộ lọc thường dùng để hiện ở đầu danh sách.",
         "chips": "Bộ lọc thường dùng",
         "chipsCount_other": "Đã chọn {{count}}/{{max}}",
         "shortcuts": "Phím tắt",
         "shortcutsDescription": "Trong danh sách, nhấn \"/\" để đến ô tìm kiếm và \"?\" để mở danh sách phím tắt."
     },
     "security": {
-        "email": "Địa chỉ email (ID đăng nhập)",
+        "email": "Địa chỉ email",
         "emailChangeAsk": "Hãy nhờ quản trị viên đổi địa chỉ email của bạn.",
         "emailChangeAdmin": "Để đổi địa chỉ email, hãy nhờ một quản trị viên khác hoặc chạy secure_hands user update trên máy chủ.",
         "password": "Mật khẩu",
@@ -195,7 +190,7 @@
         "revokeOthers": "Đăng xuất mọi phiên khác",
         "revokeOthersConfirm": "Mọi phiên trừ trình duyệt này sẽ bị đăng xuất. Khóa API không bị thu hồi.",
         "revokedOthers": "Đã đăng xuất mọi phiên khác",
-        "changeEmail": "Thay đổi",
+        "changeEmail": "Thay đổi địa chỉ email",
         "newEmail": "Địa chỉ email mới",
         "newEmailHelp": "Mã xác minh sẽ được gửi đến địa chỉ mới. Địa chỉ của bạn giữ nguyên cho đến khi bạn nhập mã.",
         "sendCode": "Gửi mã xác minh",
@@ -208,7 +203,8 @@
         "resendCode": "Gửi lại mã",
         "codeResent": "Đã gửi lại mã xác minh",
         "cancelChange": "Hủy thay đổi",
-        "emailChanged": "Đã thay đổi địa chỉ email"
+        "emailChanged": "Đã thay đổi địa chỉ email",
+        "change": "Thay đổi"
     },
     "twoFactor": {
         "title": "Xác thực hai yếu tố",
@@ -233,7 +229,7 @@
         "enabled": "Đã bật xác thực hai yếu tố",
         "recoveryRemaining": "Mã khôi phục chưa dùng: {{remaining}}",
         "recoveryLow": "Chỉ còn ít mã khôi phục chưa dùng. Hãy tạo mã khôi phục mới.",
-        "recoveryLowLink": "Mở Đăng nhập và bảo mật",
+        "recoveryLowLink": "Mở Cài đặt cá nhân",
         "regenerate": "Tạo mã khôi phục mới",
         "regenerateConfirm": "Mười mã khôi phục mới sẽ được tạo. Tất cả mã khôi phục hiện tại sẽ ngừng hoạt động ngay.",
         "disable": "Tắt",
@@ -247,7 +243,8 @@
             "print": "In",
             "kept": "Tôi đã lưu chúng ở nơi an toàn",
             "done": "Xong"
-        }
+        },
+        "open": "Cài đặt"
     },
     "sessions": {
         "caption": "Phiên trình duyệt",
@@ -272,15 +269,11 @@
         "nameHelp": "Đặt tên cho biết khóa dùng để làm gì (tối đa 100 ký tự).",
         "owner": "Người dùng",
         "scopes": "Phạm vi",
-        "customScopes": "Thao tác được phép",
         "scopesReduce": "Phạm vi (chỉ có thể bỏ bớt)",
         "presets": {
             "readOnly": "Chỉ đọc",
-            "readOnlyHelp": "Đọc tệp, yêu cầu tệp và tài khoản của bạn.",
             "upload": "Tải lên",
-            "uploadHelp": "Đọc và tải lên tệp.",
             "all": "Mọi quyền của bạn",
-            "allHelp": "Cho phép mọi thao tác bạn có thể thực hiện.",
             "custom": "Chọn từng mục"
         },
         "lifetime": "Thời hạn",
@@ -297,9 +290,7 @@
             "revoked": "Đã thu hồi",
             "expired": "Đã hết hạn"
         },
-        "showing": "Khóa được hiển thị",
-        "showOwn": "Khóa của tôi",
-        "showAll": "Khóa của mọi người dùng",
+        "showAll": "Hiện khóa của mọi người dùng",
         "empty": "Không có khóa API nào.",
         "edit": "Sửa khóa API",
         "revoke": "Thu hồi",
@@ -393,7 +384,6 @@
         "deleted": "Người dùng đã xóa: {{name}}",
         "anonymized": "Người dùng đã xóa #{{id}}",
         "permissions": "Quyền",
-        "allPermissions": "Tất cả",
         "groups": "Nhóm",
         "totp": "Xác thực hai yếu tố",
         "totpOn": "Bật",
@@ -401,9 +391,7 @@
         "lastLogin": "Đăng nhập gần nhất",
         "neverLoggedIn": "Chưa bao giờ",
         "files": "Tệp",
-        "state": "Trạng thái",
         "states": {
-            "active": "Đang hoạt động",
             "passwordChange": "Chờ đổi mật khẩu",
             "deleted": "Đã xóa"
         },
@@ -417,12 +405,8 @@
         "password": "Mật khẩu",
         "mustChange": "Yêu cầu đổi mật khẩu ở lần đăng nhập tiếp theo",
         "adminHelp": "Quản trị viên có mọi quyền và quản lý người dùng cùng cài đặt.",
-        "permissionsDefault": "Mặc định của trang",
-        "permissionsCustom": "Chọn",
-        "permissionsChoose": "Quyền cần cấp",
         "siteDefault": "Mặc định của trang",
         "quota": "Giới hạn dung lượng",
-        "quotaDefault": "Mặc định của trang",
         "quotaUnlimited": "Không giới hạn",
         "quotaCustom": "Đặt giới hạn",
         "quotaAmount": "Giá trị giới hạn dung lượng",
@@ -438,7 +422,6 @@
         "deletedAt": "Ngày xóa",
         "deletedReadOnly": "Không thể thay đổi người dùng đã xóa.",
         "profile": "Hồ sơ",
-        "selfEmail": "Hãy đổi địa chỉ email của chính bạn trong cài đặt cá nhân",
         "emailChangeHelp": "Thay đổi có hiệu lực ngay. Không gửi email xác nhận.",
         "access": "Vai trò và quyền",
         "changeRole": "Đổi vai trò",
@@ -458,8 +441,7 @@
         "removeTitle": "Gỡ khỏi {{group}}?",
         "removeConfirm": "Những gì nhóm sở hữu vẫn thuộc về nhóm.",
         "removedFromGroup": "Đã gỡ khỏi {{group}}",
-        "security": "Mật khẩu",
-        "selfPassword": "Hãy đổi mật khẩu của chính bạn trong cài đặt cá nhân.",
+        "security": "Mật khẩu và xác thực hai yếu tố",
         "reissue": "Cấp lại mật khẩu",
         "reissueHelp": "Cấp một mật khẩu mới và yêu cầu đổi ở lần đăng nhập tiếp theo. Mọi phiên của người dùng này sẽ bị đăng xuất.",
         "newPassword": "Mật khẩu mới",
@@ -477,7 +459,6 @@
         "sessionsRevoked": "Đã đăng xuất mọi phiên",
         "apiKeys": "Khóa API",
         "noApiKeys": "Người dùng này không có khóa API nào.",
-        "danger": "Vùng nguy hiểm",
         "delete": "Xóa người dùng",
         "deleteHelp": "Không thể khôi phục người dùng đã xóa.",
         "deleteTitle": "Xóa {{name}}?",
@@ -487,7 +468,14 @@
         "anonymizeHelp": "Xóa địa chỉ email và tên hiển thị, cùng địa chỉ IP và User-Agent trong các bản ghi thao tác của người dùng này. Không thể hoàn tác.",
         "anonymize": "Ẩn danh hóa",
         "anonymizeConfirm": "Ẩn danh hóa người dùng này? Địa chỉ email, tên hiển thị, dữ liệu xác thực hai yếu tố, phiên và khóa API sẽ bị xóa, và tên người thao tác trong nhật ký kiểm tra sẽ được thay thế. Không thể hoàn tác.",
-        "anonymizedToast": "Đã ẩn danh hóa người dùng"
+        "anonymizedToast": "Đã ẩn danh hóa người dùng",
+        "tabsLabel": "Các phần của người dùng",
+        "tabs": {
+            "basic": "Cơ bản",
+            "access": "Quyền và nhóm",
+            "login": "Đăng nhập và khóa API"
+        },
+        "ownSettings": "Thay đổi trong cài đặt cá nhân"
     },
     "groups": {
         "description": "Cấp quyền cho một nhóm để các thành viên nhóm cùng làm việc với các quyền đó.",
@@ -501,11 +489,10 @@
         "memberCount": "Thành viên nhóm",
         "permissions": "Quyền",
         "permissionsHelp": "Mọi thành viên nhóm đều nhận các quyền này.",
-        "permissionsChoose": "Quyền cần cấp",
         "savePermissions": "Lưu quyền",
-        "files": "Tệp sở hữu",
-        "requests": "Yêu cầu tệp sở hữu",
-        "totalSize": "Tổng dung lượng tệp sở hữu",
+        "files": "Tệp",
+        "requests": "Yêu cầu tệp",
+        "totalSize": "Tổng dung lượng",
         "groupKey": "Dấu vân tay khóa nhóm",
         "noGroupKey": "Chưa tạo",
         "keyHolders": "Thành viên nhóm giữ khóa nhóm",
@@ -513,7 +500,6 @@
         "deletedAt": "Ngày xóa",
         "empty": "Không có nhóm nào.",
         "noMatch": "Không có nhóm nào khớp.",
-        "initialMembers": "Địa chỉ email của thành viên nhóm",
         "initialMembersHelp": "Mỗi dòng một địa chỉ hoặc phân tách bằng dấu phẩy. Bạn cũng có thể thêm sau.",
         "memberNotFound": "Không có người dùng nào có địa chỉ email này.",
         "backToList": "Quay lại danh sách nhóm",
@@ -530,7 +516,6 @@
         "removeTitle": "Gỡ {{name}} khỏi nhóm?",
         "removeConfirm": "Những gì nhóm sở hữu vẫn thuộc về nhóm.",
         "memberRemoved": "Đã gỡ {{name}}",
-        "danger": "Vùng nguy hiểm",
         "delete": "Xóa nhóm",
         "deleteHelp": "Không thể khôi phục nhóm đã xóa.",
         "deleteTitle": "Xóa {{name}}?",
@@ -615,7 +600,9 @@
         "timeInvalid": "Hãy nhập giờ từ 0 đến 23 và phút từ 0 đến 59.",
         "timeZone": "Múi giờ: {{zone}}",
         "timeZoneOffset": "Múi giờ: {{zone}} ({{offset}})",
-        "startOfDay": "Nếu bỏ trống giờ, sẽ dùng đầu ngày (00:00:00)."
+        "startOfDay": "Nếu bỏ trống giờ, sẽ dùng đầu ngày (00:00:00).",
+        "from": "Từ",
+        "to": "Đến"
     },
     "owner": {
         "shared": "Dùng chung",
@@ -641,55 +628,51 @@
         "images": "Hình ảnh"
     },
     "limits": {
-        "choose": "Hãy chọn",
-        "count": "Số lần",
-        "countInvalid": "Hãy nhập một số nguyên trong phạm vi cho phép.",
-        "countRange": "Từ 1 đến {{max}} lần",
-        "customCount": "Nhập số lần",
         "customDate": "Nhập ngày và giờ",
         "days_other": "{{count}} ngày",
-        "times_other": "{{count}} lần",
         "downloads": "Giới hạn lượt tải xuống",
         "expiry": "Thời hạn",
         "expiryDate": "Ngày giờ hết hạn",
-        "group": "Nhóm",
-        "noExpiry": "Không có thời hạn",
         "unlimited": "Không giới hạn",
-        "owner": "Chủ sở hữu",
-        "ownerGroup": "Một nhóm của bạn",
-        "ownerMine": "Bạn",
+        "owner": "Nơi lưu",
+        "ownerGroup": "Nhóm",
+        "ownerMine": "Tệp của tôi",
         "password": "Mật khẩu",
-        "passwordOn": "Bảo vệ bằng mật khẩu",
-        "passwordPerBatch": "Các tệp được thêm trong một lần thả hoặc chọn sẽ có cùng mật khẩu. Mật khẩu không được lưu cho các lần tải lên sau.",
         "tooLate_other": "Hãy chọn thời hạn trong vòng {{count}} ngày.",
-        "tooSoon": "Hãy chọn thời hạn sau thời điểm hiện tại ít nhất một phút."
+        "tooSoon": "Hãy chọn thời hạn sau thời điểm hiện tại ít nhất một phút.",
+        "unitDays_other": "ngày",
+        "unitTimes_other": "lần",
+        "label": "Giới hạn",
+        "expiryUnit": "Đơn vị thời hạn",
+        "outOfRange": "Hãy nhập một số nguyên từ {{min}} đến {{max}}.",
+        "passwordGenerate": "Tạo mật khẩu",
+        "passwordAgain": "Tạo mật khẩu khác",
+        "passwordCopy": "Sao chép mật khẩu",
+        "passwordShow": "Hiện mật khẩu",
+        "passwordHide": "Ẩn mật khẩu"
     },
     "upload": {
         "adjusted": {
             "expiry": "Thời hạn {{from}} của lần trước vượt quá giới hạn nên đã được đặt thành {{to}}.",
             "downloads": "Giới hạn lượt tải xuống {{from}} của lần trước vượt quá giới hạn nên đã được đặt thành {{to}}.",
-            "noExpiryNotAllowed": "Không còn được phép để không có thời hạn. Hãy chọn thời hạn.",
-            "unlimitedNotAllowed": "Không còn được phép tải xuống không giới hạn. Hãy chọn giới hạn lượt tải xuống.",
-            "sharedNotAllowed": "Bạn không còn quyền lưu vào Dùng chung nên chủ sở hữu đã được đặt thành bạn.",
-            "groupNotAllowed": "Không thể chọn nhóm của lần tải lên trước nên chủ sở hữu đã được đặt thành bạn.",
+            "noExpiryNotAllowed": "Không còn được phép để không có thời hạn nên thời hạn đã được đặt.",
+            "unlimitedNotAllowed": "Không còn được phép tải xuống không giới hạn nên giới hạn lượt tải xuống đã được đặt.",
+            "sharedNotAllowed": "Bạn không còn quyền lưu vào Dùng chung nên nơi lưu đã được đặt thành Tệp của tôi.",
+            "groupNotAllowed": "Không thể chọn nhóm của lần tải lên trước nên nơi lưu đã được đặt thành Tệp của tôi.",
             "serverEncryptionRequired": "Trang web hiện yêu cầu mã hóa phía máy chủ nên tùy chọn này đã được bật.",
             "serverEncryptionUnavailable": "Không thể dùng mã hóa phía máy chủ nữa nên tùy chọn này đã được tắt."
         },
         "button": "Tải lên",
-        "hidePanel": "Ẩn khung tải lên",
         "panel": "Tải lên",
         "choose": "Chọn tệp",
-        "chooseLimits": "Hãy chọn thời hạn và giới hạn lượt tải xuống.",
         "enterPassword": "Hãy nhập mật khẩu.",
-        "dropHere": "Thả tệp vào đây",
+        "dropHere": "Kéo và thả tệp vào đây, hoặc",
         "pasteHint": "Bạn cũng có thể dán tệp hoặc văn bản vào trang này để tải lên.",
         "pasteEmpty": "Nội dung đã dán trống.",
         "foldersSkipped_other": "Không hỗ trợ thư mục nên đã bỏ qua {{count}} thư mục.",
         "tooMany_other": "Bạn có thể tải lên tối đa {{count}} tệp cùng lúc.",
         "limitsNote_other": "Tối đa {{size}} mỗi tệp và {{count}} tệp mỗi lần",
-        "confirmTitle": "Tải lên nhiều tệp",
         "confirmStart": "Tải lên",
-        "confirmMany_other": "Tải lên {{count}} tệp (tổng cộng {{size}})?",
         "queue": "Các lượt tải lên",
         "summary": "Đã xong {{done}}/{{total}}",
         "summaryRemaining": "Đã xong {{done}}/{{total}}, còn khoảng {{duration}}",
@@ -746,7 +729,11 @@
         "e2eNoKey": "Bạn chưa có khóa E2E nên liên kết chỉ hiển thị một lần khi tải lên xong.",
         "e2eUnlock": "Hãy mở khóa E2E để tải lên bằng E2E.",
         "e2eNoGroupKeyTitle": "Nhóm chưa có khóa",
-        "e2eNoGroupKey": "Vì nhóm chưa có khóa nên các thành viên khác không thể hiển thị lại liên kết của tệp này. Liên kết chỉ hiển thị một lần khi tải lên xong."
+        "e2eNoGroupKey": "Vì nhóm chưa có khóa nên các thành viên khác không thể hiển thị lại liên kết của tệp này. Liên kết chỉ hiển thị một lần khi tải lên xong.",
+        "chosen": "Tệp đã chọn",
+        "removeChosen": "Bỏ {{name}}",
+        "removeAll": "Bỏ tất cả",
+        "chosenCount_other": "{{count}} tệp ({{size}})"
     },
     "encryption": {
         "server": "Mã hóa trên máy chủ",
@@ -754,7 +741,8 @@
         "serverRequired": "Trang web yêu cầu bắt buộc mã hóa này.",
         "e2e": "Mã hóa đầu cuối (E2E)",
         "e2eHelp": "Tệp được mã hóa trong trình duyệt này trước khi gửi. Máy chủ không đọc được nội dung lẫn tên tệp. Không có bản xem trước và hotlink.",
-        "e2eRequired": "Bắt buộc theo cài đặt của trang."
+        "e2eRequired": "Bắt buộc theo cài đặt của trang.",
+        "label": "Mã hóa"
     },
     "share": {
         "title": "Chia sẻ {{name}}",
@@ -765,7 +753,6 @@
             "hotlink": "Liên kết hiển thị ảnh trực tiếp (hotlink)"
         },
         "url": "Địa chỉ URL",
-        "qr": "Mã QR",
         "qrLabel": "Mã QR của liên kết đến {{name}}",
         "saveQr": "Lưu dưới dạng hình ảnh",
         "otherApps": "Chia sẻ bằng ứng dụng khác",
@@ -808,7 +795,7 @@
         "scopeLabel": "Tệp cần hiển thị",
         "scopes": {
             "all": "Tất cả",
-            "mine": "Của tôi",
+            "mine": "Tệp của tôi",
             "group": "Nhóm",
             "shared": "Dùng chung",
             "others": "Người khác"
@@ -857,8 +844,7 @@
             "password": "Mật khẩu",
             "server": "Mã hóa phía máy chủ",
             "e2e": "Mã hóa E2E",
-            "hotlink": "Có hotlink",
-            "group": "Nhóm"
+            "hotlink": "Có hotlink"
         },
         "status": {
             "expired": "Không hoạt động (hết hạn)",
@@ -880,9 +866,7 @@
             "other": "Khác"
         },
         "copyLink": "Sao chép liên kết",
-        "copyLinkOf": "Sao chép liên kết của {{name}}",
         "share": "Chia sẻ",
-        "shareOf": "Chia sẻ {{name}}",
         "moreOf": "Thao tác với {{name}}",
         "details": "Chi tiết",
         "download": "Tải xuống",
@@ -899,7 +883,7 @@
         "empty": {
             "search": "Không có tệp nào khớp với \"{{q}}\".",
             "filtered": "Không có tệp nào khớp với bộ lọc.",
-            "mine": "Chưa có tệp nào. Thả tệp vào khung phía trên hoặc dán vào trang này để tải lên.",
+            "mine": "Chưa có tệp nào.",
             "group": "Các nhóm của bạn không có tệp nào.",
             "shared": "Không có tệp Dùng chung nào.",
             "others": "Không có tệp nào của người khác."
@@ -967,7 +951,6 @@
         "owner": "Chủ sở hữu",
         "ownerGroup": "Nhóm chủ sở hữu",
         "uploadedBy": "Người tải lên",
-        "byEmail": "Tìm người dùng theo địa chỉ email.",
         "find": "Tìm",
         "userNotFound": "Không có người dùng nào có địa chỉ email này.",
         "userId": "Người dùng #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "Chi tiết tệp",
         "preview": "Xem trước {{name}}",
-        "sections": {
-            "share": "Chia sẻ",
-            "limits": "Giới hạn",
-            "hotlink": "Liên kết hiển thị ảnh trực tiếp (hotlink)",
-            "replace": "Thay thế nội dung",
-            "info": "Thông tin",
-            "owner": "Chủ sở hữu",
-            "e2e": "Mã hóa đầu cuối (E2E)"
-        },
         "inactive": {
             "expired": "Tệp này đã hết hạn và không thể tải xuống. Hãy thay đổi thời hạn để dùng lại.",
             "exhausted": "Đã hết lượt tải xuống nên không thể tải xuống. Hãy thay đổi giới hạn lượt tải xuống để dùng lại."
@@ -1033,13 +1007,6 @@
         "regenerated": "Đã tạo lại liên kết.",
         "name": "Tên",
         "nameRequired": "Hãy nhập tên.",
-        "keep": "Giữ nguyên",
-        "passwordKeep": "Giữ nguyên",
-        "passwordNone": "Không có",
-        "passwordSet": "Đặt",
-        "passwordChange": "Thay đổi",
-        "passwordRemove": "Gỡ bỏ",
-        "newPassword": "Mật khẩu mới",
         "type": "Loại",
         "updated": "Cập nhật lúc",
         "downloadCount": "Số lượt tải xuống",
@@ -1049,16 +1016,13 @@
         "discardBody": "Hủy bỏ các thay đổi chưa lưu?",
         "discard": "Hủy bỏ",
         "hotlinkLossTitle": "Hotlink sẽ bị xóa",
-        "hotlinkLossBody": "Với thay đổi này, tệp không thể có hotlink nữa nên hotlink sẽ bị xóa."
+        "hotlinkLossBody": "Với thay đổi này, tệp không thể có hotlink nữa nên hotlink sẽ bị xóa.",
+        "passwordKept": "Đã đặt",
+        "link": "Liên kết"
     },
     "duplicate": {
         "title": "Nhân bản tệp",
         "description": "Tạo bản sao của {{name}} ({{size}}) thành một tệp khác với URL mới. Lượt tải xuống của bản sao bắt đầu từ 0.",
-        "required": "Tệp gốc không có thời hạn hoặc lượt tải xuống còn lại để giữ, vì vậy hãy chọn.",
-        "keepExpiry": "Giống tệp gốc",
-        "keepNoExpiry": "Giống tệp gốc (không có thời hạn)",
-        "keepDownloads_other": "Giống tệp gốc (còn {{value}} lượt)",
-        "keepUnlimited": "Giống tệp gốc (không giới hạn)",
         "expiryCapped_other": "Thời hạn của tệp gốc vượt quá giới hạn nên sẽ là {{count}} ngày kể từ bây giờ.",
         "downloadsCapped_other": "Số lượt tải xuống còn lại của tệp gốc vượt quá giới hạn nên sẽ là {{count}}.",
         "passwordKept": "Mật khẩu giống với tệp gốc.",
@@ -1068,8 +1032,6 @@
     "transfer": {
         "title": "Đổi chủ sở hữu",
         "target": "Chủ sở hữu mới",
-        "toMe": "Bạn",
-        "toGroup": "Một nhóm",
         "toUser": "Người dùng khác",
         "email": "Địa chỉ email của người dùng",
         "note": "Việc bạn có thể đổi hay không tùy thuộc vào quyền và các nhóm của bạn.",
@@ -1085,9 +1047,6 @@
     "replace": {
         "keeps": "URL, thời hạn, lượt tải xuống còn lại, số lượt tải xuống và mật khẩu được giữ nguyên. Tên sẽ đổi thành tên của nội dung mới.",
         "keepsEncryption": "Mã hóa sẽ giống với tệp bạn chọn.",
-        "upload": "Thay bằng tệp mới",
-        "fromFile": "Thay bằng tệp khác của bạn",
-        "fromFileTitle": "Thay bằng tệp khác của bạn",
         "searchMine": "Tìm tệp của bạn theo tên",
         "source": "Nguồn thay thế",
         "sourceDescription": "{{size}}, mã hóa: {{encryption}}",
@@ -1096,21 +1055,21 @@
         "done": "Đã thay thế nội dung.",
         "started": "Đã bắt đầu thay thế bằng {{name}}.",
         "e2eNewKey": "Nội dung mới được mã hóa đầu cuối bằng khóa mới, nên phần liên kết sau #k= (khóa) sẽ thay đổi. Hãy gửi lại URL kèm khóa; phần còn lại của URL giữ nguyên.",
-        "e2eToPlain": "Sau khi thay thế, tệp không còn được mã hóa đầu cuối và URL không có khóa cũng đọc được nội dung."
+        "e2eToPlain": "Sau khi thay thế, tệp không còn được mã hóa đầu cuối và URL không có khóa cũng đọc được nội dung.",
+        "fromNew": "Tệp mới",
+        "fromExisting": "Tệp đã tải lên",
+        "title": "Thay thế nội dung"
     },
     "download": {
-        "locked": "Tệp này được bảo vệ bằng mật khẩu.",
+        "locked": "Tệp này được bảo vệ bằng mật khẩu",
         "password": "Mật khẩu tải xuống",
         "passwordRequired": "Hãy nhập mật khẩu.",
-        "unlock": "Mở khóa",
+        "unlock": "Mở",
         "expiry": "Thời hạn",
         "remaining": "Lượt tải xuống còn lại",
-        "remainingCount_other": "Còn {{value}} lượt",
-        "unlimited": "Không giới hạn",
         "lastOne": "Tệp này chỉ có thể tải xuống thêm một lần nữa.",
         "button": "Tải xuống",
-        "timeZoneNote": "Thời gian được hiển thị theo múi giờ của trình duyệt này ({{zone}}).",
-        "unavailable": "Tệp này không khả dụng. Hãy kiểm tra URL hoặc hỏi chủ sở hữu của tệp này.",
+        "unavailable": "Tệp này không khả dụng",
         "e2eButton": "Giải mã và tải xuống",
         "e2eProgress": "Tiến độ giải mã",
         "e2eSaved": "Đã lưu tệp đã giải mã.",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "Những gì E2E không bảo vệ được",
         "e2eLimitHistory": "Liên kết kèm khóa có thể còn lại trong lịch sử trình duyệt, dữ liệu đồng bộ và các tin nhắn hoặc email đã gửi nó. Bất kỳ ai biết liên kết đều có thể giải mã tệp.",
         "e2eLimitDevice": "Việc giải mã diễn ra trên thiết bị này. Nó không bảo vệ trước thiết bị hoặc trình duyệt không đáng tin cậy. Tệp đã lưu không được mã hóa.",
-        "e2eLimitServer": "Máy chủ quản lý kích thước, thời gian và số lượt tải xuống của tệp, đồng thời cung cấp chương trình của trang này. Chương trình bị sửa đổi do máy chủ cung cấp sẽ vô hiệu hóa sự bảo vệ."
+        "e2eLimitServer": "Máy chủ quản lý kích thước, thời gian và số lượt tải xuống của tệp, đồng thời cung cấp chương trình của trang này. Chương trình bị sửa đổi do máy chủ cung cấp sẽ vô hiệu hóa sự bảo vệ.",
+        "unavailableHelp": "Hãy kiểm tra URL hoặc hỏi chủ sở hữu của tệp này."
     },
     "received": {
-        "badge": "Đã nhận",
-        "badgeTitle": "Tệp nhận được qua yêu cầu tệp",
         "caption": "Tệp đã nhận",
         "caution": "Tệp này đến từ một yêu cầu tệp. Hãy kiểm tra nội dung trước khi mở.",
         "downloadTitle": "Tải xuống tệp đã nhận",
-        "downloadOf": "Tải xuống {{name}}",
         "columns": {
             "comment": "Ghi chú",
             "link": "Liên kết",
@@ -1169,7 +1126,7 @@
         "scopeLabel": "Liên kết cần hiển thị",
         "scopes": {
             "all": "Tất cả",
-            "mine": "Của tôi",
+            "mine": "Liên kết của tôi",
             "group": "Nhóm",
             "member": "Thành viên",
             "shared": "Dùng chung",
@@ -1192,8 +1149,7 @@
         "caption": "Yêu cầu tệp",
         "columns": {
             "title": "Tiêu đề",
-            "received": "Đã nhận",
-            "status": "Trạng thái"
+            "received": "Đã nhận"
         },
         "status": {
             "accepting": "Đang nhận",
@@ -1203,11 +1159,8 @@
         "noPassword": "Không có mật khẩu",
         "noPasswordNote": "Liên kết này không có mật khẩu truy cập. Bất kỳ ai biết URL đều có thể gửi tệp.",
         "rekeySuggested": "Nên tạo lại khóa",
-        "receivedCount_other": "{{value}} tệp",
         "files_other": "{{value}} tệp",
         "copyUrl": "Sao chép URL",
-        "copyUrlOf": "Sao chép URL của {{title}}",
-        "detailsOf": "Chi tiết của {{title}}",
         "copied": "Đã sao chép URL.",
         "empty": "Chưa có yêu cầu tệp nào.",
         "emptyFiltered": "Không có liên kết nào khớp điều kiện.",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "Nhập tiêu đề từ 1 đến {{limit}} ký tự.",
             "note": "Ghi chú",
             "noteHelp": "Hiển thị nguyên văn trên trang gửi tệp (không dùng HTML hay Markdown). {{length}} / {{limit}} ký tự",
-            "siteDefault": "Mặc định của trang ({{value}})",
-            "keepExpiry": "Giữ nguyên (đến {{at}})",
-            "keepNoExpiry": "Giữ nguyên (không hết hạn)",
-            "keepValue": "Giữ nguyên ({{value}})",
-            "keepUnlimited": "Giữ nguyên (không giới hạn)",
             "maxFiles": "Số tệp tối đa",
             "maxFileBytes": "Giới hạn mỗi tệp",
-            "filesValue": "Chỉ định số lượng",
-            "filesAmount": "Số tệp tối đa",
             "filesUnit": "tệp",
-            "filesInvalid": "Nhập số nguyên từ 1 trở lên.",
             "filesAtMost": "Nhập tối đa {{limit}}.",
-            "bytesValue": "Chỉ định kích thước",
-            "bytesAmount": "Kích thước tối đa mỗi tệp",
             "bytesUnit": "Đơn vị",
             "bytesInvalid": "Nhập số lớn hơn 0.",
             "bytesAtMost": "Nhập tối đa {{limit}}.",
             "limitsNote": "Chỉ quản trị viên mới có thể đặt giá trị vượt giới hạn của trang hoặc không giới hạn.",
-            "encryption": "Mã hóa",
             "encryptionLater": "Thay đổi chỉ áp dụng cho các tệp nhận được từ bây giờ.",
             "password": "Mật khẩu truy cập",
-            "passwordOn": "Đặt mật khẩu truy cập",
             "passwordRequiredBySite": "Trang này yêu cầu mật khẩu truy cập cho mọi liên kết.",
-            "newPassword": "Mật khẩu truy cập mới",
             "passwordHelp": "Hãy báo cho người tải lên qua liên kết này bằng cách khác với URL.",
             "noPasswordWarning": "Bất kỳ ai biết URL đều có thể gửi tệp đến liên kết không có mật khẩu truy cập.",
             "e2eNote": "Trình duyệt tải tệp lên sẽ mã hóa tệp, tên tệp và bình luận. Chỉ những người nhận đã nhận khóa liên kết mới mở được các tệp đã nhận. Việc tạo hoặc bật cần khóa E2E của bạn.",
@@ -1261,17 +1201,13 @@
             "title": "Thành viên",
             "help": "Người dùng là thành viên và thành viên nhóm của các nhóm thành viên có thể xử lý tệp đã nhận và thay đổi cài đặt liên kết. Tối đa 50 người dùng và nhóm cộng lại.",
             "none": "Không có thành viên.",
-            "addUser": "Thêm người dùng",
-            "addGroup": "Thêm nhóm",
             "searchUsers": "Tìm người dùng",
             "searchGroups": "Tìm nhóm",
             "noMatch": "Không có kết quả phù hợp.",
             "email": "Địa chỉ email của người dùng",
             "lookUp": "Tra cứu",
             "userNotFound": "Không có người dùng nào có địa chỉ email này.",
-            "myGroups": "Nhóm của bạn",
             "groupName": "Tên nhóm",
-            "lookUpAndAdd": "Tra cứu và thêm",
             "groupNotFound": "Không có nhóm nào có tên này.",
             "groupCount_other": "({{count}} thành viên nhóm)",
             "remove": "Gỡ",
@@ -1283,7 +1219,6 @@
             "back": "Quay lại yêu cầu tệp",
             "edit": "Thay đổi cài đặt",
             "stopped": "Liên kết này hiện không nhận tệp. Hãy kiểm tra xem nó có phù hợp với cài đặt của trang không (yêu cầu tệp, bắt buộc mật khẩu truy cập và mã hóa).",
-            "url": "Địa chỉ URL",
             "urlHelp": "Bất kỳ ai biết URL này đều có thể gửi tệp đến liên kết này.",
             "urlLabel": "Liên kết yêu cầu tệp",
             "regenerate": "Cấp URL mới",
@@ -1293,21 +1228,17 @@
             "createdBy": "Người tạo",
             "sharedBy": "Người chuyển sang Dùng chung",
             "passwordSet": "Đã đặt",
-            "e2e": "Mã hóa đầu cuối (E2E)",
-            "on": "Bật",
-            "off": "Tắt",
             "created": "Ngày tạo",
             "updated": "Ngày cập nhật",
-            "noNote": "Không có ghi chú.",
             "files": "Tệp đã nhận",
             "filesHidden": "Chỉ chủ sở hữu, thành viên và quản trị viên mới xem được tệp đã nhận của liên kết này.",
             "noFiles": "Chưa có tệp nào gửi đến liên kết này.",
             "zipAll": "Tải tất cả dưới dạng ZIP",
-            "owner": "Chủ sở hữu",
             "ownerHelp": "Thay đổi chủ sở hữu của liên kết. Tệp đã nhận cũng được chuyển theo.",
             "moveToShared": "Chuyển sang Dùng chung",
             "moveToSharedTitle": "Chuyển liên kết sang Dùng chung",
-            "moveToSharedBody": "Liên kết này sẽ được chuyển sang Dùng chung. Tệp đã nhận cũng được chuyển theo."
+            "moveToSharedBody": "Liên kết này sẽ được chuyển sang Dùng chung. Tệp đã nhận cũng được chuyển theo.",
+            "returnToMe": "Trả về cho tôi"
         },
         "delete": {
             "title": "Xóa {{title}}",
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "Liên kết này được bảo vệ bằng mật khẩu truy cập.",
         "relocked": "Cài đặt của liên kết đã thay đổi. Hãy nhập lại mật khẩu truy cập.",
-        "unavailable": "Liên kết này hiện không nhận tệp. Hãy kiểm tra URL hoặc hỏi chủ sở hữu của liên kết này.",
+        "unavailable": "Liên kết này hiện không nhận tệp",
         "owner": "Chủ sở hữu",
         "full": "Liên kết này đã đạt số tệp tối đa có thể nhận. Xóa một tệp bạn đã gửi sẽ có chỗ cho tệp khác.",
         "until": "Nhận tệp đến",
@@ -1355,7 +1286,6 @@
         "encrypted": "Các tệp bạn gửi được lưu trữ ở dạng mã hóa.",
         "noFolders": "Không thể gửi thư mục. Bạn có thể chọn nhiều tệp.",
         "tooLargeSkipped_other": "Đã bỏ {{count}} tệp vượt giới hạn mỗi tệp ({{limit}}).",
-        "staged_other": "Tệp sẽ gửi ({{value}})",
         "sameComment": "Cùng ghi chú cho mọi tệp",
         "applyToAll": "Áp dụng cho mọi tệp",
         "commentOf": "Ghi chú cho {{name}}",
@@ -1373,10 +1303,8 @@
         "myFilesHelp": "Trong khi liên kết này còn nhận tệp, bạn có thể đổi tên, đổi ghi chú hoặc xóa các tệp đã gửi.",
         "downloadOf": "Tải xuống {{name}}",
         "rename": "Đổi tên",
-        "renameOf": "Đổi tên {{name}}",
         "renamed": "Đã đổi tên.",
         "editComment": "Sửa ghi chú",
-        "editCommentOf": "Sửa ghi chú của {{name}}",
         "commentSaved": "Đã lưu ghi chú.",
         "deleteOf": "Xóa {{name}}",
         "deleted": "Đã xóa {{name}}.",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "Khóa của liên kết này chưa được tạo nên hiện chưa thể gửi tệp. Hãy liên hệ chủ sở hữu của liên kết này.",
         "e2eNoStorage": "Trình duyệt này không giữ được khóa của các tệp bạn gửi, nên sau đó bạn không thể đổi tên, bình luận hoặc tải chúng xuống tại đây.",
         "e2eNoDeviceKey": "Thiết bị này không có khóa để giải mã tệp này. Chỉ có thể xóa tệp.",
-        "e2eKeysHelp": "Khóa của các tệp đã mã hóa chỉ được giữ trong trình duyệt đã gửi chúng, ở dạng không thể đọc ra. Trên trình duyệt khác, hoặc sau khi xóa dữ liệu của trình duyệt, tệp không thể đổi tên, bình luận hoặc tải xuống nữa."
+        "e2eKeysHelp": "Khóa của các tệp đã mã hóa chỉ được giữ trong trình duyệt đã gửi chúng, ở dạng không thể đọc ra. Trên trình duyệt khác, hoặc sau khi xóa dữ liệu của trình duyệt, tệp không thể đổi tên, bình luận hoặc tải xuống nữa.",
+        "unavailableHelp": "Hãy kiểm tra URL hoặc hỏi chủ sở hữu của liên kết này.",
+        "commentPlaceholder": "Ghi chú (tùy chọn)",
+        "stagedLabel": "Tệp sẽ gửi"
     },
     "e2e": {
         "intro": "Với E2E (mã hóa đầu cuối), tệp và tên tệp được mã hóa trong trình duyệt này trước khi gửi. Máy chủ không đọc được nội dung lẫn tên. Khóa E2E của bạn cho phép hiển thị lại liên kết của tệp trên thiết bị khác và nhận khóa của nhóm cũng như khóa của liên kết yêu cầu tệp.",
@@ -1444,7 +1375,6 @@
             "fingerprint": "Dấu vân tay",
             "created": "Ngày tạo",
             "updated": "Ngày cập nhật",
-            "state": "Trong thẻ này",
             "unlocked": "Đã mở",
             "locked": "Đang khóa",
             "lock": "Khóa lại",
@@ -1539,7 +1469,6 @@
             "storage": "Nơi lưu nội dung của tệp. Các tệp tải lên mới được lưu vào đích tải lên."
         },
         "required": "Bắt buộc",
-        "optional": "Tùy chọn",
         "requiredWithAuth": "Bắt buộc khi dùng xác thực",
         "requiredWhen": "Bắt buộc khi {{setting}} là {{value}}",
         "range": "Phạm vi: {{min}} đến {{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "Áp dụng cho cả bản ghi hiện có",
         "applyIpModeHelp": "Các địa chỉ IP đã có trong cơ sở dữ liệu cũng sẽ bị xóa hoặc rút gọn theo cách đã chọn. Không thể hoàn tác.",
         "links": {
-            "none": "Không có liên kết.",
             "label": "Nhãn của liên kết {{n}}",
             "url": "URL của liên kết {{n}}",
             "up": "Đưa liên kết {{n}} lên",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "Đặt {{name}} làm đích tải lên?",
         "makeTargetConfirm": "Tệp tải lên mới được lưu vào nơi lưu trữ này. Tệp hiện có vẫn ở chỗ cũ.",
         "switched": "{{name}} giờ là đích tải lên",
-        "hostOnly": "Để xóa nơi lưu trữ hoặc di chuyển đối tượng giữa các nơi lưu trữ, hãy dùng CLI trên máy chủ (storage delete, storage move)."
+        "hostOnly": "Để xóa nơi lưu trữ hoặc di chuyển đối tượng giữa các nơi lưu trữ, hãy dùng CLI trên máy chủ (storage delete, storage move).",
+        "connection": "Kết nối",
+        "credentials": "Thông tin xác thực"
     },
     "status": {
         "reload": "Tải lại",
@@ -1976,8 +1906,6 @@
         "request": "Liên kết nhận tệp",
         "filter": {
             "label": "Bộ lọc nhật ký",
-            "from": "Từ",
-            "to": "Đến",
             "ip": "Địa chỉ IP",
             "ipHelp": "Một địa chỉ, hoặc một mạng như 192.0.2.0/24.",
             "fileId": "ID tệp",
@@ -1991,7 +1919,10 @@
             "apply": "Lọc",
             "clear": "Xóa điều kiện",
             "timeInvalid": "Hãy kiểm tra ngày và giờ.",
-            "toBeforeFrom": "Thời điểm kết thúc phải sau thời điểm bắt đầu."
+            "toBeforeFrom": "Thời điểm kết thúc phải sau thời điểm bắt đầu.",
+            "period": "Khoảng thời gian",
+            "more": "Điều kiện khác",
+            "moreCount": "Điều kiện khác ({{count}})"
         },
         "purge": {
             "open": "Xóa bản ghi cũ",
@@ -2008,7 +1939,8 @@
             "submit": "Xóa",
             "confirm": "{{kind}}: các bản ghi trước {{time}} sẽ bị xóa. Không thể hoàn tác.",
             "done": "Đã xóa {{count}} bản ghi"
-        }
+        },
+        "export": "Xuất"
     },
     "privacy": {
         "description": "Tìm bản ghi của một người theo địa chỉ IP và các điều kiện khác, rồi xuất, ẩn danh hóa hoặc xóa.",
@@ -2018,7 +1950,6 @@
         "target": "Bản ghi cần tìm",
         "targetHelp": "Nhập ít nhất một mục.",
         "targetRequired": "Hãy nhập địa chỉ IP, ID tệp hoặc ID yêu cầu tệp.",
-        "events": "Sự kiện (tất cả nếu không chọn)",
         "search": "Tìm",
         "morePages": "Đang hiển thị 100 bản ghi đầu tiên.",
         "openInLogs": "Xem phần còn lại ở trang nhật ký",

@@ -8,6 +8,7 @@ import { invalidate } from '../../api/query';
 import type { ArchiveTicket, FileItem, FileRequest } from '../../api/types';
 import { useE2ELossConfirm } from '../../components/E2ELossConfirm';
 import { useToast } from '../../components/Toast';
+import { copyText } from '../../lib/clipboard';
 import { errorMessage } from '../../lib/errors';
 
 /** What happens to the received files of a deleted link. */
@@ -84,7 +85,7 @@ export function useRequestActions() {
     };
 
     const copyUrl = (r: Pick<FileRequest, 'url'>) => {
-        navigator.clipboard.writeText(r.url).then(
+        copyText(r.url).then(
             () => toast.success(t('requests.copied')),
             () => toast.error(t('common.copyFailed'))
         );

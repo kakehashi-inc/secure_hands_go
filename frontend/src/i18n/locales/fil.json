@@ -9,8 +9,6 @@
         "notFound": "Hindi nahanap ang pahina",
         "passwordChange": "Palitan ang password",
         "account": "Mga personal na setting",
-        "preferences": "Profile at display",
-        "security": "Login at seguridad",
         "twoFactorSetup": "I-set up ang two-factor authentication",
         "apiKeys": "Mga API key",
         "users": "Mga user",
@@ -25,7 +23,9 @@
         "privacy": "Mga kahilingan sa personal na data",
         "passwordForgot": "I-reset ang password",
         "passwordReset": "Magtakda ng bagong password",
-        "legal": "Mga open source na lisensya"
+        "legal": "Mga open source na lisensya",
+        "sessions": "Mga naka-log in na device",
+        "access": "Kapasidad at mga pahintulot"
     },
     "notFound": {
         "description": "Pakisuri ang URL.",
@@ -65,7 +65,10 @@
         "pagination": "Paglipat ng pahina",
         "page": "Pahina {{page}}",
         "previous": "Nakaraan",
-        "next": "Susunod"
+        "next": "Susunod",
+        "moreActions": "Iba pang aksyon",
+        "advanced": "Mga advanced na setting",
+        "optional": "Opsyonal"
     },
     "nav": {
         "label": "Nabigasyon",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "Iyong display name",
-        "loginId": "Email address (ginagamit bilang login ID)",
         "language": "Wika",
         "languageMachine": "{{name}} (machine translation)",
         "timezone": "Sona ng oras",
@@ -151,17 +153,11 @@
         "admin": "Administrator ng site",
         "user": "Karaniwang user"
     },
-    "timezone": {
-        "search": "Maghanap ng time zone"
-    },
     "preferences": {
         "profile": "Impormasyon ng profile",
-        "autoSave": "Agad na sine-save ang mga pagbabago.",
         "saved": "Na-save",
-        "emailOnSecurity": "Tingnan sa Login at seguridad",
         "display": "Pagpapakita",
         "access": "Tungkulin at mga pahintulot",
-        "permissions": "Epektibong pahintulot",
         "adminHasAll": "Nasa mga administrator ang lahat ng pahintulot.",
         "noPermissions": "Wala kang pahintulot.",
         "direct": "Direktang ibinigay sa iyo",
@@ -175,8 +171,6 @@
         "groupNoPermissions": "Walang ibinibigay na pahintulot ang grupong ito.",
         "members": "Mga miyembro ng grupo",
         "list": "Listahan ng mga file",
-        "listDescription_one": "Pumili ng hanggang {{count}} madalas gamiting filter para sa itaas ng listahan.",
-        "listDescription_other": "Pumili ng hanggang {{count}} na madalas gamiting filter para sa itaas ng listahan.",
         "chips": "Mga chip ng madalas gamiting filter",
         "chipsCount_one": "{{count}} sa {{max}} ang napili",
         "chipsCount_other": "{{count}} sa {{max}} ang napili",
@@ -184,7 +178,7 @@
         "shortcutsDescription": "Sa listahan, pindutin ang \"/\" para sa field ng paghahanap at ang \"?\" para sa listahan ng mga shortcut."
     },
     "security": {
-        "email": "Email address (ginagamit bilang login ID)",
+        "email": "Email address",
         "emailChangeAsk": "Hilingin sa isang administrator na palitan ang iyong email address.",
         "emailChangeAdmin": "Para palitan ang iyong email address, humiling sa ibang administrator o patakbuhin ang secure_hands user update sa server host.",
         "password": "Iyong password",
@@ -197,7 +191,7 @@
         "revokeOthers": "I-log out ang lahat ng ibang session",
         "revokeOthersConfirm": "Ila-log out ang lahat ng session maliban sa browser na ito. Hindi binabawi ang mga API key.",
         "revokedOthers": "Na-log out na ang lahat ng ibang session",
-        "changeEmail": "Baguhin",
+        "changeEmail": "Baguhin ang email address",
         "newEmail": "Bagong email address",
         "newEmailHelp": "Ipapadala ang verification code sa bagong address. Mananatili ang iyong address hanggang ilagay mo ang code.",
         "sendCode": "Ipadala ang verification code",
@@ -210,7 +204,8 @@
         "resendCode": "Ipadala muli ang code",
         "codeResent": "Naipadala muli ang verification code",
         "cancelChange": "Kanselahin ang pagbabago",
-        "emailChanged": "Nabago na ang iyong email address"
+        "emailChanged": "Nabago na ang iyong email address",
+        "change": "Baguhin"
     },
     "twoFactor": {
         "title": "Two-factor authentication",
@@ -235,7 +230,7 @@
         "enabled": "Naka-on ang two-factor authentication",
         "recoveryRemaining": "Mga hindi pa nagamit na recovery code: {{remaining}}",
         "recoveryLow": "Kaunti na lang ang natitirang hindi pa nagamit na recovery code. Gumawa ng mga bagong recovery code.",
-        "recoveryLowLink": "Buksan ang Login at seguridad",
+        "recoveryLowLink": "Buksan ang Mga personal na setting",
         "regenerate": "Mga bagong recovery code",
         "regenerateConfirm": "Gagawa ng sampung bagong recovery code. Agad na hindi na gagana ang lahat ng kasalukuyang recovery code.",
         "disable": "I-off",
@@ -249,7 +244,8 @@
             "print": "I-print",
             "kept": "Na-save ko ang mga ito sa ligtas na lugar",
             "done": "Tapos na"
-        }
+        },
+        "open": "Mga Setting"
     },
     "sessions": {
         "caption": "Mga session ng browser",
@@ -274,15 +270,11 @@
         "nameHelp": "Magbigay ng pangalang nagsasabi kung para saan ang key (hanggang 100 character).",
         "owner": "User na may-ari",
         "scopes": "Mga saklaw",
-        "customScopes": "Mga pinapayagang operasyon",
         "scopesReduce": "Mga saklaw (maaari mo lamang alisin)",
         "presets": {
             "readOnly": "Pagbasa lamang",
-            "readOnlyHelp": "Binabasa ang mga file, mga kahilingan ng file at ang iyong account.",
             "upload": "Pag-upload",
-            "uploadHelp": "Binabasa at ina-upload ang mga file.",
             "all": "Lahat ng iyong pahintulot",
-            "allHelp": "Pinapayagan ang bawat operasyon na kaya mong gawin.",
             "custom": "Pumili nang isa-isa"
         },
         "lifetime": "Pag-expire",
@@ -299,9 +291,7 @@
             "revoked": "Binawi",
             "expired": "Nag-expire"
         },
-        "showing": "Ipinapakitang mga key",
-        "showOwn": "Aking mga key",
-        "showAll": "Mga key ng lahat ng user",
+        "showAll": "Ipakita ang mga key ng lahat ng user",
         "empty": "Walang API key.",
         "edit": "I-edit ang API key",
         "revoke": "Bawiin",
@@ -395,7 +385,6 @@
         "deleted": "Binurang user: {{name}}",
         "anonymized": "Binurang user #{{id}}",
         "permissions": "Mga pahintulot",
-        "allPermissions": "Lahat",
         "groups": "Mga grupo",
         "totp": "Two-factor authentication",
         "totpOn": "Naka-on",
@@ -403,9 +392,7 @@
         "lastLogin": "Huling login",
         "neverLoggedIn": "Hindi pa",
         "files": "Mga file",
-        "state": "Status ng account",
         "states": {
-            "active": "Aktibo",
             "passwordChange": "Naghihintay ng pagpapalit ng password",
             "deleted": "Binura"
         },
@@ -419,12 +406,8 @@
         "password": "Password ng user",
         "mustChange": "Hilingin ang pagpapalit ng password sa susunod na login",
         "adminHelp": "Nasa mga administrator ang lahat ng pahintulot at sila ang namamahala sa mga user at setting.",
-        "permissionsDefault": "Default ng site",
-        "permissionsCustom": "Pumili",
-        "permissionsChoose": "Mga pahintulot na ibibigay",
         "siteDefault": "Default ng site",
         "quota": "Limitasyon ng storage",
-        "quotaDefault": "Default ng site",
         "quotaUnlimited": "Walang limitasyon",
         "quotaCustom": "Magtakda ng limitasyon",
         "quotaAmount": "Halaga ng limitasyon ng storage",
@@ -440,7 +423,6 @@
         "deletedAt": "Binura",
         "deletedReadOnly": "Hindi mababago ang binurang user.",
         "profile": "Impormasyon ng profile",
-        "selfEmail": "Palitan ang sarili mong email address sa iyong mga personal na setting",
         "emailChangeHelp": "Agad na magkakabisa ang pagbabago. Walang ipinapadalang email ng kumpirmasyon.",
         "access": "Tungkulin at mga pahintulot",
         "changeRole": "Palitan ang tungkulin",
@@ -460,8 +442,7 @@
         "removeTitle": "Alisin sa {{group}}?",
         "removeConfirm": "Mananatili sa grupo ang pag-aari ng grupo.",
         "removedFromGroup": "Naalis sa {{group}}",
-        "security": "Password ng user",
-        "selfPassword": "Palitan ang sarili mong password sa iyong mga personal na setting.",
+        "security": "Password at two-factor authentication",
         "reissue": "Muling i-isyu ang password",
         "reissueHelp": "Nag-iisyu ng bagong password at hinihiling na palitan ito sa susunod na login. Ila-log out ang lahat ng session ng user na ito.",
         "newPassword": "Bagong password",
@@ -479,7 +460,6 @@
         "sessionsRevoked": "Na-log out na ang lahat ng session",
         "apiKeys": "Mga API key",
         "noApiKeys": "Walang API key ang user na ito.",
-        "danger": "Mapanganib na bahagi",
         "delete": "Burahin ang user",
         "deleteHelp": "Hindi na maibabalik ang binurang user.",
         "deleteTitle": "Burahin si {{name}}?",
@@ -489,7 +469,14 @@
         "anonymizeHelp": "Inaalis ang email address at display name, pati ang mga IP address at User-Agent sa mga tala ng mga ginawa ng user na ito. Hindi ito maibabalik.",
         "anonymize": "Gawing anonymous",
         "anonymizeConfirm": "Gawing anonymous ang user na ito? Aalisin ang email address, display name, data ng two-factor authentication, mga session at mga API key, at papalitan ang pangalan ng gumawa sa audit log. Hindi ito maibabalik.",
-        "anonymizedToast": "Ginawang anonymous ang user"
+        "anonymizedToast": "Ginawang anonymous ang user",
+        "tabsLabel": "Mga seksiyon ng user",
+        "tabs": {
+            "basic": "Pangkalahatan",
+            "access": "Mga pahintulot at grupo",
+            "login": "Pag-login at mga API key"
+        },
+        "ownSettings": "Palitan ito sa iyong mga personal na setting"
     },
     "groups": {
         "description": "Magbigay ng mga pahintulot sa isang grupo at hayaang gamitin ito nang sama-sama ng mga miyembro ng grupo.",
@@ -503,11 +490,10 @@
         "memberCount": "Mga miyembro ng grupo",
         "permissions": "Mga pahintulot",
         "permissionsHelp": "Natatanggap ng bawat miyembro ng grupo ang mga pahintulot na ito.",
-        "permissionsChoose": "Mga pahintulot na ibibigay",
         "savePermissions": "I-save ang mga pahintulot",
-        "files": "Mga pag-aaring file",
-        "requests": "Mga pag-aaring kahilingan ng file",
-        "totalSize": "Kabuuang laki ng mga pag-aaring file",
+        "files": "Mga file",
+        "requests": "Mga kahilingan ng file",
+        "totalSize": "Kabuuang laki",
         "groupKey": "Fingerprint ng group key",
         "noGroupKey": "Hindi pa nagagawa",
         "keyHolders": "Mga miyembro ng grupo na may hawak ng group key",
@@ -515,7 +501,6 @@
         "deletedAt": "Binura",
         "empty": "Walang grupo.",
         "noMatch": "Walang tugmang grupo.",
-        "initialMembers": "Mga email address ng mga miyembro ng grupo",
         "initialMembersHelp": "Isa bawat linya o pinaghihiwalay ng kuwit. Maaari mo rin silang idagdag sa ibang pagkakataon.",
         "memberNotFound": "Walang user na may ganitong email address.",
         "backToList": "Bumalik sa mga grupo",
@@ -532,7 +517,6 @@
         "removeTitle": "Alisin si {{name}} sa grupo?",
         "removeConfirm": "Mananatili sa grupo ang pag-aari ng grupo.",
         "memberRemoved": "Naalis si {{name}}",
-        "danger": "Mapanganib na bahagi",
         "delete": "Burahin ang grupo",
         "deleteHelp": "Hindi na maibabalik ang binurang grupo.",
         "deleteTitle": "Burahin ang {{name}}?",
@@ -617,7 +601,9 @@
         "timeInvalid": "Ilagay ang oras mula 0 hanggang 23 at ang minuto mula 0 hanggang 59.",
         "timeZone": "Sona ng oras: {{zone}}",
         "timeZoneOffset": "Sona ng oras: {{zone}} ({{offset}})",
-        "startOfDay": "Kapag walang oras, ang simula ng araw (00:00:00) ang gagamitin."
+        "startOfDay": "Kapag walang oras, ang simula ng araw (00:00:00) ang gagamitin.",
+        "from": "Mula",
+        "to": "Hanggang"
     },
     "owner": {
         "shared": "Pangkalahatan",
@@ -643,50 +629,49 @@
         "images": "Mga larawan"
     },
     "limits": {
-        "choose": "Pumili",
-        "count": "Bilang",
-        "countInvalid": "Maglagay ng buong numero sa loob ng pinapayagang saklaw.",
-        "countRange": "1 hanggang {{max}} beses",
-        "customCount": "Maglagay ng bilang",
         "customDate": "Maglagay ng petsa at oras",
         "days_one": "{{count}} araw",
         "days_other": "{{count}} na araw",
-        "times_one": "{{count}} beses",
-        "times_other": "{{count}} na beses",
         "downloads": "Limitasyon ng pag-download",
         "expiry": "Pag-expire",
         "expiryDate": "Petsa at oras ng pag-expire",
-        "group": "Grupo",
-        "noExpiry": "Walang pag-expire",
         "unlimited": "Walang limitasyon",
-        "owner": "May-ari",
-        "ownerGroup": "Isa sa iyong mga grupo",
-        "ownerMine": "Ikaw",
+        "owner": "Ise-save sa",
+        "ownerGroup": "Grupo",
+        "ownerMine": "Mga file ko",
         "password": "Password ng mga file",
-        "passwordOn": "Protektahan ng password",
-        "passwordPerBatch": "Iisang password ang makukuha ng mga file na idinagdag sa isang pag-drop o pagpili. Hindi itinatabi ang password para sa mga susunod na upload.",
         "tooLate_one": "Pumili ng pag-expire sa loob ng {{count}} araw.",
         "tooLate_other": "Pumili ng pag-expire sa loob ng {{count}} na araw.",
-        "tooSoon": "Pumili ng pag-expire na hindi bababa sa isang minuto mula ngayon."
+        "tooSoon": "Pumili ng pag-expire na hindi bababa sa isang minuto mula ngayon.",
+        "unitDays_one": "araw",
+        "unitDays_other": "na araw",
+        "unitTimes_one": "beses",
+        "unitTimes_other": "na beses",
+        "label": "Mga limitasyon",
+        "expiryUnit": "Yunit ng pag-expire",
+        "outOfRange": "Maglagay ng buong numero mula {{min}} hanggang {{max}}.",
+        "passwordGenerate": "Bumuo ng password",
+        "passwordAgain": "Bumuo ng iba pa",
+        "passwordCopy": "Kopyahin ang password",
+        "passwordShow": "Ipakita ang password",
+        "passwordHide": "Itago ang password"
     },
     "upload": {
         "adjusted": {
             "expiry": "Lampas sa limitasyon ang huli mong pag-expire na {{from}}, kaya itinakda ito sa {{to}}.",
             "downloads": "Lampas sa limitasyon ang huli mong limitasyon ng pag-download na {{from}}, kaya itinakda ito sa {{to}}.",
-            "noExpiryNotAllowed": "Hindi na pinapayagan ang walang pag-expire. Pumili ng pag-expire.",
-            "unlimitedNotAllowed": "Hindi na pinapayagan ang walang limitasyong pag-download. Pumili ng limitasyon ng pag-download.",
-            "sharedNotAllowed": "Wala ka nang pahintulot na mag-save sa Pangkalahatan, kaya ikaw ang itinakdang may-ari.",
-            "groupNotAllowed": "Hindi mapipili ang grupo ng huli mong upload, kaya ikaw ang itinakdang may-ari.",
+            "noExpiryNotAllowed": "Hindi na pinapayagan ang walang pag-expire, kaya nagtakda ng pag-expire.",
+            "unlimitedNotAllowed": "Hindi na pinapayagan ang walang limitasyong pag-download, kaya nagtakda ng limitasyon ng pag-download.",
+            "sharedNotAllowed": "Wala ka nang pahintulot na mag-save sa Pangkalahatan, kaya ise-save ang mga file sa Mga file ko.",
+            "groupNotAllowed": "Hindi mapipili ang grupo ng huli mong upload, kaya ise-save ang mga file sa Mga file ko.",
             "serverEncryptionRequired": "Kinakailangan na ngayon ng site ang server-side na pag-encrypt, kaya ito ay naka-on.",
             "serverEncryptionUnavailable": "Hindi na magagamit ang server-side na pag-encrypt, kaya ito ay naka-off."
         },
         "button": "Mag-upload",
-        "hidePanel": "Itago ang panel ng pag-upload",
         "panel": "Pag-upload",
         "choose": "Pumili ng mga file",
-        "chooseLimits": "Pumili ng pag-expire at limitasyon ng pag-download.",
         "enterPassword": "Ilagay ang password.",
-        "dropHere": "I-drop ang mga file dito",
+        "dropHere": "I-drag at i-drop ang mga file dito, o",
         "pasteHint": "Maaari mo ring i-paste ang mga file o teksto sa pahinang ito para i-upload ang mga ito.",
         "pasteEmpty": "Walang laman ang na-paste.",
         "foldersSkipped_one": "Hindi sinusuportahan ang mga folder, kaya nilaktawan ang {{count}} folder.",
@@ -695,10 +680,7 @@
         "tooMany_other": "Hanggang {{count}} na file lang ang maaari mong i-upload nang sabay-sabay.",
         "limitsNote_one": "Hanggang {{size}} bawat file at {{count}} file nang sabay-sabay",
         "limitsNote_other": "Hanggang {{size}} bawat file at {{count}} na file nang sabay-sabay",
-        "confirmTitle": "Mag-upload ng maraming file",
         "confirmStart": "I-upload",
-        "confirmMany_one": "I-upload ang {{count}} file ({{size}} sa kabuuan)?",
-        "confirmMany_other": "I-upload ang {{count}} na file ({{size}} sa kabuuan)?",
         "queue": "Mga upload",
         "summary": "{{done}} sa {{total}} ang tapos",
         "summaryRemaining": "{{done}} sa {{total}} ang tapos, mga {{duration}} pa",
@@ -756,7 +738,12 @@
         "e2eNoKey": "Wala kang E2E key, kaya isang beses lang ipapakita ang link, kapag natapos ang upload.",
         "e2eUnlock": "I-unlock ang iyong E2E key para mag-upload gamit ang E2E.",
         "e2eNoGroupKeyTitle": "Wala pang key ang grupo",
-        "e2eNoGroupKey": "Dahil wala pang key ang grupo, hindi maipapakita muli ng ibang miyembro ang link ng file na ito. Isang beses lang ipapakita ang link, kapag natapos ang upload."
+        "e2eNoGroupKey": "Dahil wala pang key ang grupo, hindi maipapakita muli ng ibang miyembro ang link ng file na ito. Isang beses lang ipapakita ang link, kapag natapos ang upload.",
+        "chosen": "Mga piniling file",
+        "removeChosen": "Alisin ang {{name}}",
+        "removeAll": "Alisin lahat",
+        "chosenCount_one": "{{count}} file ({{size}})",
+        "chosenCount_other": "{{count}} na file ({{size}})"
     },
     "encryption": {
         "server": "I-encrypt sa server",
@@ -764,7 +751,8 @@
         "serverRequired": "Kinakailangan ng site ang encryption na ito.",
         "e2e": "I-encrypt end to end (E2E)",
         "e2eHelp": "Ine-encrypt ang file sa browser na ito bago ipadala. Hindi mababasa ng server ang nilalaman o ang pangalan nito. Walang preview at direktang link ng larawan (hotlink).",
-        "e2eRequired": "Kinakailangan ayon sa settings ng site."
+        "e2eRequired": "Kinakailangan ayon sa settings ng site.",
+        "label": "Pag-encrypt"
     },
     "share": {
         "title": "Ibahagi ang {{name}}",
@@ -775,7 +763,6 @@
             "hotlink": "Direktang link ng larawan (hotlink)"
         },
         "url": "URL ng link",
-        "qr": "QR code ng link",
         "qrLabel": "QR code ng link papunta sa {{name}}",
         "saveQr": "I-save bilang larawan",
         "otherApps": "Ibahagi sa ibang app",
@@ -818,7 +805,7 @@
         "scopeLabel": "Mga file na ipapakita",
         "scopes": {
             "all": "Lahat",
-            "mine": "Akin",
+            "mine": "Mga file ko",
             "group": "Mga grupo",
             "shared": "Pangkalahatan",
             "others": "Iba"
@@ -867,8 +854,7 @@
             "password": "May password",
             "server": "Server-side na pag-encrypt",
             "e2e": "May E2E",
-            "hotlink": "May hotlink",
-            "group": "Grupo"
+            "hotlink": "May hotlink"
         },
         "status": {
             "expired": "Hindi aktibo (nag-expire)",
@@ -890,9 +876,7 @@
             "other": "Iba pa"
         },
         "copyLink": "Kopyahin ang link",
-        "copyLinkOf": "Kopyahin ang link ng {{name}}",
         "share": "Ibahagi",
-        "shareOf": "Ibahagi ang {{name}}",
         "moreOf": "Mga aksyon para sa {{name}}",
         "details": "Mga detalye",
         "download": "I-download",
@@ -913,7 +897,7 @@
         "empty": {
             "search": "Walang file na tumutugma sa \"{{q}}\".",
             "filtered": "Walang file na tumutugma sa mga filter.",
-            "mine": "Wala pang file. I-drop ang mga file sa panel sa itaas, o i-paste ang mga ito sa pahinang ito para i-upload.",
+            "mine": "Wala pang file.",
             "group": "Walang file ang iyong mga grupo.",
             "shared": "Walang file sa Pangkalahatan.",
             "others": "Walang file ng iba."
@@ -986,7 +970,6 @@
         "owner": "May-ari",
         "ownerGroup": "Grupong may-ari",
         "uploadedBy": "In-upload ni",
-        "byEmail": "Hanapin ang user ayon sa email address.",
         "find": "Hanapin",
         "userNotFound": "Walang user na may ganitong email address.",
         "userId": "User blg. {{id}}",
@@ -1037,15 +1020,6 @@
     "detail": {
         "title": "Mga detalye ng file",
         "preview": "Preview ng {{name}}",
-        "sections": {
-            "share": "Pagbabahagi",
-            "limits": "Mga limitasyon",
-            "hotlink": "Direktang link ng larawan (hotlink)",
-            "replace": "Palitan ang laman",
-            "info": "Impormasyon",
-            "owner": "May-ari",
-            "e2e": "End-to-end na pag-encrypt (E2E)"
-        },
         "inactive": {
             "expired": "Nag-expire na ang file na ito at hindi na ma-download. Baguhin ang pag-expire para magamit itong muli.",
             "exhausted": "Wala nang natitirang download, kaya hindi na ito ma-download. Baguhin ang limitasyon ng pag-download para magamit itong muli."
@@ -1056,13 +1030,6 @@
         "regenerated": "Ginawang muli ang link.",
         "name": "Pangalan",
         "nameRequired": "Maglagay ng pangalan.",
-        "keep": "Panatilihin",
-        "passwordKeep": "Panatilihin",
-        "passwordNone": "Wala",
-        "passwordSet": "Itakda",
-        "passwordChange": "Palitan",
-        "passwordRemove": "Alisin",
-        "newPassword": "Bagong password",
         "type": "Uri",
         "updated": "Binago noong",
         "downloadCount": "Bilang ng download",
@@ -1072,17 +1039,13 @@
         "discardBody": "Itapon ang mga hindi na-save na pagbabago?",
         "discard": "Itapon",
         "hotlinkLossTitle": "Buburahin ang hotlink",
-        "hotlinkLossBody": "Sa pagbabagong ito, hindi na maaaring magkaroon ng hotlink ang file, kaya buburahin ang hotlink."
+        "hotlinkLossBody": "Sa pagbabagong ito, hindi na maaaring magkaroon ng hotlink ang file, kaya buburahin ang hotlink.",
+        "passwordKept": "Nakatakda na",
+        "link": "Link na pinagmulan"
     },
     "duplicate": {
         "title": "Doblehin ang file",
         "description": "Gumawa ng kopya ng {{name}} ({{size}}) bilang ibang file na may bagong URL. Magsisimula sa 0 ang mga download nito.",
-        "required": "Walang pag-expire o natitirang download ang pinagmulan na mapapanatili, kaya piliin ang mga ito.",
-        "keepExpiry": "Kapareho ng pinagmulan",
-        "keepNoExpiry": "Kapareho ng pinagmulan (walang pag-expire)",
-        "keepDownloads_one": "Kapareho ng pinagmulan ({{value}} na lang ang natitira)",
-        "keepDownloads_other": "Kapareho ng pinagmulan ({{value}} na lang ang natitira)",
-        "keepUnlimited": "Kapareho ng pinagmulan (walang limitasyon)",
         "expiryCapped_one": "Lampas sa limitasyon ang pag-expire ng pinagmulan, kaya magiging {{count}} araw ito mula ngayon.",
         "expiryCapped_other": "Lampas sa limitasyon ang pag-expire ng pinagmulan, kaya magiging {{count}} na araw ito mula ngayon.",
         "downloadsCapped_one": "Lampas sa limitasyon ang natitirang download ng pinagmulan, kaya magiging {{count}} ito.",
@@ -1094,8 +1057,6 @@
     "transfer": {
         "title": "Palitan ang may-ari",
         "target": "Bagong may-ari",
-        "toMe": "Ikaw",
-        "toGroup": "Isang grupo",
         "toUser": "Ibang user",
         "email": "Email address ng user",
         "note": "Nakadepende sa iyong mga pahintulot at grupo kung mapapalitan mo ito.",
@@ -1111,9 +1072,6 @@
     "replace": {
         "keeps": "Mananatili ang URL, pag-expire, natitirang download, bilang ng download at password. Magiging pangalan ng bagong laman ang pangalan.",
         "keepsEncryption": "Magiging kapareho ng napiling file ang encryption.",
-        "upload": "Palitan ng bagong file",
-        "fromFile": "Palitan ng isa pa sa iyong mga file",
-        "fromFileTitle": "Palitan ng isa pa sa iyong mga file",
         "searchMine": "Hanapin ang iyong mga file ayon sa pangalan",
         "source": "Pinagmulan",
         "sourceDescription": "{{size}}, pag-encrypt: {{encryption}}",
@@ -1122,22 +1080,21 @@
         "done": "Napalitan ang laman.",
         "started": "Sinimulan ang pagpapalit gamit ang {{name}}.",
         "e2eNewKey": "Ine-encrypt end to end ang bagong nilalaman gamit ang bagong key, kaya magbabago ang bahagi ng link pagkatapos ng #k= (ang key). Ipadala muli ang URL na may key; walang pagbabago sa natitirang bahagi ng URL.",
-        "e2eToPlain": "Pagkatapos palitan, hindi na naka-encrypt end to end ang file, at mababasa na ang nilalaman gamit ang URL na walang key."
+        "e2eToPlain": "Pagkatapos palitan, hindi na naka-encrypt end to end ang file, at mababasa na ang nilalaman gamit ang URL na walang key.",
+        "fromNew": "Bagong file",
+        "fromExisting": "Na-upload nang file",
+        "title": "Palitan ang laman"
     },
     "download": {
-        "locked": "Protektado ng password ang file na ito.",
+        "locked": "Protektado ng password ang file na ito",
         "password": "Password sa pag-download",
         "passwordRequired": "Ilagay ang password.",
-        "unlock": "I-unlock",
+        "unlock": "Buksan",
         "expiry": "Pag-expire",
         "remaining": "Natitirang download",
-        "remainingCount_one": "{{value}} na lang ang natitira",
-        "remainingCount_other": "{{value}} na lang ang natitira",
-        "unlimited": "Walang limitasyon",
         "lastOne": "Isang beses na lang maaaring i-download ang file na ito.",
         "button": "I-download",
-        "timeZoneNote": "Ipinapakita ang mga oras sa time zone ng browser na ito ({{zone}}).",
-        "unavailable": "Hindi available ang file na ito. Suriin ang URL, o magtanong sa may-ari ng file na ito.",
+        "unavailable": "Hindi available ang file na ito",
         "e2eButton": "I-decrypt at i-download",
         "e2eProgress": "Progreso ng pag-decrypt",
         "e2eSaved": "Na-save ang na-decrypt na file.",
@@ -1148,15 +1105,13 @@
         "e2eLimitsTitle": "Ang hindi kayang protektahan ng E2E",
         "e2eLimitHistory": "Maaaring maiwan ang link na may key sa history ng browser, sa naka-sync na data at sa mga mensahe o email na pinagpadalhan nito. Maaaring i-decrypt ng sinumang nakakaalam ng link ang file.",
         "e2eLimitDevice": "Nangyayari ang pag-decrypt sa device na ito. Hindi ito nagpoprotekta laban sa hindi mapagkakatiwalaang device o browser. Hindi naka-encrypt ang mga na-save na file.",
-        "e2eLimitServer": "Hawak ng server ang laki, mga oras at bilang ng download ng file, at ito ang nagbibigay ng programa ng pahinang ito. Nawawalan ng bisa ang proteksyon kapag binago ang programang ibinibigay ng server."
+        "e2eLimitServer": "Hawak ng server ang laki, mga oras at bilang ng download ng file, at ito ang nagbibigay ng programa ng pahinang ito. Nawawalan ng bisa ang proteksyon kapag binago ang programang ibinibigay ng server.",
+        "unavailableHelp": "Suriin ang URL, o magtanong sa may-ari ng file na ito."
     },
     "received": {
-        "badge": "Natanggap",
-        "badgeTitle": "File na natanggap sa pamamagitan ng kahilingan ng file",
         "caption": "Mga natanggap na file",
         "caution": "Dumating ang file na ito sa pamamagitan ng kahilingan ng file. Suriin ang laman bago ito buksan.",
         "downloadTitle": "I-download ang mga natanggap na file",
-        "downloadOf": "I-download ang {{name}}",
         "columns": {
             "comment": "Komento",
             "link": "Link na pinagmulan",
@@ -1196,7 +1151,7 @@
         "scopeLabel": "Mga link na ipapakita",
         "scopes": {
             "all": "Lahat",
-            "mine": "Akin",
+            "mine": "Mga link ko",
             "group": "Mga grupo",
             "member": "Miyembro",
             "shared": "Pangkalahatan",
@@ -1219,8 +1174,7 @@
         "caption": "Mga kahilingan ng file",
         "columns": {
             "title": "Pamagat",
-            "received": "Natanggap",
-            "status": "Katayuan"
+            "received": "Natanggap"
         },
         "status": {
             "accepting": "Tumatanggap",
@@ -1230,13 +1184,9 @@
         "noPassword": "Walang password",
         "noPasswordNote": "Walang password sa pag-access ang link na ito. Makakapagpadala ng file ang sinumang nakakaalam ng URL.",
         "rekeySuggested": "Inirerekomenda ang bagong key",
-        "receivedCount_one": "{{value}} file",
-        "receivedCount_other": "{{value}} na file",
         "files_one": "{{value}} file",
         "files_other": "{{value}} na file",
         "copyUrl": "Kopyahin ang URL",
-        "copyUrlOf": "Kopyahin ang URL ng {{title}}",
-        "detailsOf": "Mga detalye ng {{title}}",
         "copied": "Nakopya ang URL.",
         "empty": "Wala pang kahilingan ng file.",
         "emptyFiltered": "Walang link na tugma sa mga kondisyon.",
@@ -1257,30 +1207,17 @@
             "titleInvalid": "Maglagay ng pamagat na 1 hanggang {{limit}} na character.",
             "note": "Tala",
             "noteHelp": "Ipinapakita nang ganoon din sa pahina ng pagpapadala (walang HTML o Markdown). {{length}} / {{limit}} na character",
-            "siteDefault": "Default ng site ({{value}})",
-            "keepExpiry": "Panatilihin (hanggang {{at}})",
-            "keepNoExpiry": "Panatilihin (walang pag-expire)",
-            "keepValue": "Panatilihin ({{value}})",
-            "keepUnlimited": "Panatilihin (walang limitasyon)",
             "maxFiles": "Pinakamaraming file",
             "maxFileBytes": "Limitasyon bawat file",
-            "filesValue": "Magtakda ng bilang",
-            "filesAmount": "Pinakamaraming file",
             "filesUnit": "na file",
-            "filesInvalid": "Maglagay ng buong bilang na 1 pataas.",
             "filesAtMost": "Maglagay ng hindi hihigit sa {{limit}}.",
-            "bytesValue": "Magtakda ng laki",
-            "bytesAmount": "Limitasyon ng laki bawat file",
             "bytesUnit": "Yunit",
             "bytesInvalid": "Maglagay ng bilang na higit sa 0.",
             "bytesAtMost": "Maglagay ng hindi hihigit sa {{limit}}.",
             "limitsNote": "Mga administrator lang ang makakapagtakda ng lampas sa mga limitasyon ng site o ng walang limitasyon.",
-            "encryption": "Pag-encrypt",
             "encryptionLater": "Ang pagbabago ay para lang sa mga file na matatanggap mula ngayon.",
             "password": "Password sa pag-access",
-            "passwordOn": "Magtakda ng password sa pag-access",
             "passwordRequiredBySite": "Kailangan ng site na ito ng password sa pag-access para sa bawat link.",
-            "newPassword": "Bagong password sa pag-access",
             "passwordHelp": "Ipaalam ito sa mga mag-a-upload sa link na ito sa paraang iba sa URL.",
             "noPasswordWarning": "Makakapagpadala ng file ang sinumang nakakaalam ng URL sa link na walang password sa pag-access.",
             "e2eNote": "Ine-encrypt ng browser na nag-a-upload ang mga file, ang mga pangalan at komento nito. Ang mga recipient lang na nakatanggap ng link key ang makakabukas ng mga natanggap na file. Kailangan ang iyong E2E key para gawin o i-on ito.",
@@ -1290,17 +1227,13 @@
             "title": "Mga miyembro",
             "help": "Ang mga user na miyembro at ang mga miyembro ng grupo ng mga grupong miyembro ay makakahawak ng mga natanggap na file at makakapagbago ng mga setting ng link. Hanggang 50 user at grupo sa kabuuan.",
             "none": "Walang miyembro.",
-            "addUser": "Magdagdag ng user",
-            "addGroup": "Magdagdag ng grupo",
             "searchUsers": "Maghanap ng user",
             "searchGroups": "Maghanap ng grupo",
             "noMatch": "Walang tumugma.",
             "email": "Email address ng user",
             "lookUp": "Hanapin",
             "userNotFound": "Walang user na may ganitong email address.",
-            "myGroups": "Iyong mga grupo",
             "groupName": "Pangalan ng grupo",
-            "lookUpAndAdd": "Hanapin at idagdag",
             "groupNotFound": "Walang grupong may ganitong pangalan.",
             "groupCount_one": "({{count}} miyembro ng grupo)",
             "groupCount_other": "({{count}} na miyembro ng grupo)",
@@ -1313,7 +1246,6 @@
             "back": "Bumalik sa mga kahilingan ng file",
             "edit": "Baguhin ang mga setting",
             "stopped": "Hindi tumatanggap ng file ang link na ito ngayon. Tiyaking tugma ito sa mga setting ng site (mga kahilingan ng file, kinakailangang password sa pag-access, at pag-encrypt).",
-            "url": "URL ng link",
             "urlHelp": "Makakapagpadala ng file sa link na ito ang sinumang nakakaalam ng URL na ito.",
             "urlLabel": "Link ng kahilingan ng file",
             "regenerate": "Maglabas ng bagong URL",
@@ -1323,21 +1255,17 @@
             "createdBy": "Ginawa ni",
             "sharedBy": "Inilipat sa Pangkalahatan ni",
             "passwordSet": "Nakatakda",
-            "e2e": "End-to-end na pag-encrypt (E2E)",
-            "on": "Naka-on",
-            "off": "Naka-off",
             "created": "Ginawa",
             "updated": "In-update",
-            "noNote": "Walang tala.",
             "files": "Mga natanggap na file",
             "filesHidden": "Ang may-ari, mga miyembro, at mga administrator lang ang nakakakita ng mga natanggap na file ng link na ito.",
             "noFiles": "Wala pang dumating na file sa link na ito.",
             "zipAll": "I-download lahat bilang ZIP",
-            "owner": "May-ari",
             "ownerHelp": "Baguhin ang may-ari ng link. Kasama ring lilipat ang mga natanggap na file.",
             "moveToShared": "Ilipat sa Pangkalahatan",
             "moveToSharedTitle": "Ilipat ang link sa Pangkalahatan",
-            "moveToSharedBody": "Ililipat ang link na ito sa Pangkalahatan. Kasama ring lilipat ang mga natanggap nitong file."
+            "moveToSharedBody": "Ililipat ang link na ito sa Pangkalahatan. Kasama ring lilipat ang mga natanggap nitong file.",
+            "returnToMe": "Ibalik sa akin"
         },
         "delete": {
             "title": "Burahin ang {{title}}",
@@ -1377,7 +1305,7 @@
     "requestUpload": {
         "locked": "Protektado ng password sa pag-access ang link na ito.",
         "relocked": "Nagbago ang mga setting ng link. Ilagay muli ang password sa pag-access.",
-        "unavailable": "Hindi tumatanggap ng file ang link na ito ngayon. Suriin ang URL, o magtanong sa may-ari ng link na ito.",
+        "unavailable": "Hindi tumatanggap ng file ang link na ito ngayon",
         "owner": "May-ari",
         "full": "Naabot na ng link na ito ang bilang ng file na tinatanggap nito. Kapag binura mo ang isang file na ipinadala mo, may puwang para sa isa pa.",
         "until": "Tumatanggap ng file hanggang",
@@ -1387,8 +1315,6 @@
         "noFolders": "Hindi maipapadala ang mga folder. Maaari kang pumili ng maraming file.",
         "tooLargeSkipped_one": "Hindi isinama ang {{count}} file na lampas sa limitasyon bawat file ({{limit}}).",
         "tooLargeSkipped_other": "Hindi isinama ang {{count}} na file na lampas sa limitasyon bawat file ({{limit}}).",
-        "staged_one": "File na ipapadala ({{value}})",
-        "staged_other": "Mga file na ipapadala ({{value}})",
         "sameComment": "Parehong komento para sa lahat ng file",
         "applyToAll": "Ilapat sa lahat ng file",
         "commentOf": "Komento para sa {{name}}",
@@ -1409,10 +1335,8 @@
         "myFilesHelp": "Habang tumatanggap ng file ang link na ito, maaari mong palitan ang pangalan ng mga ipinadala mong file, baguhin ang mga komento, at burahin ang mga ito.",
         "downloadOf": "I-download ang {{name}}",
         "rename": "Palitan ang pangalan",
-        "renameOf": "Palitan ang pangalan ng {{name}}",
         "renamed": "Napalitan ang pangalan.",
         "editComment": "I-edit ang komento",
-        "editCommentOf": "I-edit ang komento ng {{name}}",
         "commentSaved": "Nai-save ang komento.",
         "deleteOf": "Burahin ang {{name}}",
         "deleted": "Nabura ang {{name}}.",
@@ -1422,7 +1346,10 @@
         "e2eNoKey": "Hindi pa nagagawa ang key ng link na ito, kaya hindi pa makakapagpadala ng file. Makipag-ugnayan sa may-ari ng link na ito.",
         "e2eNoStorage": "Hindi kayang itago ng browser na ito ang mga key ng mga file na ipinapadala mo, kaya hindi mo na mapapalitan ang pangalan, makokomentohan o mada-download ang mga ito rito pagkatapos.",
         "e2eNoDeviceKey": "Walang key ang device na ito para i-decrypt ang file na ito. Puwede lang itong burahin.",
-        "e2eKeysHelp": "Itinatago lang ang mga key ng mga naka-encrypt na file sa browser na nagpadala ng mga ito, sa anyong hindi mababasa. Sa ibang browser, o pagkatapos burahin ang data nito, hindi na mapapalitan ang pangalan, makokomentohan o mada-download ang mga file."
+        "e2eKeysHelp": "Itinatago lang ang mga key ng mga naka-encrypt na file sa browser na nagpadala ng mga ito, sa anyong hindi mababasa. Sa ibang browser, o pagkatapos burahin ang data nito, hindi na mapapalitan ang pangalan, makokomentohan o mada-download ang mga file.",
+        "unavailableHelp": "Suriin ang URL, o magtanong sa may-ari ng link na ito.",
+        "commentPlaceholder": "Komento (opsyonal)",
+        "stagedLabel": "Mga file na ipapadala"
     },
     "e2e": {
         "intro": "Sa E2E (end-to-end na pag-encrypt), ine-encrypt ang mga file at ang mga pangalan nito sa browser na ito bago ipadala. Hindi mababasa ng server ang nilalaman o ang mga pangalan. Sa iyong E2E key, maipapakita mong muli ang mga link ng iyong mga file sa ibang device at matatanggap mo ang mga key ng mga grupo at ng mga link ng kahilingan ng file.",
@@ -1480,7 +1407,6 @@
             "fingerprint": "Fingerprint ng key",
             "created": "Ginawa",
             "updated": "Na-update",
-            "state": "Sa tab na ito",
             "unlocked": "Naka-unlock",
             "locked": "Naka-lock",
             "lock": "I-lock",
@@ -1575,7 +1501,6 @@
             "storage": "Kung saan iniimbak ang laman ng mga file. Ang mga bagong upload ay napupunta sa upload target."
         },
         "required": "Kailangan",
-        "optional": "Opsiyonal",
         "requiredWithAuth": "Kailangan kapag may authentication",
         "requiredWhen": "Kailangan kapag ang {{setting}} ay {{value}}",
         "range": "Saklaw: {{min}} hanggang {{max}}",
@@ -1597,7 +1522,6 @@
         "applyIpMode": "Ilapat din sa mga dating tala",
         "applyIpModeHelp": "Aalisin o paiikliin din ang mga IP address na nasa database ayon sa napiling paraan. Hindi ito maibabalik.",
         "links": {
-            "none": "Walang link.",
             "label": "Label ng link {{n}}",
             "url": "URL ng link {{n}}",
             "up": "Itaas ang link {{n}}",
@@ -1913,7 +1837,9 @@
         "makeTargetTitle": "Gawing upload target ang {{name}}?",
         "makeTargetConfirm": "Iimbak ang mga bagong upload sa storage na ito. Mananatili sa kinalalagyan ang mga kasalukuyang file.",
         "switched": "Ang {{name}} na ang upload target",
-        "hostOnly": "Para mag-delete ng storage o maglipat ng mga object sa pagitan ng mga storage, gamitin ang CLI sa server host (storage delete, storage move)."
+        "hostOnly": "Para mag-delete ng storage o maglipat ng mga object sa pagitan ng mga storage, gamitin ang CLI sa server host (storage delete, storage move).",
+        "connection": "Koneksyon",
+        "credentials": "Mga credential"
     },
     "status": {
         "reload": "I-reload",
@@ -2012,8 +1938,6 @@
         "request": "Link na tumatanggap ng file",
         "filter": {
             "label": "Filter ng log",
-            "from": "Mula",
-            "to": "Hanggang",
             "ip": "Address ng IP",
             "ipHelp": "Isang address, o network gaya ng 192.0.2.0/24.",
             "fileId": "ID ng file",
@@ -2027,7 +1951,10 @@
             "apply": "I-filter",
             "clear": "I-clear ang mga kondisyon",
             "timeInvalid": "Suriin ang petsa at oras.",
-            "toBeforeFrom": "Dapat mas huli ang katapusan kaysa simula."
+            "toBeforeFrom": "Dapat mas huli ang katapusan kaysa simula.",
+            "period": "Panahon",
+            "more": "Iba pang kundisyon",
+            "moreCount": "Iba pang kundisyon ({{count}})"
         },
         "purge": {
             "open": "I-delete ang mga lumang tala",
@@ -2044,7 +1971,8 @@
             "submit": "I-delete",
             "confirm": "{{kind}}: ide-delete ang mga tala bago ang {{time}}. Hindi ito maibabalik.",
             "done": "Na-delete ang {{count}} na tala"
-        }
+        },
+        "export": "I-export"
     },
     "privacy": {
         "description": "Hanapin ang mga tala ng isang tao gamit ang IP address at iba pang kondisyon, saka i-export, gawing anonymous o i-delete.",
@@ -2054,7 +1982,6 @@
         "target": "Mga talang hahanapin",
         "targetHelp": "Maglagay ng kahit isa.",
         "targetRequired": "Maglagay ng IP address, file ID o ID ng kahilingan ng file.",
-        "events": "Mga event (lahat kapag walang napili)",
         "search": "Hanapin",
         "morePages": "Ipinapakita ang unang 100 na tala.",
         "openInLogs": "Tingnan ang iba sa page ng mga log",

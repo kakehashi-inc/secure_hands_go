@@ -1,10 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox } from './Field';
-import { INPUT } from './styles';
-
-/** How long typing in a search field waits before the list is read, in milliseconds. */
-const SEARCH_DELAY_MS = 300;
+import { SearchField } from './SearchField';
+import { CHECK, CONTROL_HEIGHT } from './styles';
 
 /** The filter of an administration list: a keyword and the deleted rows. */
 export interface ListFilterValue {
@@ -12,48 +9,32 @@ export interface ListFilterValue {
     deleted: boolean;
 }
 
-/** The search field and the "show deleted" switch above an administration list. */
+/** The search, the "show deleted" switch and the action of an administration list in one line. */
 export function ListFilter({
     value,
     onChange,
     searchLabel,
+    action,
 }: {
     value: ListFilterValue;
     onChange: (value: ListFilterValue) => void;
     searchLabel: string;
+    action: ReactNode;
 }) {
     const { t } = useTranslation();
-    const id = useId();
-    const [text, setText] = useState(value.q);
-    useEffect(() => {
-        if (text === value.q) {
-            return;
-        }
-        const id = window.setTimeout(() => onChange({ ...value, q: text }), SEARCH_DELAY_MS);
-        return () => window.clearTimeout(id);
-    }, [text, value, onChange]);
     return (
         <div className='mb-4 flex flex-wrap items-center gap-x-6 gap-y-3'>
-            <div className='w-full max-w-sm'>
-                <label className='sr-only' htmlFor={id}>
-                    {searchLabel}
-                </label>
+            <SearchField value={value.q} onChange={q => onChange({ ...value, q })} label={searchLabel} />
+            <label className={`flex ${CONTROL_HEIGHT} items-center gap-2.5 text-base`}>
                 <input
-                    id={id}
-                    type='search'
-                    className={INPUT}
-                    placeholder={searchLabel}
-                    value={text}
-                    onChange={e => setText(e.currentTarget.value)}
-                    spellCheck={false}
-                    autoCapitalize='none'
+                    type='checkbox'
+                    className={CHECK}
+                    checked={value.deleted}
+                    onChange={e => onChange({ ...value, deleted: e.currentTarget.checked })}
                 />
-            </div>
-            <Checkbox
-                label={t('admin.showDeleted')}
-                checked={value.deleted}
-                onChange={e => onChange({ ...value, deleted: e.currentTarget.checked })}
-            />
+                {t('admin.showDeleted')}
+            </label>
+            <div className='ml-auto'>{action}</div>
         </div>
     );
 }

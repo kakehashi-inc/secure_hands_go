@@ -1,5 +1,14 @@
 import { expect, type Page, type Route } from '@playwright/test';
-import { adminTest as test, createUser, logIn, signedOutContext, watchPage } from './support';
+import {
+    adminTest as test,
+    createUser,
+    expectUploaded,
+    logIn,
+    sendChosen,
+    signedOutContext,
+    uploadPanel,
+    watchPage,
+} from './support';
 
 test.use({ locale: 'en-US' });
 
@@ -52,24 +61,18 @@ test('an E2E file is uploaded, its link opens it without a sign-in and its key i
     const name = `e2e-secret-${Date.now()}.txt`;
     const content = 'only the holder of the link can read this';
     await own.goto('files');
-    const panel = own.getByRole('region', { name: 'Upload', exact: true });
-    if (!(await panel.isVisible())) {
-        await own.getByRole('button', { name: 'Upload', exact: true }).first().click();
-    }
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
-    await panel.getByLabel('Encrypt end to end (E2E)').check();
     await own.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(content) });
+    await uploadPanel(own).getByLabel('Encrypt end to end (E2E)').check();
+    await sendChosen(own);
     // Opening the page again cleared the unlocked key from the tab, so the upload asks for the passphrase first.
     const unlock = own.getByRole('dialog', { name: 'Unlock E2E key' });
     await unlock.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE);
     await unlock.getByRole('button', { name: 'Unlock', exact: true }).click();
-    const queue = own.getByRole('region', { name: 'Uploads', exact: true });
-    await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Done', { timeout: 30_000 });
+    await expectUploaded(own, name);
 
     // The list of the unlocked tab shows the name; the detail shows the link with its key.
     await own.getByRole('link', { name }).click();
-    const link = await own.getByLabel('Download page', { exact: true }).inputValue();
+    const link = await own.getByLabel('Link', { exact: true }).inputValue();
     expect(link).toMatch(/#k=[A-Za-z0-9_-]{43}$/);
     const key = link.slice(link.indexOf('#k=') + 3);
     expect(await storedText(own)).not.toContain(key);

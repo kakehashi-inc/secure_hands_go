@@ -8,9 +8,10 @@ import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DataList } from '../../components/DataList';
 import { EmptyState } from '../../components/EmptyState';
-import { SelectField } from '../../components/Field';
+import { Checkbox } from '../../components/Field';
 import { Forbidden } from '../../components/Forbidden';
 import { LoadError, Skeleton } from '../../components/Loading';
+import { Menu, type MenuItem } from '../../components/Menu';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
 import { useToast } from '../../components/Toast';
@@ -28,16 +29,36 @@ const STATUS_TONE: Record<ApiKey['status'], BadgeTone> = { active: 'success', re
 const PAGE_SIZE = 50;
 
 /** The list of API keys with their operations; the owner column shows with showOwner. */
-export function ApiKeyTable({ keys, showOwner, me }: { keys: readonly ApiKey[]; showOwner: boolean; me: Me }) {
+export function ApiKeyTable({
+    keys,
+    showOwner,
+    me,
+    inset,
+}: {
+    keys: readonly ApiKey[];
+    showOwner: boolean;
+    me: Me;
+    /** Without its own cards, for a list inside a card. */
+    inset?: boolean;
+}) {
     const { t } = useTranslation();
     const toast = useToast();
     const [editing, setEditing] = useState<ApiKey | null>(null);
     const [revoking, setRevoking] = useState<ApiKey | null>(null);
     const [deleting, setDeleting] = useState<ApiKey | null>(null);
     const own = (k: ApiKey) => k.user.id === me.id;
+    const menu = (k: ApiKey): MenuItem[] => [
+        ...(k.status === 'active' && (own(k) || isAdmin(me))
+            ? [{ label: t('apiKeys.revoke'), icon: 'block', danger: true, onSelect: () => setRevoking(k) }]
+            : []),
+        ...(own(k)
+            ? [{ label: t('common.delete'), icon: 'delete', danger: true, onSelect: () => setDeleting(k) }]
+            : []),
+    ];
     return (
         <>
             <DataList
+                inset={inset}
                 caption={t('apiKeys.caption')}
                 rows={keys}
                 rowKey={k => k.id}
@@ -47,10 +68,11 @@ export function ApiKeyTable({ keys, showOwner, me }: { keys: readonly ApiKey[]; 
                         header: t('apiKeys.name'),
                         cell: k => (
                             <>
-                                <span className='break-words'>{k.name}</span>
-                                <code className='mt-0.5 block font-mono text-xs text-muted'>{k.key_prefix}</code>
+                                <span className='wrap-anywhere'>{k.name}</span>
+                                <code className='mt-0.5 block font-mono text-sm text-muted'>{k.key_prefix}</code>
                             </>
                         ),
+                        className: 'min-w-40',
                     },
                     ...(showOwner
                         ? [
@@ -58,6 +80,7 @@ export function ApiKeyTable({ keys, showOwner, me }: { keys: readonly ApiKey[]; 
                                   key: 'owner',
                                   header: t('apiKeys.owner'),
                                   cell: (k: ApiKey) => <UserLabel user={k.user} />,
+                                  className: 'min-w-40',
                               },
                           ]
                         : []),
@@ -97,23 +120,15 @@ export function ApiKeyTable({ keys, showOwner, me }: { keys: readonly ApiKey[]; 
                 ]}
                 actionsHeader={<span className='sr-only'>{t('common.actions')}</span>}
                 actions={k => (
-                    <>
+                    <div className='flex items-center justify-end whitespace-nowrap'>
                         {own(k) && (
-                            <Button size='sm' onClick={() => setEditing(k)}>
+                            <Button size='xs' variant='ghost' onClick={() => setEditing(k)}>
                                 {t('common.edit')}
+                                <span className='sr-only'> {k.name}</span>
                             </Button>
                         )}
-                        {k.status === 'active' && (own(k) || isAdmin(me)) && (
-                            <Button size='sm' onClick={() => setRevoking(k)}>
-                                {t('apiKeys.revoke')}
-                            </Button>
-                        )}
-                        {own(k) && (
-                            <Button size='sm' variant='danger' onClick={() => setDeleting(k)}>
-                                {t('common.delete')}
-                            </Button>
-                        )}
-                    </>
+                        <Menu label={t('files.moreOf', { name: k.name })} items={menu(k)} />
+                    </div>
                 )}
             />
             {editing !== null && (
@@ -165,32 +180,32 @@ function ApiKeys({ me }: { me: Me }) {
     const { data, error, refetch } = useQuery<ApiKeyPage>(key, () =>
         api<ApiKeyPage>('/api-keys', { query: { all: all || undefined, cursor: pages.cursor, limit: PAGE_SIZE } })
     );
-    const createButton = canCreate ? (
-        <Button variant='primary' icon='add' onClick={() => setCreating(true)}>
-            {t('apiKeys.create')}
-        </Button>
-    ) : undefined;
+    const createButton = (variant: 'primary' | 'secondary') =>
+        canCreate ? (
+            <Button variant={variant} icon='add' onClick={() => setCreating(true)}>
+                {t('apiKeys.create')}
+            </Button>
+        ) : undefined;
     return (
         <>
-            <PageHeader title={t('page.apiKeys')} description={t('apiKeys.description')} actions={createButton} />
+            <PageHeader
+                title={t('page.apiKeys')}
+                description={t('apiKeys.description')}
+                actions={createButton('primary')}
+            />
             {isAdmin(me) && (
-                <SelectField
-                    label={t('apiKeys.showing')}
-                    fieldClassName='mb-4 max-w-xs'
-                    value={all ? 'all' : 'own'}
-                    onChange={e => setAll(e.currentTarget.value === 'all')}
-                >
-                    <option value='own'>{t('apiKeys.showOwn')}</option>
-                    <option value='all'>{t('apiKeys.showAll')}</option>
-                </SelectField>
+                <Checkbox
+                    label={t('apiKeys.showAll')}
+                    className='mb-4'
+                    checked={all}
+                    onChange={e => setAll(e.currentTarget.checked)}
+                />
             )}
             {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined &&
                 (data.items.length === 0 && pages.page === 1 ? (
-                    <EmptyState icon='vpn_key' action={createButton}>
-                        {t('apiKeys.empty')}
-                    </EmptyState>
+                    <EmptyState action={createButton('secondary')}>{t('apiKeys.empty')}</EmptyState>
                 ) : (
                     <>
                         <ApiKeyTable keys={data.items} showOwner={all} me={me} />

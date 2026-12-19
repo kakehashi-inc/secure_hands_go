@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { isEnterCommand } from '../lib/enterKey';
 import { Icon } from './Icon';
 import { INPUT } from './styles';
 
@@ -6,8 +7,9 @@ import { INPUT } from './styles';
 const SEARCH_DELAY_MS = 300;
 
 /**
- * A keyword field that reports its text a moment after typing stops. A
- * change of value from outside replaces the text.
+ * A keyword field that reports its text a moment after typing stops, or at
+ * once on Enter, which does not submit a form around it. A change of value
+ * from outside replaces the text.
  */
 export function SearchField({
     value,
@@ -33,7 +35,7 @@ export function SearchField({
         return () => window.clearTimeout(timer);
     }, [text, value, onChange]);
     return (
-        <div className='w-full max-w-md'>
+        <div className='max-w-md min-w-56 flex-1 max-sm:max-w-none'>
             <label htmlFor={id} className='sr-only'>
                 {label}
             </label>
@@ -49,6 +51,12 @@ export function SearchField({
                     placeholder={label}
                     value={text}
                     onChange={e => setText(e.currentTarget.value)}
+                    onKeyDown={e => {
+                        if (isEnterCommand(e)) {
+                            e.preventDefault();
+                            onChange(text);
+                        }
+                    }}
                     spellCheck={false}
                     autoCapitalize='none'
                 />

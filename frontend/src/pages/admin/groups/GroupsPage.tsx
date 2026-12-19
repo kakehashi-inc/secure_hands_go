@@ -38,18 +38,13 @@ export function GroupsPage() {
     const n = (v: number) => formatNumber(v, i18n.language);
     return (
         <>
-            <PageHeader title={t('page.groups')} description={t('groups.description')} actions={createLink} />
-            <ListFilter value={filter} onChange={setFilter} searchLabel={t('groups.search')} />
+            <PageHeader title={t('page.groups')} description={t('groups.description')} />
+            <ListFilter value={filter} onChange={setFilter} searchLabel={t('groups.search')} action={createLink} />
             {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined &&
                 (data.items.length === 0 ? (
-                    <EmptyState
-                        icon='groups'
-                        action={filter.q.trim() === '' && !filter.deleted ? createLink : undefined}
-                    >
-                        {filter.q.trim() === '' ? t('groups.empty') : t('groups.noMatch')}
-                    </EmptyState>
+                    <EmptyState>{filter.q.trim() === '' ? t('groups.empty') : t('groups.noMatch')}</EmptyState>
                 ) : (
                     <>
                         <DataList
@@ -61,15 +56,20 @@ export function GroupsPage() {
                                     key: 'name',
                                     header: t('groups.name'),
                                     cell: g => (
-                                        <Link to={`/admin/groups/${g.id}`} className={TEXT_LINK}>
-                                            {g.deleted_at === null ? g.name : t('groups.deletedName', { name: g.name })}
-                                        </Link>
+                                        <>
+                                            <Link to={`/admin/groups/${g.id}`} className={`${TEXT_LINK} wrap-anywhere`}>
+                                                {g.deleted_at === null
+                                                    ? g.name
+                                                    : t('groups.deletedName', { name: g.name })}
+                                            </Link>
+                                            {g.description !== '' && (
+                                                <span className='line-clamp-2 text-sm font-normal wrap-anywhere text-muted'>
+                                                    {g.description}
+                                                </span>
+                                            )}
+                                        </>
                                     ),
-                                },
-                                {
-                                    key: 'description',
-                                    header: t('groups.descriptionLabel'),
-                                    cell: g => <span className='line-clamp-2 text-muted'>{g.description}</span>,
+                                    className: 'min-w-52',
                                 },
                                 { key: 'members', header: t('groups.memberCount'), cell: g => n(g.member_count) },
                                 {
@@ -79,6 +79,7 @@ export function GroupsPage() {
                                         g.permissions.length === 0
                                             ? t('common.none')
                                             : g.permissions.map(p => t(`permissions.${p}`)).join(', '),
+                                    className: 'min-w-28',
                                 },
                                 { key: 'files', header: t('groups.files'), cell: g => n(g.file_count) },
                                 { key: 'requests', header: t('groups.requests'), cell: g => n(g.request_count) },

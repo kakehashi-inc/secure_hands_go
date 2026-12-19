@@ -1,32 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '../api/client';
-import { setQueryData } from '../api/query';
-import type { Me, Theme } from '../api/types';
-import { errorMessage } from '../lib/errors';
-import { applyTheme, logout, useMe } from '../session/session';
-import { PAGE_BRANDING } from '../site';
+import { logout, useMe } from '../session/session';
 import { Icon } from './Icon';
-import { FOCUS_RING } from './styles';
-import { useToast } from './Toast';
-
-const THEMES: { value: Theme; icon: string }[] = [
-    { value: 'auto', icon: 'brightness_auto' },
-    { value: 'light', icon: 'light_mode' },
-    { value: 'dark', icon: 'dark_mode' },
-];
-
-const ENTRY = `flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-subtle ${FOCUS_RING}`;
+import { CONTROL_HEIGHT, FOCUS_RING, MENU_ENTRY, POPUP } from './styles';
 
 /**
- * The button with the name of the user that opens the user menu: personal
- * settings, the theme, the privacy policy of the site and logout.
+ * The button with the name of the user that opens the user menu: the
+ * personal settings and logout.
  */
 export function UserMenu() {
     const { t } = useTranslation();
     const me = useMe();
-    const toast = useToast();
     const [open, setOpen] = useState(false);
     const panelId = useId();
     const root = useRef<HTMLDivElement>(null);
@@ -55,89 +40,35 @@ export function UserMenu() {
         };
     }, [open]);
 
-    const chooseTheme = async (theme: Theme) => {
-        if (theme === me.theme) {
-            return;
-        }
-        applyTheme(theme);
-        try {
-            setQueryData('me', await api<Me>('/me', { method: 'PATCH', body: { theme } }));
-        } catch (e) {
-            applyTheme(me.theme);
-            toast.error(errorMessage(t, e));
-        }
-    };
-
     return (
-        <div ref={root} className='relative'>
+        <div ref={root} className='relative min-w-0'>
             <button
                 ref={button}
                 type='button'
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpen(o => !o)}
-                className={`flex max-w-[14rem] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-subtle ${FOCUS_RING}`}
+                className={
+                    `flex w-full max-w-56 ${CONTROL_HEIGHT} items-center gap-1 rounded-full py-1.5 pr-2 pl-4 text-base ` +
+                    `font-medium text-ink transition-colors hover:bg-subtle max-sm:max-w-32 max-sm:pl-2 ${FOCUS_RING}`
+                }
             >
-                <Icon name='account_circle' className='text-2xl text-muted' />
-                <span className='truncate'>{me.display_name}</span>
-                <Icon name={open ? 'expand_less' : 'expand_more'} className='text-lg text-muted' />
+                <span className='truncate py-1'>{me.display_name}</span>
+                <Icon name={open ? 'expand_less' : 'expand_more'} className='text-xl text-muted' />
             </button>
             {open && (
-                <div
-                    id={panelId}
-                    className='absolute right-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-2 shadow-lg'
-                >
-                    <div className='border-b border-line px-3 pt-1 pb-3'>
-                        <p className='truncate text-sm font-semibold'>{me.display_name}</p>
-                        <p className='truncate text-xs text-muted'>{me.email}</p>
-                    </div>
-                    <ul className='py-2'>
-                        <li>
-                            <Link to='/account/preferences' className={ENTRY} onClick={() => setOpen(false)}>
-                                <Icon name='settings' className='text-xl text-muted' />
-                                {t('userMenu.settings')}
-                            </Link>
-                        </li>
-                        {PAGE_BRANDING.privacyPolicyUrl !== null && (
-                            <li>
-                                <a href={PAGE_BRANDING.privacyPolicyUrl} className={ENTRY}>
-                                    <Icon name='policy' className='text-xl text-muted' />
-                                    {t('footer.privacyPolicy')}
-                                </a>
-                            </li>
-                        )}
-                    </ul>
-                    <div className='border-t border-line px-3 py-3'>
-                        <p id={`${panelId}-theme`} className='mb-2 text-xs font-medium text-muted'>
-                            {t('settings.theme')}
-                        </p>
-                        <div role='group' aria-labelledby={`${panelId}-theme`} className='grid grid-cols-3 gap-1'>
-                            {THEMES.map(({ value, icon }) => (
-                                <button
-                                    key={value}
-                                    type='button'
-                                    aria-pressed={me.theme === value}
-                                    onClick={() => void chooseTheme(value)}
-                                    className={
-                                        `flex flex-col items-center gap-0.5 rounded-md border px-1 py-1.5 text-xs ${FOCUS_RING} ` +
-                                        (me.theme === value
-                                            ? 'border-accent bg-accent-soft text-ink'
-                                            : 'border-line text-muted hover:bg-subtle hover:text-ink')
-                                    }
-                                >
-                                    <Icon name={icon} className='text-lg' />
-                                    {t(`settings.themes.${value}`)}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                    <div className='border-t border-line pt-2'>
-                        <button type='button' className={ENTRY} onClick={() => void logout()}>
-                            <Icon name='logout' className='text-xl text-muted' />
+                <ul id={panelId} className={`absolute right-0 z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] p-1.5 ${POPUP}`}>
+                    <li>
+                        <Link to='/account' className={MENU_ENTRY} onClick={() => setOpen(false)}>
+                            {t('userMenu.settings')}
+                        </Link>
+                    </li>
+                    <li>
+                        <button type='button' className={MENU_ENTRY} onClick={() => void logout()}>
                             {t('userMenu.logout')}
                         </button>
-                    </div>
-                </div>
+                    </li>
+                </ul>
             )}
         </div>
     );

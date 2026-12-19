@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { AccessLogEntry, AuditLogEntry } from '../../../api/types';
@@ -8,21 +9,42 @@ import { formatLogDateTime } from '../../../i18n/format';
 import { actorText, targetPath } from '../../../lib/logQuery';
 import { isAdmin, useMe } from '../../../session/session';
 
+interface LogListProps<T> {
+    rows: readonly T[];
+    caption: string;
+    /** Without its own cards, for a list inside a card. */
+    inset?: boolean;
+}
+
 /** The user agent of a record, cut to one line with the whole text as its title. */
 function UserAgent({ value }: { value: string | null }) {
     if (value === null) {
         return <span className='text-muted'>-</span>;
     }
     return (
-        <span title={value} className='line-clamp-2 text-xs break-all'>
+        <span title={value} className='line-clamp-2 text-sm wrap-anywhere'>
             {value}
+        </span>
+    );
+}
+
+/** The name of an event, such as request.upload_completed, which breaks after a dot or an underscore. */
+function EventName({ name }: { name: string }) {
+    return (
+        <span className='font-mono text-sm'>
+            {name.split(/(?<=[._])/).map((part, i) => (
+                <Fragment key={i}>
+                    {i > 0 && <wbr />}
+                    {part}
+                </Fragment>
+            ))}
         </span>
     );
 }
 
 /** The IP address of a record, or a dash when none is kept. */
 function Ip({ value }: { value: string | null }) {
-    return value === null ? <span className='text-muted'>-</span> : <span className='font-mono text-xs'>{value}</span>;
+    return value === null ? <span className='text-muted'>-</span> : <span className='font-mono text-sm'>{value}</span>;
 }
 
 /**
@@ -30,12 +52,14 @@ function Ip({ value }: { value: string | null }) {
  * user), event with its details, result, target (a link to its page when
  * the viewer can open one) and IP address. Event names stay in English.
  */
-export function AuditLogList({ rows, caption }: { rows: readonly AuditLogEntry[]; caption: string }) {
+export function AuditLogList({ rows, caption, inset }: LogListProps<AuditLogEntry>) {
     const { t } = useTranslation();
     const me = useMe();
     const admin = isAdmin(me);
     return (
         <DataList
+            inset={inset}
+            tableFrom='wide'
             caption={caption}
             rows={rows}
             rowKey={r => r.id}
@@ -44,17 +68,17 @@ export function AuditLogList({ rows, caption }: { rows: readonly AuditLogEntry[]
                     key: 'time',
                     header: t('logs.time'),
                     cell: r => formatLogDateTime(r.occurred_at, me.timezone),
-                    className: 'whitespace-nowrap font-mono text-xs',
+                    className: 'whitespace-nowrap font-mono text-sm',
                 },
                 {
                     key: 'actor',
                     header: t('logs.actor'),
                     cell: r => (
-                        <span className='break-all'>
+                        <span className='wrap-anywhere'>
                             {actorText(r)}
                             {r.actor_deleted && <span className='text-muted'> {t('logs.deletedActor')}</span>}
                             {r.api_key_prefix !== null && (
-                                <span className='block font-mono text-xs text-muted'>{r.api_key_prefix}</span>
+                                <span className='block font-mono text-sm text-muted'>{r.api_key_prefix}</span>
                             )}
                         </span>
                     ),
@@ -64,11 +88,11 @@ export function AuditLogList({ rows, caption }: { rows: readonly AuditLogEntry[]
                     header: t('logs.event'),
                     cell: r => (
                         <>
-                            <span className='font-mono text-xs break-all'>{r.action}</span>
+                            <EventName name={r.action} />
                             {Object.keys(r.details).length > 0 && (
                                 <details className='mt-1'>
-                                    <summary className='cursor-pointer text-xs text-muted'>{t('logs.details')}</summary>
-                                    <pre className='mt-1 max-w-sm overflow-x-auto rounded bg-subtle p-2 text-xs whitespace-pre-wrap break-all'>
+                                    <summary className='cursor-pointer text-sm text-muted'>{t('logs.details')}</summary>
+                                    <pre className='mt-1 max-w-sm overflow-x-auto rounded bg-subtle p-2 text-sm whitespace-pre-wrap break-all'>
                                         {JSON.stringify(r.details, null, 2)}
                                     </pre>
                                 </details>
@@ -96,11 +120,11 @@ export function AuditLogList({ rows, caption }: { rows: readonly AuditLogEntry[]
                         const path = targetPath(r.target_type, r.target_id);
                         const linked = path !== null && (admin || !path.startsWith('/admin/'));
                         return linked ? (
-                            <Link to={path} className={`${TEXT_LINK} font-mono text-xs`}>
+                            <Link to={path} className={`${TEXT_LINK} font-mono text-sm`}>
                                 {text}
                             </Link>
                         ) : (
-                            <span className='font-mono text-xs'>{text}</span>
+                            <span className='font-mono text-sm'>{text}</span>
                         );
                     },
                 },
@@ -114,11 +138,13 @@ export function AuditLogList({ rows, caption }: { rows: readonly AuditLogEntry[]
  * The rows of the access log: time, event, file and file request (links to
  * their pages), IP address and user agent. Event names stay in English.
  */
-export function AccessLogList({ rows, caption }: { rows: readonly AccessLogEntry[]; caption: string }) {
+export function AccessLogList({ rows, caption, inset }: LogListProps<AccessLogEntry>) {
     const { t } = useTranslation();
     const me = useMe();
     return (
         <DataList
+            inset={inset}
+            tableFrom='wide'
             caption={caption}
             rows={rows}
             rowKey={r => r.id}
@@ -127,12 +153,12 @@ export function AccessLogList({ rows, caption }: { rows: readonly AccessLogEntry
                     key: 'time',
                     header: t('logs.time'),
                     cell: r => formatLogDateTime(r.occurred_at, me.timezone),
-                    className: 'whitespace-nowrap font-mono text-xs',
+                    className: 'whitespace-nowrap font-mono text-sm',
                 },
                 {
                     key: 'event',
                     header: t('logs.event'),
-                    cell: r => <span className='font-mono text-xs break-all'>{r.event}</span>,
+                    cell: r => <EventName name={r.event} />,
                 },
                 {
                     key: 'file',
@@ -141,7 +167,7 @@ export function AccessLogList({ rows, caption }: { rows: readonly AccessLogEntry
                         r.file_id === null ? (
                             <span className='text-muted'>-</span>
                         ) : (
-                            <Link to={`/files/${r.file_id}`} className={`${TEXT_LINK} break-all`}>
+                            <Link to={`/files/${r.file_id}`} className={`${TEXT_LINK} wrap-anywhere`}>
                                 {r.file_name ?? `#${r.file_id}`}
                             </Link>
                         ),
@@ -153,7 +179,7 @@ export function AccessLogList({ rows, caption }: { rows: readonly AccessLogEntry
                         r.file_request_id === null ? (
                             <span className='text-muted'>-</span>
                         ) : (
-                            <Link to={`/requests/${r.file_request_id}`} className={`${TEXT_LINK} break-all`}>
+                            <Link to={`/requests/${r.file_request_id}`} className={`${TEXT_LINK} wrap-anywhere`}>
                                 {r.request_title ?? `#${r.file_request_id}`}
                             </Link>
                         ),

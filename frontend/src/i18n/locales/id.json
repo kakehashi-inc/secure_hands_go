@@ -9,8 +9,6 @@
         "notFound": "Halaman tidak ditemukan",
         "passwordChange": "Ubah kata sandi",
         "account": "Pengaturan pribadi",
-        "preferences": "Profil dan tampilan",
-        "security": "Masuk dan keamanan",
         "twoFactorSetup": "Siapkan autentikasi dua faktor",
         "apiKeys": "Kunci API",
         "users": "Pengguna",
@@ -25,7 +23,9 @@
         "privacy": "Permintaan data pribadi",
         "passwordForgot": "Atur ulang kata sandi",
         "passwordReset": "Tetapkan kata sandi baru",
-        "legal": "Lisensi sumber terbuka"
+        "legal": "Lisensi sumber terbuka",
+        "sessions": "Perangkat yang masuk",
+        "access": "Penyimpanan dan izin"
     },
     "notFound": {
         "description": "Periksa URL-nya.",
@@ -65,7 +65,10 @@
         "pagination": "Penomoran halaman",
         "page": "Halaman {{page}}",
         "previous": "Sebelumnya",
-        "next": "Berikutnya"
+        "next": "Berikutnya",
+        "moreActions": "Tindakan lain",
+        "advanced": "Pengaturan lanjutan",
+        "optional": "Opsional"
     },
     "nav": {
         "label": "Menu utama",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "Nama tampilan",
-        "loginId": "Alamat email (ID masuk)",
         "language": "Bahasa",
         "languageMachine": "{{name}} (terjemahan mesin)",
         "timezone": "Zona waktu",
@@ -151,17 +153,11 @@
         "admin": "Administrator",
         "user": "Pengguna"
     },
-    "timezone": {
-        "search": "Cari zona waktu"
-    },
     "preferences": {
         "profile": "Profil",
-        "autoSave": "Perubahan langsung disimpan.",
         "saved": "Tersimpan",
-        "emailOnSecurity": "Lihat di Masuk dan keamanan",
         "display": "Tampilan",
         "access": "Peran dan izin",
-        "permissions": "Izin efektif",
         "adminHasAll": "Administrator memiliki semua izin.",
         "noPermissions": "Anda tidak memiliki izin.",
         "direct": "Diberikan langsung kepada Anda",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "Grup ini tidak memberikan izin apa pun.",
         "members": "Anggota grup",
         "list": "Daftar file",
-        "listDescription_other": "Pilih hingga {{count}} filter yang sering dipakai untuk bagian atas daftar.",
         "chips": "Chip filter yang sering dipakai",
         "chipsCount_other": "{{count}} dari {{max}} dipilih",
         "shortcuts": "Pintasan keyboard",
         "shortcutsDescription": "Di daftar, tekan \"/\" untuk kolom pencarian dan \"?\" untuk daftar pintasan."
     },
     "security": {
-        "email": "Alamat email (ID masuk)",
+        "email": "Alamat email",
         "emailChangeAsk": "Minta administrator untuk mengubah alamat email Anda.",
         "emailChangeAdmin": "Untuk mengubah alamat email Anda, minta administrator lain atau jalankan secure_hands user update di host server.",
         "password": "Kata sandi",
@@ -195,7 +190,7 @@
         "revokeOthers": "Keluarkan semua sesi lain",
         "revokeOthersConfirm": "Semua sesi kecuali browser ini dikeluarkan. Kunci API tidak dicabut.",
         "revokedOthers": "Semua sesi lain telah dikeluarkan",
-        "changeEmail": "Ubah",
+        "changeEmail": "Ubah alamat email",
         "newEmail": "Alamat email baru",
         "newEmailHelp": "Kode konfirmasi dikirim ke alamat baru. Alamat Anda tetap sama sampai Anda memasukkan kode.",
         "sendCode": "Kirim kode konfirmasi",
@@ -208,7 +203,8 @@
         "resendCode": "Kirim ulang kode",
         "codeResent": "Kode konfirmasi telah dikirim ulang",
         "cancelChange": "Batalkan perubahan",
-        "emailChanged": "Alamat email Anda telah diubah"
+        "emailChanged": "Alamat email Anda telah diubah",
+        "change": "Ubah"
     },
     "twoFactor": {
         "title": "Autentikasi dua faktor",
@@ -233,7 +229,7 @@
         "enabled": "Autentikasi dua faktor aktif",
         "recoveryRemaining": "Kode pemulihan yang belum dipakai: {{remaining}}",
         "recoveryLow": "Hanya tersisa sedikit kode pemulihan yang belum dipakai. Buat kode pemulihan baru.",
-        "recoveryLowLink": "Buka Masuk dan keamanan",
+        "recoveryLowLink": "Buka Pengaturan pribadi",
         "regenerate": "Kode pemulihan baru",
         "regenerateConfirm": "Sepuluh kode pemulihan baru akan dibuat. Semua kode pemulihan saat ini langsung tidak berlaku.",
         "disable": "Nonaktifkan",
@@ -247,7 +243,8 @@
             "print": "Cetak",
             "kept": "Saya sudah menyimpannya di tempat yang aman",
             "done": "Selesai"
-        }
+        },
+        "open": "Pengaturan"
     },
     "sessions": {
         "caption": "Sesi browser",
@@ -272,15 +269,11 @@
         "nameHelp": "Beri nama yang menjelaskan kegunaan kunci (hingga 100 karakter).",
         "owner": "Pengguna",
         "scopes": "Cakupan",
-        "customScopes": "Operasi yang diizinkan",
         "scopesReduce": "Cakupan (hanya dapat dikurangi)",
         "presets": {
             "readOnly": "Hanya baca",
-            "readOnlyHelp": "Membaca file, permintaan file, dan akun Anda.",
             "upload": "Unggah",
-            "uploadHelp": "Membaca dan mengunggah file.",
             "all": "Semua izin Anda",
-            "allHelp": "Mengizinkan setiap operasi yang dapat Anda lakukan.",
             "custom": "Pilih satu per satu"
         },
         "lifetime": "Kedaluwarsa",
@@ -297,9 +290,7 @@
             "revoked": "Dicabut",
             "expired": "Kedaluwarsa"
         },
-        "showing": "Kunci yang ditampilkan",
-        "showOwn": "Kunci saya",
-        "showAll": "Kunci semua pengguna",
+        "showAll": "Tampilkan kunci semua pengguna",
         "empty": "Tidak ada kunci API.",
         "edit": "Edit kunci API",
         "revoke": "Cabut",
@@ -393,7 +384,6 @@
         "deleted": "Pengguna yang dihapus: {{name}}",
         "anonymized": "Pengguna yang dihapus #{{id}}",
         "permissions": "Izin",
-        "allPermissions": "Semua",
         "groups": "Grup",
         "totp": "Autentikasi dua faktor",
         "totpOn": "Aktif",
@@ -401,9 +391,7 @@
         "lastLogin": "Terakhir masuk",
         "neverLoggedIn": "Belum pernah",
         "files": "File",
-        "state": "Status",
         "states": {
-            "active": "Aktif",
             "passwordChange": "Menunggu perubahan kata sandi",
             "deleted": "Dihapus"
         },
@@ -417,12 +405,8 @@
         "password": "Kata sandi",
         "mustChange": "Wajibkan perubahan kata sandi saat masuk berikutnya",
         "adminHelp": "Administrator memiliki semua izin dan mengelola pengguna serta pengaturan.",
-        "permissionsDefault": "Bawaan situs",
-        "permissionsCustom": "Pilih",
-        "permissionsChoose": "Izin yang diberikan",
         "siteDefault": "Bawaan situs",
         "quota": "Batas penyimpanan",
-        "quotaDefault": "Bawaan situs",
         "quotaUnlimited": "Tanpa batas",
         "quotaCustom": "Tetapkan batas",
         "quotaAmount": "Jumlah batas penyimpanan",
@@ -438,7 +422,6 @@
         "deletedAt": "Dihapus",
         "deletedReadOnly": "Pengguna yang dihapus tidak dapat diubah.",
         "profile": "Profil",
-        "selfEmail": "Ubah alamat email Anda sendiri di pengaturan pribadi",
         "emailChangeHelp": "Perubahan langsung berlaku. Email konfirmasi tidak dikirim.",
         "access": "Peran dan izin",
         "changeRole": "Ubah peran",
@@ -458,8 +441,7 @@
         "removeTitle": "Keluarkan dari {{group}}?",
         "removeConfirm": "Apa yang dimiliki grup tetap menjadi milik grup.",
         "removedFromGroup": "Dikeluarkan dari {{group}}",
-        "security": "Kata sandi",
-        "selfPassword": "Ubah kata sandi Anda sendiri di pengaturan pribadi.",
+        "security": "Kata sandi dan autentikasi dua faktor",
         "reissue": "Terbitkan ulang kata sandi",
         "reissueHelp": "Menerbitkan kata sandi baru dan mewajibkan perubahan saat masuk berikutnya. Semua sesi pengguna ini dikeluarkan.",
         "newPassword": "Kata sandi baru",
@@ -477,7 +459,6 @@
         "sessionsRevoked": "Semua sesi telah dikeluarkan",
         "apiKeys": "Kunci API",
         "noApiKeys": "Pengguna ini tidak memiliki kunci API.",
-        "danger": "Zona berbahaya",
         "delete": "Hapus pengguna",
         "deleteHelp": "Pengguna yang dihapus tidak dapat dipulihkan.",
         "deleteTitle": "Hapus {{name}}?",
@@ -487,7 +468,14 @@
         "anonymizeHelp": "Menghapus alamat email dan nama tampilan, serta alamat IP dan User-Agent dari catatan tindakan pengguna ini. Tidak dapat dibatalkan.",
         "anonymize": "Anonimkan",
         "anonymizeConfirm": "Anonimkan pengguna ini? Alamat email, nama tampilan, data autentikasi dua faktor, sesi, dan kunci API akan dihapus, dan nama pelaku di log audit akan diganti. Tidak dapat dibatalkan.",
-        "anonymizedToast": "Pengguna telah dianonimkan"
+        "anonymizedToast": "Pengguna telah dianonimkan",
+        "tabsLabel": "Bagian pengguna",
+        "tabs": {
+            "basic": "Umum",
+            "access": "Izin dan grup",
+            "login": "Login dan kunci API"
+        },
+        "ownSettings": "Ubah di pengaturan pribadi"
     },
     "groups": {
         "description": "Berikan izin kepada grup dan biarkan anggota grup bekerja bersama dengannya.",
@@ -501,11 +489,10 @@
         "memberCount": "Anggota grup",
         "permissions": "Izin",
         "permissionsHelp": "Setiap anggota grup menerima izin ini.",
-        "permissionsChoose": "Izin yang diberikan",
         "savePermissions": "Simpan izin",
-        "files": "File yang dimiliki",
-        "requests": "Permintaan file yang dimiliki",
-        "totalSize": "Total ukuran file yang dimiliki",
+        "files": "File",
+        "requests": "Permintaan file",
+        "totalSize": "Total ukuran",
         "groupKey": "Sidik jari kunci grup",
         "noGroupKey": "Belum dibuat",
         "keyHolders": "Anggota grup yang memegang kunci grup",
@@ -513,7 +500,6 @@
         "deletedAt": "Dihapus",
         "empty": "Tidak ada grup.",
         "noMatch": "Tidak ada grup yang cocok.",
-        "initialMembers": "Alamat email anggota grup",
         "initialMembersHelp": "Satu per baris atau dipisahkan dengan koma. Anda juga dapat menambahkannya nanti.",
         "memberNotFound": "Tidak ada pengguna dengan alamat email ini.",
         "backToList": "Kembali ke grup",
@@ -530,7 +516,6 @@
         "removeTitle": "Keluarkan {{name}} dari grup?",
         "removeConfirm": "Apa yang dimiliki grup tetap menjadi milik grup.",
         "memberRemoved": "{{name}} telah dikeluarkan",
-        "danger": "Zona berbahaya",
         "delete": "Hapus grup",
         "deleteHelp": "Grup yang dihapus tidak dapat dipulihkan.",
         "deleteTitle": "Hapus {{name}}?",
@@ -615,7 +600,9 @@
         "timeInvalid": "Masukkan jam dari 0 sampai 23 dan menit dari 0 sampai 59.",
         "timeZone": "Zona waktu: {{zone}}",
         "timeZoneOffset": "Zona waktu: {{zone}} ({{offset}})",
-        "startOfDay": "Tanpa jam, awal hari (00:00:00) yang digunakan."
+        "startOfDay": "Tanpa jam, awal hari (00:00:00) yang digunakan.",
+        "from": "Dari",
+        "to": "Sampai"
     },
     "owner": {
         "shared": "Bersama",
@@ -641,55 +628,51 @@
         "images": "Gambar"
     },
     "limits": {
-        "choose": "Pilih",
-        "count": "Jumlah",
-        "countInvalid": "Masukkan bilangan bulat dalam rentang yang diizinkan.",
-        "countRange": "1 sampai {{max}} kali",
-        "customCount": "Masukkan jumlah",
         "customDate": "Masukkan tanggal dan waktu",
         "days_other": "{{count}} hari",
-        "times_other": "{{count}} kali",
         "downloads": "Batas unduhan",
         "expiry": "Kedaluwarsa",
         "expiryDate": "Tanggal dan waktu kedaluwarsa",
-        "group": "Grup",
-        "noExpiry": "Tanpa kedaluwarsa",
         "unlimited": "Tidak terbatas",
-        "owner": "Pemilik",
-        "ownerGroup": "Salah satu grup Anda",
-        "ownerMine": "Anda",
+        "owner": "Simpan di",
+        "ownerGroup": "Grup",
+        "ownerMine": "File saya",
         "password": "Kata sandi",
-        "passwordOn": "Lindungi dengan kata sandi",
-        "passwordPerBatch": "File yang ditambahkan dalam satu kali seret atau pilih mendapat kata sandi yang sama. Kata sandi tidak disimpan untuk unggahan berikutnya.",
         "tooLate_other": "Pilih kedaluwarsa dalam {{count}} hari.",
-        "tooSoon": "Pilih kedaluwarsa paling cepat satu menit dari sekarang."
+        "tooSoon": "Pilih kedaluwarsa paling cepat satu menit dari sekarang.",
+        "unitDays_other": "hari",
+        "unitTimes_other": "kali",
+        "label": "Batas",
+        "expiryUnit": "Satuan kedaluwarsa",
+        "outOfRange": "Masukkan bilangan bulat dari {{min}} sampai {{max}}.",
+        "passwordGenerate": "Buat kata sandi",
+        "passwordAgain": "Buat yang lain",
+        "passwordCopy": "Salin kata sandi",
+        "passwordShow": "Tampilkan kata sandi",
+        "passwordHide": "Sembunyikan kata sandi"
     },
     "upload": {
         "adjusted": {
             "expiry": "Kedaluwarsa terakhir Anda, {{from}}, melebihi batas sehingga diatur menjadi {{to}}.",
             "downloads": "Batas unduhan terakhir Anda, {{from}}, melebihi batas sehingga diatur menjadi {{to}}.",
-            "noExpiryNotAllowed": "Tanpa kedaluwarsa tidak lagi diizinkan. Pilih kedaluwarsa.",
-            "unlimitedNotAllowed": "Unduhan tanpa batas tidak lagi diizinkan. Pilih batas unduhan.",
-            "sharedNotAllowed": "Anda tidak lagi memiliki izin untuk menyimpan ke Bersama, sehingga pemiliknya diatur menjadi Anda.",
-            "groupNotAllowed": "Grup dari unggahan terakhir Anda tidak dapat dipilih, sehingga pemiliknya diatur menjadi Anda.",
+            "noExpiryNotAllowed": "Tanpa kedaluwarsa tidak lagi diizinkan, sehingga kedaluwarsa telah diatur.",
+            "unlimitedNotAllowed": "Unduhan tanpa batas tidak lagi diizinkan, sehingga batas unduhan telah diatur.",
+            "sharedNotAllowed": "Anda tidak lagi memiliki izin untuk menyimpan ke Bersama, sehingga file disimpan di File saya.",
+            "groupNotAllowed": "Grup dari unggahan terakhir Anda tidak dapat dipilih, sehingga file disimpan di File saya.",
             "serverEncryptionRequired": "Situs kini mewajibkan enkripsi sisi server, jadi enkripsi diaktifkan.",
             "serverEncryptionUnavailable": "Enkripsi sisi server tidak dapat digunakan lagi, jadi enkripsi dinonaktifkan."
         },
         "button": "Unggah",
-        "hidePanel": "Sembunyikan panel unggahan",
         "panel": "Unggah file",
         "choose": "Pilih file",
-        "chooseLimits": "Pilih kedaluwarsa dan batas unduhan.",
         "enterPassword": "Masukkan kata sandi.",
-        "dropHere": "Letakkan file di sini",
+        "dropHere": "Seret dan letakkan file di sini, atau",
         "pasteHint": "Anda juga dapat menempelkan file atau teks di halaman ini untuk mengunggahnya.",
         "pasteEmpty": "Konten yang ditempel kosong.",
         "foldersSkipped_other": "Folder tidak didukung, sehingga {{count}} folder dilewati.",
         "tooMany_other": "Anda dapat mengunggah hingga {{count}} file sekaligus.",
         "limitsNote_other": "Hingga {{size}} per file dan {{count}} file sekaligus",
-        "confirmTitle": "Unggah banyak file",
         "confirmStart": "Unggah",
-        "confirmMany_other": "Unggah {{count}} file (total {{size}})?",
         "queue": "Unggahan",
         "summary": "{{done}} dari {{total}} selesai",
         "summaryRemaining": "{{done}} dari {{total}} selesai, sekitar {{duration}} lagi",
@@ -746,7 +729,11 @@
         "e2eNoKey": "Anda tidak memiliki kunci E2E, sehingga tautan hanya ditampilkan sekali saat unggahan selesai.",
         "e2eUnlock": "Buka kunci E2E Anda untuk mengunggah dengan E2E.",
         "e2eNoGroupKeyTitle": "Grup belum memiliki kunci",
-        "e2eNoGroupKey": "Karena grup belum memiliki kunci, anggota lain tidak dapat menampilkan lagi tautan file ini. Tautan hanya ditampilkan sekali saat unggahan selesai."
+        "e2eNoGroupKey": "Karena grup belum memiliki kunci, anggota lain tidak dapat menampilkan lagi tautan file ini. Tautan hanya ditampilkan sekali saat unggahan selesai.",
+        "chosen": "File yang dipilih",
+        "removeChosen": "Hapus {{name}}",
+        "removeAll": "Hapus semua",
+        "chosenCount_other": "{{count}} file ({{size}})"
     },
     "encryption": {
         "server": "Enkripsi di server",
@@ -754,7 +741,8 @@
         "serverRequired": "Situs mewajibkan enkripsi ini.",
         "e2e": "Enkripsi ujung ke ujung (E2E)",
         "e2eHelp": "File dienkripsi di browser ini sebelum dikirim. Server tidak dapat membaca isi maupun namanya. Pratinjau dan tautan langsung gambar tidak tersedia.",
-        "e2eRequired": "Diwajibkan oleh pengaturan situs."
+        "e2eRequired": "Diwajibkan oleh pengaturan situs.",
+        "label": "Enkripsi"
     },
     "share": {
         "title": "Bagikan {{name}}",
@@ -765,7 +753,6 @@
             "hotlink": "Tautan tampilan gambar langsung (hotlink)"
         },
         "url": "URL",
-        "qr": "Kode QR",
         "qrLabel": "Kode QR tautan ke {{name}}",
         "saveQr": "Simpan sebagai gambar",
         "otherApps": "Bagikan dengan aplikasi lain",
@@ -808,7 +795,7 @@
         "scopeLabel": "File yang ditampilkan",
         "scopes": {
             "all": "Semua",
-            "mine": "Milik saya",
+            "mine": "File saya",
             "group": "Grup",
             "shared": "Bersama",
             "others": "Orang lain"
@@ -857,8 +844,7 @@
             "password": "Kata sandi",
             "server": "Enkripsi sisi server",
             "e2e": "E2E",
-            "hotlink": "Tautan gambar langsung",
-            "group": "Grup"
+            "hotlink": "Tautan gambar langsung"
         },
         "status": {
             "expired": "Tidak aktif (kedaluwarsa)",
@@ -880,9 +866,7 @@
             "other": "Lainnya"
         },
         "copyLink": "Salin tautan",
-        "copyLinkOf": "Salin tautan {{name}}",
         "share": "Bagikan",
-        "shareOf": "Bagikan {{name}}",
         "moreOf": "Tindakan untuk {{name}}",
         "details": "Rincian",
         "download": "Unduh",
@@ -899,7 +883,7 @@
         "empty": {
             "search": "Tidak ada file yang cocok dengan \"{{q}}\".",
             "filtered": "Tidak ada file yang cocok dengan filter.",
-            "mine": "Belum ada file. Letakkan file di panel di atas, atau tempelkan di halaman ini untuk mengunggahnya.",
+            "mine": "Belum ada file.",
             "group": "Grup Anda tidak memiliki file.",
             "shared": "Tidak ada file di Bersama.",
             "others": "Tidak ada file milik orang lain."
@@ -967,7 +951,6 @@
         "owner": "Pemilik",
         "ownerGroup": "Grup pemilik",
         "uploadedBy": "Diunggah oleh",
-        "byEmail": "Cari pengguna berdasarkan alamat email.",
         "find": "Cari",
         "userNotFound": "Tidak ada pengguna dengan alamat email ini.",
         "userId": "Pengguna #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "Rincian file",
         "preview": "Pratinjau {{name}}",
-        "sections": {
-            "share": "Berbagi",
-            "limits": "Batasan",
-            "hotlink": "Tautan tampilan gambar langsung (hotlink)",
-            "replace": "Ganti konten",
-            "info": "Informasi",
-            "owner": "Pemilik",
-            "e2e": "Enkripsi ujung ke ujung (E2E)"
-        },
         "inactive": {
             "expired": "File ini telah kedaluwarsa dan tidak dapat diunduh. Ubah kedaluwarsa untuk menggunakannya lagi.",
             "exhausted": "Tidak ada sisa unduhan, sehingga file tidak dapat diunduh. Ubah batas unduhan untuk menggunakannya lagi."
@@ -1033,13 +1007,6 @@
         "regenerated": "Tautan dibuat ulang.",
         "name": "Nama",
         "nameRequired": "Masukkan nama.",
-        "keep": "Biarkan apa adanya",
-        "passwordKeep": "Pertahankan",
-        "passwordNone": "Tidak ada",
-        "passwordSet": "Tetapkan",
-        "passwordChange": "Ubah",
-        "passwordRemove": "Hapus",
-        "newPassword": "Kata sandi baru",
         "type": "Jenis",
         "updated": "Diperbarui",
         "downloadCount": "Jumlah unduhan",
@@ -1049,16 +1016,13 @@
         "discardBody": "Buang perubahan yang belum disimpan?",
         "discard": "Buang",
         "hotlinkLossTitle": "Tautan gambar langsung akan dihapus",
-        "hotlinkLossBody": "Dengan perubahan ini, file tidak dapat lagi memiliki tautan gambar langsung, sehingga tautan tersebut akan dihapus."
+        "hotlinkLossBody": "Dengan perubahan ini, file tidak dapat lagi memiliki tautan gambar langsung, sehingga tautan tersebut akan dihapus.",
+        "passwordKept": "Sudah diatur",
+        "link": "Tautan"
     },
     "duplicate": {
         "title": "Duplikat file",
         "description": "Membuat salinan {{name}} ({{size}}) sebagai file lain dengan URL baru. Jumlah unduhannya dimulai dari 0.",
-        "required": "Sumber tidak memiliki kedaluwarsa atau sisa unduhan untuk dipertahankan, jadi pilihlah.",
-        "keepExpiry": "Sama dengan sumber",
-        "keepNoExpiry": "Sama dengan sumber (tanpa kedaluwarsa)",
-        "keepDownloads_other": "Sama dengan sumber (sisa {{value}})",
-        "keepUnlimited": "Sama dengan sumber (tidak terbatas)",
         "expiryCapped_other": "Kedaluwarsa sumber melebihi batas, sehingga menjadi {{count}} hari dari sekarang.",
         "downloadsCapped_other": "Sisa unduhan sumber melebihi batas, sehingga menjadi {{count}}.",
         "passwordKept": "Kata sandinya sama dengan sumber.",
@@ -1068,8 +1032,6 @@
     "transfer": {
         "title": "Ubah pemilik",
         "target": "Pemilik baru",
-        "toMe": "Anda",
-        "toGroup": "Grup",
         "toUser": "Pengguna lain",
         "email": "Alamat email pengguna",
         "note": "Bisa atau tidaknya Anda mengubahnya bergantung pada izin dan grup Anda.",
@@ -1085,9 +1047,6 @@
     "replace": {
         "keeps": "URL, kedaluwarsa, sisa unduhan, jumlah unduhan, dan kata sandi tetap sama. Namanya menjadi nama konten baru.",
         "keepsEncryption": "Enkripsinya menjadi sama dengan file yang Anda pilih.",
-        "upload": "Ganti dengan file baru",
-        "fromFile": "Ganti dengan file Anda yang lain",
-        "fromFileTitle": "Ganti dengan file Anda yang lain",
         "searchMine": "Cari file Anda berdasarkan nama",
         "source": "Sumber",
         "sourceDescription": "{{size}}, enkripsi: {{encryption}}",
@@ -1096,21 +1055,21 @@
         "done": "Konten diganti.",
         "started": "Mulai mengganti dengan {{name}}.",
         "e2eNewKey": "Isi baru dienkripsi ujung ke ujung dengan kunci baru, sehingga bagian tautan setelah #k= (kuncinya) berubah. Kirim lagi URL beserta kuncinya; bagian lain URL tetap sama.",
-        "e2eToPlain": "Setelah diganti, file tidak lagi dienkripsi ujung ke ujung, dan URL tanpa kunci dapat membaca isinya."
+        "e2eToPlain": "Setelah diganti, file tidak lagi dienkripsi ujung ke ujung, dan URL tanpa kunci dapat membaca isinya.",
+        "fromNew": "File baru",
+        "fromExisting": "File yang sudah diunggah",
+        "title": "Ganti konten"
     },
     "download": {
-        "locked": "File ini dilindungi kata sandi.",
+        "locked": "File ini dilindungi kata sandi",
         "password": "Kata sandi unduhan",
         "passwordRequired": "Masukkan kata sandi.",
-        "unlock": "Buka kunci",
+        "unlock": "Buka",
         "expiry": "Kedaluwarsa",
         "remaining": "Sisa unduhan",
-        "remainingCount_other": "Sisa {{value}}",
-        "unlimited": "Tanpa batas",
         "lastOne": "File ini hanya dapat diunduh satu kali lagi.",
         "button": "Unduh",
-        "timeZoneNote": "Waktu ditampilkan dalam zona waktu browser ini ({{zone}}).",
-        "unavailable": "File ini tidak tersedia. Periksa URL, atau tanyakan kepada pemilik file ini.",
+        "unavailable": "File ini tidak tersedia",
         "e2eButton": "Dekripsi dan unduh",
         "e2eProgress": "Kemajuan dekripsi",
         "e2eSaved": "File yang didekripsi telah disimpan.",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "Yang tidak dapat dilindungi E2E",
         "e2eLimitHistory": "Tautan beserta kuncinya dapat tertinggal di riwayat browser, data yang disinkronkan, serta pesan atau email yang mengirimkannya. Siapa pun yang mengetahui tautan dapat mendekripsi file.",
         "e2eLimitDevice": "Dekripsi terjadi di perangkat ini. Ini tidak melindungi dari perangkat atau browser yang tidak tepercaya. File yang disimpan tidak terenkripsi.",
-        "e2eLimitServer": "Server mengelola ukuran, waktu, dan jumlah unduhan file, serta menyajikan program halaman ini. Program yang dimodifikasi dari server meniadakan perlindungan."
+        "e2eLimitServer": "Server mengelola ukuran, waktu, dan jumlah unduhan file, serta menyajikan program halaman ini. Program yang dimodifikasi dari server meniadakan perlindungan.",
+        "unavailableHelp": "Periksa URL, atau tanyakan kepada pemilik file ini."
     },
     "received": {
-        "badge": "Diterima",
-        "badgeTitle": "File yang diterima melalui permintaan file",
         "caption": "File yang diterima",
         "caution": "File ini datang melalui permintaan file. Periksa isinya sebelum membukanya.",
         "downloadTitle": "Unduh file yang diterima",
-        "downloadOf": "Unduh {{name}}",
         "columns": {
             "comment": "Komentar",
             "link": "Tautan",
@@ -1169,7 +1126,7 @@
         "scopeLabel": "Tautan yang ditampilkan",
         "scopes": {
             "all": "Semua",
-            "mine": "Milik saya",
+            "mine": "Tautan saya",
             "group": "Grup",
             "member": "Anggota",
             "shared": "Bersama",
@@ -1192,8 +1149,7 @@
         "caption": "Permintaan file",
         "columns": {
             "title": "Judul",
-            "received": "Diterima",
-            "status": "Status"
+            "received": "Diterima"
         },
         "status": {
             "accepting": "Menerima",
@@ -1203,11 +1159,8 @@
         "noPassword": "Tanpa kata sandi",
         "noPasswordNote": "Tautan ini tidak memiliki kata sandi akses. Siapa pun yang mengetahui URL-nya dapat mengirim file.",
         "rekeySuggested": "Disarankan membuat kunci baru",
-        "receivedCount_other": "{{value}} file",
         "files_other": "{{value}} file",
         "copyUrl": "Salin URL",
-        "copyUrlOf": "Salin URL {{title}}",
-        "detailsOf": "Detail {{title}}",
         "copied": "URL disalin.",
         "empty": "Belum ada permintaan file.",
         "emptyFiltered": "Tidak ada tautan yang sesuai dengan kondisi.",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "Masukkan judul 1 sampai {{limit}} karakter.",
             "note": "Catatan",
             "noteHelp": "Ditampilkan apa adanya di halaman pengiriman (tanpa HTML atau Markdown). {{length}} / {{limit}} karakter",
-            "siteDefault": "Bawaan situs ({{value}})",
-            "keepExpiry": "Tetap (sampai {{at}})",
-            "keepNoExpiry": "Tetap (tanpa kedaluwarsa)",
-            "keepValue": "Tetap ({{value}})",
-            "keepUnlimited": "Tetap (tanpa batas)",
             "maxFiles": "Jumlah file maksimum",
             "maxFileBytes": "Batas per file",
-            "filesValue": "Tentukan jumlah",
-            "filesAmount": "Jumlah file maksimum",
             "filesUnit": "file",
-            "filesInvalid": "Masukkan bilangan bulat 1 atau lebih.",
             "filesAtMost": "Masukkan paling banyak {{limit}}.",
-            "bytesValue": "Tentukan ukuran",
-            "bytesAmount": "Batas ukuran per file",
             "bytesUnit": "Satuan",
             "bytesInvalid": "Masukkan angka lebih dari 0.",
             "bytesAtMost": "Masukkan paling banyak {{limit}}.",
             "limitsNote": "Hanya administrator yang dapat menetapkan nilai di atas batas situs atau tanpa batas.",
-            "encryption": "Enkripsi",
             "encryptionLater": "Perubahan hanya berlaku untuk file yang diterima mulai sekarang.",
             "password": "Kata sandi akses",
-            "passwordOn": "Tetapkan kata sandi akses",
             "passwordRequiredBySite": "Situs ini mewajibkan kata sandi akses untuk setiap tautan.",
-            "newPassword": "Kata sandi akses baru",
             "passwordHelp": "Beri tahukan kepada orang yang mengunggah melalui tautan ini dengan cara lain selain URL.",
             "noPasswordWarning": "Siapa pun yang mengetahui URL dapat mengirim file ke tautan tanpa kata sandi akses.",
             "e2eNote": "Browser yang mengunggah file mengenkripsi file, namanya, dan komentarnya. Hanya penerima yang telah menerima kunci tautan yang dapat membuka file yang diterima. Membuat atau mengaktifkannya memerlukan kunci E2E Anda.",
@@ -1261,17 +1201,13 @@
             "title": "Anggota",
             "help": "Pengguna anggota dan anggota grup dari grup anggota dapat menangani file yang diterima dan mengubah pengaturan tautan. Hingga 50 pengguna dan grup secara keseluruhan.",
             "none": "Tidak ada anggota.",
-            "addUser": "Tambah pengguna",
-            "addGroup": "Tambah grup",
             "searchUsers": "Cari pengguna",
             "searchGroups": "Cari grup",
             "noMatch": "Tidak ada yang cocok.",
             "email": "Alamat email pengguna",
             "lookUp": "Cari",
             "userNotFound": "Tidak ada pengguna dengan alamat email ini.",
-            "myGroups": "Grup Anda",
             "groupName": "Nama grup",
-            "lookUpAndAdd": "Cari dan tambahkan",
             "groupNotFound": "Tidak ada grup dengan nama ini.",
             "groupCount_other": "({{count}} anggota grup)",
             "remove": "Keluarkan",
@@ -1283,7 +1219,6 @@
             "back": "Kembali ke permintaan file",
             "edit": "Ubah pengaturan",
             "stopped": "Tautan ini sedang tidak menerima file. Periksa apakah tautan ini sesuai dengan pengaturan situs (permintaan file, kata sandi akses wajib, dan enkripsi).",
-            "url": "URL",
             "urlHelp": "Siapa pun yang mengetahui URL ini dapat mengirim file ke tautan ini.",
             "urlLabel": "Tautan permintaan file",
             "regenerate": "Terbitkan URL baru",
@@ -1293,21 +1228,17 @@
             "createdBy": "Dibuat oleh",
             "sharedBy": "Dipindahkan ke Bersama oleh",
             "passwordSet": "Ditetapkan",
-            "e2e": "Enkripsi ujung ke ujung (E2E)",
-            "on": "Aktif",
-            "off": "Nonaktif",
             "created": "Dibuat",
             "updated": "Diperbarui",
-            "noNote": "Tidak ada catatan.",
             "files": "File yang diterima",
             "filesHidden": "Hanya pemilik, anggota, dan administrator yang dapat melihat file yang diterima tautan ini.",
             "noFiles": "Belum ada file yang masuk ke tautan ini.",
             "zipAll": "Unduh semua sebagai ZIP",
-            "owner": "Pemilik",
             "ownerHelp": "Ubah pemilik tautan. File yang diterima ikut dipindahkan.",
             "moveToShared": "Pindahkan ke Bersama",
             "moveToSharedTitle": "Pindahkan tautan ke Bersama",
-            "moveToSharedBody": "Tautan ini dipindahkan ke Bersama. File yang diterima ikut dipindahkan."
+            "moveToSharedBody": "Tautan ini dipindahkan ke Bersama. File yang diterima ikut dipindahkan.",
+            "returnToMe": "Kembalikan ke saya"
         },
         "delete": {
             "title": "Hapus {{title}}",
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "Tautan ini dilindungi kata sandi akses.",
         "relocked": "Pengaturan tautan berubah. Masukkan kata sandi akses lagi.",
-        "unavailable": "Tautan ini sedang tidak menerima file. Periksa URL-nya atau tanyakan kepada pemilik tautan ini.",
+        "unavailable": "Tautan ini sedang tidak menerima file",
         "owner": "Pemilik",
         "full": "Tautan ini sudah mencapai jumlah file yang dapat diterimanya. Menghapus file yang Anda kirim memberi ruang untuk file lain.",
         "until": "Menerima file sampai",
@@ -1355,7 +1286,6 @@
         "encrypted": "File yang Anda kirim disimpan dalam keadaan terenkripsi.",
         "noFolders": "Folder tidak dapat dikirim. Anda dapat memilih beberapa file.",
         "tooLargeSkipped_other": "{{count}} file yang melebihi batas per file ({{limit}}) dikeluarkan.",
-        "staged_other": "File yang akan dikirim ({{value}})",
         "sameComment": "Komentar yang sama untuk semua file",
         "applyToAll": "Terapkan ke semua file",
         "commentOf": "Komentar untuk {{name}}",
@@ -1373,10 +1303,8 @@
         "myFilesHelp": "Selama tautan ini menerima file, Anda dapat mengganti nama file yang Anda kirim, mengubah komentarnya, dan menghapusnya.",
         "downloadOf": "Unduh {{name}}",
         "rename": "Ganti nama",
-        "renameOf": "Ganti nama {{name}}",
         "renamed": "Nama diubah.",
         "editComment": "Edit komentar",
-        "editCommentOf": "Edit komentar {{name}}",
         "commentSaved": "Komentar disimpan.",
         "deleteOf": "Hapus {{name}}",
         "deleted": "{{name}} dihapus.",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "Kunci tautan ini belum dibuat, sehingga file belum dapat dikirim. Hubungi orang yang mengirimkan tautan kepada Anda.",
         "e2eNoStorage": "Browser ini tidak dapat menyimpan kunci file yang Anda kirim, sehingga nanti Anda tidak dapat mengganti nama, mengomentari, atau mengunduhnya di sini.",
         "e2eNoDeviceKey": "Perangkat ini tidak memiliki kunci untuk mendekripsi file ini. File hanya dapat dihapus.",
-        "e2eKeysHelp": "Kunci file terenkripsi hanya disimpan di browser yang mengirimnya, dalam bentuk yang tidak dapat dibaca. Di browser lain, atau setelah datanya dihapus, file tidak dapat diganti nama, dikomentari, atau diunduh lagi."
+        "e2eKeysHelp": "Kunci file terenkripsi hanya disimpan di browser yang mengirimnya, dalam bentuk yang tidak dapat dibaca. Di browser lain, atau setelah datanya dihapus, file tidak dapat diganti nama, dikomentari, atau diunduh lagi.",
+        "unavailableHelp": "Periksa URL-nya atau tanyakan kepada pemilik tautan ini.",
+        "commentPlaceholder": "Komentar (opsional)",
+        "stagedLabel": "File yang akan dikirim"
     },
     "e2e": {
         "intro": "Dengan E2E (enkripsi ujung ke ujung), file dan namanya dienkripsi di browser ini sebelum dikirim. Server tidak dapat membaca isi maupun namanya. Kunci E2E Anda memungkinkan tautan file Anda ditampilkan lagi di perangkat lain dan menerima kunci grup serta kunci tautan permintaan file.",
@@ -1444,7 +1375,6 @@
             "fingerprint": "Sidik jari",
             "created": "Dibuat",
             "updated": "Diperbarui",
-            "state": "Di tab ini",
             "unlocked": "Terbuka",
             "locked": "Terkunci",
             "lock": "Kunci",
@@ -1539,7 +1469,6 @@
             "storage": "Tempat isi file disimpan. Unggahan baru masuk ke tujuan unggahan."
         },
         "required": "Wajib",
-        "optional": "Opsional",
         "requiredWithAuth": "Wajib jika memakai autentikasi",
         "requiredWhen": "Wajib jika {{setting}} bernilai {{value}}",
         "range": "Rentang: {{min}} sampai {{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "Terapkan juga pada catatan yang ada",
         "applyIpModeHelp": "Alamat IP yang sudah ada di basis data juga dihapus atau dipersingkat sesuai cara yang dipilih. Tidak dapat dibatalkan.",
         "links": {
-            "none": "Tidak ada tautan.",
             "label": "Label tautan {{n}}",
             "url": "URL tautan {{n}}",
             "up": "Pindahkan tautan {{n}} ke atas",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "Jadikan {{name}} tujuan unggahan?",
         "makeTargetConfirm": "Unggahan baru disimpan di penyimpanan ini. File yang ada tetap di tempatnya.",
         "switched": "{{name}} kini menjadi tujuan unggahan",
-        "hostOnly": "Untuk menghapus penyimpanan atau memindahkan objek antarpenyimpanan, gunakan CLI di host server (storage delete, storage move)."
+        "hostOnly": "Untuk menghapus penyimpanan atau memindahkan objek antarpenyimpanan, gunakan CLI di host server (storage delete, storage move).",
+        "connection": "Koneksi",
+        "credentials": "Kredensial"
     },
     "status": {
         "reload": "Muat ulang",
@@ -1976,8 +1906,6 @@
         "request": "Permintaan file",
         "filter": {
             "label": "Filter log",
-            "from": "Dari",
-            "to": "Sampai",
             "ip": "Alamat IP",
             "ipHelp": "Sebuah alamat, atau jaringan seperti 192.0.2.0/24.",
             "fileId": "ID file",
@@ -1991,7 +1919,10 @@
             "apply": "Saring",
             "clear": "Hapus kondisi",
             "timeInvalid": "Periksa tanggal dan jam.",
-            "toBeforeFrom": "Akhir harus setelah awal."
+            "toBeforeFrom": "Akhir harus setelah awal.",
+            "period": "Periode",
+            "more": "Kondisi lain",
+            "moreCount": "Kondisi lain ({{count}})"
         },
         "purge": {
             "open": "Hapus catatan lama",
@@ -2008,7 +1939,8 @@
             "submit": "Hapus",
             "confirm": "{{kind}}: catatan sebelum {{time}} akan dihapus. Tidak dapat dibatalkan.",
             "done": "{{count}} catatan telah dihapus"
-        }
+        },
+        "export": "Ekspor"
     },
     "privacy": {
         "description": "Temukan catatan seseorang berdasarkan alamat IP dan kondisi lain, lalu ekspor, anonimkan, atau hapus.",
@@ -2018,7 +1950,6 @@
         "target": "Catatan yang dicari",
         "targetHelp": "Isi sekurang-kurangnya satu.",
         "targetRequired": "Masukkan alamat IP, ID file, atau ID permintaan file.",
-        "events": "Peristiwa (semua jika tidak dipilih)",
         "search": "Cari",
         "morePages": "100 catatan pertama ditampilkan.",
         "openInLogs": "Lihat sisanya di halaman log",

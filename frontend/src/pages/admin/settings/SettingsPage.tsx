@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { NavLink, useParams } from 'react-router';
+import { NavLink, useNavigate, useParams } from 'react-router';
 import { api, apiFetch, type ApiResponse } from '../../../api/client';
 import { setQueryData, useQuery } from '../../../api/query';
 import type { SettingCategory, Settings, SettingsSchema } from '../../../api/types';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { PageHeader } from '../../../components/PageHeader';
-import { FOCUS_RING } from '../../../components/styles';
+import { CHOSEN, CONTROL_HEIGHT, FOCUS_RING, INPUT_INLINE } from '../../../components/styles';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
 import { SETTING_SECTIONS, isSettingSection } from '../../../lib/settingsForm';
 import { NotFoundPage } from '../../notfound/NotFoundPage';
@@ -18,17 +18,17 @@ const SETTINGS_KEY = 'settings';
 
 function sectionClass({ isActive }: { isActive: boolean }): string {
     return (
-        `block rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap ${FOCUS_RING} ` +
-        (isActive ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-subtle hover:text-ink')
+        `flex ${CONTROL_HEIGHT} items-center rounded-md px-3 text-base font-medium ${FOCUS_RING} ` +
+        (isActive ? CHOSEN : 'text-muted hover:bg-subtle hover:text-ink')
     );
 }
 
-/** The sections of the settings: a column from the lg width, a row that scrolls below it. */
+/** The sections of the settings as a column of links. */
 function SectionNav() {
     const { t } = useTranslation();
     return (
-        <nav aria-label={t('adminSettings.sectionsLabel')} className='overflow-x-auto lg:overflow-visible'>
-            <ul className='flex gap-1 pb-2 lg:flex-col lg:pb-0'>
+        <nav aria-label={t('adminSettings.sectionsLabel')} className='sticky top-24'>
+            <ul className='space-y-1'>
                 {SETTING_SECTIONS.map(s => (
                     <li key={s}>
                         <NavLink to={`/admin/settings/${s}`} className={sectionClass}>
@@ -38,6 +38,26 @@ function SectionNav() {
                 ))}
             </ul>
         </nav>
+    );
+}
+
+/** The choice of a section of the settings in one control, which shows the current one. */
+function SectionSelect({ section }: { section: SettingCategory }) {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    return (
+        <select
+            aria-label={t('adminSettings.sectionsLabel')}
+            className={`${INPUT_INLINE} lg:hidden`}
+            value={section}
+            onChange={e => void navigate(`/admin/settings/${e.currentTarget.value}`)}
+        >
+            {SETTING_SECTIONS.map(s => (
+                <option key={s} value={s}>
+                    {t(`adminSettings.sections.${s}`)}
+                </option>
+            ))}
+        </select>
     );
 }
 
@@ -83,7 +103,8 @@ function DefinedSection({ section }: { section: Exclude<SettingCategory, 'storag
 }
 
 /**
- * /admin/settings/:section: the settings of the site in ten sections. Every
+ * /admin/settings/:section: the settings of the site in ten sections, chosen
+ * at the left from the lg width and beside the heading below it. Every
  * section but storage is built from the setting definitions of the server;
  * storage uses the storage API.
  */
@@ -96,9 +117,9 @@ export function SettingsPage() {
     }
     return (
         <>
-            <PageHeader title={t('page.settings')} />
+            <PageHeader title={t('page.settings')} actions={<SectionSelect section={section} />} />
             <div className='gap-8 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)]'>
-                <div className='mb-4 lg:mb-0'>
+                <div className='hidden lg:block'>
                     <SectionNav />
                 </div>
                 <div className='min-w-0'>

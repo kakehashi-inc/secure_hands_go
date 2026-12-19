@@ -6,6 +6,7 @@ import {
     type Browser,
     type BrowserContext,
     type BrowserContextOptions,
+    type Locator,
     type Page,
     type TestInfo,
 } from '@playwright/test';
@@ -50,9 +51,13 @@ export const UNKNOWN_SHARE = {
     responses: /^404 \S*\/(s|api\/v1\/public\/shares)\/0123456789abcdef$/,
 };
 
+/** The address of a site logo that is gone: a parallel test on the same server may delete it while a page loads. */
+const DELETED_LOGO = /\/branding\/logo-[0-9a-f]+\.\w+$/;
+
 /**
  * Starts recording the CSP violations (securitypolicyviolation events), the
- * console errors and the 4xx and 5xx responses of page.
+ * console errors and the 4xx and 5xx responses of page. A logo that is gone
+ * does not count.
  */
 export async function watchPage(page: Page): Promise<PageWatch> {
     await page.addInitScript(() => {
@@ -79,13 +84,13 @@ export async function watchPage(page: Page): Promise<PageWatch> {
         },
     };
     page.on('console', msg => {
-        if (msg.type() === 'error') {
+        if (msg.type() === 'error' && !DELETED_LOGO.test(msg.location().url)) {
             watch.consoleErrors.push(msg.text());
         }
     });
     page.on('pageerror', err => watch.consoleErrors.push(String(err)));
     page.on('response', res => {
-        if (res.status() >= 400) {
+        if (res.status() >= 400 && !(res.status() === 404 && DELETED_LOGO.test(res.url()))) {
             watch.failedResponses.push(`${res.status()} ${res.url()}`);
         }
     });
@@ -197,11 +202,19 @@ export const adminTest = base.extend({
  * one is signed in.
  */
 export async function signedOutContext(browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> {
-    return browser.newContext({ ...options, storageState: { cookies: [], origins: [] } });
+    return browser.newContext({ reducedMotion: 'reduce', ...options, storageState: { cookies: [], origins: [] } });
 }
 
-/** Expects no axe violation of WCAG 2.2 A and AA on page. */
+/** Expects no axe violation of WCAG 2.2 A and AA on page, once its colors have stopped changing. */
 export async function expectAccessible(page: Page): Promise<void> {
+    await page.evaluate(() =>
+        Promise.allSettled(
+            document
+                .getAnimations()
+                .filter(a => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+                .map(a => a.finished)
+        )
+    );
     const result = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -224,6 +237,19 @@ export async function expectNoSideScroll(page: Page): Promise<void> {
             );
     });
     expect(wide, 'elements wider than the screen').toEqual([]);
+}
+
+/** The widths of phones, tablets and computers, with both sides of every width at which the layout changes. */
+const WIDTHS = [320, 390, 639, 640, 767, 768, 820, 1023, 1024, 1279, 1280, 1920];
+
+/** Expects page to need no horizontal scrolling at any width from a small phone to a large screen. */
+export async function expectFitsEveryWidth(page: Page): Promise<void> {
+    for (const width of WIDTHS) {
+        await base.step(`${width} px wide`, async () => {
+            await page.setViewportSize({ width, height: 800 });
+            await expectNoSideScroll(page);
+        });
+    }
 }
 
 let serial = 0;
@@ -324,4 +350,52 @@ export async function logIn(page: Page, user: { email: string; password: string 
     await page.getByLabel('Login ID', { exact: true }).fill(user.email);
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Log in' }).click();
+}
+
+/** A file that a test chooses in a file input. */
+export interface TestFile {
+    name: string;
+    mimeType: string;
+    buffer: Buffer;
+}
+
+/** The upload panel of /files. */
+export function uploadPanel(page: Page): Locator {
+    return page.getByRole('region', { name: 'Upload', exact: true });
+}
+
+/** Sends the files chosen in the upload panel. */
+export async function sendChosen(page: Page): Promise<void> {
+    await uploadPanel(page).getByRole('button', { name: 'Upload', exact: true }).click();
+}
+
+/** Chooses file in the upload panel and sends it with the settings on display. */
+export async function sendFile(page: Page, file: TestFile): Promise<void> {
+    await page.getByTestId('upload-input').setInputFiles(file);
+    await sendChosen(page);
+}
+
+/** Waits until the upload queue shows name as done. */
+export async function expectUploaded(page: Page, name: string): Promise<void> {
+    const queue = page.getByRole('region', { name: 'Uploads', exact: true });
+    await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Done', { timeout: 30_000 });
+}
+
+/**
+ * Dispatches a paste of text on the document. Firefox builds the clipboard
+ * data of a constructed paste event from its own dataType and data members
+ * and ignores clipboardData, so both are given.
+ */
+export async function pasteText(page: Page, text: string): Promise<void> {
+    await page.evaluate(value => {
+        const data = new DataTransfer();
+        data.setData('text/plain', value);
+        const init: ClipboardEventInit & { dataType: string; data: string } = {
+            clipboardData: data,
+            dataType: 'text/plain',
+            data: value,
+            bubbles: true,
+        };
+        document.dispatchEvent(new ClipboardEvent('paste', init));
+    }, text);
 }

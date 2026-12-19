@@ -15,7 +15,7 @@ import {
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
-import { FOCUS_RING } from './styles';
+import { FOCUS_RING, ICON_BUTTON } from './styles';
 
 export interface CalendarDialogProps {
     open: boolean;
@@ -114,6 +114,7 @@ export function CalendarDialog({ open, value, today, min, max, onSelect, onClose
     };
 
     const weeks = monthGrid(focus.year, focus.month, firstDay);
+    const narrowNames = weekdayNames(lang, 'narrow');
     const names = weekdayNames(lang, 'short');
     const longNames = weekdayNames(lang, 'long');
     const order = weekdayOrder(firstDay);
@@ -132,18 +133,18 @@ export function CalendarDialog({ open, value, today, min, max, onSelect, onClose
                     type='button'
                     onClick={() => setFocus(addMonths(focus, -1))}
                     aria-label={t('dateInput.previousMonth')}
-                    className={`rounded p-1.5 text-ink hover:bg-subtle ${FOCUS_RING}`}
+                    className={ICON_BUTTON}
                 >
                     <Icon name='chevron_left' className='text-xl' />
                 </button>
-                <p id={labelId} aria-live='polite' className='text-sm font-semibold'>
+                <p id={labelId} aria-live='polite' className='text-base font-semibold'>
                     {formatMonthYear(focus.year, focus.month, lang)}
                 </p>
                 <button
                     type='button'
                     onClick={() => setFocus(addMonths(focus, 1))}
                     aria-label={t('dateInput.nextMonth')}
-                    className={`rounded p-1.5 text-ink hover:bg-subtle ${FOCUS_RING}`}
+                    className={ICON_BUTTON}
                 >
                     <Icon name='chevron_right' className='text-xl' />
                 </button>
@@ -152,14 +153,15 @@ export function CalendarDialog({ open, value, today, min, max, onSelect, onClose
                 ref={grid}
                 role='grid'
                 aria-labelledby={labelId}
-                className='w-full text-center text-sm'
+                className='w-full table-fixed text-center text-base'
                 onKeyDown={onKey}
             >
                 <thead>
                     <tr>
                         {order.map(w => (
-                            <th key={w} scope='col' abbr={longNames[w]} className='py-1 text-xs font-medium text-muted'>
-                                {names[w]}
+                            <th key={w} scope='col' abbr={longNames[w]} className='py-1 text-sm font-medium text-muted'>
+                                <span className='sm:hidden'>{narrowNames[w]}</span>
+                                <span className='max-sm:hidden'>{names[w]}</span>
                             </th>
                         ))}
                     </tr>
@@ -189,7 +191,7 @@ export function CalendarDialog({ open, value, today, min, max, onSelect, onClose
                                                 }
                                             }}
                                             className={
-                                                `inline-flex size-9 items-center justify-center rounded-md ${FOCUS_RING} ` +
+                                                `inline-flex h-11 w-full max-w-11 items-center justify-center rounded-full lg:h-10 lg:max-w-10 ${FOCUS_RING} ` +
                                                 (selected
                                                     ? 'bg-accent font-semibold text-accent-contrast'
                                                     : !ok
@@ -209,7 +211,7 @@ export function CalendarDialog({ open, value, today, min, max, onSelect, onClose
                     ))}
                 </tbody>
             </table>
-            <p className='text-xs text-muted'>{t('dateInput.keyboardHelp')}</p>
+            <p className='text-sm text-muted'>{t('dateInput.keyboardHelp')}</p>
         </Dialog>
     );
 }

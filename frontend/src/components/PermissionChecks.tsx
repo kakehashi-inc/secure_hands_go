@@ -31,33 +31,38 @@ export function togglePermission(value: readonly Permission[], permission: Permi
     return PERMISSIONS.filter(p => set.has(p));
 }
 
-/** The check boxes of the seven permissions with their descriptions. */
+/**
+ * The check boxes of the seven permissions with their descriptions. label
+ * names the group where no row or heading around it does.
+ */
 export function PermissionChecks({
-    legend,
+    label,
     value,
     onChange,
     disabled,
 }: {
-    legend: string;
+    label?: string;
     value: readonly Permission[];
     onChange: (value: Permission[]) => void;
     disabled?: boolean;
 }) {
     const { t } = useTranslation();
     return (
-        <fieldset disabled={disabled}>
-            <legend className='mb-2 text-sm font-medium'>{legend}</legend>
-            <div className='grid gap-2 sm:grid-cols-2'>
-                {PERMISSIONS.map(p => (
-                    <Checkbox
-                        key={p}
-                        label={t(`permissions.${p}`)}
-                        description={t(`permissions.help.${p}`)}
-                        checked={value.includes(p)}
-                        onChange={e => onChange(togglePermission(value, p, e.currentTarget.checked))}
-                    />
-                ))}
-            </div>
-        </fieldset>
+        <div
+            role={label !== undefined ? 'group' : undefined}
+            aria-label={label}
+            className='grid gap-x-6 gap-y-2.5 pt-2 sm:grid-cols-2'
+        >
+            {PERMISSIONS.map(p => (
+                <Checkbox
+                    key={p}
+                    label={t(`permissions.${p}`)}
+                    description={t(`permissions.help.${p}`)}
+                    checked={value.includes(p)}
+                    disabled={disabled}
+                    onChange={e => onChange(togglePermission(value, p, e.currentTarget.checked))}
+                />
+            ))}
+        </div>
     );
 }

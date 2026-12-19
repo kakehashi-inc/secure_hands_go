@@ -9,8 +9,6 @@
         "notFound": "找不到頁面",
         "passwordChange": "變更密碼",
         "account": "個人設定",
-        "preferences": "個人資料與顯示",
-        "security": "登入與安全性",
         "twoFactorSetup": "設定兩步驟驗證",
         "apiKeys": "API 金鑰",
         "users": "使用者",
@@ -25,7 +23,9 @@
         "privacy": "個人資料請求",
         "passwordForgot": "重設密碼",
         "passwordReset": "設定新密碼",
-        "legal": "開放原始碼授權條款"
+        "legal": "開放原始碼授權條款",
+        "sessions": "已登入的裝置",
+        "access": "儲存空間與權限"
     },
     "notFound": {
         "description": "請檢查 URL。",
@@ -65,7 +65,10 @@
         "pagination": "分頁",
         "page": "第 {{page}} 頁",
         "previous": "上一頁",
-        "next": "下一頁"
+        "next": "下一頁",
+        "moreActions": "更多操作",
+        "advanced": "進階設定",
+        "optional": "選填"
     },
     "nav": {
         "label": "選單",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "顯示名稱",
-        "loginId": "電子郵件地址（登入 ID）",
         "language": "語言",
         "languageMachine": "{{name}}（機器翻譯）",
         "timezone": "時區",
@@ -151,17 +153,11 @@
         "admin": "管理員",
         "user": "一般使用者"
     },
-    "timezone": {
-        "search": "搜尋時區"
-    },
     "preferences": {
         "profile": "個人資料",
-        "autoSave": "變更會立即儲存。",
         "saved": "已儲存",
-        "emailOnSecurity": "在「登入與安全性」中檢視",
         "display": "顯示",
         "access": "角色與權限",
-        "permissions": "有效權限",
         "adminHasAll": "管理員擁有所有權限。",
         "noPermissions": "您沒有任何權限。",
         "direct": "直接授予您",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "此群組不授予任何權限。",
         "members": "群組成員",
         "list": "檔案清單",
-        "listDescription_other": "最多可選擇 {{count}} 個常用篩選條件，顯示在清單上方。",
         "chips": "常用篩選條件標籤",
         "chipsCount_other": "已選擇 {{count}} / {{max}} 個",
         "shortcuts": "鍵盤快速鍵",
         "shortcutsDescription": "在清單中，按「/」移至搜尋欄位，按「?」開啟快速鍵清單。"
     },
     "security": {
-        "email": "電子郵件地址（登入 ID）",
+        "email": "電子郵件地址",
         "emailChangeAsk": "如需變更電子郵件地址，請洽詢管理員。",
         "emailChangeAdmin": "如需變更電子郵件地址，請洽詢其他管理員，或在伺服器主機上執行 secure_hands user update。",
         "password": "密碼",
@@ -195,7 +190,7 @@
         "revokeOthers": "登出所有其他工作階段",
         "revokeOthersConfirm": "除了此瀏覽器之外的所有工作階段都會登出。API 金鑰不會被撤銷。",
         "revokedOthers": "所有其他工作階段已登出",
-        "changeEmail": "變更",
+        "changeEmail": "變更電子郵件地址",
         "newEmail": "新的電子郵件地址",
         "newEmailHelp": "驗證碼會寄到新地址。在輸入驗證碼之前，地址保持不變。",
         "sendCode": "寄送驗證碼",
@@ -208,7 +203,8 @@
         "resendCode": "重新寄送驗證碼",
         "codeResent": "已重新寄送驗證碼",
         "cancelChange": "取消變更",
-        "emailChanged": "電子郵件地址已變更"
+        "emailChanged": "電子郵件地址已變更",
+        "change": "變更"
     },
     "twoFactor": {
         "title": "兩步驟驗證",
@@ -233,7 +229,7 @@
         "enabled": "已啟用兩步驟驗證",
         "recoveryRemaining": "未使用的復原碼：{{remaining}} 個",
         "recoveryLow": "未使用的復原碼所剩無幾。請產生新的復原碼。",
-        "recoveryLowLink": "開啟「登入與安全性」",
+        "recoveryLowLink": "開啟「個人設定」",
         "regenerate": "重新產生復原碼",
         "regenerateConfirm": "將產生 10 個新的復原碼。目前所有的復原碼會立即失效。",
         "disable": "停用",
@@ -247,7 +243,8 @@
             "print": "列印",
             "kept": "我已將其保存在安全的地方",
             "done": "完成"
-        }
+        },
+        "open": "設定"
     },
     "sessions": {
         "caption": "瀏覽器工作階段",
@@ -272,15 +269,11 @@
         "nameHelp": "請輸入能說明金鑰用途的名稱（最多 100 個字元）。",
         "owner": "使用者",
         "scopes": "範圍",
-        "customScopes": "允許的操作",
         "scopesReduce": "範圍（只能移除）",
         "presets": {
             "readOnly": "唯讀",
-            "readOnlyHelp": "讀取檔案、檔案請求和您的帳戶。",
             "upload": "上傳",
-            "uploadHelp": "讀取和上傳檔案。",
             "all": "您的所有權限",
-            "allHelp": "允許您可以執行的所有操作。",
             "custom": "個別選擇"
         },
         "lifetime": "有效期限",
@@ -297,9 +290,7 @@
             "revoked": "已撤銷",
             "expired": "已過期"
         },
-        "showing": "顯示的金鑰",
-        "showOwn": "我的金鑰",
-        "showAll": "所有使用者的金鑰",
+        "showAll": "顯示所有使用者的金鑰",
         "empty": "沒有 API 金鑰。",
         "edit": "編輯 API 金鑰",
         "revoke": "撤銷",
@@ -393,7 +384,6 @@
         "deleted": "已刪除的使用者：{{name}}",
         "anonymized": "已刪除的使用者 #{{id}}",
         "permissions": "權限",
-        "allPermissions": "全部",
         "groups": "群組",
         "totp": "兩步驟驗證",
         "totpOn": "開啟",
@@ -401,9 +391,7 @@
         "lastLogin": "最後登入",
         "neverLoggedIn": "從未",
         "files": "檔案",
-        "state": "狀態",
         "states": {
-            "active": "有效",
             "passwordChange": "等待變更密碼",
             "deleted": "已刪除"
         },
@@ -417,12 +405,8 @@
         "password": "密碼",
         "mustChange": "要求下次登入時變更密碼",
         "adminHelp": "管理員擁有所有權限，並管理使用者和設定。",
-        "permissionsDefault": "網站預設值",
-        "permissionsCustom": "選擇",
-        "permissionsChoose": "要授予的權限",
         "siteDefault": "網站預設值",
         "quota": "儲存空間上限",
-        "quotaDefault": "網站預設值",
         "quotaUnlimited": "無上限",
         "quotaCustom": "設定上限",
         "quotaAmount": "儲存空間上限的數值",
@@ -438,7 +422,6 @@
         "deletedAt": "刪除時間",
         "deletedReadOnly": "無法變更已刪除的使用者。",
         "profile": "個人資料",
-        "selfEmail": "請在個人設定中變更您自己的電子郵件地址",
         "emailChangeHelp": "變更會立即生效。不會寄送確認郵件。",
         "access": "角色與權限",
         "changeRole": "變更角色",
@@ -458,8 +441,7 @@
         "removeTitle": "要從 {{group}} 中移除嗎？",
         "removeConfirm": "群組擁有的內容仍歸該群組所有。",
         "removedFromGroup": "已從 {{group}} 中移除",
-        "security": "密碼",
-        "selfPassword": "請在個人設定中變更您自己的密碼。",
+        "security": "密碼與兩步驟驗證",
         "reissue": "重新核發密碼",
         "reissueHelp": "核發新密碼，並要求在下次登入時變更。此使用者的所有工作階段都會登出。",
         "newPassword": "新密碼",
@@ -477,7 +459,6 @@
         "sessionsRevoked": "所有工作階段已登出",
         "apiKeys": "API 金鑰",
         "noApiKeys": "此使用者沒有 API 金鑰。",
-        "danger": "危險操作",
         "delete": "刪除使用者",
         "deleteHelp": "已刪除的使用者無法還原。",
         "deleteTitle": "要刪除 {{name}} 嗎？",
@@ -487,7 +468,14 @@
         "anonymizeHelp": "刪除電子郵件地址和顯示名稱，並從此使用者的操作記錄中刪除 IP 位址和 User-Agent。無法復原。",
         "anonymize": "匿名化",
         "anonymizeConfirm": "要匿名化此使用者嗎？將刪除電子郵件地址、顯示名稱、兩步驟驗證資訊、工作階段和 API 金鑰，並取代稽核記錄中的操作者名稱。無法復原。",
-        "anonymizedToast": "已匿名化使用者"
+        "anonymizedToast": "已匿名化使用者",
+        "tabsLabel": "使用者設定的分類",
+        "tabs": {
+            "basic": "基本",
+            "access": "權限與群組",
+            "login": "登入與 API 金鑰"
+        },
+        "ownSettings": "在個人設定中變更"
     },
     "groups": {
         "description": "將權限授予群組，讓群組成員一起使用這些權限。",
@@ -501,11 +489,10 @@
         "memberCount": "群組成員",
         "permissions": "權限",
         "permissionsHelp": "每位群組成員都會獲得這些權限。",
-        "permissionsChoose": "要授予的權限",
         "savePermissions": "儲存權限",
-        "files": "擁有的檔案",
-        "requests": "擁有的檔案請求",
-        "totalSize": "擁有的檔案的總大小",
+        "files": "檔案",
+        "requests": "檔案請求",
+        "totalSize": "總大小",
         "groupKey": "群組金鑰指紋",
         "noGroupKey": "未建立",
         "keyHolders": "持有群組金鑰的群組成員",
@@ -513,7 +500,6 @@
         "deletedAt": "刪除時間",
         "empty": "沒有群組。",
         "noMatch": "沒有符合的群組。",
-        "initialMembers": "群組成員的電子郵件地址",
         "initialMembersHelp": "每行一個，或以逗號分隔。也可以稍後新增。",
         "memberNotFound": "沒有使用此電子郵件地址的使用者。",
         "backToList": "返回群組清單",
@@ -530,7 +516,6 @@
         "removeTitle": "要將 {{name}} 從群組中移除嗎？",
         "removeConfirm": "群組擁有的內容仍歸該群組所有。",
         "memberRemoved": "已移除 {{name}}",
-        "danger": "危險操作",
         "delete": "刪除群組",
         "deleteHelp": "已刪除的群組無法還原。",
         "deleteTitle": "要刪除 {{name}} 嗎？",
@@ -615,7 +600,9 @@
         "timeInvalid": "請輸入 0 到 23 的小時與 0 到 59 的分鐘。",
         "timeZone": "時區：{{zone}}",
         "timeZoneOffset": "時區：{{zone}}（{{offset}}）",
-        "startOfDay": "省略時間時，使用當天的 0:00:00。"
+        "startOfDay": "省略時間時，使用當天的 0:00:00。",
+        "from": "開始",
+        "to": "結束"
     },
     "owner": {
         "shared": "公用",
@@ -641,55 +628,51 @@
         "images": "圖片"
     },
     "limits": {
-        "choose": "請選擇",
-        "count": "次數",
-        "countInvalid": "請輸入允許範圍內的整數。",
-        "countRange": "1 到 {{max}} 次",
-        "customCount": "指定次數",
         "customDate": "指定日期與時間",
         "days_other": "{{count}} 天",
-        "times_other": "{{count}} 次",
         "downloads": "下載次數上限",
         "expiry": "有效期限",
         "expiryDate": "到期的日期與時間",
-        "group": "群組",
-        "noExpiry": "無期限",
         "unlimited": "無限制",
-        "owner": "擁有者",
-        "ownerGroup": "我所屬的群組",
-        "ownerMine": "我",
+        "owner": "儲存位置",
+        "ownerGroup": "群組",
+        "ownerMine": "我的檔案",
         "password": "密碼",
-        "passwordOn": "以密碼保護",
-        "passwordPerBatch": "一次拖放或選擇所加入的檔案會使用相同的密碼。密碼不會保留到之後的上傳。",
         "tooLate_other": "請選擇 {{count}} 天以內的有效期限。",
-        "tooSoon": "請選擇距現在至少 1 分鐘之後的有效期限。"
+        "tooSoon": "請選擇距現在至少 1 分鐘之後的有效期限。",
+        "unitDays_other": "天",
+        "unitTimes_other": "次",
+        "label": "限制",
+        "expiryUnit": "有效期限的單位",
+        "outOfRange": "請輸入 {{min}} 到 {{max}} 的整數。",
+        "passwordGenerate": "產生密碼",
+        "passwordAgain": "重新產生",
+        "passwordCopy": "複製密碼",
+        "passwordShow": "顯示密碼",
+        "passwordHide": "隱藏密碼"
     },
     "upload": {
         "adjusted": {
             "expiry": "上次的有效期限 {{from}} 超過上限，已改為 {{to}}。",
             "downloads": "上次的下載次數上限 {{from}} 超過上限，已改為 {{to}}。",
-            "noExpiryNotAllowed": "已不再允許無期限。請選擇有效期限。",
-            "unlimitedNotAllowed": "已不再允許無限次下載。請選擇下載次數上限。",
-            "sharedNotAllowed": "您已沒有儲存到公用的權限，因此擁有者已設為您自己。",
-            "groupNotAllowed": "無法選擇上次上傳時的群組，因此擁有者已設為您自己。",
+            "noExpiryNotAllowed": "已不再允許無期限，因此已設定有效期限。",
+            "unlimitedNotAllowed": "已不再允許無限次下載，因此已設定下載次數上限。",
+            "sharedNotAllowed": "您已沒有儲存到公用的權限，因此儲存位置已設為「我的檔案」。",
+            "groupNotAllowed": "無法選擇上次上傳時的群組，因此儲存位置已設為「我的檔案」。",
             "serverEncryptionRequired": "網站現在要求伺服器端加密，因此已將其開啟。",
             "serverEncryptionUnavailable": "伺服器端加密已無法使用，因此已將其關閉。"
         },
         "button": "上傳",
-        "hidePanel": "隱藏上傳面板",
         "panel": "上傳",
         "choose": "選擇檔案",
-        "chooseLimits": "請選擇有效期限與下載次數上限。",
         "enterPassword": "請輸入密碼。",
-        "dropHere": "將檔案拖放到這裡",
+        "dropHere": "將檔案拖放到這裡，或",
         "pasteHint": "也可以在此頁面貼上檔案或文字來上傳。",
         "pasteEmpty": "貼上的內容是空的。",
         "foldersSkipped_other": "不支援資料夾，已略過 {{count}} 個資料夾。",
         "tooMany_other": "一次最多可上傳 {{count}} 個檔案。",
         "limitsNote_other": "每個檔案最大 {{size}}，一次最多 {{count}} 個檔案",
-        "confirmTitle": "上傳多個檔案",
         "confirmStart": "上傳",
-        "confirmMany_other": "要上傳 {{count}} 個檔案（共 {{size}}）嗎？",
         "queue": "上傳清單",
         "summary": "已完成 {{done}}/{{total}}",
         "summaryRemaining": "已完成 {{done}}/{{total}}，約剩 {{duration}}",
@@ -746,7 +729,11 @@
         "e2eNoKey": "您沒有 E2E 金鑰，因此連結只會在上傳完成時顯示一次。",
         "e2eUnlock": "請解鎖 E2E 金鑰以使用 E2E 上傳。",
         "e2eNoGroupKeyTitle": "群組尚無金鑰",
-        "e2eNoGroupKey": "由於群組尚無金鑰，其他成員無法再次顯示此檔案的連結。連結只會在上傳完成時顯示一次。"
+        "e2eNoGroupKey": "由於群組尚無金鑰，其他成員無法再次顯示此檔案的連結。連結只會在上傳完成時顯示一次。",
+        "chosen": "已選擇的檔案",
+        "removeChosen": "移除 {{name}}",
+        "removeAll": "全部移除",
+        "chosenCount_other": "{{count}} 個檔案（{{size}}）"
     },
     "encryption": {
         "server": "在伺服器上加密",
@@ -754,7 +741,8 @@
         "serverRequired": "網站要求必須使用此加密。",
         "e2e": "端對端加密（E2E）",
         "e2eHelp": "檔案在傳送前於此瀏覽器中加密。伺服器既無法讀取其內容，也無法讀取其名稱。無法使用預覽和熱連結。",
-        "e2eRequired": "網站設定要求使用。"
+        "e2eRequired": "網站設定要求使用。",
+        "label": "加密"
     },
     "share": {
         "title": "分享 {{name}}",
@@ -765,7 +753,6 @@
             "hotlink": "圖片直連（熱連結）"
         },
         "url": "網址",
-        "qr": "QR 碼",
         "qrLabel": "{{name}} 連結的 QR 碼",
         "saveQr": "儲存為圖片",
         "otherApps": "透過其他應用程式分享",
@@ -808,7 +795,7 @@
         "scopeLabel": "要顯示的檔案",
         "scopes": {
             "all": "全部",
-            "mine": "我的",
+            "mine": "我的檔案",
             "group": "群組",
             "shared": "公用",
             "others": "他人"
@@ -857,8 +844,7 @@
             "password": "密碼",
             "server": "伺服器端加密",
             "e2e": "E2E 加密",
-            "hotlink": "熱連結",
-            "group": "群組"
+            "hotlink": "熱連結"
         },
         "status": {
             "expired": "已失效（已過期）",
@@ -880,9 +866,7 @@
             "other": "其他"
         },
         "copyLink": "複製連結",
-        "copyLinkOf": "複製 {{name}} 的連結",
         "share": "分享",
-        "shareOf": "分享 {{name}}",
         "moreOf": "{{name}} 的操作",
         "details": "詳細資訊",
         "download": "下載",
@@ -899,7 +883,7 @@
         "empty": {
             "search": "沒有符合「{{q}}」的檔案。",
             "filtered": "沒有符合篩選條件的檔案。",
-            "mine": "還沒有檔案。將檔案拖放到上方的面板，或貼到此頁面即可上傳。",
+            "mine": "還沒有檔案。",
             "group": "您所屬的群組沒有檔案。",
             "shared": "沒有公用檔案。",
             "others": "沒有他人的檔案。"
@@ -967,7 +951,6 @@
         "owner": "擁有者",
         "ownerGroup": "擁有者群組",
         "uploadedBy": "上傳者",
-        "byEmail": "依電子郵件地址尋找使用者。",
         "find": "尋找",
         "userNotFound": "沒有使用此電子郵件地址的使用者。",
         "userId": "使用者 #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "檔案詳細資訊",
         "preview": "{{name}} 的預覽",
-        "sections": {
-            "share": "分享",
-            "limits": "限制",
-            "hotlink": "圖片直連（熱連結）",
-            "replace": "取代內容",
-            "info": "資訊",
-            "owner": "擁有者",
-            "e2e": "端對端加密（E2E）"
-        },
         "inactive": {
             "expired": "此檔案已過期，無法下載。變更有效期限後即可再次使用。",
             "exhausted": "已沒有剩餘下載次數，無法下載。變更下載次數上限後即可再次使用。"
@@ -1033,13 +1007,6 @@
         "regenerated": "已重新產生連結。",
         "name": "名稱",
         "nameRequired": "請輸入名稱。",
-        "keep": "保持不變",
-        "passwordKeep": "不變更",
-        "passwordNone": "無",
-        "passwordSet": "設定",
-        "passwordChange": "變更",
-        "passwordRemove": "移除",
-        "newPassword": "新密碼",
         "type": "類型",
         "updated": "更新時間",
         "downloadCount": "下載次數",
@@ -1049,16 +1016,13 @@
         "discardBody": "要捨棄尚未儲存的變更嗎？",
         "discard": "捨棄",
         "hotlinkLossTitle": "熱連結將被刪除",
-        "hotlinkLossBody": "儲存此變更後，此檔案將無法再有熱連結，因此熱連結將被刪除。"
+        "hotlinkLossBody": "儲存此變更後，此檔案將無法再有熱連結，因此熱連結將被刪除。",
+        "passwordKept": "已設定",
+        "link": "連結"
     },
     "duplicate": {
         "title": "複製檔案",
         "description": "將 {{name}}（{{size}}）複製為另一個具有新 URL 的檔案。其下載次數從 0 開始計算。",
-        "required": "來源檔案沒有可沿用的有效期限或剩餘下載次數，請進行選擇。",
-        "keepExpiry": "與來源檔案相同",
-        "keepNoExpiry": "與來源檔案相同（無期限）",
-        "keepDownloads_other": "與來源檔案相同（剩餘 {{value}} 次）",
-        "keepUnlimited": "與來源檔案相同（無限制）",
         "expiryCapped_other": "來源檔案的有效期限超過上限，因此將設為從現在起 {{count}} 天後。",
         "downloadsCapped_other": "來源檔案的剩餘下載次數超過上限，因此將設為 {{count}} 次。",
         "passwordKept": "密碼與來源檔案相同。",
@@ -1068,8 +1032,6 @@
     "transfer": {
         "title": "變更擁有者",
         "target": "新擁有者",
-        "toMe": "我",
-        "toGroup": "群組",
         "toUser": "其他使用者",
         "email": "使用者的電子郵件地址",
         "note": "能否變更取決於您的權限與所屬群組。",
@@ -1085,9 +1047,6 @@
     "replace": {
         "keeps": "URL、有效期限、剩餘下載次數、下載次數與密碼保持不變。名稱將變為新內容的名稱。",
         "keepsEncryption": "加密方式將與所選檔案相同。",
-        "upload": "以新檔案取代",
-        "fromFile": "以我的其他檔案取代",
-        "fromFileTitle": "以我的其他檔案取代",
         "searchMine": "依名稱搜尋我的檔案",
         "source": "取代來源",
         "sourceDescription": "{{size}}，加密：{{encryption}}",
@@ -1096,21 +1055,21 @@
         "done": "已取代內容。",
         "started": "已開始以 {{name}} 取代。",
         "e2eNewKey": "新內容會以新金鑰進行端對端加密，因此連結中 #k= 之後的部分（金鑰）會改變。請重新傳送帶金鑰的 URL；URL 的其餘部分保持不變。",
-        "e2eToPlain": "取代後，檔案不再是端對端加密，不帶金鑰的 URL 即可讀取內容。"
+        "e2eToPlain": "取代後，檔案不再是端對端加密，不帶金鑰的 URL 即可讀取內容。",
+        "fromNew": "新檔案",
+        "fromExisting": "已上傳的檔案",
+        "title": "取代內容"
     },
     "download": {
-        "locked": "此檔案受密碼保護。",
+        "locked": "此檔案受密碼保護",
         "password": "下載密碼",
         "passwordRequired": "請輸入密碼。",
-        "unlock": "解鎖",
+        "unlock": "開啟",
         "expiry": "有效期限",
         "remaining": "剩餘下載次數",
-        "remainingCount_other": "剩餘 {{value}} 次",
-        "unlimited": "無限制",
         "lastOne": "此檔案只能再下載 1 次。",
         "button": "下載",
-        "timeZoneNote": "時間以此瀏覽器的時區（{{zone}}）顯示。",
-        "unavailable": "此檔案無法使用。請檢查 URL，或向此檔案的擁有者確認。",
+        "unavailable": "此檔案無法使用",
         "e2eButton": "解密並下載",
         "e2eProgress": "解密進度",
         "e2eSaved": "已儲存解密後的檔案。",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "E2E 無法保護的範圍",
         "e2eLimitHistory": "包含金鑰的連結可能留在瀏覽器歷史記錄、同步資料以及傳送它的訊息或郵件中。任何知道該連結的人都能解密檔案。",
         "e2eLimitDevice": "解密在此裝置上進行。它無法防範不可信的裝置或瀏覽器。儲存後的檔案不再加密。",
-        "e2eLimitServer": "伺服器掌握檔案的大小、時間和下載次數，並提供此頁面的程式。伺服器提供遭竄改的程式時，保護將失效。"
+        "e2eLimitServer": "伺服器掌握檔案的大小、時間和下載次數，並提供此頁面的程式。伺服器提供遭竄改的程式時，保護將失效。",
+        "unavailableHelp": "請檢查 URL，或向此檔案的擁有者確認。"
     },
     "received": {
-        "badge": "收到",
-        "badgeTitle": "透過檔案請求收到的檔案",
         "caption": "收到的檔案",
         "caution": "此檔案來自檔案請求。開啟前請確認其內容。",
         "downloadTitle": "下載收到的檔案",
-        "downloadOf": "下載 {{name}}",
         "columns": {
             "comment": "備註",
             "link": "連結",
@@ -1169,7 +1126,7 @@
         "scopeLabel": "要顯示的連結",
         "scopes": {
             "all": "全部",
-            "mine": "我的",
+            "mine": "我的連結",
             "group": "群組",
             "member": "成員",
             "shared": "公用",
@@ -1192,8 +1149,7 @@
         "caption": "檔案請求",
         "columns": {
             "title": "標題",
-            "received": "收到數量",
-            "status": "狀態"
+            "received": "收到數量"
         },
         "status": {
             "accepting": "接收中",
@@ -1203,11 +1159,8 @@
         "noPassword": "無密碼",
         "noPasswordNote": "此連結沒有存取密碼。知道 URL 的任何人都可以傳送檔案。",
         "rekeySuggested": "建議重新產生金鑰",
-        "receivedCount_other": "{{value}} 個",
         "files_other": "{{value}} 個檔案",
         "copyUrl": "複製 URL",
-        "copyUrlOf": "複製 {{title}} 的 URL",
-        "detailsOf": "{{title}} 的詳細資料",
         "copied": "已複製 URL。",
         "empty": "還沒有檔案請求。",
         "emptyFiltered": "沒有符合條件的連結。",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "請輸入 1 到 {{limit}} 個字元的標題。",
             "note": "說明",
             "noteHelp": "原樣顯示在傳送檔案的頁面上（不能使用 HTML 或 Markdown）。{{length}} / {{limit}} 個字元",
-            "siteDefault": "網站預設值（{{value}}）",
-            "keepExpiry": "維持不變（至 {{at}}）",
-            "keepNoExpiry": "維持不變（無期限）",
-            "keepValue": "維持不變（{{value}}）",
-            "keepUnlimited": "維持不變（無限制）",
             "maxFiles": "最大檔案數",
             "maxFileBytes": "單一檔案上限",
-            "filesValue": "指定數量",
-            "filesAmount": "最大檔案數",
             "filesUnit": "個",
-            "filesInvalid": "請輸入 1 以上的整數。",
             "filesAtMost": "請輸入不超過 {{limit}} 的值。",
-            "bytesValue": "指定大小",
-            "bytesAmount": "單一檔案的大小上限",
             "bytesUnit": "單位",
             "bytesInvalid": "請輸入大於 0 的數。",
             "bytesAtMost": "請輸入不超過 {{limit}} 的值。",
             "limitsNote": "只有管理員可以指定超過網站上限的值或無限制。",
-            "encryption": "加密",
             "encryptionLater": "變更只會套用到今後收到的檔案。",
             "password": "存取密碼",
-            "passwordOn": "設定存取密碼",
             "passwordRequiredBySite": "此網站要求所有連結都設定存取密碼。",
-            "newPassword": "新的存取密碼",
             "passwordHelp": "請透過與 URL 不同的方式告知透過此連結上傳的人。",
             "noPasswordWarning": "沒有存取密碼的連結，知道 URL 的任何人都可以傳送檔案。",
             "e2eNote": "上傳檔案的瀏覽器會加密檔案、檔名和備註。只有收到連結金鑰的接收者才能開啟收到的檔案。建立或啟用需要您的 E2E 金鑰。",
@@ -1261,17 +1201,13 @@
             "title": "成員",
             "help": "成員使用者和成員群組的群組成員可以處理收到的檔案並變更連結設定。使用者和群組合計最多 50 個。",
             "none": "沒有成員。",
-            "addUser": "新增使用者",
-            "addGroup": "新增群組",
             "searchUsers": "搜尋使用者",
             "searchGroups": "搜尋群組",
             "noMatch": "沒有符合的項目。",
             "email": "使用者的電子郵件地址",
             "lookUp": "查詢",
             "userNotFound": "找不到使用此電子郵件地址的使用者。",
-            "myGroups": "所屬群組",
             "groupName": "群組名稱",
-            "lookUpAndAdd": "查詢並新增",
             "groupNotFound": "找不到此名稱的群組。",
             "groupCount_other": "（群組成員 {{count}} 人）",
             "remove": "移除",
@@ -1283,7 +1219,6 @@
             "back": "返回檔案請求清單",
             "edit": "變更設定",
             "stopped": "此連結目前不接收檔案。請確認是否符合網站設定（檔案請求功能、必須設定存取密碼、加密）。",
-            "url": "網址",
             "urlHelp": "知道此 URL 的任何人都可以向此連結傳送檔案。",
             "urlLabel": "檔案請求連結",
             "regenerate": "重新核發 URL",
@@ -1293,21 +1228,17 @@
             "createdBy": "建立者",
             "sharedBy": "移到公用的人",
             "passwordSet": "已設定",
-            "e2e": "端對端加密（E2E）",
-            "on": "開",
-            "off": "關",
             "created": "建立時間",
             "updated": "更新時間",
-            "noNote": "沒有說明。",
             "files": "收到的檔案",
             "filesHidden": "只有擁有者、成員和管理員可以檢視此連結收到的檔案。",
             "noFiles": "此連結還沒有收到檔案。",
             "zipAll": "全部下載為 ZIP",
-            "owner": "擁有者",
             "ownerHelp": "變更連結的擁有者。收到的檔案會隨連結一起移動。",
             "moveToShared": "移到公用",
             "moveToSharedTitle": "將連結移到公用",
-            "moveToSharedBody": "此連結將移到公用。收到的檔案會隨連結一起移動。"
+            "moveToSharedBody": "此連結將移到公用。收到的檔案會隨連結一起移動。",
+            "returnToMe": "改回我自己"
         },
         "delete": {
             "title": "刪除 {{title}}",
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "此連結受存取密碼保護。",
         "relocked": "連結的設定已變更。請重新輸入存取密碼。",
-        "unavailable": "此連結目前不接收檔案。請確認 URL，或向此連結的擁有者確認。",
+        "unavailable": "此連結目前不接收檔案",
         "owner": "擁有者",
         "full": "此連結已達到可接收的檔案數上限。刪除您傳送的檔案後可以再傳送相應數量。",
         "until": "接收截止",
@@ -1355,7 +1286,6 @@
         "encrypted": "傳送的檔案會加密儲存。",
         "noFolders": "無法傳送資料夾。可以選擇多個檔案。",
         "tooLargeSkipped_other": "已排除超過單一檔案上限（{{limit}}）的 {{count}} 個檔案。",
-        "staged_other": "要傳送的檔案（{{value}} 個）",
         "sameComment": "所有檔案使用相同備註",
         "applyToAll": "套用到所有檔案",
         "commentOf": "{{name}} 的備註",
@@ -1373,10 +1303,8 @@
         "myFilesHelp": "在此連結接收檔案期間，您可以變更已傳送檔案的名稱和備註，或刪除它們。",
         "downloadOf": "下載 {{name}}",
         "rename": "變更名稱",
-        "renameOf": "變更名稱：{{name}}",
         "renamed": "名稱已變更。",
         "editComment": "編輯備註",
-        "editCommentOf": "編輯備註：{{name}}",
         "commentSaved": "備註已儲存。",
         "deleteOf": "刪除 {{name}}",
         "deleted": "已刪除 {{name}}。",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "此連結的金鑰尚未建立，因此目前無法傳送檔案。請聯絡此連結的擁有者。",
         "e2eNoStorage": "此瀏覽器無法保存您所傳送檔案的金鑰，因此之後無法在此重新命名、加上備註或下載這些檔案。",
         "e2eNoDeviceKey": "此裝置沒有解密此檔案的金鑰。只能刪除。",
-        "e2eKeysHelp": "加密檔案的金鑰只以無法讀出的形式保存在傳送它們的瀏覽器中。在其他瀏覽器中，或清除瀏覽器資料後，將無法再重新命名、加上備註或下載這些檔案。"
+        "e2eKeysHelp": "加密檔案的金鑰只以無法讀出的形式保存在傳送它們的瀏覽器中。在其他瀏覽器中，或清除瀏覽器資料後，將無法再重新命名、加上備註或下載這些檔案。",
+        "unavailableHelp": "請確認 URL，或向此連結的擁有者確認。",
+        "commentPlaceholder": "備註（選填）",
+        "stagedLabel": "要傳送的檔案"
     },
     "e2e": {
         "intro": "使用 E2E（端對端加密）時，檔案及其名稱會在傳送前於此瀏覽器中加密。伺服器既無法讀取內容，也無法讀取名稱。有了 E2E 金鑰，您可以在其他裝置上再次顯示檔案的連結，並接收群組金鑰和檔案請求連結的金鑰。",
@@ -1444,7 +1375,6 @@
             "fingerprint": "指紋",
             "created": "建立時間",
             "updated": "更新時間",
-            "state": "在此分頁中",
             "unlocked": "已解鎖",
             "locked": "已鎖定",
             "lock": "鎖定",
@@ -1539,7 +1469,6 @@
             "storage": "儲存檔案內容的位置。新的上傳會儲存到上傳目標。"
         },
         "required": "必填",
-        "optional": "選填",
         "requiredWithAuth": "使用驗證時必填",
         "requiredWhen": "{{setting}} 為 {{value}} 時必填",
         "range": "範圍：{{min}}～{{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "也套用到既有記錄",
         "applyIpModeHelp": "資料庫中既有的 IP 位址也會依所選方式刪除或縮短。無法復原。",
         "links": {
-            "none": "沒有連結。",
             "label": "連結 {{n}} 的顯示名稱",
             "url": "連結 {{n}} 的 URL",
             "up": "上移連結 {{n}}",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "要將 {{name}} 設為上傳目標嗎？",
         "makeTargetConfirm": "新的上傳會儲存到此儲存位置。既有檔案留在原處。",
         "switched": "{{name}} 已成為上傳目標",
-        "hostOnly": "刪除儲存位置以及在儲存位置之間移動物件，請在伺服器主機上使用 CLI（storage delete、storage move）。"
+        "hostOnly": "刪除儲存位置以及在儲存位置之間移動物件，請在伺服器主機上使用 CLI（storage delete、storage move）。",
+        "connection": "連線",
+        "credentials": "認證資訊"
     },
     "status": {
         "reload": "重新載入",
@@ -1916,7 +1846,7 @@
         "garbage": "等待刪除的物件",
         "garbageValue": "{{count}}（失敗 3 次以上：{{failing}}）",
         "mail": "郵件",
-        "mailConfigured": "SMTP 伺服器的設定",
+        "mailConfigured": "已設定 SMTP 伺服器",
         "mailSent": "啟動後寄出的數量",
         "mailFailed": "啟動後失敗的數量",
         "mailLastFailure": "最後一次失敗",
@@ -1976,8 +1906,6 @@
         "request": "檔案請求",
         "filter": {
             "label": "記錄篩選",
-            "from": "開始",
-            "to": "結束",
             "ip": "IP 位址",
             "ipHelp": "位址，或 192.0.2.0/24 這樣的網路。",
             "fileId": "檔案 ID",
@@ -1991,7 +1919,10 @@
             "apply": "篩選",
             "clear": "清除條件",
             "timeInvalid": "請檢查日期和時間。",
-            "toBeforeFrom": "結束必須晚於開始。"
+            "toBeforeFrom": "結束必須晚於開始。",
+            "period": "期間",
+            "more": "更多條件",
+            "moreCount": "更多條件（{{count}}）"
         },
         "purge": {
             "open": "刪除舊記錄",
@@ -2008,7 +1939,8 @@
             "submit": "刪除",
             "confirm": "{{kind}}：將刪除 {{time}} 之前的記錄。無法復原。",
             "done": "已刪除 {{count}} 筆記錄"
-        }
+        },
+        "export": "匯出"
     },
     "privacy": {
         "description": "依 IP 位址等條件尋找本人的記錄，並匯出、匿名化或刪除。",
@@ -2018,7 +1950,6 @@
         "target": "要尋找的記錄",
         "targetHelp": "請至少輸入一項。",
         "targetRequired": "請輸入 IP 位址、檔案 ID 或檔案請求 ID。",
-        "events": "事件（未選擇則為全部）",
         "search": "尋找",
         "morePages": "顯示前 100 筆。",
         "openInLogs": "在記錄頁面查看其餘記錄",

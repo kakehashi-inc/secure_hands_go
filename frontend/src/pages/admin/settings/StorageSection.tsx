@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, isApiError } from '../../../api/client';
 import { invalidate, useQuery } from '../../../api/query';
@@ -15,6 +15,7 @@ import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { DataList } from '../../../components/DataList';
 import { Dialog } from '../../../components/Dialog';
+import { Disclosure } from '../../../components/Disclosure';
 import { Checkbox, SelectField, TextField } from '../../../components/Field';
 import { Icon } from '../../../components/Icon';
 import { InlineAlert } from '../../../components/InlineAlert';
@@ -43,14 +44,14 @@ function StepList({ steps, ok }: { steps: Steps; ok: boolean }) {
         <InlineAlert tone={ok ? 'success' : 'danger'} live>
             <p className='font-medium'>{ok ? t('adminStorage.checkOk') : t('adminStorage.checkFailed')}</p>
             {steps.length > 0 && (
-                <ul className='mt-2 space-y-1 text-xs'>
+                <ul className='mt-2 space-y-1 text-sm'>
                     {steps.map(s => (
                         <li key={s.step} className='flex items-start gap-1.5'>
                             <Icon
                                 name={s.ok ? 'check' : 'close'}
                                 className={`text-base ${s.ok ? 'text-success' : 'text-danger'}`}
                             />
-                            <span className='min-w-0 break-words'>
+                            <span className='min-w-0 wrap-anywhere'>
                                 <span className='font-mono'>{s.step}</span>
                                 {s.message ? `: ${s.message}` : ''}
                             </span>
@@ -124,7 +125,17 @@ function s3Target(v: S3Input): StorageTarget {
     return target;
 }
 
-/** The inputs of the connection and the options of an S3 storage. */
+/** A titled part of the S3 form with its inputs in two columns. */
+function Part({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <fieldset>
+            <legend className='mb-2 text-lg font-semibold tracking-tight'>{title}</legend>
+            <div className='grid items-start gap-x-6 gap-y-4 sm:grid-cols-2'>{children}</div>
+        </fieldset>
+    );
+}
+
+/** The inputs of an S3 storage: its place, the credentials, and the rarely changed options folded. */
 function S3Fields({
     value,
     onChange,
@@ -142,110 +153,137 @@ function S3Fields({
     const { t } = useTranslation();
     const set = (patch: Partial<S3Input>) => onChange({ ...value, ...patch });
     const text = { autoComplete: 'off', spellCheck: false, autoCapitalize: 'none' } as const;
+    const region = (
+        <TextField
+            label={t('adminStorage.region')}
+            {...text}
+            value={value.region}
+            onChange={e => set({ region: e.currentTarget.value })}
+            error={errors['options.region']}
+        />
+    );
     return (
-        <>
-            {location && (
-                <>
-                    <TextField
-                        label={t('adminStorage.name')}
-                        description={t('adminStorage.nameHelp')}
-                        {...text}
-                        value={value.name}
-                        onChange={e => set({ name: e.currentTarget.value })}
-                        error={errors.name}
-                    />
-                    <TextField
-                        label={t('adminStorage.endpoint')}
-                        description={t('adminStorage.endpointHelp')}
-                        {...text}
-                        inputMode='url'
-                        value={value.endpoint}
-                        onChange={e => set({ endpoint: e.currentTarget.value })}
-                        error={errors['location.endpoint']}
-                    />
-                    <Checkbox
-                        label={t('adminStorage.allowHttp')}
-                        description={t('adminStorage.allowHttpHelp')}
-                        checked={value.allowHttp}
-                        onChange={e => set({ allowHttp: e.currentTarget.checked })}
-                    />
-                    <TextField
-                        label={t('adminStorage.bucket')}
-                        {...text}
-                        value={value.bucket}
-                        onChange={e => set({ bucket: e.currentTarget.value })}
-                        error={errors['location.bucket']}
-                    />
-                    <TextField
-                        label={t('adminStorage.prefix')}
-                        description={t('adminStorage.prefixHelp')}
-                        {...text}
-                        value={value.prefix}
-                        onChange={e => set({ prefix: e.currentTarget.value })}
-                        error={errors['location.prefix']}
-                    />
-                </>
-            )}
-            <TextField
-                label={t('adminStorage.region')}
-                {...text}
-                value={value.region}
-                onChange={e => set({ region: e.currentTarget.value })}
-                error={errors['options.region']}
-            />
-            <SelectField
-                label={t('adminStorage.pathStyle')}
-                value={value.pathStyle}
-                onChange={e => set({ pathStyle: e.currentTarget.value as S3Input['pathStyle'] })}
+        <div className='space-y-6'>
+            <Part title={t('adminStorage.connection')}>
+                {location ? (
+                    <>
+                        <TextField
+                            label={t('adminStorage.endpoint')}
+                            description={t('adminStorage.endpointHelp')}
+                            {...text}
+                            inputMode='url'
+                            value={value.endpoint}
+                            onChange={e => set({ endpoint: e.currentTarget.value })}
+                            error={errors['location.endpoint']}
+                        />
+                        {region}
+                        <TextField
+                            label={t('adminStorage.bucket')}
+                            {...text}
+                            value={value.bucket}
+                            onChange={e => set({ bucket: e.currentTarget.value })}
+                            error={errors['location.bucket']}
+                        />
+                        <TextField
+                            label={t('adminStorage.prefix')}
+                            description={t('adminStorage.prefixHelp')}
+                            {...text}
+                            value={value.prefix}
+                            onChange={e => set({ prefix: e.currentTarget.value })}
+                            error={errors['location.prefix']}
+                        />
+                        <TextField
+                            label={t('adminStorage.name')}
+                            description={t('adminStorage.nameHelp')}
+                            {...text}
+                            value={value.name}
+                            onChange={e => set({ name: e.currentTarget.value })}
+                            error={errors.name}
+                        />
+                    </>
+                ) : (
+                    region
+                )}
+            </Part>
+            <Part title={t('adminStorage.credentials')}>
+                <TextField
+                    label={t('adminStorage.accessKeyId')}
+                    description={t('adminStorage.credentialsHelp')}
+                    {...text}
+                    value={value.accessKeyId}
+                    onChange={e => set({ accessKeyId: e.currentTarget.value })}
+                    error={errors['options.access_key_id']}
+                />
+                <TextField
+                    label={t('adminStorage.secret')}
+                    description={secretSet ? t('adminStorage.secretKeep') : undefined}
+                    type='password'
+                    autoComplete='new-password'
+                    value={value.secret}
+                    onChange={e => set({ secret: e.currentTarget.value })}
+                    error={errors.secret}
+                />
+            </Part>
+            <Disclosure
+                key={errors['options.ca_file'] !== undefined ? 'error' : 'plain'}
+                defaultOpen={errors['options.ca_file'] !== undefined}
+                title={t('common.advanced')}
+                note={[
+                    t('adminStorage.pathStyle'),
+                    t('adminStorage.delivery'),
+                    t('adminStorage.checksum'),
+                    t('adminStorage.caFile'),
+                ].join(', ')}
             >
-                <option value='auto'>{t('adminStorage.pathStyleAuto')}</option>
-                <option value='on'>{t('adminStorage.pathStyleOn')}</option>
-                <option value='off'>{t('adminStorage.pathStyleOff')}</option>
-            </SelectField>
-            <TextField
-                label={t('adminStorage.accessKeyId')}
-                description={t('adminStorage.credentialsHelp')}
-                {...text}
-                value={value.accessKeyId}
-                onChange={e => set({ accessKeyId: e.currentTarget.value })}
-                error={errors['options.access_key_id']}
-            />
-            <TextField
-                label={t('adminStorage.secret')}
-                description={secretSet ? t('adminStorage.secretKeep') : undefined}
-                type='password'
-                autoComplete='new-password'
-                value={value.secret}
-                onChange={e => set({ secret: e.currentTarget.value })}
-                error={errors.secret}
-            />
-            <TextField
-                label={t('adminStorage.caFile')}
-                description={t('adminStorage.caFileHelp')}
-                {...text}
-                value={value.caFile}
-                onChange={e => set({ caFile: e.currentTarget.value })}
-                error={errors['options.ca_file']}
-            />
-            <SelectField
-                label={t('adminStorage.delivery')}
-                description={t('adminStorage.deliveryHelp')}
-                value={value.delivery}
-                onChange={e => set({ delivery: e.currentTarget.value as S3Input['delivery'] })}
-            >
-                <option value='proxy'>{t('adminStorage.deliveryProxy')}</option>
-                <option value='redirect'>{t('adminStorage.deliveryRedirect')}</option>
-            </SelectField>
-            <SelectField
-                label={t('adminStorage.checksum')}
-                description={t('adminStorage.checksumHelp')}
-                value={value.checksum}
-                onChange={e => set({ checksum: e.currentTarget.value as S3Input['checksum'] })}
-            >
-                <option value='when_required'>when_required</option>
-                <option value='when_supported'>when_supported</option>
-            </SelectField>
-        </>
+                <div className='grid items-start gap-x-6 gap-y-4 sm:grid-cols-2'>
+                    {location && (
+                        <div className='sm:col-span-2'>
+                            <Checkbox
+                                label={t('adminStorage.allowHttp')}
+                                description={t('adminStorage.allowHttpHelp')}
+                                checked={value.allowHttp}
+                                onChange={e => set({ allowHttp: e.currentTarget.checked })}
+                            />
+                        </div>
+                    )}
+                    <SelectField
+                        label={t('adminStorage.pathStyle')}
+                        value={value.pathStyle}
+                        onChange={e => set({ pathStyle: e.currentTarget.value as S3Input['pathStyle'] })}
+                    >
+                        <option value='auto'>{t('adminStorage.pathStyleAuto')}</option>
+                        <option value='on'>{t('adminStorage.pathStyleOn')}</option>
+                        <option value='off'>{t('adminStorage.pathStyleOff')}</option>
+                    </SelectField>
+                    <SelectField
+                        label={t('adminStorage.delivery')}
+                        description={t('adminStorage.deliveryHelp')}
+                        value={value.delivery}
+                        onChange={e => set({ delivery: e.currentTarget.value as S3Input['delivery'] })}
+                    >
+                        <option value='proxy'>{t('adminStorage.deliveryProxy')}</option>
+                        <option value='redirect'>{t('adminStorage.deliveryRedirect')}</option>
+                    </SelectField>
+                    <SelectField
+                        label={t('adminStorage.checksum')}
+                        description={t('adminStorage.checksumHelp')}
+                        value={value.checksum}
+                        onChange={e => set({ checksum: e.currentTarget.value as S3Input['checksum'] })}
+                    >
+                        <option value='when_required'>when_required</option>
+                        <option value='when_supported'>when_supported</option>
+                    </SelectField>
+                    <TextField
+                        label={t('adminStorage.caFile')}
+                        description={t('adminStorage.caFileHelp')}
+                        {...text}
+                        value={value.caFile}
+                        onChange={e => set({ caFile: e.currentTarget.value })}
+                        error={errors['options.ca_file']}
+                    />
+                </div>
+            </Disclosure>
+        </div>
     );
 }
 
@@ -313,7 +351,7 @@ function AddS3Dialog({ open, onClose }: { open: boolean; onClose: () => void }) 
     return (
         <Dialog
             open={open}
-            wide
+            size='lg'
             title={t('adminStorage.addTitle')}
             onClose={close}
             onSubmit={(e: FormEvent) => {
@@ -419,7 +457,7 @@ function EditS3Dialog({ backend, onClose }: { backend: StorageBackend | null; on
     return (
         <Dialog
             open={backend !== null && value !== null}
-            wide
+            size='lg'
             title={t('adminStorage.editTitle', { name: backend?.name ?? '' })}
             onClose={onClose}
             onSubmit={e => void save(e)}
@@ -467,7 +505,7 @@ function Location({ backend }: { backend: StorageBackend }) {
     }
     const l = backend.location;
     return (
-        <span className='font-mono text-xs break-all'>
+        <span className='font-mono text-sm break-all'>
             {l.endpoint || t('adminStorage.awsDefault')} / {l.bucket}
             {l.prefix ? ` / ${l.prefix}` : ''}
         </span>
@@ -505,6 +543,7 @@ export function StorageSection() {
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined && (
                 <DataList
+                    inset
                     caption={t('adminSettings.sections.storage')}
                     rows={data.items}
                     rowKey={b => b.id}
@@ -550,10 +589,10 @@ export function StorageSection() {
                             )}
                         </>
                     )}
-                    actionsHeader={t('common.actions')}
+                    actionsHeader={<span className='sr-only'>{t('common.actions')}</span>}
                 />
             )}
-            <p className='text-xs text-muted'>{t('adminStorage.hostOnly')}</p>
+            <p className='text-sm text-muted'>{t('adminStorage.hostOnly')}</p>
             {switchSteps !== null && <StepList steps={switchSteps} ok={false} />}
             <AddS3Dialog open={adding} onClose={() => setAdding(false)} />
             <EditS3Dialog backend={editing} onClose={() => setEditing(null)} />

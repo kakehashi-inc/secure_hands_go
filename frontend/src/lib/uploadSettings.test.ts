@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     destinationFields,
-    downloadPresets,
     expiryDateProblem,
-    expiryDurations,
     initialSettings,
-    limitFields,
     maxExpirySeconds,
     replaceServerEncryption,
-    serverEncryptionChoosable,
     serverEncryptionFields,
     utcTime,
     type UploadPolicy,
@@ -29,15 +25,26 @@ const STRICT: UploadPolicy = {
 const ACCESS = { canShared: true, groupIds: new Set([3]) };
 
 describe('initialSettings', () => {
-    it('starts with nothing chosen without last values', () => {
+    it('starts without an expiry and a download limit when there are no last values', () => {
         expect(initialSettings({}, OPEN, ACCESS, 'optional_on')).toEqual({
-            expiry: null,
+            expiryDays: null,
             downloads: null,
             passwordEnabled: false,
             destination: { kind: 'mine' },
             serverEncryption: true,
             adjustments: [],
         });
+    });
+
+    it('starts with the limits that the policy requires when there are no last values', () => {
+        expect(initialSettings({}, STRICT, ACCESS, 'optional_on')).toMatchObject({
+            expiryDays: 14,
+            downloads: 5,
+            adjustments: [],
+        });
+        expect(
+            initialSettings({}, { ...STRICT, max_expiry_days: 3, max_downloads: 2 }, ACCESS, 'required')
+        ).toMatchObject({ expiryDays: 3, downloads: 2, adjustments: [] });
     });
 
     it('uses the last values that the policy allows', () => {
@@ -47,17 +54,25 @@ describe('initialSettings', () => {
             ACCESS,
             'optional_on'
         );
-        expect(s.expiry).toEqual({ kind: 'seconds', seconds: 604800 });
-        expect(s.downloads).toEqual({ kind: 'unlimited' });
+        expect(s.expiryDays).toBe(7);
+        expect(s.downloads).toBeNull();
         expect(s.passwordEnabled).toBe(true);
         expect(s.destination).toEqual({ kind: 'group', groupId: 3 });
         expect(s.adjustments).toEqual([]);
     });
 
-    it('caps and clears what the policy no longer allows and says so', () => {
+    it('rounds a last expiry up to whole days', () => {
+        expect(initialSettings({ expiry: 3600, downloads: 1 }, OPEN, ACCESS, 'optional_on')).toMatchObject({
+            expiryDays: 1,
+            downloads: 1,
+        });
+        expect(initialSettings({ expiry: 86_401 }, OPEN, ACCESS, 'optional_on').expiryDays).toBe(2);
+    });
+
+    it('changes what the policy no longer allows and says so', () => {
         expect(initialSettings({ expiry: 30 * 86400, downloads: 10 }, STRICT, ACCESS, 'optional_on')).toMatchObject({
-            expiry: { kind: 'seconds', seconds: 14 * 86400 },
-            downloads: { kind: 'count', count: 5 },
+            expiryDays: 14,
+            downloads: 5,
             adjustments: [
                 { kind: 'expiryCapped', fromSeconds: 30 * 86400, toSeconds: 14 * 86400 },
                 { kind: 'downloadsCapped', from: 10, to: 5 },
@@ -66,8 +81,8 @@ describe('initialSettings', () => {
         expect(
             initialSettings({ expiry: 'none', downloads: 'unlimited' }, STRICT, ACCESS, 'optional_on')
         ).toMatchObject({
-            expiry: null,
-            downloads: null,
+            expiryDays: 14,
+            downloads: 5,
             adjustments: [{ kind: 'noExpiryNotAllowed' }, { kind: 'unlimitedNotAllowed' }],
         });
     });
@@ -84,8 +99,8 @@ describe('initialSettings', () => {
         });
     });
 
-    it('opens a custom expiry with an empty date', () => {
-        expect(initialSettings({ expiry: 'custom' }, OPEN, ACCESS, 'optional_on').expiry).toEqual({ kind: 'custom' });
+    it('starts with 14 days after an expiry at an entered date', () => {
+        expect(initialSettings({ expiry: 'custom' }, OPEN, ACCESS, 'optional_on').expiryDays).toBe(14);
     });
 
     it('starts the server-side encryption with the default of the policy without a last value', () => {
@@ -123,13 +138,6 @@ describe('initialSettings', () => {
 });
 
 describe('server-side encryption', () => {
-    it('offers a choice only under the optional policies', () => {
-        expect(serverEncryptionChoosable('optional_on')).toBe(true);
-        expect(serverEncryptionChoosable('optional_off')).toBe(true);
-        expect(serverEncryptionChoosable('required')).toBe(false);
-        expect(serverEncryptionChoosable('unavailable')).toBe(false);
-    });
-
     it('sends the value shown, and nothing while the encryption is unavailable', () => {
         expect(serverEncryptionFields('optional_on', false)).toEqual({ server_encryption: false });
         expect(serverEncryptionFields('optional_off', true)).toEqual({ server_encryption: true });
@@ -146,32 +154,14 @@ describe('server-side encryption', () => {
     });
 });
 
-describe('choices and fields', () => {
-    it('offers the presets within the maximum and the last duration', () => {
-        expect(expiryDurations(OPEN).map(s => s / 86400)).toEqual([1, 7, 14, 30, 90]);
-        expect(expiryDurations(STRICT).map(s => s / 86400)).toEqual([1, 7, 14]);
-        expect(expiryDurations(STRICT, 43200)).toEqual([43200, 86400, 604800, 1209600]);
-        expect(expiryDurations(STRICT, 20 * 86400)).toHaveLength(3);
-        expect(downloadPresets(STRICT)).toEqual([1, 5]);
-        expect(maxExpirySeconds(OPEN)).toBe(3650 * 86400);
-    });
-
-    it('builds the API fields', () => {
-        expect(limitFields({ kind: 'seconds', seconds: 86400 }, null, { kind: 'count', count: 3 })).toEqual({
-            expires_in: 86400,
-            downloads_remaining: 3,
-        });
-        expect(limitFields({ kind: 'none' }, null, { kind: 'unlimited' })).toEqual({
-            no_expiry: true,
-            unlimited_downloads: true,
-        });
-        expect(
-            limitFields({ kind: 'custom' }, new Date(Date.UTC(2027, 2, 14, 7, 30, 0, 500)), { kind: 'unlimited' })
-        ).toEqual({ expires_at: '2027-03-14T07:30:00Z', unlimited_downloads: true });
+describe('fields', () => {
+    it('gives the owner of the API and the longest expiry', () => {
         expect(destinationFields({ kind: 'group', groupId: 4 })).toEqual({ owner_group_id: 4 });
         expect(destinationFields({ kind: 'shared' })).toEqual({ shared: true });
         expect(destinationFields({ kind: 'mine' })).toEqual({});
         expect(utcTime(new Date(0))).toBe('1970-01-01T00:00:00Z');
+        expect(maxExpirySeconds(OPEN)).toBe(3650 * 86400);
+        expect(maxExpirySeconds(STRICT)).toBe(14 * 86400);
     });
 
     it('checks an entered expiry against the policy', () => {

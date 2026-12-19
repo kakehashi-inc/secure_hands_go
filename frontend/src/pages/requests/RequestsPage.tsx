@@ -5,13 +5,14 @@ import { useQuery } from '../../api/query';
 import { useSystemConfig } from '../../api/system';
 import type { FileRequest, FileRequestPage } from '../../api/types';
 import { Button } from '../../components/Button';
+import { DataList, type Column } from '../../components/DataList';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { LoadError, Skeleton, useDelayedFlag } from '../../components/Loading';
 import { OwnerLabel } from '../../components/OwnerLabel';
 import { PageHeader } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
-import { CARD, FOCUS_RING, INPUT, TEXT_LINK } from '../../components/styles';
+import { INPUT_INLINE, TAB_LIST, TEXT_LINK, chipClass, tabClass } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatNumber } from '../../i18n/format';
 import {
@@ -35,127 +36,65 @@ const PAGE_SIZE = 50;
 /** The query key of the check whether the user is a member of any link. */
 const MEMBER_PROBE = 'requests?probe=member';
 
-const CHIP = `inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${FOCUS_RING}`;
-const ICON_BUTTON = `rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`;
-
-function chipClass(on: boolean): string {
-    return `${CHIP} ${on ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong text-muted hover:bg-subtle hover:text-ink'}`;
-}
-
-/** The buttons of a row: copying the address and the detail. */
-function RowButtons({ request, onCopy }: { request: FileRequest; onCopy: () => void }) {
-    const { t } = useTranslation();
-    return (
-        <div className='flex items-center justify-end gap-0.5'>
-            <button
-                type='button'
-                className={ICON_BUTTON}
-                onClick={onCopy}
-                aria-label={t('requests.copyUrlOf', { title: request.title })}
-                title={t('requests.copyUrl')}
-            >
-                <Icon name='content_copy' className='text-xl' />
-            </button>
-            <Link
-                to={`/requests/${request.id}`}
-                className={ICON_BUTTON}
-                aria-label={t('requests.detailsOf', { title: request.title })}
-                title={t('files.details')}
-            >
-                <Icon name='chevron_right' className='text-xl' />
-            </Link>
-        </div>
-    );
-}
-
-/**
- * The links of a page: a table from the lg width and cards below it, with
- * the title, owner, received count, expiry and state.
- */
+/** The links of a page with their state, received count, expiry and owner. */
 function RequestList({ requests, onCopy }: { requests: readonly FileRequest[]; onCopy: (r: FileRequest) => void }) {
     const { t, i18n } = useTranslation();
-    const title = (r: FileRequest) => (
-        <Link to={`/requests/${r.id}`} className={`${TEXT_LINK} font-medium break-words`} dir='auto'>
-            {r.title}
-        </Link>
-    );
+    const columns: Column<FileRequest>[] = [
+        {
+            key: 'title',
+            header: t('requests.columns.title'),
+            className: 'w-full min-w-32',
+            cell: r => (
+                <div className='space-y-1'>
+                    <Link to={`/requests/${r.id}`} className={`${TEXT_LINK} font-medium wrap-anywhere`} dir='auto'>
+                        {r.title}
+                    </Link>
+                    <div>
+                        <RequestStatusBadges request={r} />
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'received',
+            header: t('requests.columns.received'),
+            className: 'whitespace-nowrap',
+            cell: r => formatNumber(r.received_count, i18n.language),
+        },
+        {
+            key: 'expiry',
+            header: t('files.columns.expiry'),
+            cell: r => (
+                <div className='md:min-w-28 xl:min-w-36'>
+                    <RequestExpiry request={r} />
+                </div>
+            ),
+        },
+        {
+            key: 'owner',
+            header: t('files.columns.owner'),
+            cell: r => (
+                <div className='md:min-w-28 xl:min-w-32'>
+                    <OwnerLabel file={r} />
+                </div>
+            ),
+        },
+    ];
     return (
-        <>
-            <div className={`hidden lg:block ${CARD}`}>
-                <table className='w-full text-left text-sm'>
-                    <caption className='sr-only'>{t('requests.caption')}</caption>
-                    <thead className='border-b border-line bg-subtle text-xs text-muted'>
-                        <tr>
-                            <th scope='col' className='px-3 py-2.5 font-medium'>
-                                {t('requests.columns.title')}
-                            </th>
-                            <th scope='col' className='px-3 py-2.5 font-medium'>
-                                {t('files.columns.owner')}
-                            </th>
-                            <th scope='col' className='px-3 py-2.5 font-medium whitespace-nowrap'>
-                                {t('requests.columns.received')}
-                            </th>
-                            <th scope='col' className='px-3 py-2.5 font-medium'>
-                                {t('files.columns.expiry')}
-                            </th>
-                            <th scope='col' className='px-3 py-2.5 font-medium'>
-                                {t('requests.columns.status')}
-                            </th>
-                            <th scope='col' className='px-3 py-2.5 text-right font-medium'>
-                                <span className='sr-only'>{t('common.actions')}</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className='divide-y divide-line'>
-                        {requests.map(r => (
-                            <tr key={r.id} className='align-top hover:bg-subtle/60'>
-                                <td className='max-w-sm px-3 py-3'>{title(r)}</td>
-                                <td className='px-3 py-3'>
-                                    <OwnerLabel file={r} />
-                                </td>
-                                <td className='px-3 py-3 whitespace-nowrap'>
-                                    {formatNumber(r.received_count, i18n.language)}
-                                </td>
-                                <td className='px-3 py-3'>
-                                    <RequestExpiry request={r} />
-                                </td>
-                                <td className='px-3 py-3'>
-                                    <RequestStatusBadges request={r} />
-                                </td>
-                                <td className='px-3 py-2'>
-                                    <RowButtons request={r} onCopy={() => onCopy(r)} />
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <ul aria-label={t('requests.caption')} className='space-y-3 lg:hidden'>
-                {requests.map(r => (
-                    <li key={r.id} className={`p-3 ${CARD}`}>
-                        <div className='flex items-start gap-2'>
-                            <div className='min-w-0 flex-1 space-y-1'>
-                                {title(r)}
-                                <div>
-                                    <RequestStatusBadges request={r} />
-                                </div>
-                                <p className='flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted'>
-                                    <OwnerLabel file={r} />
-                                    <span>
-                                        {t('requests.receivedCount', {
-                                            count: r.received_count,
-                                            value: formatNumber(r.received_count, i18n.language),
-                                        })}
-                                    </span>
-                                    <RequestExpiry request={r} />
-                                </p>
-                            </div>
-                            <RowButtons request={r} onCopy={() => onCopy(r)} />
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </>
+        <DataList
+            caption={t('requests.caption')}
+            tableFrom='wide'
+            rows={requests}
+            rowKey={r => r.id}
+            columns={columns}
+            actionsHeader={<span className='sr-only'>{t('common.actions')}</span>}
+            actions={r => (
+                <Button size='xs' variant='ghost' onClick={() => onCopy(r)}>
+                    {t('requests.copyUrl')}
+                    <span className='sr-only'> {r.title}</span>
+                </Button>
+            )}
+        />
     );
 }
 
@@ -209,6 +148,8 @@ export function RequestsPage() {
     }
     const order = requestOrder(filters);
     const create = () => navigate({ pathname: '/requests/new', search: location.search });
+    const groupChips = filters.scope === 'group' && me.groups.length >= 2;
+    const rekeyChip = config.data?.features.e2e_available === true || filters.rekey_suggested;
     const filtered = filters.rekey_suggested || filters.owner_group_id !== null;
 
     return (
@@ -228,13 +169,32 @@ export function RequestsPage() {
                 <p className='mb-4 text-sm text-muted'>{t('requests.disabled')}</p>
             )}
             <div className='space-y-3'>
-                <div className='flex flex-wrap items-center justify-end gap-2'>
-                    <label className='sr-only' htmlFor='requests-sort'>
-                        {t('files.sort.label')}
-                    </label>
+                <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
+                    {scopes.length > 1 && (
+                        <div role='tablist' aria-label={t('requests.scopeLabel')} className={TAB_LIST}>
+                            {scopes.map(s => (
+                                <button
+                                    key={s}
+                                    type='button'
+                                    role='tab'
+                                    aria-selected={filters.scope === s}
+                                    className={tabClass(filters.scope === s)}
+                                    onClick={() =>
+                                        apply({
+                                            ...filters,
+                                            scope: s,
+                                            owner_group_id: s === 'group' ? filters.owner_group_id : null,
+                                        })
+                                    }
+                                >
+                                    {t(`requests.scopes.${s}`)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     <select
-                        id='requests-sort'
-                        className={`${INPUT} w-auto`}
+                        aria-label={t('files.sort.label')}
+                        className={`${INPUT_INLINE} ml-auto max-sm:flex-1`}
                         value={`${filters.sort}:${order}`}
                         onChange={e => {
                             const [sort, o] = e.currentTarget.value.split(':') as [RequestSort, RequestOrder];
@@ -250,90 +210,57 @@ export function RequestsPage() {
                         )}
                     </select>
                 </div>
-
-                {scopes.length > 1 && (
-                    <div
-                        role='tablist'
-                        aria-label={t('requests.scopeLabel')}
-                        className='flex flex-wrap gap-1 border-b border-line'
-                    >
-                        {scopes.map(s => (
+                {filters.scope === 'shared' && <p className='text-sm text-muted'>{t('owner.sharedDescription')}</p>}
+                {(groupChips || rekeyChip) && (
+                    <div className='flex flex-wrap gap-2'>
+                        {groupChips && (
+                            <>
+                                <button
+                                    type='button'
+                                    aria-pressed={filters.owner_group_id === null}
+                                    className={chipClass(filters.owner_group_id === null)}
+                                    onClick={() => apply({ ...filters, owner_group_id: null })}
+                                >
+                                    {t('files.allGroups')}
+                                </button>
+                                {me.groups.map(g => (
+                                    <button
+                                        key={g.id}
+                                        type='button'
+                                        aria-pressed={filters.owner_group_id === g.id}
+                                        className={chipClass(filters.owner_group_id === g.id)}
+                                        onClick={() => apply({ ...filters, owner_group_id: g.id })}
+                                    >
+                                        {g.name}
+                                    </button>
+                                ))}
+                            </>
+                        )}
+                        {rekeyChip && (
                             <button
-                                key={s}
                                 type='button'
-                                role='tab'
-                                aria-selected={filters.scope === s}
-                                onClick={() =>
-                                    apply({
-                                        ...filters,
-                                        scope: s,
-                                        owner_group_id: s === 'group' ? filters.owner_group_id : null,
-                                    })
-                                }
-                                className={`-mb-px inline-flex items-center gap-1 border-b-2 px-3 py-2 text-sm font-medium ${FOCUS_RING} ${
-                                    filters.scope === s
-                                        ? 'border-accent text-ink'
-                                        : 'border-transparent text-muted hover:text-ink'
-                                }`}
+                                aria-pressed={filters.rekey_suggested}
+                                className={chipClass(filters.rekey_suggested)}
+                                onClick={() => apply({ ...filters, rekey_suggested: !filters.rekey_suggested })}
                             >
-                                {s === 'group' && <Icon name='group' className='text-base' />}
-                                {s === 'shared' && <Icon name='workspaces' className='text-base' />}
-                                {t(`requests.scopes.${s}`)}
+                                {filters.rekey_suggested && <Icon name='check' className='text-base' />}
+                                {t('requests.rekeySuggested')}
                             </button>
-                        ))}
+                        )}
                     </div>
                 )}
-                {filters.scope === 'shared' && <p className='text-xs text-muted'>{t('owner.sharedDescription')}</p>}
-                <div className='flex flex-wrap gap-2'>
-                    {filters.scope === 'group' && me.groups.length >= 2 && (
-                        <>
-                            <button
-                                type='button'
-                                aria-pressed={filters.owner_group_id === null}
-                                className={chipClass(filters.owner_group_id === null)}
-                                onClick={() => apply({ ...filters, owner_group_id: null })}
-                            >
-                                {t('files.allGroups')}
-                            </button>
-                            {me.groups.map(g => (
-                                <button
-                                    key={g.id}
-                                    type='button'
-                                    aria-pressed={filters.owner_group_id === g.id}
-                                    className={chipClass(filters.owner_group_id === g.id)}
-                                    onClick={() => apply({ ...filters, owner_group_id: g.id })}
-                                >
-                                    <Icon name='group' className='text-sm' />
-                                    {g.name}
-                                </button>
-                            ))}
-                        </>
-                    )}
-                    {(config.data?.features.e2e_available === true || filters.rekey_suggested) && (
-                        <button
-                            type='button'
-                            aria-pressed={filters.rekey_suggested}
-                            className={chipClass(filters.rekey_suggested)}
-                            onClick={() => apply({ ...filters, rekey_suggested: !filters.rekey_suggested })}
-                        >
-                            {filters.rekey_suggested && <Icon name='check' className='text-sm' />}
-                            {t('requests.rekeySuggested')}
-                        </button>
-                    )}
-                </div>
 
                 {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
                 {data === undefined && error === undefined && slow && <Skeleton lines={5} />}
                 {data !== undefined &&
                     (requests.length === 0 ? (
                         filtered || filters.scope !== 'all' ? (
-                            <EmptyState icon='inbox'>{t('requests.emptyFiltered')}</EmptyState>
+                            <EmptyState>{t('requests.emptyFiltered')}</EmptyState>
                         ) : (
                             <EmptyState
-                                icon='inbox'
                                 action={
                                     canCreate ? (
-                                        <Button size='sm' variant='primary' icon='add' onClick={create}>
+                                        <Button icon='add' onClick={create}>
                                             {t('requests.create')}
                                         </Button>
                                     ) : undefined

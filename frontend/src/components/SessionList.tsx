@@ -35,6 +35,7 @@ export function SessionList({
     const me = useMe();
     return (
         <DataList
+            inset
             caption={t('sessions.caption')}
             rows={sessions}
             rowKey={s => s.id}

@@ -7,6 +7,11 @@
    from the user's theme or the OS preference. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Shows the characters of a text input as dots, as a password input does. */
+@utility text-hidden {
+    -webkit-text-security: disc;
+}
+
 @layer base {
     /* The light-dark() tokens of tailwind.config.js and the native controls
        (scrollbars, form fields) follow the color-scheme of <html>: the theme
@@ -34,31 +39,77 @@
 
     /* Fonts of the scripts that the base system-ui stack may not cover well. */
     :lang(ja) {
-        font-family: system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'Hiragino Sans',
+            'Yu Gothic UI',
+            'Noto Sans JP',
+            sans-serif;
     }
 
     :lang(zh-Hans) {
-        font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'PingFang SC',
+            'Microsoft YaHei',
+            'Noto Sans SC',
+            sans-serif;
     }
 
     :lang(zh-Hant) {
-        font-family: system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'PingFang TC',
+            'Microsoft JhengHei',
+            'Noto Sans TC',
+            sans-serif;
     }
 
     :lang(ko) {
-        font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'Apple SD Gothic Neo',
+            'Malgun Gothic',
+            'Noto Sans KR',
+            sans-serif;
     }
 
     :lang(my) {
-        font-family: system-ui, -apple-system, 'Myanmar Text', 'Noto Sans Myanmar', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'Myanmar Text',
+            'Noto Sans Myanmar',
+            sans-serif;
     }
 
     :lang(ne) {
-        font-family: system-ui, -apple-system, 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'Nirmala UI',
+            'Kohinoor Devanagari',
+            'Noto Sans Devanagari',
+            sans-serif;
     }
 
     :lang(th) {
-        font-family: system-ui, -apple-system, 'Leelawadee UI', 'Thonburi', 'Noto Sans Thai', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            'Leelawadee UI',
+            'Thonburi',
+            'Noto Sans Thai',
+            sans-serif;
+    }
+
+    /* Japanese headings wrap between phrases, where the browser can. */
+    :is(h1, h2, h3):lang(ja) {
+        word-break: auto-phrase;
     }
 
     /* The message for browsers that cannot run the web interface, shown by

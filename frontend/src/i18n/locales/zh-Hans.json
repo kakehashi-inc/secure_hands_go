@@ -9,8 +9,6 @@
         "notFound": "找不到页面",
         "passwordChange": "更改密码",
         "account": "个人设置",
-        "preferences": "个人资料和显示",
-        "security": "登录和安全",
         "twoFactorSetup": "设置两步验证",
         "apiKeys": "API 密钥",
         "users": "用户",
@@ -25,7 +23,9 @@
         "privacy": "个人数据请求",
         "passwordForgot": "重置密码",
         "passwordReset": "设置新密码",
-        "legal": "开源许可证"
+        "legal": "开源许可证",
+        "sessions": "已登录的设备",
+        "access": "存储空间和权限"
     },
     "notFound": {
         "description": "请检查 URL。",
@@ -65,7 +65,10 @@
         "pagination": "分页",
         "page": "第 {{page}} 页",
         "previous": "上一页",
-        "next": "下一页"
+        "next": "下一页",
+        "moreActions": "更多操作",
+        "advanced": "高级设置",
+        "optional": "可选"
     },
     "nav": {
         "label": "菜单",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "显示名称",
-        "loginId": "电子邮件地址（登录 ID）",
         "language": "语言",
         "languageMachine": "{{name}}（机器翻译）",
         "timezone": "时区",
@@ -151,17 +153,11 @@
         "admin": "管理员",
         "user": "普通用户"
     },
-    "timezone": {
-        "search": "搜索时区"
-    },
     "preferences": {
         "profile": "个人资料",
-        "autoSave": "更改会立即保存。",
         "saved": "已保存",
-        "emailOnSecurity": "在“登录和安全”中查看",
         "display": "显示",
         "access": "角色和权限",
-        "permissions": "有效权限",
         "adminHasAll": "管理员拥有所有权限。",
         "noPermissions": "您没有任何权限。",
         "direct": "直接授予您",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "此群组不授予任何权限。",
         "members": "群组成员",
         "list": "文件列表",
-        "listDescription_other": "最多可选择 {{count}} 个常用筛选条件，显示在列表上方。",
         "chips": "常用筛选条件标签",
         "chipsCount_other": "已选择 {{count}} / {{max}} 个",
         "shortcuts": "键盘快捷键",
         "shortcutsDescription": "在列表中，按“/”跳到搜索框，按“?”打开快捷键列表。"
     },
     "security": {
-        "email": "电子邮件地址（登录 ID）",
+        "email": "电子邮件地址",
         "emailChangeAsk": "如需更改电子邮件地址，请联系管理员。",
         "emailChangeAdmin": "如需更改电子邮件地址，请联系其他管理员，或在服务器主机上运行 secure_hands user update。",
         "password": "密码",
@@ -195,7 +190,7 @@
         "revokeOthers": "退出所有其他会话",
         "revokeOthersConfirm": "除此浏览器外的所有会话都将退出登录。API 密钥不会被吊销。",
         "revokedOthers": "所有其他会话已退出登录",
-        "changeEmail": "更改",
+        "changeEmail": "更改电子邮件地址",
         "newEmail": "新的电子邮件地址",
         "newEmailHelp": "验证码将发送到新地址。在输入验证码之前，地址保持不变。",
         "sendCode": "发送验证码",
@@ -208,7 +203,8 @@
         "resendCode": "重新发送验证码",
         "codeResent": "已重新发送验证码",
         "cancelChange": "取消更改",
-        "emailChanged": "电子邮件地址已更改"
+        "emailChanged": "电子邮件地址已更改",
+        "change": "更改"
     },
     "twoFactor": {
         "title": "两步验证",
@@ -233,7 +229,7 @@
         "enabled": "已启用两步验证",
         "recoveryRemaining": "未使用的恢复码：{{remaining}} 个",
         "recoveryLow": "未使用的恢复码所剩无几。请生成新的恢复码。",
-        "recoveryLowLink": "打开“登录和安全”",
+        "recoveryLowLink": "打开“个人设置”",
         "regenerate": "重新生成恢复码",
         "regenerateConfirm": "将生成 10 个新的恢复码。当前所有恢复码将立即失效。",
         "disable": "停用",
@@ -247,7 +243,8 @@
             "print": "打印",
             "kept": "我已将其保存在安全的地方",
             "done": "完成"
-        }
+        },
+        "open": "设置"
     },
     "sessions": {
         "caption": "浏览器会话",
@@ -272,15 +269,11 @@
         "nameHelp": "请输入能说明密钥用途的名称（最多 100 个字符）。",
         "owner": "用户",
         "scopes": "作用域",
-        "customScopes": "允许的操作",
         "scopesReduce": "作用域（只能移除）",
         "presets": {
             "readOnly": "只读",
-            "readOnlyHelp": "读取文件、文件请求和您的帐户。",
             "upload": "上传",
-            "uploadHelp": "读取和上传文件。",
             "all": "您的所有权限",
-            "allHelp": "允许您可以执行的所有操作。",
             "custom": "单独选择"
         },
         "lifetime": "有效期",
@@ -297,9 +290,7 @@
             "revoked": "已吊销",
             "expired": "已过期"
         },
-        "showing": "显示的密钥",
-        "showOwn": "我的密钥",
-        "showAll": "所有用户的密钥",
+        "showAll": "显示所有用户的密钥",
         "empty": "没有 API 密钥。",
         "edit": "编辑 API 密钥",
         "revoke": "吊销",
@@ -393,7 +384,6 @@
         "deleted": "已删除的用户：{{name}}",
         "anonymized": "已删除的用户 #{{id}}",
         "permissions": "权限",
-        "allPermissions": "全部",
         "groups": "群组",
         "totp": "两步验证",
         "totpOn": "开启",
@@ -401,9 +391,7 @@
         "lastLogin": "最后登录",
         "neverLoggedIn": "从未",
         "files": "文件",
-        "state": "状态",
         "states": {
-            "active": "有效",
             "passwordChange": "待更改密码",
             "deleted": "已删除"
         },
@@ -417,12 +405,8 @@
         "password": "密码",
         "mustChange": "要求下次登录时更改密码",
         "adminHelp": "管理员拥有所有权限，并管理用户和设置。",
-        "permissionsDefault": "站点默认值",
-        "permissionsCustom": "选择",
-        "permissionsChoose": "要授予的权限",
         "siteDefault": "站点默认值",
         "quota": "存储空间上限",
-        "quotaDefault": "站点默认值",
         "quotaUnlimited": "无上限",
         "quotaCustom": "设置上限",
         "quotaAmount": "存储空间上限的数值",
@@ -438,7 +422,6 @@
         "deletedAt": "删除时间",
         "deletedReadOnly": "无法更改已删除的用户。",
         "profile": "个人资料",
-        "selfEmail": "请在个人设置中更改您自己的电子邮件地址",
         "emailChangeHelp": "更改会立即生效。不会发送确认邮件。",
         "access": "角色和权限",
         "changeRole": "更改角色",
@@ -458,8 +441,7 @@
         "removeTitle": "要从 {{group}} 中移除吗？",
         "removeConfirm": "群组拥有的内容仍归该群组所有。",
         "removedFromGroup": "已从 {{group}} 中移除",
-        "security": "密码",
-        "selfPassword": "请在个人设置中更改您自己的密码。",
+        "security": "密码和两步验证",
         "reissue": "重新签发密码",
         "reissueHelp": "签发新密码，并要求在下次登录时更改。此用户的所有会话都将退出登录。",
         "newPassword": "新密码",
@@ -477,7 +459,6 @@
         "sessionsRevoked": "所有会话已退出登录",
         "apiKeys": "API 密钥",
         "noApiKeys": "此用户没有 API 密钥。",
-        "danger": "危险操作",
         "delete": "删除用户",
         "deleteHelp": "已删除的用户无法恢复。",
         "deleteTitle": "要删除 {{name}} 吗？",
@@ -487,7 +468,14 @@
         "anonymizeHelp": "删除电子邮件地址和显示名称，并从此用户的操作记录中删除 IP 地址和 User-Agent。无法撤销。",
         "anonymize": "匿名化",
         "anonymizeConfirm": "要匿名化此用户吗？将删除电子邮件地址、显示名称、两步验证信息、会话和 API 密钥，并替换审计日志中的操作者名称。无法撤销。",
-        "anonymizedToast": "已匿名化用户"
+        "anonymizedToast": "已匿名化用户",
+        "tabsLabel": "用户设置的分类",
+        "tabs": {
+            "basic": "基本",
+            "access": "权限和群组",
+            "login": "登录和 API 密钥"
+        },
+        "ownSettings": "在个人设置中更改"
     },
     "groups": {
         "description": "向群组授予权限，让群组成员一起使用这些权限。",
@@ -501,11 +489,10 @@
         "memberCount": "群组成员",
         "permissions": "权限",
         "permissionsHelp": "每个群组成员都会获得这些权限。",
-        "permissionsChoose": "要授予的权限",
         "savePermissions": "保存权限",
-        "files": "拥有的文件",
-        "requests": "拥有的文件请求",
-        "totalSize": "拥有的文件的总大小",
+        "files": "文件",
+        "requests": "文件请求",
+        "totalSize": "总大小",
         "groupKey": "群组密钥指纹",
         "noGroupKey": "未创建",
         "keyHolders": "持有群组密钥的群组成员",
@@ -513,7 +500,6 @@
         "deletedAt": "删除时间",
         "empty": "没有群组。",
         "noMatch": "没有匹配的群组。",
-        "initialMembers": "群组成员的电子邮件地址",
         "initialMembersHelp": "每行一个，或用逗号分隔。也可以稍后添加。",
         "memberNotFound": "没有使用此电子邮件地址的用户。",
         "backToList": "返回群组列表",
@@ -530,7 +516,6 @@
         "removeTitle": "要将 {{name}} 从群组中移除吗？",
         "removeConfirm": "群组拥有的内容仍归该群组所有。",
         "memberRemoved": "已移除 {{name}}",
-        "danger": "危险操作",
         "delete": "删除群组",
         "deleteHelp": "已删除的群组无法恢复。",
         "deleteTitle": "要删除 {{name}} 吗？",
@@ -615,7 +600,9 @@
         "timeInvalid": "请输入 0 到 23 的小时和 0 到 59 的分钟。",
         "timeZone": "时区：{{zone}}",
         "timeZoneOffset": "时区：{{zone}}（{{offset}}）",
-        "startOfDay": "省略时间时，使用当天的 0:00:00。"
+        "startOfDay": "省略时间时，使用当天的 0:00:00。",
+        "from": "开始",
+        "to": "结束"
     },
     "owner": {
         "shared": "公用",
@@ -641,55 +628,51 @@
         "images": "图片"
     },
     "limits": {
-        "choose": "请选择",
-        "count": "次数",
-        "countInvalid": "请输入允许范围内的整数。",
-        "countRange": "1 到 {{max}} 次",
-        "customCount": "指定次数",
         "customDate": "指定日期和时间",
         "days_other": "{{count}} 天",
-        "times_other": "{{count}} 次",
         "downloads": "下载次数上限",
         "expiry": "有效期",
         "expiryDate": "到期日期和时间",
-        "group": "群组",
-        "noExpiry": "无期限",
         "unlimited": "无限制",
-        "owner": "所有者",
-        "ownerGroup": "我所属的群组",
-        "ownerMine": "我",
+        "owner": "保存位置",
+        "ownerGroup": "群组",
+        "ownerMine": "我的文件",
         "password": "密码",
-        "passwordOn": "用密码保护",
-        "passwordPerBatch": "一次拖放或选择中添加的文件使用相同的密码。密码不会保留到之后的上传。",
         "tooLate_other": "请选择 {{count}} 天以内的有效期。",
-        "tooSoon": "请选择距现在至少 1 分钟之后的有效期。"
+        "tooSoon": "请选择距现在至少 1 分钟之后的有效期。",
+        "unitDays_other": "天",
+        "unitTimes_other": "次",
+        "label": "限制",
+        "expiryUnit": "有效期的单位",
+        "outOfRange": "请输入 {{min}} 到 {{max}} 的整数。",
+        "passwordGenerate": "生成密码",
+        "passwordAgain": "重新生成",
+        "passwordCopy": "复制密码",
+        "passwordShow": "显示密码",
+        "passwordHide": "隐藏密码"
     },
     "upload": {
         "adjusted": {
             "expiry": "上次的有效期 {{from}} 超过上限，已改为 {{to}}。",
             "downloads": "上次的下载次数上限 {{from}} 超过上限，已改为 {{to}}。",
-            "noExpiryNotAllowed": "已不再允许无期限。请选择有效期。",
-            "unlimitedNotAllowed": "已不再允许无限次下载。请选择下载次数上限。",
-            "sharedNotAllowed": "您已没有保存到公用的权限，因此所有者已设为您自己。",
-            "groupNotAllowed": "无法选择上次上传时的群组，因此所有者已设为您自己。",
+            "noExpiryNotAllowed": "已不再允许无期限，因此已设置有效期。",
+            "unlimitedNotAllowed": "已不再允许无限次下载，因此已设置下载次数上限。",
+            "sharedNotAllowed": "您已没有保存到公用的权限，因此保存位置已设为“我的文件”。",
+            "groupNotAllowed": "无法选择上次上传时的群组，因此保存位置已设为“我的文件”。",
             "serverEncryptionRequired": "站点现在要求服务器端加密，因此已将其打开。",
             "serverEncryptionUnavailable": "服务器端加密已无法使用，因此已将其关闭。"
         },
         "button": "上传",
-        "hidePanel": "隐藏上传面板",
         "panel": "上传",
         "choose": "选择文件",
-        "chooseLimits": "请选择有效期和下载次数上限。",
         "enterPassword": "请输入密码。",
-        "dropHere": "将文件拖放到此处",
+        "dropHere": "将文件拖放到此处，或",
         "pasteHint": "也可以在此页面粘贴文件或文本进行上传。",
         "pasteEmpty": "粘贴的内容为空。",
         "foldersSkipped_other": "不支持文件夹，已跳过 {{count}} 个文件夹。",
         "tooMany_other": "一次最多可上传 {{count}} 个文件。",
         "limitsNote_other": "每个文件最大 {{size}}，一次最多 {{count}} 个文件",
-        "confirmTitle": "上传多个文件",
         "confirmStart": "上传",
-        "confirmMany_other": "要上传 {{count}} 个文件（共 {{size}}）吗？",
         "queue": "上传列表",
         "summary": "已完成 {{done}}/{{total}}",
         "summaryRemaining": "已完成 {{done}}/{{total}}，剩余约 {{duration}}",
@@ -746,7 +729,11 @@
         "e2eNoKey": "您没有 E2E 密钥，因此链接只会在上传完成时显示一次。",
         "e2eUnlock": "请解锁 E2E 密钥以使用 E2E 上传。",
         "e2eNoGroupKeyTitle": "群组尚无密钥",
-        "e2eNoGroupKey": "由于群组尚无密钥，其他成员无法再次显示此文件的链接。链接只会在上传完成时显示一次。"
+        "e2eNoGroupKey": "由于群组尚无密钥，其他成员无法再次显示此文件的链接。链接只会在上传完成时显示一次。",
+        "chosen": "已选择的文件",
+        "removeChosen": "移除 {{name}}",
+        "removeAll": "全部移除",
+        "chosenCount_other": "{{count}} 个文件（{{size}}）"
     },
     "encryption": {
         "server": "在服务器上加密",
@@ -754,7 +741,8 @@
         "serverRequired": "站点要求必须使用此加密。",
         "e2e": "端到端加密（E2E）",
         "e2eHelp": "文件在发送前于此浏览器中加密。服务器既无法读取其内容，也无法读取其名称。无法使用预览和热链接。",
-        "e2eRequired": "站点设置要求使用。"
+        "e2eRequired": "站点设置要求使用。",
+        "label": "加密"
     },
     "share": {
         "title": "分享 {{name}}",
@@ -765,7 +753,6 @@
             "hotlink": "图片直链（热链接）"
         },
         "url": "网址",
-        "qr": "二维码",
         "qrLabel": "{{name}} 链接的二维码",
         "saveQr": "保存为图片",
         "otherApps": "通过其他应用分享",
@@ -808,7 +795,7 @@
         "scopeLabel": "要显示的文件",
         "scopes": {
             "all": "全部",
-            "mine": "我的",
+            "mine": "我的文件",
             "group": "群组",
             "shared": "公用",
             "others": "他人"
@@ -857,8 +844,7 @@
             "password": "密码",
             "server": "服务器端加密",
             "e2e": "E2E 加密",
-            "hotlink": "热链接",
-            "group": "群组"
+            "hotlink": "热链接"
         },
         "status": {
             "expired": "已失效（已过期）",
@@ -880,9 +866,7 @@
             "other": "其他"
         },
         "copyLink": "复制链接",
-        "copyLinkOf": "复制 {{name}} 的链接",
         "share": "分享",
-        "shareOf": "分享 {{name}}",
         "moreOf": "{{name}} 的操作",
         "details": "详细信息",
         "download": "下载",
@@ -899,7 +883,7 @@
         "empty": {
             "search": "没有与“{{q}}”匹配的文件。",
             "filtered": "没有符合筛选条件的文件。",
-            "mine": "还没有文件。将文件拖放到上方的面板，或粘贴到此页面即可上传。",
+            "mine": "还没有文件。",
             "group": "您所属的群组没有文件。",
             "shared": "没有公用文件。",
             "others": "没有他人的文件。"
@@ -967,7 +951,6 @@
         "owner": "所有者",
         "ownerGroup": "所有者群组",
         "uploadedBy": "上传者",
-        "byEmail": "按电子邮件地址查找用户。",
         "find": "查找",
         "userNotFound": "没有使用此电子邮件地址的用户。",
         "userId": "用户 #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "文件详细信息",
         "preview": "{{name}} 的预览",
-        "sections": {
-            "share": "分享",
-            "limits": "限制",
-            "hotlink": "图片直链（热链接）",
-            "replace": "替换内容",
-            "info": "信息",
-            "owner": "所有者",
-            "e2e": "端到端加密（E2E）"
-        },
         "inactive": {
             "expired": "此文件已过期，无法下载。更改有效期后即可再次使用。",
             "exhausted": "已没有剩余下载次数，无法下载。更改下载次数上限后即可再次使用。"
@@ -1033,13 +1007,6 @@
         "regenerated": "已重新生成链接。",
         "name": "名称",
         "nameRequired": "请输入名称。",
-        "keep": "保持不变",
-        "passwordKeep": "不更改",
-        "passwordNone": "无",
-        "passwordSet": "设置",
-        "passwordChange": "更改",
-        "passwordRemove": "移除",
-        "newPassword": "新密码",
         "type": "类型",
         "updated": "更新时间",
         "downloadCount": "下载次数",
@@ -1049,16 +1016,13 @@
         "discardBody": "要放弃未保存的更改吗？",
         "discard": "放弃",
         "hotlinkLossTitle": "热链接将被删除",
-        "hotlinkLossBody": "保存此更改后，此文件将不能再有热链接，因此热链接将被删除。"
+        "hotlinkLossBody": "保存此更改后，此文件将不能再有热链接，因此热链接将被删除。",
+        "passwordKept": "已设置",
+        "link": "链接"
     },
     "duplicate": {
         "title": "复制文件",
         "description": "将 {{name}}（{{size}}）复制为另一个具有新 URL 的文件。其下载次数从 0 开始计算。",
-        "required": "源文件没有可沿用的有效期或剩余下载次数，请进行选择。",
-        "keepExpiry": "与源文件相同",
-        "keepNoExpiry": "与源文件相同（无期限）",
-        "keepDownloads_other": "与源文件相同（剩余 {{value}} 次）",
-        "keepUnlimited": "与源文件相同（无限制）",
         "expiryCapped_other": "源文件的有效期超过上限，因此将设为从现在起 {{count}} 天后。",
         "downloadsCapped_other": "源文件的剩余下载次数超过上限，因此将设为 {{count}} 次。",
         "passwordKept": "密码与源文件相同。",
@@ -1068,8 +1032,6 @@
     "transfer": {
         "title": "更改所有者",
         "target": "新所有者",
-        "toMe": "我",
-        "toGroup": "群组",
         "toUser": "其他用户",
         "email": "用户的电子邮件地址",
         "note": "能否更改取决于您的权限和所属群组。",
@@ -1085,9 +1047,6 @@
     "replace": {
         "keeps": "URL、有效期、剩余下载次数、下载次数和密码保持不变。名称将变为新内容的名称。",
         "keepsEncryption": "加密方式将与所选文件相同。",
-        "upload": "用新文件替换",
-        "fromFile": "用我的其他文件替换",
-        "fromFileTitle": "用我的其他文件替换",
         "searchMine": "按名称搜索我的文件",
         "source": "替换来源",
         "sourceDescription": "{{size}}，加密：{{encryption}}",
@@ -1096,21 +1055,21 @@
         "done": "已替换内容。",
         "started": "已开始用 {{name}} 替换。",
         "e2eNewKey": "新内容会用新密钥进行端到端加密，因此链接中 #k= 之后的部分（密钥）会改变。请重新发送带密钥的 URL；URL 的其余部分保持不变。",
-        "e2eToPlain": "替换后，文件不再是端到端加密，不带密钥的 URL 即可读取内容。"
+        "e2eToPlain": "替换后，文件不再是端到端加密，不带密钥的 URL 即可读取内容。",
+        "fromNew": "新文件",
+        "fromExisting": "已上传的文件",
+        "title": "替换内容"
     },
     "download": {
-        "locked": "此文件受密码保护。",
+        "locked": "此文件受密码保护",
         "password": "下载密码",
         "passwordRequired": "请输入密码。",
-        "unlock": "解锁",
+        "unlock": "打开",
         "expiry": "有效期",
         "remaining": "剩余下载次数",
-        "remainingCount_other": "剩余 {{value}} 次",
-        "unlimited": "无限制",
         "lastOne": "此文件只能再下载 1 次。",
         "button": "下载",
-        "timeZoneNote": "时间按此浏览器的时区（{{zone}}）显示。",
-        "unavailable": "此文件不可用。请检查 URL，或向此文件的所有者确认。",
+        "unavailable": "此文件不可用",
         "e2eButton": "解密并下载",
         "e2eProgress": "解密进度",
         "e2eSaved": "已保存解密后的文件。",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "E2E 无法保护的范围",
         "e2eLimitHistory": "包含密钥的链接可能留在浏览器历史记录、同步数据以及发送它的消息或邮件中。任何知道该链接的人都能解密文件。",
         "e2eLimitDevice": "解密在此设备上进行。它无法防范不可信的设备或浏览器。保存后的文件不再加密。",
-        "e2eLimitServer": "服务器掌握文件的大小、时间和下载次数，并提供此页面的程序。服务器提供被篡改的程序时，保护将失效。"
+        "e2eLimitServer": "服务器掌握文件的大小、时间和下载次数，并提供此页面的程序。服务器提供被篡改的程序时，保护将失效。",
+        "unavailableHelp": "请检查 URL，或向此文件的所有者确认。"
     },
     "received": {
-        "badge": "收到",
-        "badgeTitle": "通过文件请求收到的文件",
         "caption": "收到的文件",
         "caution": "此文件来自文件请求。打开前请确认其内容。",
         "downloadTitle": "下载收到的文件",
-        "downloadOf": "下载 {{name}}",
         "columns": {
             "comment": "备注",
             "link": "链接",
@@ -1169,7 +1126,7 @@
         "scopeLabel": "要显示的链接",
         "scopes": {
             "all": "全部",
-            "mine": "我的",
+            "mine": "我的链接",
             "group": "群组",
             "member": "成员",
             "shared": "公用",
@@ -1192,8 +1149,7 @@
         "caption": "文件请求",
         "columns": {
             "title": "标题",
-            "received": "收到数量",
-            "status": "状态"
+            "received": "收到数量"
         },
         "status": {
             "accepting": "接收中",
@@ -1203,11 +1159,8 @@
         "noPassword": "无密码",
         "noPasswordNote": "此链接没有访问密码。知道 URL 的任何人都可以发送文件。",
         "rekeySuggested": "建议重新生成密钥",
-        "receivedCount_other": "{{value}} 个",
         "files_other": "{{value}} 个文件",
         "copyUrl": "复制 URL",
-        "copyUrlOf": "复制 {{title}} 的 URL",
-        "detailsOf": "{{title}} 的详情",
         "copied": "已复制 URL。",
         "empty": "还没有文件请求。",
         "emptyFiltered": "没有符合条件的链接。",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "请输入 1 到 {{limit}} 个字符的标题。",
             "note": "说明",
             "noteHelp": "原样显示在发送文件的页面上（不能使用 HTML 或 Markdown）。{{length}} / {{limit}} 个字符",
-            "siteDefault": "站点默认值（{{value}}）",
-            "keepExpiry": "保持不变（至 {{at}}）",
-            "keepNoExpiry": "保持不变（无期限）",
-            "keepValue": "保持不变（{{value}}）",
-            "keepUnlimited": "保持不变（无限制）",
             "maxFiles": "最大文件数",
             "maxFileBytes": "单个文件上限",
-            "filesValue": "指定数量",
-            "filesAmount": "最大文件数",
             "filesUnit": "个",
-            "filesInvalid": "请输入 1 以上的整数。",
             "filesAtMost": "请输入不超过 {{limit}} 的值。",
-            "bytesValue": "指定大小",
-            "bytesAmount": "单个文件的大小上限",
             "bytesUnit": "单位",
             "bytesInvalid": "请输入大于 0 的数。",
             "bytesAtMost": "请输入不超过 {{limit}} 的值。",
             "limitsNote": "只有管理员可以指定超过站点上限的值或无限制。",
-            "encryption": "加密",
             "encryptionLater": "更改只适用于今后收到的文件。",
             "password": "访问密码",
-            "passwordOn": "设置访问密码",
             "passwordRequiredBySite": "此站点要求所有链接都设置访问密码。",
-            "newPassword": "新的访问密码",
             "passwordHelp": "请通过与 URL 不同的方式告知通过此链接上传的人。",
             "noPasswordWarning": "没有访问密码的链接，知道 URL 的任何人都可以发送文件。",
             "e2eNote": "上传文件的浏览器会加密文件、文件名和备注。只有收到链接密钥的接收者才能打开收到的文件。创建或启用需要您的 E2E 密钥。",
@@ -1261,17 +1201,13 @@
             "title": "成员",
             "help": "成员用户和成员群组的群组成员可以处理收到的文件并更改链接设置。用户和群组合计最多 50 个。",
             "none": "没有成员。",
-            "addUser": "添加用户",
-            "addGroup": "添加群组",
             "searchUsers": "搜索用户",
             "searchGroups": "搜索群组",
             "noMatch": "没有匹配项。",
             "email": "用户的电子邮件地址",
             "lookUp": "查询",
             "userNotFound": "找不到使用此电子邮件地址的用户。",
-            "myGroups": "所属群组",
             "groupName": "群组名",
-            "lookUpAndAdd": "查询并添加",
             "groupNotFound": "找不到此名称的群组。",
             "groupCount_other": "（群组成员 {{count}} 人）",
             "remove": "移除",
@@ -1283,7 +1219,6 @@
             "back": "返回文件请求列表",
             "edit": "更改设置",
             "stopped": "此链接目前不接收文件。请确认它是否符合站点设置（文件请求功能、必须设置访问密码、加密）。",
-            "url": "网址",
             "urlHelp": "知道此 URL 的任何人都可以向此链接发送文件。",
             "urlLabel": "文件请求链接",
             "regenerate": "重新签发 URL",
@@ -1293,21 +1228,17 @@
             "createdBy": "创建者",
             "sharedBy": "移到公用的人",
             "passwordSet": "已设置",
-            "e2e": "端到端加密（E2E）",
-            "on": "开",
-            "off": "关",
             "created": "创建时间",
             "updated": "更新时间",
-            "noNote": "没有说明。",
             "files": "收到的文件",
             "filesHidden": "只有所有者、成员和管理员可以查看此链接收到的文件。",
             "noFiles": "此链接还没有收到文件。",
             "zipAll": "全部下载为 ZIP",
-            "owner": "所有者",
             "ownerHelp": "更改链接的所有者。收到的文件会随链接一起移动。",
             "moveToShared": "移到公用",
             "moveToSharedTitle": "将链接移到公用",
-            "moveToSharedBody": "此链接将移到公用。收到的文件会随链接一起移动。"
+            "moveToSharedBody": "此链接将移到公用。收到的文件会随链接一起移动。",
+            "returnToMe": "改回我自己"
         },
         "delete": {
             "title": "删除 {{title}}",
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "此链接受访问密码保护。",
         "relocked": "链接的设置已更改。请重新输入访问密码。",
-        "unavailable": "此链接目前不接收文件。请确认 URL，或向此链接的所有者确认。",
+        "unavailable": "此链接目前不接收文件",
         "owner": "所有者",
         "full": "此链接已达到可接收的文件数上限。删除您发送的文件后可以再发送相应数量。",
         "until": "接收截止",
@@ -1355,7 +1286,6 @@
         "encrypted": "发送的文件会加密保存。",
         "noFolders": "无法发送文件夹。可以选择多个文件。",
         "tooLargeSkipped_other": "已排除超过单个文件上限（{{limit}}）的 {{count}} 个文件。",
-        "staged_other": "要发送的文件（{{value}} 个）",
         "sameComment": "所有文件使用相同备注",
         "applyToAll": "应用于所有文件",
         "commentOf": "{{name}} 的备注",
@@ -1373,10 +1303,8 @@
         "myFilesHelp": "在此链接接收文件期间，您可以更改已发送文件的名称和备注，或删除它们。",
         "downloadOf": "下载 {{name}}",
         "rename": "更改名称",
-        "renameOf": "更改名称：{{name}}",
         "renamed": "名称已更改。",
         "editComment": "编辑备注",
-        "editCommentOf": "编辑备注：{{name}}",
         "commentSaved": "备注已保存。",
         "deleteOf": "删除 {{name}}",
         "deleted": "已删除 {{name}}。",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "此链接的密钥尚未创建，因此目前无法发送文件。请联系此链接的所有者。",
         "e2eNoStorage": "此浏览器无法保存您所发送文件的密钥，因此之后无法在此重命名、添加备注或下载这些文件。",
         "e2eNoDeviceKey": "此设备没有解密此文件的密钥。只能删除。",
-        "e2eKeysHelp": "加密文件的密钥只以无法读出的形式保存在发送它们的浏览器中。在其他浏览器中，或清除浏览器数据后，将无法再重命名、添加备注或下载这些文件。"
+        "e2eKeysHelp": "加密文件的密钥只以无法读出的形式保存在发送它们的浏览器中。在其他浏览器中，或清除浏览器数据后，将无法再重命名、添加备注或下载这些文件。",
+        "unavailableHelp": "请确认 URL，或向此链接的所有者确认。",
+        "commentPlaceholder": "备注（可选）",
+        "stagedLabel": "要发送的文件"
     },
     "e2e": {
         "intro": "使用 E2E（端到端加密）时，文件及其名称会在发送前于此浏览器中加密。服务器既无法读取内容，也无法读取名称。有了 E2E 密钥，您可以在其他设备上再次显示文件的链接，并接收群组密钥和文件请求链接的密钥。",
@@ -1444,7 +1375,6 @@
             "fingerprint": "指纹",
             "created": "创建时间",
             "updated": "更新时间",
-            "state": "在此标签页中",
             "unlocked": "已解锁",
             "locked": "已锁定",
             "lock": "锁定",
@@ -1539,7 +1469,6 @@
             "storage": "保存文件内容的位置。新的上传保存到上传目标。"
         },
         "required": "必填",
-        "optional": "可选",
         "requiredWithAuth": "使用认证时必填",
         "requiredWhen": "{{setting}} 为 {{value}} 时必填",
         "range": "范围：{{min}}～{{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "也应用于已有记录",
         "applyIpModeHelp": "数据库中已有的 IP 地址也会按所选方式删除或缩短。无法撤销。",
         "links": {
-            "none": "没有链接。",
             "label": "链接 {{n}} 的显示名称",
             "url": "链接 {{n}} 的 URL",
             "up": "上移链接 {{n}}",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "要将 {{name}} 设为上传目标吗？",
         "makeTargetConfirm": "新的上传将保存到此存储位置。现有文件保持原位。",
         "switched": "{{name}} 已成为上传目标",
-        "hostOnly": "删除存储位置以及在存储位置之间移动对象，请在服务器主机上使用 CLI（storage delete、storage move）。"
+        "hostOnly": "删除存储位置以及在存储位置之间移动对象，请在服务器主机上使用 CLI（storage delete、storage move）。",
+        "connection": "连接",
+        "credentials": "凭据"
     },
     "status": {
         "reload": "重新加载",
@@ -1916,7 +1846,7 @@
         "garbage": "等待删除的对象",
         "garbageValue": "{{count}}（失败 3 次以上：{{failing}}）",
         "mail": "邮件",
-        "mailConfigured": "SMTP 服务器的设置",
+        "mailConfigured": "已设置 SMTP 服务器",
         "mailSent": "启动后发送的数量",
         "mailFailed": "启动后失败的数量",
         "mailLastFailure": "最后一次失败",
@@ -1976,8 +1906,6 @@
         "request": "文件请求",
         "filter": {
             "label": "日志筛选",
-            "from": "开始",
-            "to": "结束",
             "ip": "IP 地址",
             "ipHelp": "地址，或 192.0.2.0/24 这样的网络。",
             "fileId": "文件 ID",
@@ -1991,7 +1919,10 @@
             "apply": "筛选",
             "clear": "清除条件",
             "timeInvalid": "请检查日期和时间。",
-            "toBeforeFrom": "结束必须晚于开始。"
+            "toBeforeFrom": "结束必须晚于开始。",
+            "period": "期间",
+            "more": "更多条件",
+            "moreCount": "更多条件（{{count}}）"
         },
         "purge": {
             "open": "删除旧记录",
@@ -2008,7 +1939,8 @@
             "submit": "删除",
             "confirm": "{{kind}}：将删除 {{time}} 之前的记录。无法撤销。",
             "done": "已删除 {{count}} 条记录"
-        }
+        },
+        "export": "导出"
     },
     "privacy": {
         "description": "按 IP 地址等条件查找本人的记录，并导出、匿名化或删除。",
@@ -2018,7 +1950,6 @@
         "target": "要查找的记录",
         "targetHelp": "请至少输入一项。",
         "targetRequired": "请输入 IP 地址、文件 ID 或文件请求 ID。",
-        "events": "事件（不选则为全部）",
         "search": "查找",
         "morePages": "显示前 100 条。",
         "openInLogs": "在日志页面查看其余记录",

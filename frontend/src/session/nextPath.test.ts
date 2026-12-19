@@ -10,7 +10,7 @@ describe('safeNextPath', () => {
         ['/admin/users/3', '', '/admin/users/3'],
         ['/share/files', '/share', '/share/files'],
         ['/share', '/share', '/share'],
-        ['/account/preferences?a=1', '', '/account/preferences?a=1'],
+        ['/account/sessions?a=1', '', '/account/sessions?a=1'],
     ])('accepts %s under "%s"', (next, base, want) => {
         expect(safeNextPath(next, ORIGIN, base)).toBe(want);
     });

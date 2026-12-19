@@ -65,7 +65,7 @@ adminTest.describe('with users created by the administrator', () => {
         const context = await signedOutContext(browser, { locale: 'en-US' });
         const userPage = await context.newPage();
         const watch = await watchPage(userPage);
-        await logIn(userPage, user, loginReturningTo(adminTest.info(), 'account/security'));
+        await logIn(userPage, user, loginReturningTo(adminTest.info(), 'account/sessions'));
         await expect(userPage.getByRole('heading', { level: 1 })).toHaveText('Change password');
         await expect(userPage).toHaveURL(/\/password\/change$/);
         await expectAccessible(userPage);
@@ -116,7 +116,7 @@ adminTest.describe('with users created by the administrator', () => {
         await logIn(first, user);
         await expect(first.getByRole('heading', { level: 1 })).toHaveText('Files');
         const second = await context.newPage();
-        await second.goto('account/preferences');
+        await second.goto('account');
         await expect(second.getByRole('heading', { level: 1 })).toHaveText('Personal settings');
         await first.getByRole('button', { name: user.email.replace(/@.*/, '') }).click();
         await first.getByRole('button', { name: 'Log out' }).click();

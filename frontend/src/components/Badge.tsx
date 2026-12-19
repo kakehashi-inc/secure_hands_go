@@ -11,7 +11,7 @@ const TONES: Record<BadgeTone, string> = {
     info: 'bg-info-soft text-info',
 };
 
-/** A short label such as a state or a permission. */
+/** A short label such as a state or a permission. It wraps only between words. */
 export function Badge({
     tone = 'neutral',
     children,
@@ -24,7 +24,7 @@ export function Badge({
     return (
         <span
             title={title}
-            className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}
+            className={`inline-flex items-center rounded-full border border-transparent px-2 py-px text-sm font-medium break-keep ${TONES[tone]}`}
         >
             {children}
         </span>

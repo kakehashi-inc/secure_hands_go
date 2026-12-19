@@ -13,7 +13,9 @@ export function PublicShell({ children, actions }: { children?: ReactNode; actio
     return (
         <div className='flex min-h-screen flex-col'>
             <SiteHeader actions={actions} />
-            <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-10'>{children ?? <Outlet />}</main>
+            <main className='mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-8 sm:py-14'>
+                {children ?? <Outlet />}
+            </main>
             <PublicFooter />
         </div>
     );

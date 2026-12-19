@@ -21,7 +21,7 @@ import { useMe } from '../../../session/session';
 /** How many users a page of the list shows. */
 const PAGE_SIZE = 50;
 
-/** The state of a user account in the list. */
+/** The state of a user account that differs from an active one. */
 function UserState({ user }: { user: AdminUser }) {
     const { t } = useTranslation();
     if (user.deleted_at !== null) {
@@ -30,7 +30,22 @@ function UserState({ user }: { user: AdminUser }) {
     if (user.must_change_password) {
         return <Badge tone='warning'>{t('users.states.passwordChange')}</Badge>;
     }
-    return <Badge tone='success'>{t('users.states.active')}</Badge>;
+    return null;
+}
+
+/** The role of a user with the permissions given to the user. */
+function RoleCell({ user }: { user: AdminUser }) {
+    const { t } = useTranslation();
+    return (
+        <>
+            {t(`roles.${user.role}`)}
+            {user.role !== 'admin' && user.permissions.length > 0 && (
+                <span className='line-clamp-2 text-sm text-muted'>
+                    {user.permissions.map(p => t(`permissions.${p}`)).join(', ')}
+                </span>
+            )}
+        </>
+    );
 }
 
 /** /admin/users: the users with search, the deleted users and the creation (/admin/users/new). */
@@ -53,19 +68,18 @@ export function UsersPage() {
     );
     return (
         <>
-            <PageHeader title={t('page.users')} actions={createLink} />
-            <ListFilter value={filter} onChange={setFilter} searchLabel={t('users.search')} />
+            <PageHeader title={t('page.users')} />
+            <ListFilter value={filter} onChange={setFilter} searchLabel={t('users.search')} action={createLink} />
             {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined &&
                 (data.items.length === 0 ? (
-                    <EmptyState icon='person_search'>
-                        {filter.q.trim() === '' ? t('users.empty') : t('users.noMatch')}
-                    </EmptyState>
+                    <EmptyState>{filter.q.trim() === '' ? t('users.empty') : t('users.noMatch')}</EmptyState>
                 ) : (
                     <>
                         <DataList
                             caption={t('page.users')}
+                            tableFrom='wide'
                             rows={data.items}
                             rowKey={u => u.id}
                             columns={[
@@ -73,34 +87,29 @@ export function UsersPage() {
                                     key: 'name',
                                     header: t('users.user'),
                                     cell: u => (
-                                        <Link to={`/admin/users/${u.id}`} className={TEXT_LINK}>
-                                            <UserLabel
-                                                user={{
-                                                    id: u.id,
-                                                    display_name: u.display_name,
-                                                    email: u.email,
-                                                    anonymized: u.anonymized,
-                                                }}
-                                            />
-                                        </Link>
+                                        <span className='flex flex-col items-start gap-1'>
+                                            <Link to={`/admin/users/${u.id}`} className={`max-w-full ${TEXT_LINK}`}>
+                                                <UserLabel
+                                                    user={{
+                                                        id: u.id,
+                                                        display_name: u.display_name,
+                                                        email: u.email,
+                                                        anonymized: u.anonymized,
+                                                    }}
+                                                />
+                                            </Link>
+                                            <UserState user={u} />
+                                        </span>
                                     ),
+                                    className: 'min-w-52',
                                 },
-                                { key: 'role', header: t('settings.role'), cell: u => t(`roles.${u.role}`) },
-                                {
-                                    key: 'permissions',
-                                    header: t('users.permissions'),
-                                    cell: u =>
-                                        u.role === 'admin'
-                                            ? t('users.allPermissions')
-                                            : u.permissions.length === 0
-                                              ? t('common.none')
-                                              : u.permissions.map(p => t(`permissions.${p}`)).join(', '),
-                                },
+                                { key: 'role', header: t('users.access'), cell: u => <RoleCell user={u} /> },
                                 {
                                     key: 'groups',
                                     header: t('users.groups'),
                                     cell: u =>
                                         u.groups.length === 0 ? t('common.none') : u.groups.map(g => g.name).join(', '),
+                                    className: 'min-w-28 wrap-anywhere',
                                 },
                                 {
                                     key: 'totp',
@@ -121,7 +130,6 @@ export function UsersPage() {
                                     header: t('users.files'),
                                     cell: u => formatNumber(u.file_count, i18n.language),
                                 },
-                                { key: 'state', header: t('users.state'), cell: u => <UserState user={u} /> },
                             ]}
                         />
                         <Pager pages={pages} nextCursor={data.next_cursor} />

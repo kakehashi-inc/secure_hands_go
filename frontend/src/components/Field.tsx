@@ -6,7 +6,7 @@ import {
     type SelectHTMLAttributes,
     type TextareaHTMLAttributes,
 } from 'react';
-import { FOCUS_RING, INPUT } from './styles';
+import { CHECK, INPUT } from './styles';
 
 interface FieldFrameProps {
     id: string;
@@ -21,17 +21,17 @@ interface FieldFrameProps {
 function FieldFrame({ id, label, description, error, children, className = '' }: FieldFrameProps) {
     return (
         <div className={className}>
-            <label htmlFor={id} className='mb-1 block text-sm font-medium text-ink'>
+            <label htmlFor={id} className='mb-1 block text-base font-medium wrap-anywhere text-ink'>
                 {label}
             </label>
             {children}
             {description !== undefined && (
-                <p id={`${id}-desc`} className='mt-1 text-xs text-muted'>
+                <p id={`${id}-desc`} className='mt-1 text-sm text-muted'>
                     {description}
                 </p>
             )}
             {error && (
-                <p id={`${id}-err`} className='mt-1 text-xs font-medium text-danger'>
+                <p id={`${id}-err`} className='mt-1 text-sm font-medium text-danger'>
                     {error}
                 </p>
             )}
@@ -149,29 +149,31 @@ export function SelectField({
 }
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+    /** Puts the description beside the label where both fit in one line. */
+    beside?: boolean;
     label: ReactNode;
     description?: ReactNode;
 }
 
 /** A check box with its label to the right. */
-export function Checkbox({ label, description, id, className = '', ...rest }: CheckboxProps) {
+export function Checkbox({ label, description, beside = false, id, className = '', ...rest }: CheckboxProps) {
     const auto = useId();
     const fid = id ?? auto;
     return (
-        <div className={`flex items-start gap-2 ${className}`}>
+        <div className={`flex items-start gap-2.5 ${className}`}>
             <input
                 id={fid}
                 type='checkbox'
-                className={`mt-0.5 size-4 shrink-0 rounded border-line-strong accent-accent ${FOCUS_RING}`}
+                className={`mt-0.5 ${CHECK}`}
                 aria-describedby={description !== undefined ? `${fid}-desc` : undefined}
                 {...rest}
             />
-            <div className='text-sm'>
+            <div className={beside ? 'flex min-w-0 flex-wrap items-baseline gap-x-2 text-base' : 'text-base'}>
                 <label htmlFor={fid} className='text-ink'>
                     {label}
                 </label>
                 {description !== undefined && (
-                    <p id={`${fid}-desc`} className='text-xs text-muted'>
+                    <p id={`${fid}-desc`} className='text-sm text-muted'>
                         {description}
                     </p>
                 )}
@@ -212,12 +214,12 @@ export function RadioGroup<T extends string>({
     const base = useId();
     return (
         <fieldset className={className} disabled={disabled}>
-            <legend className='mb-1 text-sm font-medium text-ink'>{legend}</legend>
+            <legend className='mb-1 text-base font-medium text-ink'>{legend}</legend>
             <div className={inline ? 'flex flex-wrap gap-x-5 gap-y-2' : 'space-y-2'}>
                 {options.map(o => {
                     const id = `${base}-${o.value}`;
                     return (
-                        <div key={o.value} className='flex items-start gap-2'>
+                        <div key={o.value} className='flex items-start gap-2.5'>
                             <input
                                 id={id}
                                 type='radio'
@@ -225,15 +227,15 @@ export function RadioGroup<T extends string>({
                                 value={o.value}
                                 checked={value === o.value}
                                 onChange={() => onChange(o.value)}
-                                className={`mt-0.5 size-4 shrink-0 accent-accent ${FOCUS_RING}`}
+                                className={`mt-0.5 ${CHECK}`}
                                 aria-describedby={o.description !== undefined ? `${id}-desc` : undefined}
                             />
-                            <div className='text-sm'>
+                            <div className='text-base'>
                                 <label htmlFor={id} className='text-ink'>
                                     {o.label}
                                 </label>
                                 {o.description !== undefined && (
-                                    <p id={`${id}-desc`} className='text-xs text-muted'>
+                                    <p id={`${id}-desc`} className='text-sm text-muted'>
                                         {o.description}
                                     </p>
                                 )}

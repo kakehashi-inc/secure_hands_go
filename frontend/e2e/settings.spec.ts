@@ -75,6 +75,7 @@ test('a setting that takes effect after a restart is saved after a confirmation'
     // meets one of theirs is refused, and the page is read again.
     await expect(async () => {
         await page.goto('admin/settings/general');
+        await page.getByText('Advanced settings').click();
         await page.getByRole('textbox', { name: /^Trusted reverse proxies/ }).fill(`127.0.0.1/32\n::1/128\n${network}`);
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: 'Save the settings?' });
@@ -86,6 +87,7 @@ test('a setting that takes effect after a restart is saved after a confirmation'
         await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
     await page.reload();
+    await page.getByText('Advanced settings').click();
     await expect(page.getByRole('textbox', { name: /^Trusted reverse proxies/ })).toHaveValue(
         new RegExp(network.replaceAll('.', '\\.'))
     );
@@ -108,6 +110,7 @@ test('a logo takes the place of the site name in the header with the name as its
     // The link of the site name in the header; the logo panel shows the logo too.
     const siteLogo = page.getByRole('link').getByRole('img', { name: 'SecureHands' });
     await expect(siteLogo).toHaveCount(1);
+    await expect.poll(() => siteLogo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await expectAccessible(page);
 
     await page.getByRole('button', { name: 'Remove the logo' }).click();

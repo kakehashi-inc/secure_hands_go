@@ -24,8 +24,10 @@ export function UserLabel({ user }: { user: UserLike }) {
     }
     if (user.email) {
         return (
-            <span className='break-words'>{t('users.withEmail', { name: user.display_name, email: user.email })}</span>
+            <span className='wrap-anywhere'>
+                {t('users.withEmail', { name: user.display_name, email: user.email })}
+            </span>
         );
     }
-    return <span className='break-words'>{user.display_name}</span>;
+    return <span className='wrap-anywhere'>{user.display_name}</span>;
 }

@@ -20,8 +20,8 @@ async function createRequest(page: Page, title: string, password: string): Promi
     await page.getByRole('button', { name: 'Create link' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Create file request' });
     await dialog.getByLabel('Title', { exact: true }).fill(title);
-    await expect(dialog.getByRole('checkbox', { name: 'Set an access password' })).toBeChecked();
-    await dialog.getByLabel('Access password', { exact: true }).fill(password);
+    await expect(dialog.getByRole('checkbox', { name: 'Access password' })).toBeChecked();
+    await dialog.getByRole('textbox', { name: 'Access password' }).fill(password);
     await dialog.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     return page.getByLabel('File request link', { exact: true }).inputValue();
@@ -44,7 +44,7 @@ async function sendThroughLink(
     await expect(page.getByText('This link is protected by an access password.')).toBeVisible();
     await opts.check?.(page);
     await page.getByLabel('Access password', { exact: true }).fill(opts.password);
-    await page.getByRole('button', { name: 'Unlock' }).click();
+    await page.getByRole('button', { name: 'Open' }).click();
     await page
         .getByTestId('request-upload-input')
         .setInputFiles({ name: opts.name, mimeType: 'text/plain', buffer: Buffer.from(`content of ${opts.name}`) });
@@ -93,8 +93,7 @@ test('a link receives a file with a comment through its URL, and the file is lis
     // A new access password makes the cookie stale, so the next reload asks for the password.
     await page.getByRole('button', { name: 'Change settings' }).click();
     const settings = page.getByRole('dialog', { name: 'Change link settings' });
-    await settings.getByRole('radio', { name: 'Change', exact: true }).check();
-    await settings.getByLabel('New access password', { exact: true }).fill(`${password}-new`);
+    await settings.getByRole('textbox', { name: 'Access password' }).fill(`${password}-new`);
     await settings.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
     await sender.reload();
@@ -109,7 +108,6 @@ test('a link receives a file with a comment through its URL, and the file is lis
     const row = table.getByRole('row').filter({ hasText: name });
     await expect(row).toContainText(comment);
     await expect(row).toContainText(title);
-    await expect(row.getByTitle('A file received through a file request')).toBeVisible();
     await expectAccessible(page);
 });
 
@@ -126,6 +124,7 @@ test('deleting a link with received files asks what happens to them, and the del
     await sender.context().close();
 
     await page.reload();
+    await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: `Delete ${title}` });
     await expect(dialog.getByText('It has 1 received file')).toBeVisible();
@@ -167,7 +166,7 @@ test('the person who sent a file unlocks the link after a wrong password, then r
         check: async p => {
             // A wrong password is refused and the link stays locked.
             await p.getByLabel('Access password', { exact: true }).fill(`wrong-${stamp}`);
-            await p.getByRole('button', { name: 'Unlock' }).click();
+            await p.getByRole('button', { name: 'Open' }).click();
             await expect(p.getByText('The password is incorrect.')).toBeVisible();
             await expect(p.getByTestId('request-upload-input')).toHaveCount(0);
         },
@@ -175,13 +174,15 @@ test('the person who sent a file unlocks the link after a wrong password, then r
     const mine = sender.getByRole('region', { name: 'Files you sent' });
     await expect(mine.getByText(name)).toBeVisible();
 
-    await mine.getByRole('button', { name: `Rename ${name}` }).click();
+    await mine.getByRole('button', { name: `Actions for ${name}` }).click();
+    await mine.getByRole('button', { name: 'Rename' }).click();
     const rename = sender.getByRole('dialog', { name: 'Rename' });
     await rename.getByLabel('Name', { exact: true }).fill(renamed);
     await rename.getByRole('button', { name: 'Save' }).click();
     await expect(mine.getByText(renamed)).toBeVisible();
 
-    await mine.getByRole('button', { name: `Edit comment for ${renamed}` }).click();
+    await mine.getByRole('button', { name: `Actions for ${renamed}` }).click();
+    await mine.getByRole('button', { name: 'Edit comment' }).click();
     const edit = sender.getByRole('dialog', { name: 'Edit comment' });
     await edit.getByLabel('Comment', { exact: true }).fill(comment);
     await edit.getByRole('button', { name: 'Save' }).click();
@@ -202,6 +203,54 @@ test('the person who sent a file unlocks the link after a wrong password, then r
     const row = page.getByRole('table', { name: 'Received files' }).getByRole('row').filter({ hasText: renamed });
     await expect(row).toContainText(comment);
     await expect(row).toContainText(title);
+});
+
+test('Enter in the search of members searches and does not create the link', async ({ page }) => {
+    const title = `e2e enter ${Date.now()}`;
+    await page.goto('requests/new');
+    const dialog = page.getByRole('dialog', { name: 'Create file request' });
+    await dialog.getByLabel('Title', { exact: true }).fill(title);
+    await dialog.getByRole('textbox', { name: 'Access password' }).fill('enter-searches');
+    await dialog.getByLabel('Search users', { exact: true }).fill(ADMIN.email);
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('listitem').filter({ hasText: ADMIN.email })).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/requests\/new$/);
+    const links = await (
+        await apiSession(page.request, ADMIN.password)
+    ).get<{ items: { title: string }[] }>('file-requests');
+    expect(links.items.map(l => l.title)).not.toContain(title);
+});
+
+test('a link that cannot be created says why: at the first wrong input, or above the buttons', async ({
+    page,
+    browser,
+}) => {
+    const session = await apiSession(page.request, ADMIN.password);
+    const user = await createUser(page.request, { prefix: 'request-refused', permissions: ['requests.create'] });
+    const name = `e2e refused ${Date.now()}`;
+    const group = await session.post<{ id: number }>('groups', { name, member_emails: [user.email] }, 201);
+    const context = await signedOutContext(browser, { locale: 'en-US', viewport: { width: 390, height: 600 } });
+    const own = await context.newPage();
+    await logIn(own, user);
+    await expect(own.getByRole('heading', { level: 1 })).toHaveText('Files');
+    await own.goto('requests/new');
+    const dialog = own.getByRole('dialog', { name: 'Create file request' });
+    const title = dialog.getByLabel('Title', { exact: true });
+    await dialog.getByRole('textbox', { name: 'Access password' }).fill('refused-link');
+    await dialog.getByRole('radio', { name: /^Group/ }).check();
+    await expect(title).not.toBeInViewport();
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+
+    // The user leaves the group while the dialog is open.
+    await title.fill(name);
+    await session.reauth();
+    await session.delete(`groups/${group.id}/members/${user.id}`);
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await context.close();
 });
 
 test('the owner adds a user and a group as members, the member user handles the received files, and a removed member loses the link', async ({
@@ -270,9 +319,7 @@ test('the owner adds a user and a group as members, the member user handles the 
     await p.getByRole('link', { name: title }).first().click();
     await expect(p.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     // A member handles the received files and changes the settings, but does not change the members.
-    await expect(
-        p.getByRole('table', { name: 'Received files' }).getByRole('row').filter({ hasText: name })
-    ).toBeVisible();
+    await expect(p.getByRole('link', { name })).toBeVisible();
     await expect(p.getByRole('button', { name: 'Change settings' })).toBeVisible();
     const memberView = p
         .locator('section')

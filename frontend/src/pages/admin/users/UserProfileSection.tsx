@@ -1,17 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { apiFetch } from '../../../api/client';
 import { setQueryData } from '../../../api/query';
 import type { AdminUserDetail, UserUpdate } from '../../../api/types';
 import { Button } from '../../../components/Button';
-import { EMAIL_INPUT, SelectField, TextField } from '../../../components/Field';
+import { EMAIL_INPUT } from '../../../components/Field';
+import { FieldRow } from '../../../components/FieldRow';
+import { FormRows } from '../../../components/FormRows';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { LanguageOption } from '../../../components/LanguageOption';
 import { Section } from '../../../components/PageHeader';
-import { QuotaField, quotaBytes, quotaValue, type QuotaValue } from '../../../components/QuotaField';
-import { TEXT_LINK } from '../../../components/styles';
-import { TimezonePicker } from '../../../components/TimezonePicker';
+import { QuotaRow, quotaBytes, quotaValue, type QuotaValue } from '../../../components/QuotaRow';
+import { CONTROL_HEIGHT, INPUT, TEXT_LINK } from '../../../components/styles';
+import { TextRow } from '../../../components/TextRow';
+import { TimezoneSelect } from '../../../components/TimezonePicker';
 import { useToast } from '../../../components/Toast';
 import { LANGUAGES } from '../../../i18n/languages';
 import { errorMessage, fieldErrors } from '../../../lib/errors';
@@ -38,6 +41,7 @@ export function UserProfileSection({
 }) {
     const { t } = useTranslation();
     const toast = useToast();
+    const id = useId();
     const [email, setEmail] = useState(user.email ?? '');
     const [displayName, setDisplayName] = useState(user.display_name);
     const [language, setLanguage] = useState<string>(user.language);
@@ -105,52 +109,62 @@ export function UserProfileSection({
 
     return (
         <Section title={t('users.profile')}>
-            <form noValidate onSubmit={e => void submit(e)} className='space-y-4'>
-                {self ? (
-                    <div className='text-sm'>
-                        <p className='font-medium'>{t('settings.loginId')}</p>
-                        <p className='mt-1 break-all'>{user.email}</p>
-                        <Link to='/account/security' className={`${TEXT_LINK} mt-1 inline-block text-xs`}>
-                            {t('users.selfEmail')}
-                        </Link>
-                    </div>
-                ) : (
-                    <TextField
-                        label={t('settings.loginId')}
-                        {...EMAIL_INPUT}
-                        autoComplete='email'
-                        value={email}
-                        onChange={e => setEmail(e.currentTarget.value)}
-                        error={errors.email}
-                        description={t('users.emailChangeHelp')}
+            <form noValidate onSubmit={e => void submit(e)} className='space-y-5'>
+                <FormRows>
+                    {self ? (
+                        <FieldRow label={t('security.email')}>
+                            <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center gap-x-4`}>
+                                <span className='wrap-anywhere'>{user.email}</span>
+                                <Link to='/account' className={TEXT_LINK}>
+                                    {t('users.ownSettings')}
+                                </Link>
+                            </div>
+                        </FieldRow>
+                    ) : (
+                        <TextRow
+                            label={t('security.email')}
+                            {...EMAIL_INPUT}
+                            autoComplete='email'
+                            value={email}
+                            onChange={e => setEmail(e.currentTarget.value)}
+                            error={errors.email}
+                            description={t('users.emailChangeHelp')}
+                        />
+                    )}
+                    <TextRow
+                        label={t('settings.displayName')}
+                        value={displayName}
+                        onChange={e => setDisplayName(e.currentTarget.value)}
+                        error={errors.display_name}
+                        autoComplete='off'
                     />
-                )}
-                <TextField
-                    label={t('settings.displayName')}
-                    value={displayName}
-                    onChange={e => setDisplayName(e.currentTarget.value)}
-                    error={errors.display_name}
-                    autoComplete='off'
-                />
-                <SelectField
-                    label={t('settings.language')}
-                    value={language}
-                    onChange={e => setLanguage(e.currentTarget.value)}
-                >
-                    {LANGUAGES.map(l => (
-                        <LanguageOption key={l.code} language={l} />
-                    ))}
-                </SelectField>
-                <TimezonePicker label={t('settings.timezone')} value={timezone} onChange={setTimezone} />
-                <QuotaField name={`quota-${user.id}`} value={quota} onChange={setQuota} error={errors.quota_bytes} />
+                    <FieldRow label={t('settings.language')} htmlFor={`${id}-language`}>
+                        <select
+                            id={`${id}-language`}
+                            className={INPUT}
+                            value={language}
+                            onChange={e => setLanguage(e.currentTarget.value)}
+                        >
+                            {LANGUAGES.map(l => (
+                                <LanguageOption key={l.code} language={l} />
+                            ))}
+                        </select>
+                    </FieldRow>
+                    <FieldRow label={t('settings.timezone')} htmlFor={`${id}-timezone`}>
+                        <TimezoneSelect id={`${id}-timezone`} value={timezone} onChange={setTimezone} />
+                    </FieldRow>
+                    <QuotaRow value={quota} onChange={setQuota} error={errors.quota_bytes} />
+                </FormRows>
                 {error !== null && (
                     <InlineAlert tone='danger' live>
                         {error}
                     </InlineAlert>
                 )}
-                <Button type='submit' variant='primary' busy={busy}>
-                    {t('common.save')}
-                </Button>
+                <div className='flex justify-end'>
+                    <Button type='submit' variant='primary' busy={busy}>
+                        {t('common.save')}
+                    </Button>
+                </div>
             </form>
         </Section>
     );

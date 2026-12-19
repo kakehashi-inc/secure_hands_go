@@ -4,12 +4,12 @@ import { Link } from 'react-router';
 import { api } from '../../../api/client';
 import { invalidate, useQuery } from '../../../api/query';
 import type { AdminUserDetail, GroupLookup, GroupPage, GroupRef } from '../../../api/types';
+import { ActionField } from '../../../components/ActionField';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
-import { TextField } from '../../../components/Field';
 import { Section } from '../../../components/PageHeader';
-import { TEXT_LINK } from '../../../components/styles';
+import { CONTROL_HEIGHT, TEXT_LINK } from '../../../components/styles';
 import { useToast } from '../../../components/Toast';
 import { errorMessage } from '../../../lib/errors';
 import { userKey } from './UserProfileSection';
@@ -53,44 +53,42 @@ export function UserGroupsSection({ user }: { user: AdminUserDetail }) {
     return (
         <Section title={t('users.groups')}>
             {user.groups.length === 0 ? (
-                <p className='text-sm text-muted'>{t('users.noGroups')}</p>
+                <p className='text-muted'>{t('users.noGroups')}</p>
             ) : (
-                <ul className='divide-y divide-line rounded-md border border-line'>
+                <ul className='divide-y divide-line'>
                     {user.groups.map(g => (
-                        <li
-                            key={g.id}
-                            className='flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm'
-                        >
-                            <Link to={`/admin/groups/${g.id}`} className={TEXT_LINK}>
+                        <li key={g.id} className={`flex ${CONTROL_HEIGHT} items-center justify-between gap-4 py-1`}>
+                            <Link to={`/admin/groups/${g.id}`} className={`${TEXT_LINK} min-w-0 wrap-anywhere`}>
                                 {g.name}
                             </Link>
-                            <Button size='sm' onClick={() => setRemoving(g)}>
+                            <Button size='xs' variant='ghost' onClick={() => setRemoving(g)}>
                                 {t('users.removeFromGroup')}
+                                <span className='sr-only'> {g.name}</span>
                             </Button>
                         </li>
                     ))}
                 </ul>
             )}
-            <form noValidate onSubmit={e => void add(e)} className='flex flex-wrap items-start gap-2'>
-                <TextField
+            <form noValidate onSubmit={e => void add(e)}>
+                <ActionField
                     label={t('users.addToGroup')}
-                    fieldClassName='w-full max-w-xs'
                     list={listId}
                     value={name}
                     onChange={e => setName(e.currentTarget.value)}
                     error={error}
                     autoComplete='off'
-                />
-                <datalist id={listId}>
-                    {(groups?.items ?? [])
-                        .filter(g => !user.groups.some(m => m.id === g.id))
-                        .map(g => (
-                            <option key={g.id} value={g.name} />
-                        ))}
-                </datalist>
-                <Button type='submit' icon='group_add' busy={busy} className='mt-6'>
-                    {t('common.add')}
-                </Button>
+                    action={t('common.add')}
+                    icon='group_add'
+                    busy={busy}
+                >
+                    <datalist id={listId}>
+                        {(groups?.items ?? [])
+                            .filter(g => !user.groups.some(m => m.id === g.id))
+                            .map(g => (
+                                <option key={g.id} value={g.name} />
+                            ))}
+                    </datalist>
+                </ActionField>
             </form>
             <ConfirmDialog
                 open={removing !== null}

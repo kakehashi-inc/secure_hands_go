@@ -4,8 +4,10 @@ import { api, isApiError, type Query } from '../../api/client';
 import type { GroupLookup } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
-import { EMAIL_INPUT, RadioGroup, TextField } from '../../components/Field';
+import { EMAIL_INPUT, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
+import { RadioRow } from '../../components/RadioRow';
+import { INPUT_INLINE } from '../../components/styles';
 import { errorMessage } from '../../lib/errors';
 
 /** What happens to the files and links that the deleted user or group owns. */
@@ -27,6 +29,46 @@ export interface DeleteOwnerDialogProps {
     /** Deletes with the query of the choices. */
     onDelete: (query: Query) => Promise<void>;
     onClose: () => void;
+}
+
+/** Who receives the owned things: a user by the email address, or a group by its name. */
+function TransferTarget({
+    kind,
+    value,
+    errorId,
+    onKind,
+    onValue,
+}: {
+    kind: 'user' | 'group';
+    value: string;
+    errorId: string | undefined;
+    onKind: (kind: 'user' | 'group') => void;
+    onValue: (value: string) => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <div className='flex flex-wrap gap-2'>
+            <select
+                className={INPUT_INLINE}
+                aria-label={t('admin.transferTo')}
+                value={kind}
+                onChange={e => onKind(e.currentTarget.value as 'user' | 'group')}
+            >
+                <option value='user'>{t('admin.transferUser')}</option>
+                <option value='group'>{t('admin.transferGroup')}</option>
+            </select>
+            <input
+                {...(kind === 'user' ? { ...EMAIL_INPUT, autoComplete: 'email' } : { autoComplete: 'off' })}
+                className={`${INPUT_INLINE} w-72`}
+                aria-label={kind === 'user' ? t('admin.transferUserEmail') : t('admin.transferGroupName')}
+                placeholder={kind === 'user' ? t('security.email') : t('groups.name')}
+                aria-invalid={errorId !== undefined || undefined}
+                aria-describedby={errorId}
+                value={value}
+                onChange={e => onValue(e.currentTarget.value)}
+            />
+        </div>
+    );
 }
 
 /**
@@ -121,94 +163,71 @@ export function DeleteOwnerDialog({
             open={open}
             title={title}
             onClose={close}
-            wide
+            size='lg'
             footer={
                 <>
                     <Button onClick={close}>{t('common.cancel')}</Button>
-                    <Button variant='danger' busy={busy} disabled={!ready} onClick={() => void run()}>
+                    <Button variant='danger-solid' busy={busy} disabled={!ready} onClick={() => void run()}>
                         {confirmLabel}
                     </Button>
                 </>
             }
         >
             <InlineAlert tone='warning'>{children}</InlineAlert>
-            <RadioGroup<Handling>
-                legend={t('admin.handling')}
-                name='handling'
-                value={handling}
-                onChange={setHandling}
-                options={[
-                    { value: 'delete', label: t('admin.handlingDelete') },
-                    { value: 'move_to_shared', label: t('admin.handlingShared') },
-                    { value: 'transfer', label: t('admin.handlingTransfer') },
-                ]}
-            />
-            {handling === 'transfer' && (
-                <div className='space-y-3 border-l-2 border-line pl-4'>
-                    <RadioGroup<'user' | 'group'>
-                        legend={t('admin.transferTo')}
-                        name='target'
-                        inline
-                        value={target}
-                        onChange={v => {
-                            setTarget(v);
-                            setTargetValue('');
-                        }}
-                        options={[
-                            { value: 'user', label: t('admin.transferUser') },
-                            { value: 'group', label: t('admin.transferGroup') },
-                        ]}
-                    />
-                    {target === 'user' ? (
-                        <TextField
-                            label={t('admin.transferUserEmail')}
-                            {...EMAIL_INPUT}
-                            autoComplete='email'
-                            value={targetValue}
-                            onChange={e => setTargetValue(e.currentTarget.value)}
-                            error={targetError}
-                        />
-                    ) : (
-                        <TextField
-                            label={t('admin.transferGroupName')}
-                            value={targetValue}
-                            onChange={e => setTargetValue(e.currentTarget.value)}
-                            error={targetError}
-                            autoComplete='off'
-                        />
-                    )}
-                </div>
-            )}
-            {handling === 'move_to_shared' && <p className='text-xs text-muted'>{t('admin.receivedToExecutor')}</p>}
-            {handling === 'delete' && (
-                <div className='space-y-1 border-l-2 border-line pl-4'>
-                    <RadioGroup<ReceivedHandling>
-                        legend={t('admin.received')}
-                        name='received'
-                        value={received ?? ('' as ReceivedHandling)}
-                        onChange={setReceived}
-                        options={[
-                            { value: 'delete', label: t('admin.receivedDelete') },
-                            { value: 'move', label: t('admin.receivedMove') },
-                        ]}
-                    />
-                    <p className='text-xs text-muted'>{t('admin.receivedHelp')}</p>
-                    {receivedError !== null && (
-                        <p className='text-xs font-medium text-danger' role='alert'>
-                            {receivedError}
-                        </p>
-                    )}
-                </div>
-            )}
-            {handling === 'delete' && (
-                <TextField
-                    label={t('admin.typeToConfirm', { text: confirmText })}
-                    value={typed}
-                    onChange={e => setTyped(e.currentTarget.value)}
-                    autoComplete='off'
-                    spellCheck={false}
+            <div data-rows className='space-y-4'>
+                <RadioRow<Handling>
+                    label={t('admin.handling')}
+                    value={handling}
+                    onChange={setHandling}
+                    stacked
+                    error={targetError}
+                    options={[
+                        { value: 'delete', label: t('admin.handlingDelete') },
+                        {
+                            value: 'move_to_shared',
+                            label: t('admin.handlingShared'),
+                            note: t('admin.receivedToExecutor'),
+                        },
+                        {
+                            value: 'transfer',
+                            label: t('admin.handlingTransfer'),
+                            control: (_, errorId) => (
+                                <TransferTarget
+                                    kind={target}
+                                    value={targetValue}
+                                    errorId={errorId}
+                                    onKind={v => {
+                                        setTarget(v);
+                                        setTargetValue('');
+                                    }}
+                                    onValue={setTargetValue}
+                                />
+                            ),
+                        },
+                    ]}
                 />
-            )}
+                {handling === 'delete' && (
+                    <>
+                        <RadioRow<ReceivedHandling>
+                            label={t('admin.received')}
+                            value={received ?? ('' as ReceivedHandling)}
+                            onChange={setReceived}
+                            error={receivedError}
+                            options={[
+                                { value: 'delete', label: t('admin.receivedDelete') },
+                                { value: 'move', label: t('admin.receivedMove'), note: t('admin.receivedHelp') },
+                            ]}
+                        />
+                        <TextField
+                            label={t('admin.typeToConfirm', { text: confirmText })}
+                            value={typed}
+                            onChange={e => setTyped(e.currentTarget.value)}
+                            autoComplete='off'
+                            spellCheck={false}
+                        />
+                    </>
+                )}
+            </div>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}

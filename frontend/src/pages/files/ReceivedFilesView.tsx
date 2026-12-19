@@ -14,8 +14,9 @@ import { PageHeader } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
 import { ReceivedFileList, useReceivedDownload } from '../../components/ReceivedFileList';
 import { SearchField } from '../../components/SearchField';
-import { INPUT } from '../../components/styles';
+import { INPUT_INLINE, POPUP } from '../../components/styles';
 import { useToast } from '../../components/Toast';
+import { copyText } from '../../lib/clipboard';
 import { fileRights } from '../../lib/fileRights';
 import {
     defaultReceivedOrder,
@@ -31,7 +32,7 @@ import {
 } from '../../lib/receivedQuery';
 import { requestRights } from '../../lib/requestRights';
 import { isAdmin, useMe } from '../../session/session';
-import { DuplicateDialog } from './FileDialogs';
+import { DuplicateDialog } from './DuplicateDialog';
 import { MAX_BULK_FILES, useFileActions, useHiddenFiles } from './fileActions';
 
 /** How many files a page of the list shows. */
@@ -59,7 +60,7 @@ function linkOfCode(code: string): ReceivedLink {
  * The received files on /files?view=received: the files of every link the
  * user may see and the received files without a link, with the keyword,
  * the link filter, sorting and the bulk ZIP and deletion. The conditions
- * live in the query of the URL; toggle goes under the heading.
+ * live in the query of the URL; toggle goes to the right of the heading.
  */
 export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
     const { t } = useTranslation();
@@ -155,7 +156,7 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
 
     const filteredLink = filters.link.kind === 'request' ? (linkById.get(filters.link.id) ?? null) : null;
     const copyLinkUrl = (r: FileRequest) =>
-        navigator.clipboard.writeText(r.url).then(
+        copyText(r.url).then(
             () => toast.success(t('requests.copied')),
             () => toast.error(t('common.copyFailed'))
         );
@@ -164,7 +165,6 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
         if (filters.q.trim() !== '') {
             return (
                 <EmptyState
-                    icon='search_off'
                     action={
                         <Button size='sm' onClick={() => apply({ ...filters, q: '' })}>
                             {t('files.clearSearch')}
@@ -177,16 +177,13 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
         }
         return (
             <EmptyState
-                icon='move_to_inbox'
                 action={
                     filteredLink !== null ? (
                         <Button size='sm' icon='content_copy' onClick={() => void copyLinkUrl(filteredLink)}>
                             {t('received.copyLink')}
                         </Button>
                     ) : (
-                        <Button size='sm' icon='inbox' onClick={() => navigate('/requests')}>
-                            {t('received.openRequests')}
-                        </Button>
+                        <Button onClick={() => navigate('/requests')}>{t('received.openRequests')}</Button>
                     )
                 }
             >
@@ -199,8 +196,7 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
 
     return (
         <>
-            <PageHeader title={t('page.files')} />
-            {toggle}
+            <PageHeader title={t('page.files')} actions={toggle} />
             <div className='space-y-3'>
                 <div className='flex flex-wrap items-start gap-3'>
                     <SearchField
@@ -208,13 +204,13 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
                         onChange={q => apply({ ...filters, q }, true)}
                         label={t('received.search')}
                     />
-                    <div className='ml-auto flex flex-wrap items-center gap-2'>
+                    <div className='ml-auto flex max-w-full flex-wrap items-center gap-2 max-sm:w-full'>
                         <label className='sr-only' htmlFor='received-link'>
                             {t('received.linkFilter')}
                         </label>
                         <select
                             id='received-link'
-                            className={`${INPUT} w-auto max-w-64`}
+                            className={`${INPUT_INLINE} max-w-64 max-sm:flex-1`}
                             value={linkCode(filters.link)}
                             onChange={e => apply({ ...filters, link: linkOfCode(e.currentTarget.value) })}
                         >
@@ -236,7 +232,7 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
                         </label>
                         <select
                             id='received-sort'
-                            className={`${INPUT} w-auto`}
+                            className={`${INPUT_INLINE} max-sm:flex-1`}
                             value={`${filters.sort}:${order}`}
                             onChange={e => {
                                 const [sort, o] = e.currentTarget.value.split(':') as [ReceivedSort, ReceivedOrder];
@@ -256,11 +252,11 @@ export function ReceivedFilesView({ toggle }: { toggle: ReactNode }) {
 
                 {selectedFiles.length > 0 && (
                     <div
-                        className='sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-surface px-3 py-2 shadow-sm'
+                        className={`sticky top-2 z-20 flex flex-wrap items-center gap-2 px-4 py-2 ${POPUP}`}
                         role='region'
                         aria-label={t('files.bulk.label')}
                     >
-                        <span className='text-sm font-medium' aria-live='polite'>
+                        <span className='text-base font-medium' aria-live='polite'>
                             {t('files.bulk.selected', { count: selectedFiles.length })}
                         </span>
                         <Button

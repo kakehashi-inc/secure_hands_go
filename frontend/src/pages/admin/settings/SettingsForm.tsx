@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { api, apiFetch, isApiError, type ApiResponse, type Query } from '../../../api/client';
@@ -7,10 +7,12 @@ import { useSystemConfig } from '../../../api/system';
 import type { SettingCategory, SettingDefinition, Settings, SettingsImpacts } from '../../../api/types';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { Disclosure } from '../../../components/Disclosure';
 import { Checkbox } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { Section } from '../../../components/PageHeader';
 import { useToast } from '../../../components/Toast';
+import { useInvalidFocus } from '../../../hooks/useInvalidFocus';
 import { formatBytes, formatNumber } from '../../../i18n/format';
 import { errorMessage, fieldErrors, type FieldKinds } from '../../../lib/errors';
 import { settingLabel } from '../../../lib/settingLabels';
@@ -26,6 +28,7 @@ import {
     type InputValue,
     type SaveNote,
 } from '../../../lib/settingsForm';
+import { layoutSection } from '../../../lib/settingsLayout';
 import { SettingField } from './SettingField';
 import { TestMailPanel } from './TestMailPanel';
 
@@ -92,8 +95,9 @@ interface PendingSave {
 
 /**
  * The form of one section of the settings, built from the definitions of
- * its settings (defs, in the order of the definition) with the saved
- * values of settings. A save sends only the changed settings: it first
+ * its settings (defs) with the saved values of settings: the settings that
+ * belong together in groups, the rarely changed ones folded, and the
+ * buttons at the bottom of the screen at all times. A save sends only the changed settings: it first
  * checks them without saving (dry_run), asks to confirm what the change
  * deletes, stops or leaves for a restart, then saves them together with
  * If-Match. The sections add their own parts: the requirement marks, the
@@ -131,6 +135,11 @@ export function SettingsForm({
     const [applyIPMode, setApplyIPMode] = useState(false);
     const [pending, setPending] = useState<PendingSave | null>(null);
     const [busy, setBusy] = useState(false);
+    // How often a save found errors in the folded settings, which unfolds them.
+    const [unfolds, setUnfolds] = useState(0);
+    const form = useRef<HTMLFormElement>(null);
+    const seekInvalid = useInvalidFocus(form);
+    const { groups, advanced } = layoutSection(section, defs);
 
     const shown = (key: string) => isShown(key, draft);
     const { patch: changes } = buildPatch(defs, draft, values, shown);
@@ -141,6 +150,13 @@ export function SettingsForm({
         return input?.kind === 'text' ? input.value : '';
     };
     const ipModeChosen = draftText('logs.ip_mode');
+
+    const markErrors = (next: Record<string, string>) => {
+        setErrors(next);
+        if (advanced.some(d => next[d.key])) {
+            setUnfolds(n => n + 1);
+        }
+    };
 
     const setInput = (key: string, input: InputValue) => {
         setDraft(d => ({ ...d, [key]: input }));
@@ -161,7 +177,7 @@ export function SettingsForm({
         }
         const inForm = keys.filter(k => defs.some(d => d.key === k) && shown(k));
         const elsewhere = keys.filter(k => !inForm.includes(k));
-        setErrors(Object.fromEntries(inForm.map(k => [k, fields[k]])));
+        markErrors(Object.fromEntries(inForm.map(k => [k, fields[k]])));
         setFormError(
             elsewhere.length > 0
                 ? elsewhere.map(k => `${settingLabel(t, k)}: ${fields[k]}`).join(' ')
@@ -182,6 +198,7 @@ export function SettingsForm({
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
+        seekInvalid();
         setFormError(null);
         const { patch, problems } = buildPatch(defs, draft, values, shown);
         const local: Record<string, string> = {};
@@ -194,7 +211,7 @@ export function SettingsForm({
         if (section === 'mail' && plainAuthToOtherHost(draft)) {
             local['smtp.auth'] = t('adminSettings.errors.plainAuth');
         }
-        setErrors(local);
+        markErrors(local);
         if (Object.keys(local).length > 0) {
             setFormError(t('errors.validation'));
             return;
@@ -241,85 +258,110 @@ export function SettingsForm({
         return undefined;
     };
 
+    const row = (def: SettingDefinition) => {
+        const input = draft[def.key];
+        if (input === undefined || !shown(def.key)) {
+            return null;
+        }
+        const e2eLocked = def.key === 'encryption.e2e_policy' && insecure;
+        const saved = typeof values[def.key] === 'string' ? String(values[def.key]) : '';
+        return (
+            <div key={def.key} className='space-y-3'>
+                <SettingField
+                    def={def}
+                    input={input}
+                    onChange={next => setInput(def.key, next)}
+                    error={errors[def.key] || null}
+                    showRequirement={section === 'mail'}
+                    note={noteFor(def)}
+                    choices={e2eLocked ? [...new Set([saved, 'disabled'])] : undefined}
+                    placeholder={
+                        def.key === 'smtp.port'
+                            ? String(SMTP_DEFAULT_PORTS[draftText('smtp.security')] ?? '')
+                            : undefined
+                    }
+                />
+                {def.key === 'logs.ip_mode' && ipModeChosen !== 'full' && (
+                    <Checkbox
+                        className='@xl:pl-66'
+                        label={t('adminSettings.applyIpMode')}
+                        description={t('adminSettings.applyIpModeHelp')}
+                        checked={applyIPMode}
+                        onChange={ev => setApplyIPMode(ev.currentTarget.checked)}
+                    />
+                )}
+                {def.key === 'smtp.security' && draftText('smtp.security') === 'none' && (
+                    <InlineAlert tone='warning'>{t('adminSettings.notes.smtpPlain')}</InlineAlert>
+                )}
+                {def.key === 'smtp.tls_verify' && input.kind === 'bool' && !input.value && (
+                    <InlineAlert tone='warning'>{t('adminSettings.notes.smtpNoVerify')}</InlineAlert>
+                )}
+            </div>
+        );
+    };
+
     return (
         <>
             <Section
                 title={t(`adminSettings.sections.${section}`)}
                 description={t(`adminSettings.descriptions.${section}`)}
             >
-                {section === 'logs' && <InlineAlert>{t('adminSettings.notes.logFileIps')}</InlineAlert>}
-                <form noValidate onSubmit={e => void submit(e)} className='space-y-5'>
-                    {defs.map(def => {
-                        if (!shown(def.key)) {
-                            return null;
-                        }
-                        const input = draft[def.key];
-                        if (input === undefined) {
-                            return null;
-                        }
-                        const e2eLocked = def.key === 'encryption.e2e_policy' && insecure;
-                        const saved = typeof values[def.key] === 'string' ? String(values[def.key]) : '';
-                        return (
-                            <div key={def.key} className='space-y-3'>
-                                <SettingField
-                                    def={def}
-                                    input={input}
-                                    onChange={next => setInput(def.key, next)}
-                                    error={errors[def.key] || null}
-                                    showRequirement={section === 'mail'}
-                                    note={noteFor(def)}
-                                    choices={e2eLocked ? [...new Set([saved, 'disabled'])] : undefined}
-                                    placeholder={
-                                        def.key === 'smtp.port'
-                                            ? String(SMTP_DEFAULT_PORTS[draftText('smtp.security')] ?? '')
-                                            : undefined
-                                    }
-                                />
-                                {def.key === 'logs.ip_mode' && ipModeChosen !== 'full' && (
-                                    <Checkbox
-                                        label={t('adminSettings.applyIpMode')}
-                                        description={t('adminSettings.applyIpModeHelp')}
-                                        checked={applyIPMode}
-                                        onChange={ev => setApplyIPMode(ev.currentTarget.checked)}
-                                    />
-                                )}
-                                {def.key === 'smtp.security' && draftText('smtp.security') === 'none' && (
-                                    <InlineAlert tone='warning'>{t('adminSettings.notes.smtpPlain')}</InlineAlert>
-                                )}
-                                {def.key === 'smtp.tls_verify' && input.kind === 'bool' && !input.value && (
-                                    <InlineAlert tone='warning'>{t('adminSettings.notes.smtpNoVerify')}</InlineAlert>
-                                )}
+                <form ref={form} noValidate onSubmit={e => void submit(e)} className='@container **:scroll-mb-28'>
+                    <div className='divide-y divide-line pb-5 *:space-y-4 *:py-5 *:first:pt-1'>
+                        {groups.map(group => (
+                            <div key={group[0].key}>{group.map(row)}</div>
+                        ))}
+                        {advanced.length > 0 && (
+                            <div>
+                                <Disclosure
+                                    key={unfolds}
+                                    defaultOpen={unfolds > 0}
+                                    title={t('common.advanced')}
+                                    note={advanced.map(d => settingLabel(t, d.key)).join(', ')}
+                                >
+                                    {advanced.map(row)}
+                                </Disclosure>
                             </div>
-                        );
-                    })}
-                    {conflict && (
-                        <InlineAlert tone='danger' live>
-                            <p>{t('adminSettings.conflict')}</p>
-                            <Button size='sm' className='mt-2' icon='refresh' onClick={onReload}>
-                                {t('adminSettings.reload')}
+                        )}
+                    </div>
+                    {section === 'logs' && (
+                        <InlineAlert className='mb-5'>{t('adminSettings.notes.logFileIps')}</InlineAlert>
+                    )}
+                    <div
+                        className={
+                            'sticky bottom-0 z-10 -mx-5 -mb-5 space-y-3 rounded-b-lg border-t border-line bg-surface ' +
+                            'px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6'
+                        }
+                    >
+                        {conflict && (
+                            <InlineAlert tone='danger' live>
+                                <p>{t('adminSettings.conflict')}</p>
+                                <Button size='sm' className='mt-2' icon='refresh' onClick={onReload}>
+                                    {t('adminSettings.reload')}
+                                </Button>
+                            </InlineAlert>
+                        )}
+                        {formError !== null && (
+                            <InlineAlert tone='danger' live>
+                                {formError}
+                            </InlineAlert>
+                        )}
+                        <div className='flex flex-wrap justify-end gap-2'>
+                            <Button
+                                disabled={!dirty}
+                                onClick={() => {
+                                    setDraft(draftOf(defs, values));
+                                    setErrors({});
+                                    setFormError(null);
+                                    setApplyIPMode(false);
+                                }}
+                            >
+                                {t('adminSettings.discard')}
                             </Button>
-                        </InlineAlert>
-                    )}
-                    {formError !== null && (
-                        <InlineAlert tone='danger' live>
-                            {formError}
-                        </InlineAlert>
-                    )}
-                    <div className='flex flex-wrap gap-2 border-t border-line pt-4'>
-                        <Button type='submit' variant='primary' busy={busy}>
-                            {t('common.save')}
-                        </Button>
-                        <Button
-                            disabled={!dirty}
-                            onClick={() => {
-                                setDraft(draftOf(defs, values));
-                                setErrors({});
-                                setFormError(null);
-                                setApplyIPMode(false);
-                            }}
-                        >
-                            {t('adminSettings.discard')}
-                        </Button>
+                            <Button type='submit' variant='primary' busy={busy}>
+                                {t('common.save')}
+                            </Button>
+                        </div>
                     </div>
                 </form>
             </Section>

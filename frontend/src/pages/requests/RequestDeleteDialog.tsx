@@ -118,7 +118,7 @@ export function RequestDeleteDialog({
                     <>
                         <Button onClick={onClose}>{t('common.cancel')}</Button>
                         <Button
-                            variant='danger'
+                            variant='danger-solid'
                             icon='delete'
                             busy={busy}
                             disabled={withFiles && handling === null}
@@ -129,10 +129,10 @@ export function RequestDeleteDialog({
                     </>
                 }
             >
-                <p className='text-sm'>{t('requests.delete.body')}</p>
+                <p>{t('requests.delete.body')}</p>
                 {withFiles && (
                     <>
-                        <p className='rounded-md bg-subtle px-3 py-2 text-sm' aria-live='polite'>
+                        <p className='font-medium' aria-live='polite'>
                             {count > 0
                                 ? t('requests.delete.summary', { count, value: formatNumber(count, lang), size })
                                 : t('requests.delete.summaryUnknown', { size })}

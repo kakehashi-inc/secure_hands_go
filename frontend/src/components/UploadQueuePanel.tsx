@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { FileItem } from '../api/types';
 import { formatBytes, formatDuration } from '../i18n/format';
+import { copyText } from '../lib/clipboard';
 import { uploadErrorMessage } from '../lib/errors';
 import { mimeCategory, typeIcon } from '../lib/fileState';
 import { encodeLinkKey } from '../crypto/envelope';
@@ -21,10 +22,8 @@ import {
 import { Icon } from './Icon';
 import { ProgressBar } from './ProgressBar';
 import { ShareDialog, type ShareE2E } from './ShareDialog';
-import { FOCUS_RING } from './styles';
+import { FOCUS_RING, ICON_BUTTON, POPUP } from './styles';
 import { useToast, useToastDock } from './Toast';
-
-const ICON_BUTTON = `rounded p-1 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`;
 
 /** Returns the link of an uploaded row: with the file key in #k= for an end-to-end upload. */
 export function rowLink(row: RowView): string | null {
@@ -60,20 +59,20 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem, e2e?:
             : null,
     ].filter((d): d is string => d !== null);
     const copy = (url: string) => {
-        navigator.clipboard.writeText(url).then(
+        copyText(url).then(
             () => toast.success(t('common.copied')),
             () => toast.error(t('common.copyFailed'))
         );
     };
     return (
-        <li className='space-y-1 px-3 py-2'>
+        <li className='space-y-1 py-2 pr-2 pl-4'>
             <div className='flex items-start gap-2'>
                 <Icon name={typeIcon(mimeCategory(row.type))} className='mt-0.5 text-lg text-muted' />
                 <div className='min-w-0 flex-1'>
-                    <p className='truncate text-sm font-medium' dir='auto' title={row.name}>
+                    <p className='truncate text-base font-medium' dir='auto' title={row.name}>
                         {row.name}
                     </p>
-                    <p className='text-xs text-muted'>
+                    <p className='text-sm text-muted'>
                         <span
                             className={
                                 row.state === 'failed'
@@ -165,11 +164,11 @@ function QueueRow({ row, onShare }: { row: RowView; onShare: (f: FileItem, e2e?:
                 <ProgressBar value={row.sent} max={row.size} label={t('upload.progressOf', { name: row.name })} />
             )}
             {row.error !== null && (
-                <p className='text-xs text-danger'>{uploadErrorMessage(t, row.error, isAdmin(me))}</p>
+                <p className='text-sm text-danger'>{uploadErrorMessage(t, row.error, isAdmin(me))}</p>
             )}
-            {row.limited && <p className='text-xs text-muted'>{t('upload.limitedNote')}</p>}
+            {row.limited && <p className='text-sm text-muted'>{t('upload.limitedNote')}</p>}
             {row.state === 'done' && row.e2e !== null && !row.e2e.hasEnvelope && (
-                <p className='text-xs text-warning'>{t('upload.e2eOnce')}</p>
+                <p className='text-sm text-warning'>{t('upload.e2eOnce')}</p>
             )}
         </li>
     );
@@ -211,20 +210,17 @@ export function UploadQueuePanel() {
 
     const copyAll = () => {
         const { text } = joinLinks(doneLinks);
-        navigator.clipboard.writeText(text).then(
+        copyText(text).then(
             () => toast.success(t('upload.copiedLinks', { count: doneLinks.length })),
             () => toast.error(t('common.copyFailed'))
         );
     };
 
     const panel = (
-        <section
-            aria-label={t('upload.queue')}
-            className='pointer-events-auto w-full overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-xl'
-        >
-            <div className='flex items-center gap-2 border-b border-line px-3 py-2'>
+        <section aria-label={t('upload.queue')} className={`pointer-events-auto w-full overflow-hidden ${POPUP}`}>
+            <div className='flex items-center gap-2 border-b border-line py-1.5 pr-2 pl-4'>
                 <Icon name={view.active ? 'cloud_upload' : 'cloud_done'} className='text-xl text-accent' />
-                <p className='min-w-0 flex-1 truncate text-sm font-medium' aria-live='polite'>
+                <p className='min-w-0 flex-1 truncate text-base font-medium' aria-live='polite'>
                     {summary}
                 </p>
                 <button
@@ -239,7 +235,7 @@ export function UploadQueuePanel() {
             </div>
             {open && (
                 <>
-                    <div className='flex flex-wrap gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-xs'>
+                    <div className='flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-sm'>
                         {running && (
                             <button
                                 type='button'
@@ -283,9 +279,7 @@ export function UploadQueuePanel() {
                         ))}
                     </ul>
                     {view.active && (
-                        <p className='border-t border-line px-3 py-1.5 text-xs text-muted'>
-                            {t('upload.leaveWarning')}
-                        </p>
+                        <p className='border-t border-line px-4 py-2 text-sm text-muted'>{t('upload.leaveWarning')}</p>
                     )}
                 </>
             )}

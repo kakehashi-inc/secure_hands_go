@@ -5,7 +5,10 @@ import {
     apiSession,
     expectAccessible,
     expectNoSideScroll,
+    expectUploaded,
+    sendChosen,
     signedOutContext,
+    uploadPanel,
     watchPage,
 } from './support';
 
@@ -18,15 +21,14 @@ test('a file is uploaded on a phone and downloaded from its download page', asyn
     const watch = await watchPage(page);
     const name = `e2e-mobile-${Date.now()}.txt`;
     await page.goto('files');
-    const panel = page.getByRole('region', { name: 'Upload', exact: true });
-    await expect(panel).toBeVisible();
-    await panel.getByLabel('Expiry').selectOption({ label: '7 days' });
-    await panel.getByLabel('Download limit').selectOption({ label: '5 times' });
+    await uploadPanel(page).getByRole('textbox', { name: 'Expiry' }).fill('7');
     await expectNoSideScroll(page);
     await expectAccessible(page);
     await page.getByTestId('upload-input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('m') });
-    const queue = page.getByRole('region', { name: 'Uploads', exact: true });
-    await expect(queue.getByRole('listitem').filter({ hasText: name })).toContainText('Done', { timeout: 30_000 });
+    await expectNoSideScroll(page);
+    await expectAccessible(page);
+    await sendChosen(page);
+    await expectUploaded(page, name);
     await expect(page.getByRole('link', { name })).toBeVisible();
     await expectNoSideScroll(page);
     await watch.expectClean();
@@ -66,7 +68,7 @@ test('a file is sent on a phone through a file request link', async ({ page, bro
     await expectNoSideScroll(p);
     await expectAccessible(p);
     await p.getByLabel('Access password', { exact: true }).fill(password);
-    await p.getByRole('button', { name: 'Unlock' }).click();
+    await p.getByRole('button', { name: 'Open' }).click();
     await p
         .getByTestId('request-upload-input')
         .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`content of ${name}`) });

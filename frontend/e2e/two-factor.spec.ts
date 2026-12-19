@@ -50,11 +50,18 @@ function totp(secret: string, step: number): string {
     return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
-/** The section of two-factor authentication on the login and security page. */
-function twoFactorSection(page: Page) {
-    return page
-        .locator('section')
-        .filter({ has: page.getByRole('heading', { level: 2, name: /^Two-factor authentication/ }) });
+/** The row of two-factor authentication on the personal settings, which opens its dialog. */
+function twoFactorRow(page: Page) {
+    return page.getByRole('group', { name: 'Two-factor authentication' });
+}
+
+/** Opens the dialog of two-factor authentication on the personal settings. */
+async function openTwoFactor(page: Page) {
+    await page.goto('account');
+    await twoFactorRow(page).getByRole('button', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Two-factor authentication' });
+    await expect(dialog).toBeVisible();
+    return dialog;
 }
 
 /** Logs the user out through the user menu and waits for the login page. */
@@ -75,16 +82,15 @@ test('a user turns on two-factor authentication and logs in with a code and with
     await logIn(p, user);
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
 
-    await p.goto('account/security');
-    const section = twoFactorSection(p);
-    await expect(section).toContainText('Off');
-    await section.getByRole('button', { name: 'Start setup' }).click();
-    await expect(section.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
-    const secret = (await section.getByLabel('Setup key').inputValue()).replace(/\s/g, '');
+    const setup = await openTwoFactor(p);
+    await expect(twoFactorRow(p)).toContainText('Off');
+    await setup.getByRole('button', { name: 'Start setup' }).click();
+    await expect(setup.getByRole('img', { name: 'QR code for the authenticator app' })).toBeVisible();
+    const secret = (await setup.getByLabel('Setup key').inputValue()).replace(/\s/g, '');
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
     await expectAccessible(p);
-    await section.getByLabel('Code from the authenticator app').fill(totp(secret, currentStep()));
-    await section.getByRole('button', { name: 'Turn on' }).click();
+    await setup.getByLabel('Code from the authenticator app').fill(totp(secret, currentStep()));
+    await setup.getByRole('button', { name: 'Turn on' }).click();
 
     const dialog = p.getByRole('dialog', { name: 'Save your recovery codes' });
     const items = dialog.getByTestId('recovery-codes').getByRole('listitem');
@@ -98,8 +104,9 @@ test('a user turns on two-factor authentication and logs in with a code and with
     await dialog.getByLabel('I saved them in a safe place').check();
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(dialog).toBeHidden();
-    await expect(section).toContainText('On');
-    await expect(section).toContainText('Unused recovery codes: 10');
+    await expect(twoFactorRow(p)).toContainText('On');
+    await expect(await openTwoFactor(p)).toContainText('Unused recovery codes: 10');
+    await p.keyboard.press('Escape');
 
     // The code of the next time step: the step used to turn it on cannot be
     // used again.
@@ -118,14 +125,13 @@ test('a user turns on two-factor authentication and logs in with a code and with
     await p.getByLabel('Recovery code').fill(` ${codes[0].toUpperCase().replace(/-/g, ' - ')} `);
     await p.getByRole('button', { name: 'Verify' }).click();
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
-    await p.goto('account/security');
-    await expect(twoFactorSection(p)).toContainText('Unused recovery codes: 9');
+    await expect(await openTwoFactor(p)).toContainText('Unused recovery codes: 9');
     await watch.expectClean();
     await context.close();
 
     // An administrator resets it for a user who lost the app and the codes.
     await (await apiSession(page.request, ADMIN.password)).reauth();
-    await page.goto(`admin/users/${user.id}`);
+    await page.goto(`admin/users/${user.id}/login`);
     await page.getByRole('button', { name: 'Reset two-factor authentication' }).click();
     await page
         .getByRole('dialog', { name: 'Reset two-factor authentication' })

@@ -4,9 +4,10 @@ import { AppShell } from './components/AppShell';
 import { PublicShell } from './components/PublicShell';
 import { ToastProvider } from './components/Toast';
 import { AccountLayout } from './pages/account/AccountLayout';
-import { PreferencesPage } from './pages/account/PreferencesPage';
-import { SecurityPage } from './pages/account/SecurityPage';
+import { AccountPage } from './pages/account/AccountPage';
+import { SessionsPage } from './pages/account/SessionsPage';
 import { E2EKeyPage } from './pages/account/E2EKeyPage';
+import { AccessPage } from './pages/account/AccessPage';
 import { GroupCreateDialog } from './pages/admin/groups/GroupCreateDialog';
 import { GroupDetailPage } from './pages/admin/groups/GroupDetailPage';
 import { GroupsPage } from './pages/admin/groups/GroupsPage';
@@ -70,17 +71,17 @@ export default function App() {
                             </Route>
                             <Route path='api-keys' element={<ApiKeysPage />} />
                             <Route path='account' element={<AccountLayout />}>
-                                <Route index element={<Navigate to='/account/preferences' replace />} />
-                                <Route path='preferences' element={<PreferencesPage />} />
-                                <Route path='security' element={<SecurityPage />} />
+                                <Route index element={<AccountPage />} />
+                                <Route path='sessions' element={<SessionsPage />} />
                                 <Route path='e2e' element={<E2EKeyPage />} />
+                                <Route path='access' element={<AccessPage />} />
                             </Route>
                             <Route path='admin' element={<RequireAdmin />}>
                                 <Route index element={<Navigate to='/admin/users' replace />} />
                                 <Route path='users' element={<UsersPage />}>
                                     <Route path='new' element={<UserCreateDialog />} />
                                 </Route>
-                                <Route path='users/:userId' element={<UserDetailPage />} />
+                                <Route path='users/:userId/:tab?' element={<UserDetailPage />} />
                                 <Route path='groups' element={<GroupsPage />}>
                                     <Route path='new' element={<GroupCreateDialog />} />
                                 </Route>

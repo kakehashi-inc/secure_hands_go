@@ -6,11 +6,13 @@ import { invalidate } from '../../api/query';
 import { useSystemConfig } from '../../api/system';
 import type { EmailChangePending, Me } from '../../api/types';
 import { Button } from '../../components/Button';
+import { Dialog } from '../../components/Dialog';
 import { EMAIL_INPUT, TextField } from '../../components/Field';
+import { FieldRow } from '../../components/FieldRow';
 import { InlineAlert } from '../../components/InlineAlert';
-import { Section } from '../../components/PageHeader';
 import { DetailTime } from '../../components/TimeText';
 import { useToast } from '../../components/Toast';
+import { CONTROL_HEIGHT } from '../../components/styles';
 import { errorMessage, fieldErrors } from '../../lib/errors';
 import { isAdmin, useMe } from '../../session/session';
 import { emailCodeDigits } from './emailCode';
@@ -31,8 +33,8 @@ function requestProblem(t: TFunction, err: unknown): { field: string; text: stri
     return { field: '', text: errorMessage(t, err) };
 }
 
-/** The form of a new address; onSent runs after the code was sent to it. */
-function RequestForm({ onSent, onCancel }: { onSent: () => void; onCancel: () => void }) {
+/** The form of a new address, which a code is sent to. */
+function RequestForm({ onCancel }: { onCancel: () => void }) {
     const { t } = useTranslation();
     const [email, setEmail] = useState('');
     const [fieldError, setFieldError] = useState<string | undefined>();
@@ -51,7 +53,6 @@ function RequestForm({ onSent, onCancel }: { onSent: () => void; onCancel: () =>
         try {
             await api<EmailChangePending>('/me/email-change', { method: 'POST', body: { email: email.trim() } });
             invalidate('me');
-            onSent();
         } catch (err) {
             const problem = requestProblem(t, err);
             if (problem.field === 'email') {
@@ -65,7 +66,7 @@ function RequestForm({ onSent, onCancel }: { onSent: () => void; onCancel: () =>
     };
 
     return (
-        <form noValidate onSubmit={e => void submit(e)} className='max-w-md space-y-4'>
+        <form noValidate onSubmit={e => void submit(e)} className='space-y-4'>
             <TextField
                 label={t('security.newEmail')}
                 {...EMAIL_INPUT}
@@ -92,8 +93,19 @@ function RequestForm({ onSent, onCancel }: { onSent: () => void; onCancel: () =>
     );
 }
 
-/** The confirmation of a pending change by the code that was sent to the new address, with its resend and cancel. */
-function VerifyForm({ pendingEmail, expiresAt }: { pendingEmail: string; expiresAt: string }) {
+/**
+ * The confirmation of a pending change by the code that was sent to the new
+ * address, with its resend and cancel. onDone runs once nothing is pending.
+ */
+function VerifyForm({
+    pendingEmail,
+    expiresAt,
+    onDone,
+}: {
+    pendingEmail: string;
+    expiresAt: string;
+    onDone: () => void;
+}) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
@@ -133,11 +145,12 @@ function VerifyForm({ pendingEmail, expiresAt }: { pendingEmail: string; expires
             await api<Me>('/me/email-change/verify', { method: 'POST', body: { code: digits } });
             invalidate('me');
             toast.success(t('security.emailChanged'));
+            onDone();
         });
     };
 
     return (
-        <div className='max-w-md space-y-4'>
+        <div className='space-y-4'>
             <InlineAlert>
                 {t('security.codeSent', { email: pendingEmail })}{' '}
                 <span className='text-muted'>
@@ -188,6 +201,7 @@ function VerifyForm({ pendingEmail, expiresAt }: { pendingEmail: string; expires
                             void run('cancel', async () => {
                                 await api('/me/email-change', { method: 'DELETE' });
                                 invalidate('me');
+                                onDone();
                             })
                         }
                     >
@@ -200,42 +214,51 @@ function VerifyForm({ pendingEmail, expiresAt }: { pendingEmail: string; expires
 }
 
 /**
- * The email address (the login ID) and its change. With mail, a new address
- * gets a confirmation code and the change takes effect when the code is
- * entered; without mail, the section says whom to ask. A pending change
- * offers its code, resend and cancel.
+ * The email address of the signed-in user, which is the login ID, with its
+ * change in a dialog. A new address gets a confirmation code, and the
+ * change takes effect when the code is entered; until then the row says
+ * where the code went. Without mail the row says whom to ask.
  */
-export function EmailChangeSection() {
+export function EmailRow() {
     const { t } = useTranslation();
     const me = useMe();
     const { data: config } = useSystemConfig();
-    const [editing, setEditing] = useState(false);
-    const pending = me.pending_email !== null && me.pending_email_expires_at !== null;
+    const [open, setOpen] = useState(false);
+    const pending =
+        me.pending_email !== null && me.pending_email_expires_at !== null
+            ? { email: me.pending_email, expiresAt: me.pending_email_expires_at }
+            : null;
+    const available = pending !== null || config?.mail_available === true;
     return (
-        <Section
-            title={t('security.email')}
-            actions={
-                config?.mail_available && !pending && !editing ? (
-                    <Button size='sm' icon='edit' onClick={() => setEditing(true)}>
-                        {t('security.changeEmail')}
+        <FieldRow label={t('security.email')}>
+            <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
+                <span className='min-w-0 break-all'>{me.email}</span>
+                {available && (
+                    <Button size='sm' onClick={() => setOpen(true)}>
+                        {t('security.change')}
                     </Button>
-                ) : undefined
-            }
-        >
-            <p className='text-sm break-all'>{me.email}</p>
-            {config !== undefined && !config.mail_available && !pending && (
-                <InlineAlert>{isAdmin(me) ? t('security.emailChangeAdmin') : t('security.emailChangeAsk')}</InlineAlert>
+                )}
+            </div>
+            {pending !== null && (
+                <p className='text-sm text-muted'>{t('security.codeSent', { email: pending.email })}</p>
             )}
-            {pending && (
-                <VerifyForm
-                    key={`${me.pending_email}|${me.pending_email_expires_at}`}
-                    pendingEmail={me.pending_email ?? ''}
-                    expiresAt={me.pending_email_expires_at ?? ''}
-                />
+            {config !== undefined && !available && (
+                <p className='text-sm text-muted'>
+                    {isAdmin(me) ? t('security.emailChangeAdmin') : t('security.emailChangeAsk')}
+                </p>
             )}
-            {config?.mail_available && !pending && editing && (
-                <RequestForm onSent={() => setEditing(false)} onCancel={() => setEditing(false)} />
-            )}
-        </Section>
+            <Dialog open={open && available} title={t('security.changeEmail')} onClose={() => setOpen(false)}>
+                {pending !== null ? (
+                    <VerifyForm
+                        key={`${pending.email}|${pending.expiresAt}`}
+                        pendingEmail={pending.email}
+                        expiresAt={pending.expiresAt}
+                        onDone={() => setOpen(false)}
+                    />
+                ) : (
+                    <RequestForm onCancel={() => setOpen(false)} />
+                )}
+            </Dialog>
+        </FieldRow>
     );
 }

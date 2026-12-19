@@ -121,7 +121,7 @@ export function RequestKeysSection({ request, manage }: { request: FileRequest; 
                     <InlineAlert tone='warning'>{t('requests.keys.rekeySuggested')}</InlineAlert>
                 )}
                 <p className='text-sm'>
-                    <span className='text-muted'>{t('e2e.key.fingerprint')}: </span>
+                    <span className='block text-muted'>{t('e2e.key.fingerprint')}</span>
                     {request.e2e_key === null ? (
                         <span className='text-muted'>{t('requests.keys.noKey')}</span>
                     ) : (
@@ -133,12 +133,12 @@ export function RequestKeysSection({ request, manage }: { request: FileRequest; 
                 {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
                 {data === undefined && error === undefined && <Skeleton lines={2} />}
                 {data !== undefined && (
-                    <ul className='divide-y divide-line rounded-md border border-line text-sm'>
+                    <ul className='divide-y divide-line text-sm'>
                         {data.items.map((r, i) => (
-                            <li key={i} className='flex flex-wrap items-center justify-between gap-2 px-3 py-2'>
-                                <span className='min-w-0 break-words' dir='auto'>
+                            <li key={i} className='flex flex-wrap items-center justify-between gap-2 py-2'>
+                                <span className='min-w-0 wrap-anywhere' dir='auto'>
                                     <RecipientName r={r} />{' '}
-                                    <span className='text-xs text-muted'>{t(`requests.keys.source.${r.source}`)}</span>
+                                    <span className='text-sm text-muted'>{t(`requests.keys.source.${r.source}`)}</span>
                                 </span>
                                 <E2EStatusBadge status={r.e2e_status} />
                             </li>

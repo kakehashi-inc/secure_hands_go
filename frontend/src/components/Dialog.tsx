@@ -1,62 +1,71 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvalidFocus } from '../hooks/useInvalidFocus';
 import { Icon } from './Icon';
-import { FOCUS_RING } from './styles';
+import { ICON_BUTTON } from './styles';
+
+const WIDTHS = { md: 'max-w-xl', lg: 'max-w-4xl', xl: 'max-w-5xl' } as const;
 
 export interface DialogProps {
     open: boolean;
     title: ReactNode;
     /** Called on the close button and on Escape. */
     onClose: () => void;
-    /** Makes the body a form that calls onSubmit. */
+    /** Makes the body a form that calls onSubmit and then moves the focus to the first wrong input, if any. */
     onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
     /** The buttons at the bottom. */
     footer?: ReactNode;
     children: ReactNode;
-    /** A wider dialog. */
-    wide?: boolean;
+    /** The greatest width: a short form, a form of several columns, or a page of them. */
+    size?: keyof typeof WIDTHS;
 }
 
 /**
  * A modal dialog (the native <dialog>, which keeps the focus inside and
- * closes on Escape). Below the sm width it fills the screen.
+ * closes on Escape). It opens with the focus on the element that has the
+ * data-autofocus attribute, or on the close button, and gives the focus
+ * back when it closes. Below the sm width it fills the screen.
  */
-export function Dialog({ open, title, onClose, onSubmit, footer, children, wide = false }: DialogProps) {
+export function Dialog({ open, title, onClose, onSubmit, footer, children, size = 'md' }: DialogProps) {
     const { t } = useTranslation();
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
+    const seekInvalid = useInvalidFocus(ref);
     useEffect(() => {
         const el = ref.current;
         if (el === null) {
             return;
         }
-        if (open && !el.open) {
-            el.showModal();
-        } else if (!open && el.open) {
-            el.close();
-        }
+        const opener = document.activeElement;
+        el.showModal();
+        el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+        return () => {
+            if (opener instanceof HTMLElement) {
+                opener.focus({ preventScroll: true });
+            }
+        };
     }, [open]);
     if (!open) {
         return null;
     }
     const body = (
         <>
-            <div className='flex items-start justify-between gap-4 border-b border-line px-5 py-4'>
-                <h2 id={titleId} className='text-lg font-semibold'>
+            <div className='flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6'>
+                <h2 id={titleId} className='min-w-0 text-xl font-semibold tracking-tight wrap-anywhere'>
                     {title}
                 </h2>
                 <button
                     type='button'
                     onClick={onClose}
-                    className={`-m-1 rounded p-1 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+                    className={`-mt-1.5 -mr-2 ${ICON_BUTTON}`}
                     aria-label={t('common.close')}
                 >
-                    <Icon name='close' className='text-xl' />
+                    <Icon name='close' className='text-2xl' />
                 </button>
             </div>
-            <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4'>{children}</div>
+            <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-1 pb-5 sm:px-6'>{children}</div>
             {footer !== undefined && (
-                <div className='flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3'>{footer}</div>
+                <div className='flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4 sm:px-6'>{footer}</div>
             )}
         </>
     );
@@ -65,17 +74,28 @@ export function Dialog({ open, title, onClose, onSubmit, footer, children, wide 
             ref={ref}
             aria-labelledby={titleId}
             onCancel={e => {
-                e.preventDefault();
-                onClose();
+                // The cancel event of a dialog or of a file input inside reaches this one too.
+                if (e.target === e.currentTarget) {
+                    e.preventDefault();
+                    onClose();
+                }
             }}
             className={
-                'm-auto flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col rounded-lg border border-line bg-surface p-0 text-ink shadow-xl ' +
+                'm-auto flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col rounded-xl border border-transparent bg-raised p-0 text-ink shadow-panel ' +
+                'animate-appear motion-reduce:animate-none ' +
                 'backdrop:bg-overlay max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none ' +
-                (wide ? 'max-w-2xl' : 'max-w-lg')
+                WIDTHS[size]
             }
         >
             {onSubmit !== undefined ? (
-                <form noValidate onSubmit={onSubmit} className='flex min-h-0 flex-1 flex-col'>
+                <form
+                    noValidate
+                    onSubmit={e => {
+                        onSubmit(e);
+                        seekInvalid();
+                    }}
+                    className='flex min-h-0 flex-1 flex-col'
+                >
                     {body}
                 </form>
             ) : (

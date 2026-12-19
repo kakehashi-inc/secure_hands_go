@@ -25,19 +25,24 @@ test('the logs filter the audit log, export it and delete only records older tha
     await expect(page.getByText(/^[\d,]+ records$/)).toBeVisible();
 
     const filter = page.getByRole('form', { name: 'Log filter' });
+    await filter.getByRole('button', { name: 'More conditions' }).click();
     await filter.getByRole('textbox', { name: 'Actor', exact: true }).fill(ADMIN.email);
     await filter.getByRole('button', { name: 'Filter' }).click();
     await expect(page).toHaveURL(/[?&]actor=/);
     await expect(page.getByText(/^[\d,]+ records$/)).toBeVisible();
     const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     await page.getByRole('button', { name: 'Export CSV' }).click();
     expect((await download).suggestedFilename()).toMatch(/\.csv$/);
     await expectAccessible(page);
 
     await page.getByRole('navigation', { name: 'Log types' }).getByRole('link', { name: 'Access log' }).click();
     await expect(page).toHaveURL(/[?&]kind=access/);
+    await filter.getByRole('button', { name: 'More conditions' }).click();
+    await expect(filter.getByRole('textbox', { name: 'IP address', exact: true })).toBeVisible();
     await expect(filter.getByRole('textbox', { name: 'Actor', exact: true })).toHaveCount(0);
 
+    await page.getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('button', { name: 'Delete old records' }).click();
     const dialog = page.getByRole('dialog', { name: 'Delete old records' });
     await dialog.getByRole('radio', { name: 'Older than 30 days' }).check();
@@ -52,7 +57,8 @@ test('a personal data request finds the records of an address and anonymizes the
     const watch = await watchPage(page);
     await (await apiSession(page.request, ADMIN.password)).reauth();
     await page.goto('admin/logs');
-    await page.getByRole('link', { name: 'Personal data requests' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('button', { name: 'Personal data requests' }).click();
     await expect(page).toHaveURL(/\/admin\/logs\/privacy$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Personal data requests');
     await page.getByRole('group', { name: 'From', exact: true }).getByLabel('Date', { exact: true }).fill(day(-1));

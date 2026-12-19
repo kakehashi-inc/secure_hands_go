@@ -73,7 +73,7 @@ export function ReauthDialog({ open, totp, onDone }: { open: boolean; totp: bool
                 value={password}
                 onChange={e => setPassword(e.currentTarget.value)}
                 error={fieldError.password}
-                autoFocus
+                data-autofocus
             />
             {totp && (
                 <TextField

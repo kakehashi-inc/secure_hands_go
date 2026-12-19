@@ -14,7 +14,7 @@ export function QuotaSummary({ quota }: { quota: Quota }) {
     const used = formatBytes(quota.used_bytes, i18n.language);
     const limit = quota.limit_bytes;
     return (
-        <div className='space-y-1.5 text-sm'>
+        <div className='space-y-2 text-base'>
             <p>
                 {limit === null
                     ? t('preferences.storageUnlimited', { used })
@@ -28,7 +28,7 @@ export function QuotaSummary({ quota }: { quota: Quota }) {
                     label={t('preferences.storage')}
                 />
             )}
-            <ul className='flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted'>
+            <ul className='flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted'>
                 {PARTS.map(p => (
                     <li key={p}>{t(`quota.${p}`, { size: formatBytes(quota.breakdown[p], i18n.language) })}</li>
                 ))}

@@ -4,13 +4,16 @@ import { Link } from 'react-router';
 import { api } from '../../../api/client';
 import type { PrivacyRequest, PrivacyResult } from '../../../api/types';
 import { Button } from '../../../components/Button';
-import { DateTimeField } from '../../../components/DateTimeField';
-import { Checkbox, RadioGroup, TextField } from '../../../components/Field';
+import { Disclosure } from '../../../components/Disclosure';
+import { Checkbox, TextField } from '../../../components/Field';
+import { FieldRow } from '../../../components/FieldRow';
+import { FormRows } from '../../../components/FormRows';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { PageHeader, Section } from '../../../components/PageHeader';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/EmptyState';
+import { RadioRow } from '../../../components/RadioRow';
 import { TEXT_LINK } from '../../../components/styles';
 import { useToast } from '../../../components/Toast';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
@@ -20,8 +23,10 @@ import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../../lib/
 import { errorMessage, fieldErrors } from '../../../lib/errors';
 import { ACCESS_EVENTS, EMPTY_LOG_FILTER, writeLogFilter, type LogFilter, type LogKind } from '../../../lib/logQuery';
 import { isAdmin, useMe } from '../../../session/session';
-import { ExportButtons, readLogPage } from './LogsPage';
+import { ExportMenu } from './ExportMenu';
+import { readLogPage } from './LogsPage';
 import { AccessLogList, AuditLogList } from './LogTables';
+import { PeriodFields } from './PeriodFields';
 
 /** The conditions of a request, as RFC 3339 times and IDs. */
 interface Conditions {
@@ -84,20 +89,20 @@ function Matches({ kind, conditions }: { kind: LogKind; conditions: Conditions }
                     ? t('logs.total', { count: formatNumber(data.page.total, i18n.language) })
                     : undefined
             }
-            actions={<ExportButtons kind={kind} filter={filter} />}
+            actions={<ExportMenu kind={kind} filter={filter} />}
         >
             {error !== undefined && !loading && <LoadError error={error} retry={reload} />}
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined &&
                 (data.page.items.length === 0 ? (
-                    <EmptyState icon='search_off'>{t('logs.noMatch')}</EmptyState>
+                    <EmptyState>{t('logs.noMatch')}</EmptyState>
                 ) : data.kind === 'audit' ? (
-                    <AuditLogList rows={data.page.items} caption={t('logs.kinds.audit')} />
+                    <AuditLogList inset rows={data.page.items} caption={t('logs.kinds.audit')} />
                 ) : (
-                    <AccessLogList rows={data.page.items} caption={t('logs.kinds.access')} />
+                    <AccessLogList inset rows={data.page.items} caption={t('logs.kinds.access')} />
                 ))}
             {data?.page.next_cursor && (
-                <p className='text-xs text-muted'>
+                <p className='text-sm text-muted'>
                     {t('privacy.morePages')}{' '}
                     <Link to={`/admin/logs?${String(writeLogFilter(kind, filter))}`} className={TEXT_LINK}>
                         {t('privacy.openInLogs')}
@@ -205,63 +210,55 @@ export function PrivacyRequestPage() {
                 </Link>
             </p>
             <PageHeader title={t('page.privacy')} description={t('privacy.description')} />
-            <InlineAlert className='mb-6'>{t('privacy.logFilesNote')}</InlineAlert>
-            <Section title={t('privacy.conditions')}>
-                <form noValidate onSubmit={search} className='space-y-4'>
-                    <div className='grid gap-4 xl:grid-cols-2'>
-                        <DateTimeField
-                            legend={t('logs.filter.from')}
-                            value={from}
-                            onChange={setFrom}
-                            timeZone={zone}
-                            error={errors.from}
-                            missingTime='start'
-                        />
-                        <DateTimeField
-                            legend={t('logs.filter.to')}
-                            value={to}
-                            onChange={setTo}
-                            timeZone={zone}
-                            error={errors.to}
-                        />
-                    </div>
-                    <fieldset>
-                        <legend className='mb-1 text-sm font-medium text-ink'>{t('privacy.target')}</legend>
-                        <p className='mb-2 text-xs text-muted'>{t('privacy.targetHelp')}</p>
-                        <div className='grid gap-4 sm:grid-cols-3'>
-                            <TextField
-                                label={t('logs.filter.ip')}
-                                description={t('logs.filter.ipHelp')}
-                                spellCheck={false}
-                                autoCapitalize='none'
-                                autoComplete='off'
-                                value={ip}
-                                onChange={e => setIp(e.currentTarget.value)}
+            <Section title={t('privacy.conditions')} description={t('privacy.logFilesNote')}>
+                <form noValidate onSubmit={search} className='space-y-5'>
+                    <FormRows>
+                        <FieldRow label={t('logs.filter.period')}>
+                            <PeriodFields
+                                from={from}
+                                to={to}
+                                onFrom={setFrom}
+                                onTo={setTo}
+                                timeZone={zone}
+                                errors={errors}
                             />
-                            <TextField
-                                label={t('logs.filter.fileId')}
-                                inputMode='numeric'
-                                autoComplete='off'
-                                value={fileId}
-                                onChange={e => setFileId(idOnly(e.currentTarget.value))}
-                            />
-                            <TextField
-                                label={t('logs.filter.requestId')}
-                                inputMode='numeric'
-                                autoComplete='off'
-                                value={requestId}
-                                onChange={e => setRequestId(idOnly(e.currentTarget.value))}
-                            />
-                        </div>
-                        {errors.target && <p className='mt-1 text-xs font-medium text-danger'>{errors.target}</p>}
-                    </fieldset>
-                    <fieldset>
-                        <legend className='mb-1 text-sm font-medium text-ink'>{t('privacy.events')}</legend>
+                        </FieldRow>
+                        <FieldRow label={t('privacy.target')}>
+                            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+                                <TextField
+                                    label={t('logs.filter.ip')}
+                                    description={t('logs.filter.ipHelp')}
+                                    spellCheck={false}
+                                    autoCapitalize='none'
+                                    autoComplete='off'
+                                    value={ip}
+                                    onChange={e => setIp(e.currentTarget.value)}
+                                />
+                                <TextField
+                                    label={t('logs.filter.fileId')}
+                                    inputMode='numeric'
+                                    autoComplete='off'
+                                    value={fileId}
+                                    onChange={e => setFileId(idOnly(e.currentTarget.value))}
+                                />
+                                <TextField
+                                    label={t('logs.filter.requestId')}
+                                    inputMode='numeric'
+                                    autoComplete='off'
+                                    value={requestId}
+                                    onChange={e => setRequestId(idOnly(e.currentTarget.value))}
+                                />
+                            </div>
+                            <p className='mt-2 text-sm text-muted'>{t('privacy.targetHelp')}</p>
+                            {errors.target && <p className='mt-1 text-sm font-medium text-danger'>{errors.target}</p>}
+                        </FieldRow>
+                    </FormRows>
+                    <Disclosure title={t('logs.filter.events', { count: events.length })}>
                         <div className='flex flex-wrap gap-x-5 gap-y-1'>
                             {ACCESS_EVENTS.map(ev => (
                                 <Checkbox
                                     key={ev}
-                                    label={<span className='font-mono text-xs'>{ev}</span>}
+                                    label={<span className='font-mono text-sm'>{ev}</span>}
                                     checked={events.includes(ev)}
                                     onChange={e =>
                                         setEvents(
@@ -271,10 +268,12 @@ export function PrivacyRequestPage() {
                                 />
                             ))}
                         </div>
-                    </fieldset>
-                    <Button type='submit' variant='primary' icon='search'>
-                        {t('privacy.search')}
-                    </Button>
+                    </Disclosure>
+                    <div className='flex justify-end'>
+                        <Button type='submit' variant='primary' icon='search'>
+                            {t('privacy.search')}
+                        </Button>
+                    </div>
                 </form>
             </Section>
             {conditions !== null && (
@@ -283,17 +282,18 @@ export function PrivacyRequestPage() {
                     {conditions.ip !== '' && <Matches kind='audit' conditions={conditions} />}
                     {isAdmin(me) && (
                         <Section title={t('privacy.change')} description={t('privacy.changeHelp')} danger>
-                            <RadioGroup
-                                legend={t('privacy.ipMode')}
-                                name='privacy-ip-mode'
-                                value={ipMode}
-                                onChange={setIpMode}
-                                options={[
-                                    { value: 'none', label: t('privacy.ipModeNone') },
-                                    { value: 'truncated', label: t('privacy.ipModeTruncated') },
-                                ]}
-                            />
-                            <div className='flex flex-wrap gap-2'>
+                            <FormRows>
+                                <RadioRow<'none' | 'truncated'>
+                                    label={t('privacy.ipMode')}
+                                    value={ipMode}
+                                    onChange={setIpMode}
+                                    options={[
+                                        { value: 'none', label: t('privacy.ipModeNone') },
+                                        { value: 'truncated', label: t('privacy.ipModeTruncated') },
+                                    ]}
+                                />
+                            </FormRows>
+                            <div className='flex flex-wrap justify-end gap-2'>
                                 <Button
                                     busy={previewing === 'anonymize'}
                                     disabled={previewing !== null}

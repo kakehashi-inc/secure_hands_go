@@ -50,7 +50,7 @@ export function RequestExpiry({ request }: { request: Pick<FileRequest, 'expires
         return (
             <span className='text-danger'>
                 {t('files.expired')}{' '}
-                <span className='text-xs text-muted'>
+                <span className='text-sm text-muted'>
                     (<ListTime value={request.expires_at} timeZone={me.timezone} />)
                 </span>
             </span>
@@ -59,7 +59,7 @@ export function RequestExpiry({ request }: { request: Pick<FileRequest, 'expires
     return (
         <span className='inline-flex flex-wrap items-center gap-x-1'>
             <RelativeTime value={request.expires_at} timeZone={me.timezone} />
-            <span className='text-xs text-muted'>
+            <span className='text-sm text-muted'>
                 (<ListTime value={request.expires_at} timeZone={me.timezone} />)
             </span>
         </span>

@@ -9,11 +9,10 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadError, Skeleton, useDelayedFlag } from '../../components/Loading';
 import type { MenuItem } from '../../components/Menu';
-import { Section } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
 import { ReceivedFileList, useReceivedDownload } from '../../components/ReceivedFileList';
 import { SearchField } from '../../components/SearchField';
-import { INPUT } from '../../components/styles';
+import { INPUT_INLINE, POPUP } from '../../components/styles';
 import { fileRights } from '../../lib/fileRights';
 import {
     defaultReceivedOrder,
@@ -23,7 +22,7 @@ import {
     type ReceivedSort,
 } from '../../lib/receivedQuery';
 import { useMe } from '../../session/session';
-import { DuplicateDialog } from '../files/FileDialogs';
+import { DuplicateDialog } from '../files/DuplicateDialog';
 import { MAX_BULK_FILES, useFileActions, useHiddenFiles } from '../files/fileActions';
 import { useRequestActions } from './requestActions';
 
@@ -98,20 +97,18 @@ export function RequestFilesSection({ request, duplicate }: { request: FileReque
     };
 
     return (
-        <Section
-            title={t('requests.detail.files')}
-            actions={
-                request.received_count > 0 ? (
+        <section className='space-y-3'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+                <h2 className='text-xl font-semibold tracking-tight'>{t('requests.detail.files')}</h2>
+                {request.received_count > 0 && (
                     <Button
-                        size='sm'
                         icon='folder_zip'
                         onClick={() => caution.ask(() => requestActions.downloadZip(request, null))}
                     >
                         {t('requests.detail.zipAll')}
                     </Button>
-                ) : undefined
-            }
-        >
+                )}
+            </div>
             <div className='flex flex-wrap items-start gap-3'>
                 <SearchField
                     value={q}
@@ -121,12 +118,9 @@ export function RequestFilesSection({ request, duplicate }: { request: FileReque
                     }}
                     label={t('received.search')}
                 />
-                <label className='sr-only' htmlFor='request-files-sort'>
-                    {t('files.sort.label')}
-                </label>
                 <select
-                    id='request-files-sort'
-                    className={`${INPUT} ml-auto w-auto`}
+                    aria-label={t('files.sort.label')}
+                    className={`${INPUT_INLINE} ml-auto max-sm:flex-1`}
                     value={`${sort}:${order}`}
                     onChange={e => {
                         const [s, o] = e.currentTarget.value.split(':') as [ReceivedSort, ReceivedOrder];
@@ -146,11 +140,11 @@ export function RequestFilesSection({ request, duplicate }: { request: FileReque
 
             {selectedFiles.length > 0 && (
                 <div
-                    className='sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-surface px-3 py-2 shadow-sm'
+                    className={`sticky top-2 z-20 flex flex-wrap items-center gap-2 px-4 py-2 ${POPUP}`}
                     role='region'
                     aria-label={t('files.bulk.label')}
                 >
-                    <span className='text-sm font-medium' aria-live='polite'>
+                    <span className='text-base font-medium' aria-live='polite'>
                         {t('files.bulk.selected', { count: selectedFiles.length })}
                     </span>
                     <Button
@@ -175,7 +169,7 @@ export function RequestFilesSection({ request, duplicate }: { request: FileReque
             {data === undefined && error === undefined && slow && <Skeleton lines={4} />}
             {data !== undefined &&
                 (files.length === 0 ? (
-                    <EmptyState icon={q.trim() === '' ? 'move_to_inbox' : 'search_off'}>
+                    <EmptyState>
                         {q.trim() === '' ? t('requests.detail.noFiles') : t('files.empty.search', { q: q.trim() })}
                     </EmptyState>
                 ) : (
@@ -214,6 +208,6 @@ export function RequestFilesSection({ request, duplicate }: { request: FileReque
             >
                 {t('files.bulk.deleteBody', { count: selectedFiles.length })}
             </ConfirmDialog>
-        </Section>
+        </section>
     );
 }

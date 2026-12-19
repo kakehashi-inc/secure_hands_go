@@ -12,7 +12,7 @@ import {
 } from '../e2e/save';
 import { formatBytes } from '../i18n/format';
 import { e2eErrorMessage } from '../lib/errors';
-import { Button } from './Button';
+import { Button, type ButtonSize, type ButtonVariant } from './Button';
 import { InlineAlert } from './InlineAlert';
 import { ProgressBar } from './ProgressBar';
 
@@ -34,11 +34,13 @@ function isAbort(e: unknown): boolean {
  */
 export function E2EDownloadButton({
     save,
+    variant = 'primary',
     size = 'md',
     onSaved,
 }: {
     save: Omit<E2ESave, 'onProgress'>;
-    size?: 'sm' | 'md';
+    variant?: ButtonVariant;
+    size?: ButtonSize;
     /** Called after the file was saved. */
     onSaved?: () => void;
 }) {
@@ -80,7 +82,7 @@ export function E2EDownloadButton({
     return (
         <div className='space-y-3'>
             <Button
-                variant='primary'
+                variant={variant}
                 size={size}
                 icon='download'
                 disabled={damaged || tooLarge}
@@ -93,13 +95,13 @@ export function E2EDownloadButton({
             {damaged && <InlineAlert tone='danger'>{t('e2e.error.damaged')}</InlineAlert>}
             {tooLarge && <InlineAlert tone='warning'>{t('download.e2eTooLarge', { limit })}</InlineAlert>}
             {!damaged && !tooLarge && env.support.appleMobile && (
-                <p className='text-xs text-muted'>{t('download.e2eAppleNote', { limit })}</p>
+                <p className='text-sm text-muted'>{t('download.e2eAppleNote', { limit })}</p>
             )}
             {progress !== null && (
                 <ProgressBar value={progress} max={Math.max(save.plainSize, 1)} label={t('download.e2eProgress')} />
             )}
             {done && (
-                <p role='status' className='text-sm text-success'>
+                <p role='status' className='text-base font-medium text-success'>
                     {t('download.e2eSaved')}
                 </p>
             )}

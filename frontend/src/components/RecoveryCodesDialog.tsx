@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { copyText } from '../lib/clipboard';
 import { saveBlob } from '../lib/download';
 import { recoveryCodesText } from '../lib/twoFactor';
 import { Button } from './Button';
@@ -52,7 +53,7 @@ export function RecoveryCodesDialog({ codes, onDone }: { codes: readonly string[
                     size='sm'
                     icon='content_copy'
                     onClick={() =>
-                        navigator.clipboard.writeText(text).then(
+                        copyText(text).then(
                             () => setCopied('copied'),
                             () => setCopied('failed')
                         )
@@ -71,7 +72,7 @@ export function RecoveryCodesDialog({ codes, onDone }: { codes: readonly string[
                     {t('twoFactor.codes.print')}
                 </Button>
             </div>
-            {copied === 'failed' && <p className='text-xs text-warning'>{t('common.copyFailed')}</p>}
+            {copied === 'failed' && <p className='text-sm text-warning'>{t('common.copyFailed')}</p>}
             <Checkbox
                 label={t('twoFactor.codes.kept')}
                 checked={kept}

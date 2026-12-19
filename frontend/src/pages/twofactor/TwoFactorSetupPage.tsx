@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { invalidate } from '../../api/query';
 import { Button, buttonClass } from '../../components/Button';
+import { FocusCard } from '../../components/FocusCard';
 import { InlineAlert } from '../../components/InlineAlert';
 import { PublicShell } from '../../components/PublicShell';
 import { RecoveryCodesDialog } from '../../components/RecoveryCodesDialog';
@@ -32,22 +33,22 @@ export function TwoFactorSetupPage() {
                 </Button>
             }
         >
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.twoFactorSetup')}</h1>
-            <p className='mt-2 text-sm text-muted'>{t('twoFactor.setupDescription')}</p>
-            <div className='mt-6 rounded-lg border border-line bg-surface p-6'>
+            <FocusCard title={t('page.twoFactorSetup')} subtitle={done ? undefined : t('twoFactor.setupDescription')}>
                 {done ? (
-                    <div className='space-y-4'>
+                    <>
                         <InlineAlert tone='success' live>
                             {t('twoFactor.enabled')}
                         </InlineAlert>
-                        <Link to='/files' className={buttonClass('primary')}>
+                        <Link to='/files' className={buttonClass('primary', 'lg')}>
                             {t('password.continue')}
                         </Link>
-                    </div>
+                    </>
                 ) : (
-                    <TwoFactorEnrollment onEnabled={setCodes} />
+                    <div className='w-full text-left'>
+                        <TwoFactorEnrollment onEnabled={setCodes} />
+                    </div>
                 )}
-            </div>
+            </FocusCard>
             <RecoveryCodesDialog
                 codes={codes}
                 onDone={() => {

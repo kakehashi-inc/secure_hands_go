@@ -17,9 +17,9 @@ export function PublicFooter() {
     const { t } = useTranslation();
     const { footerLinks, privacyPolicyUrl } = PAGE_BRANDING;
     return (
-        <footer className='border-t border-line'>
+        <footer className='pb-4'>
             <nav aria-label={t('footer.label')} className='mx-auto max-w-5xl px-4 pt-4'>
-                <ul className='flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs'>
+                <ul className='flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm'>
                     {footerLinks.map(link => (
                         <li key={`${link.label} ${link.url}`}>
                             <a href={link.url} className={LINK}>

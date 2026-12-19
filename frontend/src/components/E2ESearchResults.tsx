@@ -98,16 +98,16 @@ export function E2ESearchResults({
                                     >
                                         {h.meta.name}
                                     </Link>
-                                    <span className='shrink-0 text-xs text-muted'>
+                                    <span className='shrink-0 text-sm text-muted'>
                                         {formatBytes(h.meta.size, lang)}
                                     </span>
                                 </li>
                             ))}
                         </ul>
                     )}
-                    {result.truncated && <p className='text-xs text-muted'>{t('e2eSearch.truncated')}</p>}
+                    {result.truncated && <p className='text-sm text-muted'>{t('e2eSearch.truncated')}</p>}
                     {result.unopened > 0 && (
-                        <p className='text-xs text-muted'>
+                        <p className='text-sm text-muted'>
                             {t('e2eSearch.unopened', { n: formatNumber(result.unopened, lang) })}
                         </p>
                     )}

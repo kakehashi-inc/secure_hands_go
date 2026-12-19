@@ -4,18 +4,23 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { api, apiFetch, isApiError, type ApiResponse } from '../../../api/client';
 import { invalidate, setQueryData, useQuery } from '../../../api/query';
 import type { GroupDetail, GroupMember, GroupMemberPage, Permission } from '../../../api/types';
+import { ActionField } from '../../../components/ActionField';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
 import { DataList } from '../../../components/DataList';
-import { EMAIL_INPUT, TextAreaField, TextField } from '../../../components/Field';
+import { Dialog } from '../../../components/Dialog';
+import { EMAIL_INPUT } from '../../../components/Field';
+import { FormRows } from '../../../components/FormRows';
+import { Info, InfoList } from '../../../components/InfoList';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { PageHeader, Section } from '../../../components/PageHeader';
 import { Pager, useCursorPages } from '../../../components/Pager';
 import { PermissionChecks } from '../../../components/PermissionChecks';
 import { TEXT_LINK } from '../../../components/styles';
+import { TextAreaRow, TextRow } from '../../../components/TextRow';
 import { useToast } from '../../../components/Toast';
 import { UserLabel } from '../../../components/UserLabel';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
@@ -34,8 +39,8 @@ function groupKey(id: number): string {
     return `groups/${id}`;
 }
 
-/** The name and the description of a group. */
-function ProfileSection({ group, etag }: { group: GroupDetail; etag: string | null }) {
+/** The dialog that changes the name and the description of a group. */
+function ProfileDialog({ group, etag, onClose }: { group: GroupDetail; etag: string | null; onClose: () => void }) {
     const { t } = useTranslation();
     const toast = useToast();
     const [name, setName] = useState(group.name);
@@ -71,7 +76,7 @@ function ProfileSection({ group, etag }: { group: GroupDetail; etag: string | nu
             patch.description = description;
         }
         if (Object.keys(patch).length === 0) {
-            toast.success(t('common.noChanges'));
+            onClose();
             return;
         }
         setBusy(true);
@@ -84,6 +89,7 @@ function ProfileSection({ group, etag }: { group: GroupDetail; etag: string | nu
             });
             setQueryData(groupKey(group.id), res);
             toast.success(t('common.saved'));
+            onClose();
         } catch (err) {
             const fields = fieldErrors(t, err);
             if (Object.keys(fields).length > 0) {
@@ -97,9 +103,22 @@ function ProfileSection({ group, etag }: { group: GroupDetail; etag: string | nu
     };
 
     return (
-        <Section title={t('groups.profile')}>
-            <form noValidate onSubmit={e => void submit(e)} className='space-y-4'>
-                <TextField
+        <Dialog
+            open
+            title={t('groups.profile')}
+            onClose={onClose}
+            onSubmit={e => void submit(e)}
+            footer={
+                <>
+                    <Button onClick={onClose}>{t('common.cancel')}</Button>
+                    <Button type='submit' variant='primary' busy={busy}>
+                        {t('common.save')}
+                    </Button>
+                </>
+            }
+        >
+            <FormRows>
+                <TextRow
                     label={t('groups.name')}
                     value={name}
                     onChange={e => setName(e.currentTarget.value)}
@@ -107,23 +126,21 @@ function ProfileSection({ group, etag }: { group: GroupDetail; etag: string | nu
                     description={t('groups.nameHelp')}
                     autoComplete='off'
                 />
-                <TextAreaField
+                <TextAreaRow
                     label={t('groups.descriptionLabel')}
+                    optional
                     rows={3}
                     value={description}
                     onChange={e => setDescription(e.currentTarget.value)}
                     error={errors.description}
                 />
-                {error !== null && (
-                    <InlineAlert tone='danger' live>
-                        {error}
-                    </InlineAlert>
-                )}
-                <Button type='submit' variant='primary' busy={busy}>
-                    {t('common.save')}
-                </Button>
-            </form>
-        </Section>
+            </FormRows>
+            {error !== null && (
+                <InlineAlert tone='danger' live>
+                    {error}
+                </InlineAlert>
+            )}
+        </Dialog>
     );
 }
 
@@ -149,21 +166,22 @@ function PermissionsSection({ group }: { group: GroupDetail }) {
     };
     return (
         <Section title={t('groups.permissions')} description={t('groups.permissionsHelp')}>
-            <PermissionChecks legend={t('groups.permissionsChoose')} value={permissions} onChange={setPermissions} />
+            <PermissionChecks label={t('groups.permissions')} value={permissions} onChange={setPermissions} />
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}
                 </InlineAlert>
             )}
-            <Button
-                size='sm'
-                variant='primary'
-                busy={busy}
-                disabled={permissions.join() === group.permissions.join()}
-                onClick={() => void save()}
-            >
-                {t('groups.savePermissions')}
-            </Button>
+            <div className='flex justify-end'>
+                <Button
+                    variant='primary'
+                    busy={busy}
+                    disabled={permissions.join() === group.permissions.join()}
+                    onClick={() => void save()}
+                >
+                    {t('groups.savePermissions')}
+                </Button>
+            </div>
         </Section>
     );
 }
@@ -212,29 +230,30 @@ function MembersSection({ group }: { group: GroupDetail }) {
     return (
         <Section title={t('groups.members')}>
             {!deleted && (
-                <form noValidate onSubmit={e => void add(e)} className='flex flex-wrap items-start gap-2'>
-                    <TextField
+                <form noValidate onSubmit={e => void add(e)}>
+                    <ActionField
                         label={t('groups.addMember')}
-                        fieldClassName='w-full max-w-sm'
                         {...EMAIL_INPUT}
                         autoComplete='email'
                         value={email}
                         onChange={e => setEmail(e.currentTarget.value)}
                         error={addError}
+                        action={t('common.add')}
+                        icon='person_add'
+                        busy={busy}
                     />
-                    <Button type='submit' icon='person_add' busy={busy} className='mt-6'>
-                        {t('common.add')}
-                    </Button>
                 </form>
             )}
             {error !== undefined && data === undefined && <LoadError error={error} retry={refetch} />}
             {data === undefined && error === undefined && <Skeleton />}
             {data !== undefined &&
                 (data.items.length === 0 ? (
-                    <p className='text-sm text-muted'>{t('groups.noMembers')}</p>
+                    <p className='text-muted'>{t('groups.noMembers')}</p>
                 ) : (
                     <>
                         <DataList
+                            inset
+                            tableFrom='narrow'
                             caption={t('groups.members')}
                             rows={data.items}
                             rowKey={m => m.id}
@@ -254,6 +273,7 @@ function MembersSection({ group }: { group: GroupDetail }) {
                                             />
                                         </Link>
                                     ),
+                                    className: 'min-w-52',
                                 },
                                 {
                                     key: 'added',
@@ -265,8 +285,9 @@ function MembersSection({ group }: { group: GroupDetail }) {
                             actionsHeader={<span className='sr-only'>{t('common.actions')}</span>}
                             actions={m =>
                                 deleted ? null : (
-                                    <Button size='sm' onClick={() => setRemoving(m)}>
+                                    <Button size='xs' variant='ghost' onClick={() => setRemoving(m)}>
                                         {t('groups.removeMember')}
+                                        <span className='sr-only'> {m.display_name}</span>
                                     </Button>
                                 )
                             }
@@ -322,19 +343,18 @@ function OwnedSection({ group }: { group: GroupDetail }) {
     }
     return (
         <Section title={t('groups.summary')}>
-            <dl className='grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]'>
+            <InfoList>
                 {rows.map(([k, v]) => (
-                    <div key={k} className='contents'>
-                        <dt className='text-muted'>{k}</dt>
-                        <dd className='break-words'>{v}</dd>
-                    </div>
+                    <Info key={k} label={k}>
+                        {v}
+                    </Info>
                 ))}
-            </dl>
+            </InfoList>
         </Section>
     );
 }
 
-/** /admin/groups/:groupId: one group with its profile, permissions, members, owned things and deletion. */
+/** /admin/groups/:groupId: one group with its members, permissions, owned things and deletion. */
 export function GroupDetailPage() {
     const { groupId } = useParams();
     const id = /^[1-9][0-9]*$/.test(groupId ?? '') ? Number(groupId) : null;
@@ -355,6 +375,7 @@ function Group({ group, etag }: { group: GroupDetail; etag: string | null }) {
     const toast = useToast();
     const loss = useE2ELossConfirm();
     const navigate = useNavigate();
+    const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     useDocumentTitle(group.name);
     const deleted = group.deleted_at !== null;
@@ -368,28 +389,38 @@ function Group({ group, etag }: { group: GroupDetail; etag: string | null }) {
             <PageHeader
                 title={deleted ? t('groups.deletedName', { name: group.name }) : group.name}
                 description={group.description === '' ? undefined : group.description}
+                actions={
+                    deleted ? (
+                        <Badge>{t('groups.deleted')}</Badge>
+                    ) : (
+                        <Button icon='edit' onClick={() => setEditing(true)}>
+                            {t('common.edit')}
+                        </Button>
+                    )
+                }
             />
-            {deleted && (
-                <div className='mb-6'>
-                    <Badge>{t('groups.deleted')}</Badge>
+            <div className='grid items-start gap-6 xl:grid-cols-3'>
+                <div className='min-w-0 space-y-6 xl:col-span-2'>
+                    <MembersSection group={group} />
+                    {!deleted && <PermissionsSection key={group.permissions.join()} group={group} />}
                 </div>
-            )}
-            <div className='space-y-6'>
                 <OwnedSection group={group} />
-                {!deleted && <ProfileSection key={etag ?? ''} group={group} etag={etag} />}
-                {!deleted && <PermissionsSection key={group.permissions.join()} group={group} />}
-                <MembersSection group={group} />
                 {!deleted && (
-                    <Section title={t('groups.danger')} danger>
-                        <div className='flex flex-wrap items-center justify-between gap-3'>
-                            <p className='text-sm text-muted'>{t('groups.deleteHelp')}</p>
-                            <Button variant='danger' icon='delete' onClick={() => setDeleting(true)}>
-                                {t('groups.delete')}
-                            </Button>
-                        </div>
-                    </Section>
+                    <div className='xl:col-span-3'>
+                        <Section
+                            title={t('groups.delete')}
+                            description={t('groups.deleteHelp')}
+                            actions={
+                                <Button variant='danger' onClick={() => setDeleting(true)}>
+                                    {t('common.delete')}
+                                </Button>
+                            }
+                            danger
+                        />
+                    </div>
                 )}
             </div>
+            {editing && <ProfileDialog group={group} etag={etag} onClose={() => setEditing(false)} />}
             <DeleteOwnerDialog
                 open={deleting}
                 title={t('groups.deleteTitle', { name: group.name })}

@@ -12,6 +12,7 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { TextField } from './Field';
 import { InlineAlert } from './InlineAlert';
+import { TEXT_LINK } from './styles';
 import { useToast } from './Toast';
 
 /** Returns the message of a failed unlock: a wrong secret is named by the method. */
@@ -190,7 +191,7 @@ export function E2EUnlockDialog({
                     </Button>
                 }
             >
-                <p className='text-sm'>{t('e2e.unlock.newPassphraseText')}</p>
+                <p className='text-base'>{t('e2e.unlock.newPassphraseText')}</p>
                 <NewPassphraseFields
                     value={next}
                     confirm={confirm}
@@ -198,7 +199,7 @@ export function E2EUnlockDialog({
                     onConfirm={setConfirm}
                     error={error}
                 />
-                {busy && <p className='text-xs text-muted'>{t('e2e.unlock.slow')}</p>}
+                {busy && <p className='text-sm text-muted'>{t('e2e.unlock.slow')}</p>}
             </Dialog>
         );
     }
@@ -215,7 +216,7 @@ export function E2EUnlockDialog({
             footer={
                 <>
                     <Button onClick={close}>{t('common.cancel')}</Button>
-                    <Button variant='primary' type='submit' busy={busy} icon='lock_open'>
+                    <Button variant='primary' type='submit' busy={busy}>
                         {t('e2e.unlock.submit')}
                     </Button>
                 </>
@@ -230,7 +231,7 @@ export function E2EUnlockDialog({
                     value={secret}
                     onChange={e => setSecret(e.currentTarget.value)}
                     error={error}
-                    autoFocus
+                    data-autofocus
                 />
             ) : (
                 <TextField
@@ -242,12 +243,12 @@ export function E2EUnlockDialog({
                     onChange={e => setSecret(e.currentTarget.value)}
                     description={t('e2e.recovery.inputHelp')}
                     error={error}
-                    autoFocus
+                    data-autofocus
                 />
             )}
             <button
                 type='button'
-                className='text-sm text-accent underline-offset-2 hover:underline'
+                className={`text-base ${TEXT_LINK}`}
                 onClick={() => {
                     setMethod(method === 'passphrase' ? 'recovery' : 'passphrase');
                     setSecret('');
@@ -256,7 +257,7 @@ export function E2EUnlockDialog({
             >
                 {method === 'passphrase' ? t('e2e.unlock.useRecoveryKey') : t('e2e.unlock.usePassphrase')}
             </button>
-            <p className='text-xs text-muted'>{busy ? t('e2e.unlock.slow') : t('e2e.unlock.tabOnly')}</p>
+            <p className='text-sm text-muted'>{busy ? t('e2e.unlock.slow') : t('e2e.unlock.tabOnly')}</p>
         </Dialog>
     );
 }

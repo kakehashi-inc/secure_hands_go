@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { Button, buttonClass } from '../../components/Button';
+import { FocusCard } from '../../components/FocusCard';
 import { PasswordChangeForm } from '../../components/PasswordChangeForm';
 import { PublicShell } from '../../components/PublicShell';
+import { FOCUS_FORM } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { logout, useMe } from '../../session/session';
 
@@ -27,16 +29,16 @@ export function PasswordChangePage() {
                 </Button>
             }
         >
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.passwordChange')}</h1>
-            <p className='mt-2 text-sm text-muted'>{t('password.requiredDescription')}</p>
-            <div className='mt-6 rounded-lg border border-line bg-surface p-6'>
-                <PasswordChangeForm onDone={() => setDone(true)} />
+            <FocusCard title={t('page.passwordChange')} subtitle={done ? undefined : t('password.requiredDescription')}>
+                <div className={FOCUS_FORM}>
+                    <PasswordChangeForm onDone={() => setDone(true)} />
+                </div>
                 {done && (
-                    <Link to='/files' className={`${buttonClass('primary')} mt-4`}>
+                    <Link to='/files' className={buttonClass('primary', 'lg')}>
                         {t('password.continue')}
                     </Link>
                 )}
-            </div>
+            </FocusCard>
         </PublicShell>
     );
 }

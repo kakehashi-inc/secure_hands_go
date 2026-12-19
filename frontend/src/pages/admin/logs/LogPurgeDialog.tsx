@@ -5,8 +5,9 @@ import type { LogPurgeResult } from '../../../api/types';
 import { Button } from '../../../components/Button';
 import { DateTimeField } from '../../../components/DateTimeField';
 import { Dialog } from '../../../components/Dialog';
-import { RadioGroup } from '../../../components/Field';
+import { FormRows } from '../../../components/FormRows';
 import { InlineAlert } from '../../../components/InlineAlert';
+import { RadioRow } from '../../../components/RadioRow';
 import { useToast } from '../../../components/Toast';
 import { useNow } from '../../../hooks/useNow';
 import { formatLogDateTime, formatNumber, utcToZonedTime } from '../../../i18n/format';
@@ -99,6 +100,7 @@ export function LogPurgeDialog({
             open={open}
             title={t('logs.purge.title')}
             onClose={close}
+            size='lg'
             footer={
                 confirming === null ? (
                     <>
@@ -109,8 +111,15 @@ export function LogPurgeDialog({
                     </>
                 ) : (
                     <>
-                        <Button onClick={() => setConfirming(null)}>{t('logs.purge.back')}</Button>
-                        <Button variant='danger' busy={busy} onClick={() => void purge()}>
+                        <Button
+                            onClick={() => {
+                                setConfirming(null);
+                                setError(null);
+                            }}
+                        >
+                            {t('logs.purge.back')}
+                        </Button>
+                        <Button variant='danger-solid' busy={busy} onClick={() => void purge()}>
                             {t('logs.purge.submit')}
                         </Button>
                     </>
@@ -120,36 +129,41 @@ export function LogPurgeDialog({
             {confirming === null ? (
                 <>
                     <p className='text-sm text-muted'>{t('logs.purge.help')}</p>
-                    <RadioGroup
-                        legend={t('logs.purge.kind')}
-                        name='purge-kind'
-                        inline
-                        value={target}
-                        onChange={setTarget}
-                        options={[
-                            { value: 'audit', label: t('logs.kinds.audit') },
-                            { value: 'access', label: t('logs.kinds.access') },
-                        ]}
-                    />
-                    <RadioGroup
-                        legend={t('logs.purge.olderThan')}
-                        name='purge-age'
-                        value={age}
-                        onChange={setAge}
-                        options={[
-                            ...AGES.map(d => ({ value: d, label: t('logs.purge.days', { days: d }) })),
-                            { value: 'custom' as const, label: t('logs.purge.custom') },
-                        ]}
-                    />
-                    {age === 'custom' && (
-                        <DateTimeField
-                            legend={t('logs.purge.before')}
-                            value={custom}
-                            onChange={setCustom}
-                            timeZone={me.timezone}
-                            max={{ year: wall.year, month: wall.month, day: wall.day }}
+                    <FormRows>
+                        <RadioRow<LogKind>
+                            label={t('logs.purge.kind')}
+                            value={target}
+                            onChange={setTarget}
+                            options={[
+                                { value: 'audit', label: t('logs.kinds.audit') },
+                                { value: 'access', label: t('logs.kinds.access') },
+                            ]}
                         />
-                    )}
+                        <RadioRow<Age>
+                            label={t('logs.purge.olderThan')}
+                            value={age}
+                            onChange={setAge}
+                            error={error}
+                            options={[
+                                ...AGES.map(d => ({ value: d, label: t('logs.purge.days', { days: d }) })),
+                                {
+                                    value: 'custom',
+                                    label: t('logs.purge.custom'),
+                                    control: (_, errorId) => (
+                                        <DateTimeField
+                                            legend={t('logs.purge.before')}
+                                            hideLegend
+                                            value={custom}
+                                            onChange={setCustom}
+                                            timeZone={me.timezone}
+                                            describedBy={errorId}
+                                            max={{ year: wall.year, month: wall.month, day: wall.day }}
+                                        />
+                                    ),
+                                },
+                            ]}
+                        />
+                    </FormRows>
                 </>
             ) : (
                 <InlineAlert tone='warning'>
@@ -159,7 +173,7 @@ export function LogPurgeDialog({
                     })}
                 </InlineAlert>
             )}
-            {error !== null && (
+            {confirming !== null && error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}
                 </InlineAlert>

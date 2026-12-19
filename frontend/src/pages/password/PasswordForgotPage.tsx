@@ -4,23 +4,32 @@ import { Link } from 'react-router';
 import { api, isApiError } from '../../api/client';
 import { Button } from '../../components/Button';
 import { EMAIL_INPUT, TextField } from '../../components/Field';
+import { FocusCard } from '../../components/FocusCard';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Loading';
-import { TEXT_LINK } from '../../components/styles';
+import { FOCUS_FORM, TEXT_LINK } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { errorMessage } from '../../lib/errors';
 import { usePasswordResetAvailable } from './passwordReset';
 
-/** The view of a page of password resets while they cannot be used, with the way back to the login. */
+/** The way back to the login page. */
+function BackToLogin() {
+    const { t } = useTranslation();
+    return (
+        <Link to='/login' className={`text-base ${TEXT_LINK}`}>
+            {t('passwordReset.backToLogin')}
+        </Link>
+    );
+}
+
+/** What a page of password resets shows while they cannot be used. */
 export function PasswordResetUnavailable() {
     const { t } = useTranslation();
     return (
-        <div className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'>
+        <>
             <InlineAlert>{t('passwordReset.unavailable')}</InlineAlert>
-            <Link to='/login' className={`text-sm ${TEXT_LINK}`}>
-                {t('passwordReset.backToLogin')}
-            </Link>
-        </div>
+            <BackToLogin />
+        </>
     );
 }
 
@@ -67,56 +76,43 @@ export function PasswordForgotPage() {
     };
 
     return (
-        <>
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.passwordForgot')}</h1>
-            {available === undefined && (
-                <div className='mt-6'>
-                    <Skeleton />
-                </div>
-            )}
+        <FocusCard
+            title={t('page.passwordForgot')}
+            subtitle={available === true && !sent ? t('passwordReset.forgotDescription') : undefined}
+        >
+            {available === undefined && <Skeleton />}
             {available === false && <PasswordResetUnavailable />}
             {available === true && sent && (
-                <div className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'>
+                <>
                     <InlineAlert tone='success' live>
                         {t('passwordReset.sent')}
                     </InlineAlert>
-                    <Link to='/login' className={`text-sm ${TEXT_LINK}`}>
-                        {t('passwordReset.backToLogin')}
-                    </Link>
-                </div>
-            )}
-            {available === true && !sent && (
-                <>
-                    <p className='mt-2 text-sm text-muted'>{t('passwordReset.forgotDescription')}</p>
-                    <form
-                        noValidate
-                        onSubmit={e => void submit(e)}
-                        className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'
-                    >
-                        <TextField
-                            label={t('login.loginId')}
-                            {...EMAIL_INPUT}
-                            autoComplete='username'
-                            value={loginId}
-                            onChange={e => setLoginId(e.currentTarget.value)}
-                            error={fieldError}
-                        />
-                        {error !== null && (
-                            <InlineAlert tone='danger' live>
-                                {error}
-                            </InlineAlert>
-                        )}
-                        <Button type='submit' variant='primary' busy={busy} className='w-full'>
-                            {t('passwordReset.send')}
-                        </Button>
-                        <p className='text-center text-sm'>
-                            <Link to='/login' className={TEXT_LINK}>
-                                {t('passwordReset.backToLogin')}
-                            </Link>
-                        </p>
-                    </form>
+                    <BackToLogin />
                 </>
             )}
-        </>
+            {available === true && !sent && (
+                <form noValidate onSubmit={e => void submit(e)} className={FOCUS_FORM}>
+                    <TextField
+                        label={t('login.loginId')}
+                        {...EMAIL_INPUT}
+                        autoComplete='username'
+                        value={loginId}
+                        onChange={e => setLoginId(e.currentTarget.value)}
+                        error={fieldError}
+                    />
+                    {error !== null && (
+                        <InlineAlert tone='danger' live>
+                            {error}
+                        </InlineAlert>
+                    )}
+                    <Button type='submit' variant='primary' size='lg' busy={busy} className='w-full'>
+                        {t('passwordReset.send')}
+                    </Button>
+                    <p className='text-center'>
+                        <BackToLogin />
+                    </p>
+                </form>
+            )}
+        </FocusCard>
     );
 }

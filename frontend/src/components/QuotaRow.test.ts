@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quotaBytes, quotaValue } from './QuotaField';
+import { quotaBytes, quotaValue } from './QuotaRow';
 
 describe('quotaValue and quotaBytes', () => {
     it('maps null to the site setting and 0 to no limit', () => {

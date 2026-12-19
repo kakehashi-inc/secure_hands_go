@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useQuery } from '../api/query';
 import type { Timezones } from '../api/types';
 import { formatTimeOfDay, formatUtcOffset } from '../i18n/format';
+import { groupTimezones } from '../lib/timezones';
 import { INPUT } from './styles';
 
 /** Reads the time zones that the server accepts. */
@@ -11,8 +12,8 @@ export function useTimezones(): string[] | undefined {
     return useQuery<Timezones>('system/timezones', () => api<Timezones>('/system/timezones')).data?.items;
 }
 
-export interface TimezonePickerProps {
-    label: string;
+export interface TimezoneSelectProps {
+    id: string;
     value: string;
     onChange: (zone: string) => void;
     /** An option with the value "" before the zones, such as the site default. */
@@ -21,61 +22,61 @@ export interface TimezonePickerProps {
 }
 
 /**
- * Chooses a time zone of the server's list: a search field that narrows a
- * list of eight rows, each with its UTC offset and current time.
+ * The select of a time zone of the server's list, by region; each city
+ * shows its UTC offset and the time there.
  */
-export function TimezonePicker({ label, value, onChange, emptyOption, disabled }: TimezonePickerProps) {
-    const { t, i18n } = useTranslation();
-    const id = useId();
+export function TimezoneSelect({ id, value, onChange, emptyOption, disabled }: TimezoneSelectProps) {
+    const { i18n } = useTranslation();
     const zones = useTimezones();
-    const [search, setSearch] = useState('');
     const [now] = useState(() => Date.now());
     const lang = i18n.language;
-    const options = useMemo(() => {
-        const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        const shown = (zones ?? []).filter(z => {
-            const name = z.toLowerCase();
-            return z === value || words.every(w => name.includes(w));
-        });
-        return shown.map(zone => {
-            const offset = formatUtcOffset(zone, lang, now);
-            const time = formatTimeOfDay(now, zone);
-            return { zone, text: offset === null ? `${zone} (${time})` : `${zone} (${offset}, ${time})` };
-        });
-    }, [zones, search, value, lang, now]);
+    const groups = useMemo(() => {
+        const known = zones ?? [];
+        return groupTimezones(value === '' || known.includes(value) ? known : [value, ...known]).map(g => ({
+            region: g.region,
+            options: g.zones.map(({ zone, city }) => {
+                const offset = formatUtcOffset(zone, lang, now);
+                const time = formatTimeOfDay(now, zone);
+                return { zone, text: offset === null ? `${city} (${time})` : `${city} (${offset}, ${time})` };
+            }),
+        }));
+    }, [zones, value, lang, now]);
+    const option = (o: { zone: string; text: string }) => (
+        <option key={o.zone} value={o.zone}>
+            {o.text}
+        </option>
+    );
     return (
-        <fieldset disabled={disabled} className='min-w-0'>
-            <legend className='mb-1 text-sm font-medium text-ink'>{label}</legend>
-            <label htmlFor={`${id}-search`} className='sr-only'>
-                {t('timezone.search')}
-            </label>
-            <input
-                id={`${id}-search`}
-                type='search'
-                className={INPUT}
-                value={search}
-                onChange={e => setSearch(e.currentTarget.value)}
-                spellCheck={false}
-                autoCapitalize='none'
-                placeholder={t('timezone.search')}
-            />
-            <label htmlFor={`${id}-list`} className='sr-only'>
+        <select
+            id={id}
+            className={INPUT}
+            value={value}
+            disabled={disabled}
+            onChange={e => onChange(e.currentTarget.value)}
+        >
+            {emptyOption !== undefined && <option value=''>{emptyOption}</option>}
+            {groups.map(g =>
+                g.region === null ? (
+                    g.options.map(option)
+                ) : (
+                    <optgroup key={g.region} label={g.region}>
+                        {g.options.map(option)}
+                    </optgroup>
+                )
+            )}
+        </select>
+    );
+}
+
+/** A labelled TimezoneSelect. */
+export function TimezonePicker({ label, ...rest }: { label: string } & Omit<TimezoneSelectProps, 'id'>) {
+    const id = useId();
+    return (
+        <div>
+            <label htmlFor={id} className='mb-1 block text-base font-medium text-ink'>
                 {label}
             </label>
-            <select
-                id={`${id}-list`}
-                size={8}
-                className={`${INPUT} mt-2`}
-                value={value}
-                onChange={e => onChange(e.currentTarget.value)}
-            >
-                {emptyOption !== undefined && <option value=''>{emptyOption}</option>}
-                {options.map(o => (
-                    <option key={o.zone} value={o.zone}>
-                        {o.text}
-                    </option>
-                ))}
-            </select>
-        </fieldset>
+            <TimezoneSelect id={id} {...rest} />
+        </div>
     );
 }

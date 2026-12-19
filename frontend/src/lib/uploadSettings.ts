@@ -12,10 +12,10 @@ export const MIN_EXPIRY_SECONDS = 60;
 /** The highest download limit while the site sets no maximum. */
 export const MAX_DOWNLOADS = 1_000_000;
 
-/** The preset expiries in days. */
-export const EXPIRY_PRESET_DAYS: readonly number[] = [1, 7, 14, 30, 90];
-/** The preset download limits. */
-export const DOWNLOAD_PRESETS: readonly number[] = [1, 5, 10];
+/** The days that an expiry starts with when it is turned on. */
+const START_EXPIRY_DAYS = 14;
+/** The count that a download limit starts with when it is turned on. */
+const START_DOWNLOADS = 5;
 
 /** The upload limits of the site (GET /system/config limits). */
 export interface UploadPolicy {
@@ -27,12 +27,6 @@ export interface UploadPolicy {
 
 /** The server-side encryption policy of the site (GET /system/config encryption.server). */
 export type ServerEncryptionPolicy = SystemConfig['encryption']['server'];
-
-/** The expiry of a new file: a duration, none, or a date to enter. */
-export type ExpiryChoice = { kind: 'seconds'; seconds: number } | { kind: 'none' } | { kind: 'custom' };
-
-/** The download limit of a new file: a count or unlimited. */
-export type DownloadsChoice = { kind: 'count'; count: number } | { kind: 'unlimited' };
 
 /** Where a new file belongs. */
 export type Destination = { kind: 'mine' } | { kind: 'group'; groupId: number } | { kind: 'shared' };
@@ -50,8 +44,10 @@ export type Adjustment =
 
 /** The upload settings that the upload panel starts with. */
 export interface InitialSettings {
-    expiry: ExpiryChoice | null;
-    downloads: DownloadsChoice | null;
+    /** The expiry in days; null is no expiry. */
+    expiryDays: number | null;
+    /** The download limit; null is unlimited. */
+    downloads: number | null;
     passwordEnabled: boolean;
     destination: Destination;
     serverEncryption: boolean;
@@ -63,28 +59,24 @@ export function maxExpirySeconds(policy: UploadPolicy): number {
     return policy.max_expiry_days > 0 ? policy.max_expiry_days * DAY_SECONDS : MAX_EXPIRY_SECONDS;
 }
 
+/** Returns the longest expiry in days that the policy allows. */
+export function maxExpiryDays(policy: UploadPolicy): number {
+    return Math.floor(maxExpirySeconds(policy) / DAY_SECONDS);
+}
+
 /** Returns the highest download limit that the policy allows. */
 export function maxDownloads(policy: UploadPolicy): number {
     return policy.max_downloads > 0 ? Math.min(policy.max_downloads, MAX_DOWNLOADS) : MAX_DOWNLOADS;
 }
 
-/**
- * Returns the expiry durations in seconds that the policy allows: the
- * presets within the maximum, and extra when it is another allowed value
- * (the duration of the last upload), in ascending order.
- */
-export function expiryDurations(policy: UploadPolicy, extra?: number): number[] {
-    const max = maxExpirySeconds(policy);
-    const list = EXPIRY_PRESET_DAYS.map(d => d * DAY_SECONDS).filter(s => s <= max);
-    if (extra !== undefined && extra >= MIN_EXPIRY_SECONDS && extra <= max && !list.includes(extra)) {
-        list.push(extra);
-    }
-    return list.sort((a, b) => a - b);
+/** Returns the days that an expiry starts with: 14, or the maximum of the policy when it is shorter. */
+export function startExpiryDays(policy: UploadPolicy): number {
+    return Math.min(START_EXPIRY_DAYS, maxExpiryDays(policy));
 }
 
-/** Returns the preset download limits that the policy allows. */
-export function downloadPresets(policy: UploadPolicy): number[] {
-    return DOWNLOAD_PRESETS.filter(n => n <= maxDownloads(policy));
+/** Returns the count that a download limit starts with: 5, or the maximum of the policy when it is lower. */
+export function startDownloads(policy: UploadPolicy): number {
+    return Math.min(START_DOWNLOADS, maxDownloads(policy));
 }
 
 /** What the uploader may choose as the owner of a new file. */
@@ -93,11 +85,6 @@ export interface DestinationAccess {
     canShared: boolean;
     /** The groups that the user may choose. */
     groupIds: ReadonlySet<number>;
-}
-
-/** Reports whether the uploader chooses the server-side encryption under policy (optional_off and optional_on). */
-export function serverEncryptionChoosable(policy: ServerEncryptionPolicy): boolean {
-    return policy === 'optional_off' || policy === 'optional_on';
 }
 
 /** Returns the server-side encryption that policy gives when nothing is chosen: on under optional_on and required. */
@@ -140,12 +127,13 @@ export function replaceServerEncryption(policy: ServerEncryptionPolicy, current:
 }
 
 /**
- * Returns the settings that the upload panel starts with: the last values
- * adjusted to the policies and to what the user may choose. An expiry or
- * download limit without a last value, or one that the policy no longer
- * allows at all, is not chosen. The server-side encryption is the last
- * choice while server allows a choice, and what server gives otherwise or
- * without a last value.
+ * Returns the settings that an upload starts with: the last values adjusted
+ * to the policies and to what the user may choose. Without a last value
+ * there is no expiry and no download limit, or the starting value of each
+ * where the policy requires one. A last expiry is in whole days, rounded
+ * up; a last expiry at an entered date starts with the starting value. The
+ * server-side encryption is the last choice while server allows a choice,
+ * and what server gives otherwise or without a last value.
  */
 export function initialSettings(
     last: UploadLastValues,
@@ -154,40 +142,28 @@ export function initialSettings(
     server: ServerEncryptionPolicy
 ): InitialSettings {
     const adjustments: Adjustment[] = [];
-    let expiry: ExpiryChoice | null = null;
+    let expiryDays = policy.allow_no_expiry ? null : startExpiryDays(policy);
     if (typeof last.expiry === 'number') {
         const max = maxExpirySeconds(policy);
         if (last.expiry > max) {
             adjustments.push({ kind: 'expiryCapped', fromSeconds: last.expiry, toSeconds: max });
-            expiry = { kind: 'seconds', seconds: max };
-        } else if (last.expiry >= MIN_EXPIRY_SECONDS) {
-            expiry = { kind: 'seconds', seconds: last.expiry };
         }
-    } else if (last.expiry === 'none') {
-        if (policy.allow_no_expiry) {
-            expiry = { kind: 'none' };
-        } else {
-            adjustments.push({ kind: 'noExpiryNotAllowed' });
-        }
+        expiryDays = Math.min(Math.max(1, Math.ceil(last.expiry / DAY_SECONDS)), maxExpiryDays(policy));
     } else if (last.expiry === 'custom') {
-        expiry = { kind: 'custom' };
+        expiryDays = startExpiryDays(policy);
+    } else if (last.expiry === 'none' && !policy.allow_no_expiry) {
+        adjustments.push({ kind: 'noExpiryNotAllowed' });
     }
 
-    let downloads: DownloadsChoice | null = null;
+    let downloads = policy.allow_unlimited_downloads ? null : startDownloads(policy);
     if (typeof last.downloads === 'number') {
         const max = maxDownloads(policy);
         if (last.downloads > max) {
             adjustments.push({ kind: 'downloadsCapped', from: last.downloads, to: max });
-            downloads = { kind: 'count', count: max };
-        } else if (last.downloads >= 1) {
-            downloads = { kind: 'count', count: last.downloads };
         }
-    } else if (last.downloads === 'unlimited') {
-        if (policy.allow_unlimited_downloads) {
-            downloads = { kind: 'unlimited' };
-        } else {
-            adjustments.push({ kind: 'unlimitedNotAllowed' });
-        }
+        downloads = Math.min(Math.max(1, last.downloads), max);
+    } else if (last.downloads === 'unlimited' && !policy.allow_unlimited_downloads) {
+        adjustments.push({ kind: 'unlimitedNotAllowed' });
     }
 
     let destination: Destination = { kind: 'mine' };
@@ -216,7 +192,7 @@ export function initialSettings(
     }
 
     return {
-        expiry,
+        expiryDays,
         downloads,
         passwordEnabled: last.password_enabled === true,
         destination,
@@ -245,32 +221,8 @@ export function utcTime(at: Date): string {
     return at.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-/** The expiry and download limit fields of a create, duplicate or upload body. */
-export type LimitFields = Pick<
-    UploadCreate,
-    'expires_at' | 'expires_in' | 'no_expiry' | 'downloads_remaining' | 'unlimited_downloads'
->;
-
-/** Returns the API fields of an expiry (customAt for a custom one). */
-export function expiryFields(expiry: ExpiryChoice, customAt: Date | null): LimitFields {
-    if (expiry.kind === 'seconds') {
-        return { expires_in: expiry.seconds };
-    }
-    if (expiry.kind === 'none') {
-        return { no_expiry: true };
-    }
-    return customAt !== null ? { expires_at: utcTime(customAt) } : {};
-}
-
-/** Returns the API fields of a download limit. */
-export function downloadsFields(downloads: DownloadsChoice): LimitFields {
-    return downloads.kind === 'count' ? { downloads_remaining: downloads.count } : { unlimited_downloads: true };
-}
-
-/** Returns the API fields of an expiry (customAt for a custom one) and a download limit. */
-export function limitFields(expiry: ExpiryChoice, customAt: Date | null, downloads: DownloadsChoice): LimitFields {
-    return { ...expiryFields(expiry, customAt), ...downloadsFields(downloads) };
-}
+/** The expiry fields of a create, duplicate or upload body. */
+export type ExpiryFields = Pick<UploadCreate, 'expires_at' | 'expires_in' | 'no_expiry'>;
 
 /** Returns the owner fields of an upload, duplicate or file request body. */
 export function destinationFields(d: Destination): Pick<UploadCreate, 'shared' | 'owner_group_id'> {
@@ -278,9 +230,4 @@ export function destinationFields(d: Destination): Pick<UploadCreate, 'shared' |
         return { owner_group_id: d.groupId };
     }
     return d.kind === 'shared' ? { shared: true } : {};
-}
-
-/** Reports whether count is a download limit that the policy allows. */
-export function validDownloadCount(count: number, policy: UploadPolicy): boolean {
-    return Number.isInteger(count) && count >= 1 && count <= maxDownloads(policy);
 }

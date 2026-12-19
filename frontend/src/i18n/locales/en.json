@@ -9,8 +9,6 @@
         "notFound": "Page not found",
         "passwordChange": "Change password",
         "account": "Personal settings",
-        "preferences": "Profile and display",
-        "security": "Login and security",
         "twoFactorSetup": "Set up two-factor authentication",
         "apiKeys": "API keys",
         "users": "Users",
@@ -25,7 +23,9 @@
         "privacy": "Personal data requests",
         "passwordForgot": "Reset your password",
         "passwordReset": "Set a new password",
-        "legal": "Open source licenses"
+        "legal": "Open source licenses",
+        "sessions": "Logged-in devices",
+        "access": "Storage and permissions"
     },
     "notFound": {
         "description": "Check the URL.",
@@ -65,7 +65,10 @@
         "pagination": "Pagination",
         "page": "Page {{page}}",
         "previous": "Previous",
-        "next": "Next"
+        "next": "Next",
+        "moreActions": "More actions",
+        "advanced": "Advanced settings",
+        "optional": "Optional"
     },
     "nav": {
         "label": "Menu",
@@ -135,7 +138,6 @@
     },
     "settings": {
         "displayName": "Display name",
-        "loginId": "Email address (login ID)",
         "language": "Language",
         "languageMachine": "{{name}} (machine translation)",
         "timezone": "Time zone",
@@ -151,17 +153,11 @@
         "admin": "Administrator",
         "user": "User"
     },
-    "timezone": {
-        "search": "Search time zones"
-    },
     "preferences": {
         "profile": "Profile",
-        "autoSave": "Changes are saved right away.",
         "saved": "Saved",
-        "emailOnSecurity": "View in Login and security",
         "display": "Display",
         "access": "Role and permissions",
-        "permissions": "Effective permissions",
         "adminHasAll": "Administrators have every permission.",
         "noPermissions": "You have no permissions.",
         "direct": "Granted to you directly",
@@ -175,8 +171,6 @@
         "groupNoPermissions": "This group grants no permissions.",
         "members": "Group members",
         "list": "File list",
-        "listDescription_one": "Choose up to {{count}} frequent filter for the top of the list.",
-        "listDescription_other": "Choose up to {{count}} frequent filters for the top of the list.",
         "chips": "Frequent filter chips",
         "chipsCount_one": "{{count}} of {{max}} selected",
         "chipsCount_other": "{{count}} of {{max}} selected",
@@ -184,7 +178,7 @@
         "shortcutsDescription": "In the list, press \"/\" for the search field and \"?\" for the list of shortcuts."
     },
     "security": {
-        "email": "Email address (login ID)",
+        "email": "Email address",
         "emailChangeAsk": "Ask an administrator to change your email address.",
         "emailChangeAdmin": "To change your email address, ask another administrator or run secure_hands user update on the server host.",
         "password": "Password",
@@ -197,7 +191,7 @@
         "revokeOthers": "Log out all other sessions",
         "revokeOthersConfirm": "All sessions except this browser are logged out. API keys are not revoked.",
         "revokedOthers": "All other sessions have been logged out",
-        "changeEmail": "Change",
+        "changeEmail": "Change email address",
         "newEmail": "New email address",
         "newEmailHelp": "A verification code is sent to the new address. Your address stays the same until you enter the code.",
         "sendCode": "Send verification code",
@@ -210,7 +204,8 @@
         "resendCode": "Send the code again",
         "codeResent": "The verification code has been sent again",
         "cancelChange": "Cancel the change",
-        "emailChanged": "Your email address has been changed"
+        "emailChanged": "Your email address has been changed",
+        "change": "Change"
     },
     "twoFactor": {
         "title": "Two-factor authentication",
@@ -235,7 +230,7 @@
         "enabled": "Two-factor authentication is on",
         "recoveryRemaining": "Unused recovery codes: {{remaining}}",
         "recoveryLow": "Only a few unused recovery codes are left. Create new recovery codes.",
-        "recoveryLowLink": "Open Login and security",
+        "recoveryLowLink": "Open Personal settings",
         "regenerate": "New recovery codes",
         "regenerateConfirm": "Ten new recovery codes are created. All current recovery codes stop working at once.",
         "disable": "Turn off",
@@ -249,7 +244,8 @@
             "print": "Print",
             "kept": "I saved them in a safe place",
             "done": "Done"
-        }
+        },
+        "open": "Settings"
     },
     "sessions": {
         "caption": "Browser sessions",
@@ -274,15 +270,11 @@
         "nameHelp": "Give a name that tells what the key is for (up to 100 characters).",
         "owner": "User",
         "scopes": "Scopes",
-        "customScopes": "Allowed operations",
         "scopesReduce": "Scopes (you can only remove them)",
         "presets": {
             "readOnly": "Read only",
-            "readOnlyHelp": "Reads files, file requests and your account.",
             "upload": "Upload",
-            "uploadHelp": "Reads and uploads files.",
             "all": "All of your permissions",
-            "allHelp": "Allows every operation that you can perform.",
             "custom": "Choose individually"
         },
         "lifetime": "Expiry",
@@ -299,9 +291,7 @@
             "revoked": "Revoked",
             "expired": "Expired"
         },
-        "showing": "Keys shown",
-        "showOwn": "My keys",
-        "showAll": "Keys of all users",
+        "showAll": "Show the keys of all users",
         "empty": "There are no API keys.",
         "edit": "Edit API key",
         "revoke": "Revoke",
@@ -395,7 +385,6 @@
         "deleted": "Deleted user: {{name}}",
         "anonymized": "Deleted user #{{id}}",
         "permissions": "Permissions",
-        "allPermissions": "All",
         "groups": "Groups",
         "totp": "Two-factor authentication",
         "totpOn": "On",
@@ -403,9 +392,7 @@
         "lastLogin": "Last login",
         "neverLoggedIn": "Never",
         "files": "Files",
-        "state": "Status",
         "states": {
-            "active": "Active",
             "passwordChange": "Password change pending",
             "deleted": "Deleted"
         },
@@ -419,12 +406,8 @@
         "password": "Password",
         "mustChange": "Require a password change at the next login",
         "adminHelp": "Administrators have every permission and manage users and settings.",
-        "permissionsDefault": "Site default",
-        "permissionsCustom": "Choose",
-        "permissionsChoose": "Permissions to grant",
         "siteDefault": "Site default",
         "quota": "Storage limit",
-        "quotaDefault": "Site default",
         "quotaUnlimited": "No limit",
         "quotaCustom": "Set a limit",
         "quotaAmount": "Storage limit amount",
@@ -440,7 +423,6 @@
         "deletedAt": "Deleted",
         "deletedReadOnly": "A deleted user cannot be changed.",
         "profile": "Profile",
-        "selfEmail": "Change your own email address in your personal settings",
         "emailChangeHelp": "The change takes effect right away. No confirmation email is sent.",
         "access": "Role and permissions",
         "changeRole": "Change role",
@@ -460,8 +442,7 @@
         "removeTitle": "Remove from {{group}}?",
         "removeConfirm": "What the group owns stays with the group.",
         "removedFromGroup": "Removed from {{group}}",
-        "security": "Password",
-        "selfPassword": "Change your own password in your personal settings.",
+        "security": "Password and two-factor authentication",
         "reissue": "Reissue password",
         "reissueHelp": "Issues a new password and requires a change at the next login. All sessions of this user are logged out.",
         "newPassword": "New password",
@@ -479,7 +460,6 @@
         "sessionsRevoked": "All sessions have been logged out",
         "apiKeys": "API keys",
         "noApiKeys": "This user has no API keys.",
-        "danger": "Danger zone",
         "delete": "Delete user",
         "deleteHelp": "A deleted user cannot be restored.",
         "deleteTitle": "Delete {{name}}?",
@@ -489,7 +469,14 @@
         "anonymizeHelp": "Removes the email address and the display name, and the IP addresses and User-Agents of the records of this user's actions. This cannot be undone.",
         "anonymize": "Anonymize",
         "anonymizeConfirm": "Anonymize this user? The email address, the display name, the two-factor authentication data, the sessions and the API keys are removed, and the actor name in the audit log is replaced. This cannot be undone.",
-        "anonymizedToast": "The user has been anonymized"
+        "anonymizedToast": "The user has been anonymized",
+        "tabsLabel": "Sections of the user",
+        "tabs": {
+            "basic": "General",
+            "access": "Permissions and groups",
+            "login": "Sign-in and API keys"
+        },
+        "ownSettings": "Change it in your personal settings"
     },
     "groups": {
         "description": "Grant permissions to a group and let its group members work with them together.",
@@ -503,11 +490,10 @@
         "memberCount": "Group members",
         "permissions": "Permissions",
         "permissionsHelp": "Every group member receives these permissions.",
-        "permissionsChoose": "Permissions to grant",
         "savePermissions": "Save permissions",
-        "files": "Owned files",
-        "requests": "Owned file requests",
-        "totalSize": "Total size of owned files",
+        "files": "Files",
+        "requests": "File requests",
+        "totalSize": "Total size",
         "groupKey": "Group key fingerprint",
         "noGroupKey": "Not created",
         "keyHolders": "Group members holding the group key",
@@ -515,7 +501,6 @@
         "deletedAt": "Deleted",
         "empty": "There are no groups.",
         "noMatch": "No groups match.",
-        "initialMembers": "Email addresses of group members",
         "initialMembersHelp": "One per line or separated by commas. You can also add them later.",
         "memberNotFound": "No user has this email address.",
         "backToList": "Back to groups",
@@ -532,7 +517,6 @@
         "removeTitle": "Remove {{name}} from the group?",
         "removeConfirm": "What the group owns stays with the group.",
         "memberRemoved": "{{name}} has been removed",
-        "danger": "Danger zone",
         "delete": "Delete group",
         "deleteHelp": "A deleted group cannot be restored.",
         "deleteTitle": "Delete {{name}}?",
@@ -617,7 +601,9 @@
         "timeInvalid": "Enter the hour from 0 to 23 and the minute from 0 to 59.",
         "timeZone": "Time zone: {{zone}}",
         "timeZoneOffset": "Time zone: {{zone}} ({{offset}})",
-        "startOfDay": "Without a time, the start of the day (00:00:00) is used."
+        "startOfDay": "Without a time, the start of the day (00:00:00) is used.",
+        "from": "From",
+        "to": "To"
     },
     "owner": {
         "shared": "Shared",
@@ -643,50 +629,49 @@
         "images": "Images"
     },
     "limits": {
-        "choose": "Choose",
-        "count": "Count",
-        "countInvalid": "Enter a whole number within the allowed range.",
-        "countRange": "1 to {{max}} times",
-        "customCount": "Enter a count",
         "customDate": "Enter a date and time",
         "days_one": "{{count}} day",
         "days_other": "{{count}} days",
-        "times_one": "{{count}} time",
-        "times_other": "{{count}} times",
         "downloads": "Download limit",
         "expiry": "Expiry",
         "expiryDate": "Expiry date and time",
-        "group": "Group",
-        "noExpiry": "No expiry",
         "unlimited": "Unlimited",
-        "owner": "Owner",
-        "ownerGroup": "A group of yours",
-        "ownerMine": "You",
+        "owner": "Save to",
+        "ownerGroup": "Group",
+        "ownerMine": "My files",
         "password": "Password",
-        "passwordOn": "Protect with a password",
-        "passwordPerBatch": "The files added in one drop or selection get the same password. The password is not stored for later uploads.",
         "tooLate_one": "Choose an expiry within {{count}} day.",
         "tooLate_other": "Choose an expiry within {{count}} days.",
-        "tooSoon": "Choose an expiry at least one minute from now."
+        "tooSoon": "Choose an expiry at least one minute from now.",
+        "unitDays_one": "day",
+        "unitDays_other": "days",
+        "unitTimes_one": "time",
+        "unitTimes_other": "times",
+        "label": "Limits",
+        "expiryUnit": "Expiry unit",
+        "outOfRange": "Enter a whole number from {{min}} to {{max}}.",
+        "passwordGenerate": "Generate a password",
+        "passwordAgain": "Generate another",
+        "passwordCopy": "Copy the password",
+        "passwordShow": "Show the password",
+        "passwordHide": "Hide the password"
     },
     "upload": {
         "adjusted": {
             "expiry": "Your last expiry of {{from}} is over the limit, so it is set to {{to}}.",
             "downloads": "Your last download limit of {{from}} is over the limit, so it is set to {{to}}.",
-            "noExpiryNotAllowed": "No expiry is no longer allowed. Choose an expiry.",
-            "unlimitedNotAllowed": "Unlimited downloads are no longer allowed. Choose a download limit.",
-            "sharedNotAllowed": "You no longer have the permission to save to Shared, so the owner is set to you.",
-            "groupNotAllowed": "The group of your last upload cannot be chosen, so the owner is set to you.",
+            "noExpiryNotAllowed": "No expiry is no longer allowed, so an expiry is set.",
+            "unlimitedNotAllowed": "Unlimited downloads are no longer allowed, so a download limit is set.",
+            "sharedNotAllowed": "You no longer have the permission to save to Shared, so files are saved to My files.",
+            "groupNotAllowed": "The group of your last upload cannot be chosen, so files are saved to My files.",
             "serverEncryptionRequired": "Server-side encryption is now required by the site, so it is turned on.",
             "serverEncryptionUnavailable": "Server-side encryption can no longer be used, so it is turned off."
         },
         "button": "Upload",
-        "hidePanel": "Hide the upload panel",
         "panel": "Upload",
         "choose": "Choose files",
-        "chooseLimits": "Choose an expiry and a download limit.",
         "enterPassword": "Enter the password.",
-        "dropHere": "Drop files here",
+        "dropHere": "Drag and drop files here, or",
         "pasteHint": "You can also paste files or text on this page to upload them.",
         "pasteEmpty": "The pasted content is empty.",
         "foldersSkipped_one": "Folders are not supported, so {{count}} folder was skipped.",
@@ -695,10 +680,7 @@
         "tooMany_other": "You can upload up to {{count}} files at once.",
         "limitsNote_one": "Up to {{size}} per file and {{count}} file at once",
         "limitsNote_other": "Up to {{size}} per file and {{count}} files at once",
-        "confirmTitle": "Upload many files",
         "confirmStart": "Upload",
-        "confirmMany_one": "Upload {{count}} file ({{size}} in total)?",
-        "confirmMany_other": "Upload {{count}} files ({{size}} in total)?",
         "queue": "Uploads",
         "summary": "{{done}} of {{total}} done",
         "summaryRemaining": "{{done}} of {{total}} done, about {{duration}} left",
@@ -756,7 +738,12 @@
         "e2eNoKey": "You have no E2E key, so the link is shown only once, when the upload finishes.",
         "e2eUnlock": "Unlock your E2E key to upload with E2E.",
         "e2eNoGroupKeyTitle": "The group has no key yet",
-        "e2eNoGroupKey": "Because the group has no key yet, other members cannot show this file's link again. The link is shown only once, when the upload finishes."
+        "e2eNoGroupKey": "Because the group has no key yet, other members cannot show this file's link again. The link is shown only once, when the upload finishes.",
+        "chosen": "Chosen files",
+        "removeChosen": "Remove {{name}}",
+        "removeAll": "Remove all",
+        "chosenCount_one": "{{count}} file ({{size}})",
+        "chosenCount_other": "{{count}} files ({{size}})"
     },
     "encryption": {
         "server": "Encrypt on the server",
@@ -764,7 +751,8 @@
         "serverRequired": "The site requires this encryption.",
         "e2e": "Encrypt end to end (E2E)",
         "e2eHelp": "The file is encrypted in this browser before it is sent. The server can read neither its content nor its name. Previews and hotlinks are not available.",
-        "e2eRequired": "Required by the site settings."
+        "e2eRequired": "Required by the site settings.",
+        "label": "Encryption"
     },
     "share": {
         "title": "Share {{name}}",
@@ -775,7 +763,6 @@
             "hotlink": "Hotlink"
         },
         "url": "URL",
-        "qr": "QR code",
         "qrLabel": "QR code of the link to {{name}}",
         "saveQr": "Save as image",
         "otherApps": "Share with another app",
@@ -818,7 +805,7 @@
         "scopeLabel": "Files to show",
         "scopes": {
             "all": "All",
-            "mine": "Mine",
+            "mine": "My files",
             "group": "Groups",
             "shared": "Shared",
             "others": "Others"
@@ -867,8 +854,7 @@
             "password": "Password",
             "server": "Server-side encryption",
             "e2e": "E2E",
-            "hotlink": "Hotlink",
-            "group": "Group"
+            "hotlink": "Hotlink"
         },
         "status": {
             "expired": "Inactive (expired)",
@@ -890,9 +876,7 @@
             "other": "Other"
         },
         "copyLink": "Copy link",
-        "copyLinkOf": "Copy the link of {{name}}",
         "share": "Share",
-        "shareOf": "Share {{name}}",
         "moreOf": "Actions for {{name}}",
         "details": "Details",
         "download": "Download",
@@ -913,7 +897,7 @@
         "empty": {
             "search": "No files match \"{{q}}\".",
             "filtered": "No files match the filters.",
-            "mine": "No files yet. Drop files on the panel above, or paste them on this page to upload.",
+            "mine": "No files yet.",
             "group": "Your groups have no files.",
             "shared": "There are no files in Shared.",
             "others": "There are no files of others."
@@ -986,7 +970,6 @@
         "owner": "Owner",
         "ownerGroup": "Owner group",
         "uploadedBy": "Uploaded by",
-        "byEmail": "Find the user by email address.",
         "find": "Find",
         "userNotFound": "No user has this email address.",
         "userId": "User #{{id}}",
@@ -1037,15 +1020,6 @@
     "detail": {
         "title": "File details",
         "preview": "Preview of {{name}}",
-        "sections": {
-            "share": "Sharing",
-            "limits": "Limits",
-            "hotlink": "Hotlink",
-            "replace": "Replace the content",
-            "info": "Information",
-            "owner": "Owner",
-            "e2e": "End-to-end encryption (E2E)"
-        },
         "inactive": {
             "expired": "This file has expired and cannot be downloaded. Change the expiry to use it again.",
             "exhausted": "No downloads are left, so it cannot be downloaded. Change the download limit to use it again."
@@ -1056,13 +1030,6 @@
         "regenerated": "Link regenerated.",
         "name": "Name",
         "nameRequired": "Enter a name.",
-        "keep": "Keep as is",
-        "passwordKeep": "Keep",
-        "passwordNone": "None",
-        "passwordSet": "Set",
-        "passwordChange": "Change",
-        "passwordRemove": "Remove",
-        "newPassword": "New password",
         "type": "Type",
         "updated": "Updated",
         "downloadCount": "Download count",
@@ -1072,17 +1039,13 @@
         "discardBody": "Discard the unsaved changes?",
         "discard": "Discard",
         "hotlinkLossTitle": "Hotlink will be deleted",
-        "hotlinkLossBody": "With this change the file can no longer have a hotlink, so the hotlink will be deleted."
+        "hotlinkLossBody": "With this change the file can no longer have a hotlink, so the hotlink will be deleted.",
+        "passwordKept": "Set",
+        "link": "Link"
     },
     "duplicate": {
         "title": "Duplicate the file",
         "description": "Make a copy of {{name}} ({{size}}) as another file with a new URL. Its downloads start from 0.",
-        "required": "The source has no expiry or downloads left to keep, so choose them.",
-        "keepExpiry": "Same as the source",
-        "keepNoExpiry": "Same as the source (no expiry)",
-        "keepDownloads_one": "Same as the source ({{value}} left)",
-        "keepDownloads_other": "Same as the source ({{value}} left)",
-        "keepUnlimited": "Same as the source (unlimited)",
         "expiryCapped_one": "The expiry of the source is over the limit, so it will be {{count}} day from now.",
         "expiryCapped_other": "The expiry of the source is over the limit, so it will be {{count}} days from now.",
         "downloadsCapped_one": "The downloads left of the source are over the limit, so it will be {{count}}.",
@@ -1094,8 +1057,6 @@
     "transfer": {
         "title": "Change owner",
         "target": "New owner",
-        "toMe": "You",
-        "toGroup": "A group",
         "toUser": "Another user",
         "email": "Email address of the user",
         "note": "Whether you can change it depends on your permissions and groups.",
@@ -1111,9 +1072,6 @@
     "replace": {
         "keeps": "The URL, expiry, downloads left, download count and password stay. The name becomes the name of the new content.",
         "keepsEncryption": "The encryption becomes that of the file you choose.",
-        "upload": "Replace with a new file",
-        "fromFile": "Replace with another of your files",
-        "fromFileTitle": "Replace with another of your files",
         "searchMine": "Search your files by name",
         "source": "Source",
         "sourceDescription": "{{size}}, encryption: {{encryption}}",
@@ -1122,22 +1080,21 @@
         "done": "Content replaced.",
         "started": "Started replacing with {{name}}.",
         "e2eNewKey": "The new content is encrypted end to end with a new key, so the part of the link after #k= (the key) changes. Send the URL with the key again; the rest of the URL stays the same.",
-        "e2eToPlain": "After the replacement the file is no longer end-to-end encrypted, and the URL without the key can read the content."
+        "e2eToPlain": "After the replacement the file is no longer end-to-end encrypted, and the URL without the key can read the content.",
+        "fromNew": "New file",
+        "fromExisting": "Uploaded file",
+        "title": "Replace the content"
     },
     "download": {
-        "locked": "This file is protected by a password.",
+        "locked": "This file is protected by a password",
         "password": "Download password",
         "passwordRequired": "Enter the password.",
-        "unlock": "Unlock",
+        "unlock": "Open",
         "expiry": "Expiry",
         "remaining": "Downloads left",
-        "remainingCount_one": "{{value}} left",
-        "remainingCount_other": "{{value}} left",
-        "unlimited": "No limit",
         "lastOne": "This file can be downloaded only once more.",
         "button": "Download",
-        "timeZoneNote": "Times are shown in the time zone of this browser ({{zone}}).",
-        "unavailable": "This file is not available. Check the URL, or ask the owner of this file.",
+        "unavailable": "This file is not available",
         "e2eButton": "Decrypt and download",
         "e2eProgress": "Decryption progress",
         "e2eSaved": "The decrypted file was saved.",
@@ -1148,15 +1105,13 @@
         "e2eLimitsTitle": "What E2E cannot protect",
         "e2eLimitHistory": "A link with its key may remain in browser history, synced data and the messages or mails it was sent in. Anyone who knows the link can decrypt the file.",
         "e2eLimitDevice": "Decryption happens on this device. It cannot protect against an untrusted device or browser. Saved files are not encrypted.",
-        "e2eLimitServer": "The server handles the size, times and download counts of the file and serves the program of this page. A tampered program served by the server defeats the protection."
+        "e2eLimitServer": "The server handles the size, times and download counts of the file and serves the program of this page. A tampered program served by the server defeats the protection.",
+        "unavailableHelp": "Check the URL, or ask the owner of this file."
     },
     "received": {
-        "badge": "Received",
-        "badgeTitle": "A file received through a file request",
         "caption": "Received files",
         "caution": "This file came through a file request. Check its content before you open it.",
         "downloadTitle": "Download received files",
-        "downloadOf": "Download {{name}}",
         "columns": {
             "comment": "Comment",
             "link": "Link",
@@ -1196,7 +1151,7 @@
         "scopeLabel": "Links to show",
         "scopes": {
             "all": "All",
-            "mine": "Mine",
+            "mine": "My links",
             "group": "Groups",
             "member": "Member of",
             "shared": "Shared",
@@ -1219,8 +1174,7 @@
         "caption": "File requests",
         "columns": {
             "title": "Title",
-            "received": "Received",
-            "status": "Status"
+            "received": "Received"
         },
         "status": {
             "accepting": "Accepting",
@@ -1230,13 +1184,9 @@
         "noPassword": "No password",
         "noPasswordNote": "This link has no access password. Anyone who knows the URL can send files.",
         "rekeySuggested": "New key suggested",
-        "receivedCount_one": "{{value}} file",
-        "receivedCount_other": "{{value}} files",
         "files_one": "{{value}} file",
         "files_other": "{{value}} files",
         "copyUrl": "Copy URL",
-        "copyUrlOf": "Copy the URL of {{title}}",
-        "detailsOf": "Details of {{title}}",
         "copied": "URL copied.",
         "empty": "There are no file requests yet.",
         "emptyFiltered": "No links match the conditions.",
@@ -1257,30 +1207,17 @@
             "titleInvalid": "Enter a title of 1 to {{limit}} characters.",
             "note": "Note",
             "noteHelp": "Shown as it is on the page where files are sent (no HTML or Markdown). {{length}} / {{limit}} characters",
-            "siteDefault": "Site default ({{value}})",
-            "keepExpiry": "Keep (until {{at}})",
-            "keepNoExpiry": "Keep (no expiry)",
-            "keepValue": "Keep ({{value}})",
-            "keepUnlimited": "Keep (no limit)",
             "maxFiles": "Maximum files",
             "maxFileBytes": "Limit per file",
-            "filesValue": "Set a number",
-            "filesAmount": "Maximum files",
             "filesUnit": "files",
-            "filesInvalid": "Enter a whole number of 1 or more.",
             "filesAtMost": "Enter {{limit}} or fewer.",
-            "bytesValue": "Set a size",
-            "bytesAmount": "Size limit per file",
             "bytesUnit": "Unit",
             "bytesInvalid": "Enter a number greater than 0.",
             "bytesAtMost": "Enter {{limit}} or less.",
             "limitsNote": "Only administrators can set values above the site limits or no limit.",
-            "encryption": "Encryption",
             "encryptionLater": "A change applies only to files received from now on.",
             "password": "Access password",
-            "passwordOn": "Set an access password",
             "passwordRequiredBySite": "This site requires an access password for every link.",
-            "newPassword": "New access password",
             "passwordHelp": "Give it to the people who upload through this link separately from the URL.",
             "noPasswordWarning": "Anyone who knows the URL can send files to a link without an access password.",
             "e2eNote": "The browser that uploads the files encrypts them, their names and comments. Only recipients that have received the link key can open the received files. Creating or enabling it needs your E2E key.",
@@ -1290,17 +1227,13 @@
             "title": "Members",
             "help": "Member users and the group members of member groups can handle the received files and change the link settings. Up to 50 users and groups in total.",
             "none": "There are no members.",
-            "addUser": "Add a user",
-            "addGroup": "Add a group",
             "searchUsers": "Search users",
             "searchGroups": "Search groups",
             "noMatch": "Nothing matches.",
             "email": "Email address of the user",
             "lookUp": "Look up",
             "userNotFound": "No user has this email address.",
-            "myGroups": "Your groups",
             "groupName": "Group name",
-            "lookUpAndAdd": "Look up and add",
             "groupNotFound": "No group has this name.",
             "groupCount_one": "({{count}} group member)",
             "groupCount_other": "({{count}} group members)",
@@ -1313,7 +1246,6 @@
             "back": "Back to file requests",
             "edit": "Change settings",
             "stopped": "This link does not accept files now. Check that it fits the site settings (file requests, required access passwords and encryption).",
-            "url": "URL",
             "urlHelp": "Anyone who knows this URL can send files to this link.",
             "urlLabel": "File request link",
             "regenerate": "Issue new URL",
@@ -1323,21 +1255,17 @@
             "createdBy": "Created by",
             "sharedBy": "Moved to Shared by",
             "passwordSet": "Set",
-            "e2e": "End-to-end encryption (E2E)",
-            "on": "On",
-            "off": "Off",
             "created": "Created",
             "updated": "Updated",
-            "noNote": "No note.",
             "files": "Received files",
             "filesHidden": "Only the owner, the members and administrators can see the received files of this link.",
             "noFiles": "No files have arrived at this link yet.",
             "zipAll": "Download all as ZIP",
-            "owner": "Owner",
             "ownerHelp": "Change the owner of the link. The received files move with it.",
             "moveToShared": "Move to Shared",
             "moveToSharedTitle": "Move the link to Shared",
-            "moveToSharedBody": "This link moves to Shared. Its received files move with it."
+            "moveToSharedBody": "This link moves to Shared. Its received files move with it.",
+            "returnToMe": "Return to me"
         },
         "delete": {
             "title": "Delete {{title}}",
@@ -1377,7 +1305,7 @@
     "requestUpload": {
         "locked": "This link is protected by an access password.",
         "relocked": "The link settings changed. Enter the access password again.",
-        "unavailable": "This link does not accept files now. Check the URL, or ask the owner of this link.",
+        "unavailable": "This link does not accept files now",
         "owner": "Owner",
         "full": "This link has reached the number of files it accepts. Deleting a file you sent makes room for another.",
         "until": "Accepts files until",
@@ -1387,8 +1315,6 @@
         "noFolders": "Folders cannot be sent. You can choose several files.",
         "tooLargeSkipped_one": "{{count}} file over the limit per file ({{limit}}) was left out.",
         "tooLargeSkipped_other": "{{count}} files over the limit per file ({{limit}}) were left out.",
-        "staged_one": "File to send ({{value}})",
-        "staged_other": "Files to send ({{value}})",
         "sameComment": "Same comment for all files",
         "applyToAll": "Apply to all files",
         "commentOf": "Comment for {{name}}",
@@ -1409,10 +1335,8 @@
         "myFilesHelp": "While this link accepts files, you can rename the files you sent, change their comments and delete them.",
         "downloadOf": "Download {{name}}",
         "rename": "Rename",
-        "renameOf": "Rename {{name}}",
         "renamed": "Name changed.",
         "editComment": "Edit comment",
-        "editCommentOf": "Edit comment for {{name}}",
         "commentSaved": "Comment saved.",
         "deleteOf": "Delete {{name}}",
         "deleted": "{{name}} deleted.",
@@ -1422,7 +1346,10 @@
         "e2eNoKey": "The key of this link has not been made yet, so files cannot be sent now. Contact the person who sent you the link.",
         "e2eNoStorage": "This browser cannot keep the keys of the files you send, so you cannot rename, comment on or download them here afterwards.",
         "e2eNoDeviceKey": "This device has no key to decrypt this file. It can only be deleted.",
-        "e2eKeysHelp": "The keys of encrypted files are kept only in the browser that sent them, in a form that cannot be read out. In another browser, or after clearing its data, the files cannot be renamed, commented on or downloaded."
+        "e2eKeysHelp": "The keys of encrypted files are kept only in the browser that sent them, in a form that cannot be read out. In another browser, or after clearing its data, the files cannot be renamed, commented on or downloaded.",
+        "unavailableHelp": "Check the URL, or ask the owner of this link.",
+        "commentPlaceholder": "Comment (optional)",
+        "stagedLabel": "Files to send"
     },
     "e2e": {
         "intro": "With E2E (end-to-end encryption), files and their names are encrypted in this browser before they are sent. The server can read neither the content nor the names. Your E2E key lets you show the links of your files again on other devices and receive the keys of groups and file request links.",
@@ -1480,7 +1407,6 @@
             "fingerprint": "Fingerprint",
             "created": "Created",
             "updated": "Updated",
-            "state": "In this tab",
             "unlocked": "Unlocked",
             "locked": "Locked",
             "lock": "Lock",
@@ -1575,7 +1501,6 @@
             "storage": "Where the contents of files are stored. New uploads go to the upload target."
         },
         "required": "Required",
-        "optional": "Optional",
         "requiredWithAuth": "Required with authentication",
         "requiredWhen": "Required when {{setting}} is {{value}}",
         "range": "Range: {{min}} to {{max}}",
@@ -1597,7 +1522,6 @@
         "applyIpMode": "Apply to existing records too",
         "applyIpModeHelp": "The IP addresses already in the database are also removed or shortened to match the chosen mode. This cannot be undone.",
         "links": {
-            "none": "No links.",
             "label": "Label of link {{n}}",
             "url": "URL of link {{n}}",
             "up": "Move link {{n}} up",
@@ -1913,7 +1837,9 @@
         "makeTargetTitle": "Make {{name}} the upload target?",
         "makeTargetConfirm": "New uploads are stored in this storage. Existing files stay where they are.",
         "switched": "{{name}} is now the upload target",
-        "hostOnly": "To delete a storage or move objects between storages, use the CLI on the server host (storage delete, storage move)."
+        "hostOnly": "To delete a storage or move objects between storages, use the CLI on the server host (storage delete, storage move).",
+        "connection": "Connection",
+        "credentials": "Credentials"
     },
     "status": {
         "reload": "Reload",
@@ -2012,8 +1938,6 @@
         "request": "File request",
         "filter": {
             "label": "Log filter",
-            "from": "From",
-            "to": "To",
             "ip": "IP address",
             "ipHelp": "An address, or a network such as 192.0.2.0/24.",
             "fileId": "File ID",
@@ -2027,7 +1951,10 @@
             "apply": "Filter",
             "clear": "Clear conditions",
             "timeInvalid": "Check the date and the time.",
-            "toBeforeFrom": "The end must be after the start."
+            "toBeforeFrom": "The end must be after the start.",
+            "period": "Period",
+            "more": "More conditions",
+            "moreCount": "More conditions ({{count}})"
         },
         "purge": {
             "open": "Delete old records",
@@ -2044,7 +1971,8 @@
             "submit": "Delete",
             "confirm": "{{kind}}: the records before {{time}} will be deleted. This cannot be undone.",
             "done": "{{count}} records have been deleted"
-        }
+        },
+        "export": "Export"
     },
     "privacy": {
         "description": "Find a person's records by IP address and other conditions, then export, anonymize or delete them.",
@@ -2054,7 +1982,6 @@
         "target": "Records to find",
         "targetHelp": "Enter at least one.",
         "targetRequired": "Enter an IP address, a file ID or a file request ID.",
-        "events": "Events (all when none is chosen)",
         "search": "Search",
         "morePages": "The first 100 records are shown.",
         "openInLogs": "See the rest on the logs page",

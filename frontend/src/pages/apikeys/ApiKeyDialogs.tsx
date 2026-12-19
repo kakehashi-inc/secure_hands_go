@@ -8,9 +8,11 @@ import { Button } from '../../components/Button';
 import { CopyField } from '../../components/CopyField';
 import { DateTimeField } from '../../components/DateTimeField';
 import { Dialog } from '../../components/Dialog';
-import { RadioGroup, SelectField, TextField } from '../../components/Field';
+import { SelectField, TextField } from '../../components/Field';
+import { Info, InfoList } from '../../components/InfoList';
 import { InlineAlert } from '../../components/InlineAlert';
 import { ScopeChecks } from '../../components/ScopeChecks';
+import { Segmented } from '../../components/Segmented';
 import { useNow } from '../../hooks/useNow';
 import { formatDuration, formatListDateTime, utcToZonedTime } from '../../i18n/format';
 import { dateTimeValueOf, sameDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
@@ -25,6 +27,9 @@ const MAX_NAME = 100;
 
 /** The lifetimes that the form offers, in days; '' is the site default. */
 const LIFETIMES = ['', '7', '30', '90', '180', '365'] as const;
+
+/** The ready-made sets in the order of the form. */
+const PRESETS: readonly ScopePreset[] = ['readOnly', 'upload', 'all', 'custom'];
 
 /** Returns the error of a key name, or undefined when it is accepted. */
 function nameError(t: TFunction, name: string): string | undefined {
@@ -50,26 +55,25 @@ function expiryMessage(t: TFunction, problem: ExpiryProblem): string {
 
 /**
  * Creates an API key of the signed-in user and then shows its full text,
- * which is never shown again.
+ * which is never shown again. A ready-made set fills in the check boxes of
+ * the scopes, which stay in view and can be changed.
  */
 export function CreateApiKeyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t, i18n } = useTranslation();
     const me = useMe();
     const [name, setName] = useState('');
     const [preset, setPreset] = useState<ScopePreset>('readOnly');
-    const [custom, setCustom] = useState<Scope[]>([]);
+    const [scopes, setScopes] = useState<Scope[]>(() => presetScopes('readOnly', me));
     const [lifetime, setLifetime] = useState<(typeof LIFETIMES)[number]>('');
     const [errors, setErrors] = useState<Record<string, string | undefined>>({});
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [created, setCreated] = useState<ApiKeyCreated | null>(null);
 
-    const scopes = preset === 'custom' ? custom : presetScopes(preset, me);
-
     const close = () => {
         setName('');
         setPreset('readOnly');
-        setCustom([]);
+        setScopes(presetScopes('readOnly', me));
         setLifetime('');
         setErrors({});
         setError(null);
@@ -122,12 +126,10 @@ export function CreateApiKeyDialog({ open, onClose }: { open: boolean; onClose: 
             >
                 <InlineAlert tone='warning'>{t('apiKeys.shownOnce')}</InlineAlert>
                 <CopyField label={t('apiKeys.key')} value={created.key} />
-                <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm'>
-                    <dt className='text-muted'>{t('apiKeys.name')}</dt>
-                    <dd className='break-words'>{created.name}</dd>
-                    <dt className='text-muted'>{t('apiKeys.expires')}</dt>
-                    <dd>{formatListDateTime(created.expires_at, me.timezone)}</dd>
-                </dl>
+                <InfoList>
+                    <Info label={t('apiKeys.name')}>{created.name}</Info>
+                    <Info label={t('apiKeys.expires')}>{formatListDateTime(created.expires_at, me.timezone)}</Info>
+                </InfoList>
             </Dialog>
         );
     }
@@ -137,7 +139,7 @@ export function CreateApiKeyDialog({ open, onClose }: { open: boolean; onClose: 
             title={t('apiKeys.create')}
             onClose={close}
             onSubmit={e => void submit(e)}
-            wide
+            size='lg'
             footer={
                 <>
                     <Button onClick={close}>{t('common.cancel')}</Button>
@@ -147,57 +149,53 @@ export function CreateApiKeyDialog({ open, onClose }: { open: boolean; onClose: 
                 </>
             }
         >
-            <TextField
-                label={t('apiKeys.name')}
-                value={name}
-                onChange={e => setName(e.currentTarget.value)}
-                error={errors.name}
-                description={t('apiKeys.nameHelp')}
-                autoComplete='off'
-            />
-            <RadioGroup<ScopePreset>
-                legend={t('apiKeys.scopes')}
-                name='preset'
-                value={preset}
-                onChange={setPreset}
-                options={[
-                    {
-                        value: 'readOnly',
-                        label: t('apiKeys.presets.readOnly'),
-                        description: t('apiKeys.presets.readOnlyHelp'),
-                    },
-                    {
-                        value: 'upload',
-                        label: t('apiKeys.presets.upload'),
-                        description: t('apiKeys.presets.uploadHelp'),
-                    },
-                    { value: 'all', label: t('apiKeys.presets.all'), description: t('apiKeys.presets.allHelp') },
-                    { value: 'custom', label: t('apiKeys.presets.custom') },
-                ]}
-            />
-            {preset === 'custom' ? (
-                <ScopeChecks
-                    legend={t('apiKeys.customScopes')}
-                    choices={ownerScopes(me)}
-                    value={custom}
-                    onChange={setCustom}
-                    error={errors.scopes}
+            <div className='grid gap-x-6 gap-y-4 sm:grid-cols-3'>
+                <TextField
+                    label={t('apiKeys.name')}
+                    value={name}
+                    onChange={e => setName(e.currentTarget.value)}
+                    error={errors.name}
+                    description={t('apiKeys.nameHelp')}
+                    autoComplete='off'
+                    data-autofocus
+                    fieldClassName='sm:col-span-2'
                 />
-            ) : (
-                errors.scopes && <p className='text-xs font-medium text-danger'>{errors.scopes}</p>
-            )}
-            <SelectField
-                label={t('apiKeys.lifetime')}
-                value={lifetime}
-                onChange={e => setLifetime(e.currentTarget.value as (typeof LIFETIMES)[number])}
-                error={errors.lifetime}
+                <SelectField
+                    label={t('apiKeys.lifetime')}
+                    value={lifetime}
+                    onChange={e => setLifetime(e.currentTarget.value as (typeof LIFETIMES)[number])}
+                    error={errors.lifetime}
+                >
+                    {LIFETIMES.map(d => (
+                        <option key={d} value={d}>
+                            {d === ''
+                                ? t('apiKeys.lifetimeDefault')
+                                : formatDuration(Number(d) * 86_400, i18n.language)}
+                        </option>
+                    ))}
+                </SelectField>
+            </div>
+            <ScopeChecks
+                legend={t('apiKeys.scopes')}
+                choices={ownerScopes(me)}
+                value={scopes}
+                onChange={next => {
+                    setScopes(next);
+                    setPreset('custom');
+                }}
+                error={errors.scopes}
             >
-                {LIFETIMES.map(d => (
-                    <option key={d} value={d}>
-                        {d === '' ? t('apiKeys.lifetimeDefault') : formatDuration(Number(d) * 86_400, i18n.language)}
-                    </option>
-                ))}
-            </SelectField>
+                <Segmented<ScopePreset>
+                    value={preset}
+                    onChange={next => {
+                        setPreset(next);
+                        if (next !== 'custom') {
+                            setScopes(presetScopes(next, me));
+                        }
+                    }}
+                    options={PRESETS.map(p => ({ value: p, label: t(`apiKeys.presets.${p}`) }))}
+                />
+            </ScopeChecks>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}
@@ -274,7 +272,7 @@ export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose:
             title={t('apiKeys.edit')}
             onClose={onClose}
             onSubmit={e => void submit(e)}
-            wide
+            size='lg'
             footer={
                 <>
                     <Button onClick={onClose}>{t('common.cancel')}</Button>
@@ -284,13 +282,27 @@ export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose:
                 </>
             }
         >
-            <TextField
-                label={t('apiKeys.name')}
-                value={name}
-                onChange={e => setName(e.currentTarget.value)}
-                error={errors.name}
-                autoComplete='off'
-            />
+            <div className='grid gap-x-6 gap-y-4 sm:grid-cols-2'>
+                <TextField
+                    label={t('apiKeys.name')}
+                    value={name}
+                    onChange={e => setName(e.currentTarget.value)}
+                    error={errors.name}
+                    autoComplete='off'
+                />
+                <div className='space-y-1'>
+                    <DateTimeField
+                        legend={t('apiKeys.expires')}
+                        value={expiry}
+                        onChange={setExpiry}
+                        timeZone={me.timezone}
+                        error={errors.expires_at}
+                        min={utcToZonedTime(now, me.timezone)}
+                        max={utcToZonedTime(apiKey.expires_at, me.timezone)}
+                    />
+                    <p className='text-sm text-muted'>{t('apiKeys.expiresEarlierOnly')}</p>
+                </div>
+            </div>
             <ScopeChecks
                 legend={t('apiKeys.scopesReduce')}
                 choices={apiKey.scopes}
@@ -298,18 +310,6 @@ export function EditApiKeyDialog({ apiKey, onClose }: { apiKey: ApiKey; onClose:
                 onChange={setScopes}
                 error={errors.scopes}
             />
-            <div className='space-y-1'>
-                <DateTimeField
-                    legend={t('apiKeys.expires')}
-                    value={expiry}
-                    onChange={setExpiry}
-                    timeZone={me.timezone}
-                    error={errors.expires_at}
-                    min={utcToZonedTime(now, me.timezone)}
-                    max={utcToZonedTime(apiKey.expires_at, me.timezone)}
-                />
-                <p className='text-xs text-muted'>{t('apiKeys.expiresEarlierOnly')}</p>
-            </div>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}

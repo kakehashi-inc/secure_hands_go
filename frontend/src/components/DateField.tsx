@@ -5,7 +5,7 @@ import { utcToZonedTime } from '../i18n/format';
 import { formatIsoDate, parseIsoDate } from '../lib/calendar';
 import { CalendarDialog } from './Calendar';
 import { Icon } from './Icon';
-import { FOCUS_RING, INPUT } from './styles';
+import { ICON_BUTTON, INPUT_INLINE } from './styles';
 
 /**
  * A date without a time: a "YYYY-MM-DD" field with a calendar. The field
@@ -14,11 +14,14 @@ import { FOCUS_RING, INPUT } from './styles';
  */
 export function DateField({
     label,
+    hideLabel = false,
     value,
     onChange,
     timeZone,
 }: {
     label: string;
+    /** Keeps the label for assistive technology only, where the screen already names the value. */
+    hideLabel?: boolean;
     value: string;
     onChange: (value: string) => void;
     timeZone: string;
@@ -30,16 +33,16 @@ export function DateField({
     const wall = utcToZonedTime(useNow(), timeZone);
     return (
         <div>
-            <label htmlFor={id} className='mb-1 block text-sm font-medium text-ink'>
+            <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1 block text-base font-medium text-ink'}>
                 {label}
             </label>
-            <div className='flex gap-1'>
+            <div className='flex items-center'>
                 <input
                     id={id}
                     inputMode='numeric'
                     autoComplete='off'
                     spellCheck={false}
-                    className={`${INPUT} w-36 font-mono`}
+                    className={`${INPUT_INLINE} w-33`}
                     placeholder='YYYY-MM-DD'
                     maxLength={10}
                     value={value}
@@ -56,13 +59,13 @@ export function DateField({
                     type='button'
                     onClick={() => setCalendar(true)}
                     aria-label={t('dateInput.openCalendar')}
-                    className={`rounded-md border border-line-strong px-2 text-ink hover:bg-subtle ${FOCUS_RING}`}
+                    className={ICON_BUTTON}
                 >
                     <Icon name='calendar_month' className='text-xl' />
                 </button>
             </div>
             {invalid && (
-                <p id={`${id}-err`} className='mt-1 text-xs font-medium text-danger'>
+                <p id={`${id}-err`} className='mt-1 text-sm font-medium text-danger'>
                     {t('dateInput.dateInvalid')}
                 </p>
             )}

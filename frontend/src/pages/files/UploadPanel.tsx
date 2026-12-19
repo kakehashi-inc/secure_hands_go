@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
@@ -7,62 +7,40 @@ import { useSystemConfig } from '../../api/system';
 import type { GroupPage, Me, SystemConfig } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { CountLimit } from '../../components/CountLimit';
+import { DropZone } from '../../components/DropZone';
 import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
-import { E2EField } from '../../components/E2EField';
-import { TextField } from '../../components/Field';
+import { EncryptionRow } from '../../components/EncryptionRow';
+import { ExpiryLimit } from '../../components/ExpiryLimit';
 import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { Skeleton } from '../../components/Loading';
-import { QuotaSummary } from '../../components/QuotaSummary';
-import { ServerEncryptionField } from '../../components/ServerEncryptionField';
-import { FOCUS_RING } from '../../components/styles';
-import { useNow } from '../../hooks/useNow';
+import { OwnerRow, type GroupOption } from '../../components/OwnerRow';
+import { PasswordLimit } from '../../components/PasswordLimit';
+import { CARD, ICON_BUTTON } from '../../components/styles';
+import { e2eCryptoAvailable } from '../../e2e/save';
+import { prepareE2EUpload } from '../../e2e/upload';
+import { resolveUploadTarget, type UploadTarget } from '../../e2e/uploadTarget';
+import { useMyKey } from '../../e2e/userKeys';
+import { useInvalidFocus } from '../../hooks/useInvalidFocus';
 import { formatBytes, formatDuration, formatFileStamp, formatNumber } from '../../i18n/format';
-import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
+import { errorMessage } from '../../lib/errors';
+import { countInputOf, expiryInputOf, readExpiry, wholeNumber } from '../../lib/limitInput';
+import { passwordProblem } from '../../lib/linkPassword';
 import {
     DAY_SECONDS,
     destinationFields,
-    downloadPresets,
-    expiryDateProblem,
     initialSettings,
-    limitFields,
-    maxExpirySeconds,
+    maxDownloads,
     serverEncryptionFields,
-    validDownloadCount,
+    startDownloads,
     type Adjustment,
     type Destination,
-    type UploadPolicy,
 } from '../../lib/uploadSettings';
-import { resolveUploadTarget, type UploadTarget } from '../../e2e/uploadTarget';
-import { prepareE2EUpload } from '../../e2e/upload';
-import { e2eCryptoAvailable } from '../../e2e/save';
-import { useMyKey } from '../../e2e/userKeys';
-import { errorMessage } from '../../lib/errors';
 import { hasPermission, isAdmin, useMe } from '../../session/session';
-import { collectDropped } from '../../uploads/drop';
-import { isBrowserImageName, PasteNamer, pastedImageExtension } from '../../uploads/names';
+import { isBrowserImageName, pastedImageExtension, PasteNamer } from '../../uploads/names';
 import type { BatchFields } from '../../uploads/queue';
 import { setQueuePanelOpen, uploadQueue } from '../../uploads/uploadQueue';
-import {
-    DestinationField,
-    DownloadsField,
-    downloadsCode,
-    downloadsFromCode,
-    expiryCode,
-    expiryFromCode,
-    ExpiryField,
-    type GroupOption,
-} from './LimitFields';
-
-/** Above this many files of one drop or selection the panel asks first. */
-const CONFIRM_FILES = 100;
-/** Passwords of files are at most this long. */
-const MAX_PASSWORD = 1_024;
-
-/** The upload limits of the site. */
-function policyOf(config: SystemConfig): UploadPolicy {
-    return config.limits;
-}
 
 /**
  * Returns the groups that the user may choose as the owner of new files
@@ -85,13 +63,16 @@ export function useGroupOptions(me: Me): { groups: GroupOption[]; loaded: boolea
     };
 }
 
-/** Reports whether the focus is in a field that takes pasted text. */
-function focusInField(): boolean {
-    const el = document.activeElement;
-    if (!(el instanceof HTMLElement)) {
-        return false;
+/** Reports whether a dialog is open or the focus is in a field that takes pasted text. */
+function pasteBelongsElsewhere(): boolean {
+    if (document.querySelector('dialog[open]') !== null) {
+        return true;
     }
-    return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+    const el = document.activeElement;
+    if (el instanceof HTMLInputElement) {
+        return !['checkbox', 'radio', 'file'].includes(el.type);
+    }
+    return el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
 }
 
 /** The text of an adjusted last value. */
@@ -111,41 +92,63 @@ function adjustmentText(t: TFunction, a: Adjustment, lang: string): string {
     }
 }
 
-/** The files waiting for the confirmation of a large drop or selection. */
-interface PendingBatch {
-    files: File[];
-    fields: BatchFields;
+/** A chosen file that is not sent yet. */
+interface ChosenFile {
+    id: number;
+    file: File;
+}
+
+/** The chosen files with a button that takes each of them out. */
+function ChosenFiles({ files, onRemove }: { files: readonly ChosenFile[]; onRemove: (id: number) => void }) {
+    const { t, i18n } = useTranslation();
+    return (
+        <ul aria-label={t('upload.chosen')} className='flex max-h-36 flex-wrap gap-2 overflow-y-auto'>
+            {files.map(({ id, file }) => (
+                <li
+                    key={id}
+                    className='flex max-w-full items-center gap-2 rounded-full border border-transparent bg-subtle pl-4'
+                >
+                    <span className='truncate text-base' dir='auto'>
+                        {file.name}
+                    </span>
+                    <span className='text-sm whitespace-nowrap text-muted'>
+                        {formatBytes(file.size, i18n.language)}
+                    </span>
+                    <button
+                        type='button'
+                        className={ICON_BUTTON}
+                        aria-label={t('upload.removeChosen', { name: file.name })}
+                        onClick={() => onRemove(id)}
+                    >
+                        <Icon name='close' className='text-xl' />
+                    </button>
+                </li>
+            ))}
+        </ul>
+    );
 }
 
 /**
- * The upload settings (expiry, download limit, password, owner, server-side
- * encryption) and the drop zone with the file selection; pasting a file or
- * text anywhere on the page outside a field uploads it too. Every drop,
- * selection or paste is one batch with the settings of that moment.
+ * The upload of files: the drop zone, the limits that the user may set
+ * and, once files are chosen, their list, the encryption, the place where
+ * they are kept and the button that sends them. A drop, a selection and a
+ * paste anywhere on the page outside a field add to the list. zone gets
+ * the button of the drop zone.
  */
-export function UploadPanel({ large, onActivity }: { large: boolean; onActivity: () => void }) {
+export function UploadPanel({ zone }: { zone: Ref<HTMLButtonElement> }) {
     const config = useSystemConfig();
-    if (config.data === undefined) {
-        return <Skeleton lines={2} />;
-    }
-    return <UploadForm config={config.data} large={large} onActivity={onActivity} />;
+    return (
+        <div className={`p-4 sm:p-5 ${CARD}`}>
+            {config.data === undefined ? <Skeleton lines={4} /> : <UploadForm config={config.data} zone={zone} />}
+        </div>
+    );
 }
 
-function UploadForm({
-    config,
-    large,
-    onActivity,
-}: {
-    config: SystemConfig;
-    large: boolean;
-    /** Shows the panel, which a paste may use while it is hidden. */
-    onActivity: () => void;
-}) {
+function UploadForm({ config, zone }: { config: SystemConfig; zone: Ref<HTMLButtonElement> }) {
     const { t, i18n } = useTranslation();
     const me = useMe();
     const lang = i18n.language;
-    const now = useNow();
-    const policy = policyOf(config);
+    const policy = config.limits;
     const serverPolicy = config.encryption.server;
     const { groups, loaded } = useGroupOptions(me);
     const canShared = hasPermission(me, 'shared.manage');
@@ -158,76 +161,56 @@ function UploadForm({
         }
         return initialSettings(me.upload_last_values, policy, { canShared, groupIds: new Set(ids) }, serverPolicy);
     });
-    const lastSeconds = typeof me.upload_last_values.expiry === 'number' ? me.upload_last_values.expiry : undefined;
-    const [expiry, setExpiry] = useState(expiryCode(initial.expiry));
-    const [custom, setCustom] = useState<DateTimeValue>(EMPTY_DATE_TIME);
-    const [downloads, setDownloads] = useState(downloadsCode(initial.downloads, downloadPresets(policy)));
-    const [count, setCount] = useState(initial.downloads?.kind === 'count' ? String(initial.downloads.count) : '');
-    const [passwordOn, setPasswordOn] = useState(initial.passwordEnabled);
-    const [password, setPassword] = useState('');
+    const [chosen, setChosen] = useState<readonly ChosenFile[]>([]);
+    const nextId = useRef(1);
+    const [expiry, setExpiry] = useState(() => expiryInputOf(initial.expiryDays, policy));
+    const [downloads, setDownloads] = useState(() => countInputOf(initial.downloads, startDownloads(policy)));
+    const [password, setPassword] = useState({ on: initial.passwordEnabled, password: '' });
     const [destination, setDestination] = useState<Destination>(initial.destination);
     const [serverOn, setServerOn] = useState(initial.serverEncryption);
     const e2ePolicy = e2eCryptoAvailable() ? config.encryption.e2e : 'unavailable';
     const [e2eChoice, setE2eChoice] = useState(me.upload_last_values.e2e === true);
     const e2eOn = e2ePolicy === 'required' || (e2ePolicy === 'optional' && e2eChoice);
+    const [submitted, setSubmitted] = useState(false);
+    const form = useRef<HTMLFormElement>(null);
+    const seekInvalid = useInvalidFocus(form);
+    const [message, setMessage] = useState<string | null>(null);
     const myKey = useMyKey();
     const unlockPrompt = useUnlockPrompt();
     const [onceAsk, setOnceAsk] = useState<((ok: boolean) => void) | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
+    const namer = useRef(new PasteNamer());
     if (destination.kind === 'group' && loaded && !groups.some(g => g.id === destination.groupId)) {
         setDestination({ kind: 'mine' });
     }
-    const [pending, setPending] = useState<PendingBatch | null>(null);
-    const [dragging, setDragging] = useState(false);
-    const input = useRef<HTMLInputElement>(null);
-    const namer = useRef(new PasteNamer());
-    const hintId = useId();
 
-    const expiryChoice = expiryFromCode(expiry);
-    const downloadsChoice = downloadsFromCode(downloads, count);
-    const customAt = expiry === 'custom' ? readDateTime(custom, me.timezone) : null;
-    let expiryError: string | null = null;
-    if (customAt instanceof Date) {
-        const problem = expiryDateProblem(customAt, policy, now);
-        if (problem === 'tooSoon') {
-            expiryError = t('limits.tooSoon');
-        } else if (problem === 'tooLate') {
-            expiryError = t('limits.tooLate', { count: Math.floor(maxExpirySeconds(policy) / DAY_SECONDS) });
-        }
-    }
-    const downloadsError =
-        downloads === 'custom' && count !== '' && !validDownloadCount(Number(count), policy)
-            ? t('limits.countInvalid')
-            : null;
-    const limitsChosen =
-        expiryChoice !== null &&
-        (expiry !== 'custom' || (customAt instanceof Date && expiryError === null)) &&
-        downloadsChoice !== null &&
-        (downloadsChoice.kind === 'unlimited' || validDownloadCount(downloadsChoice.count, policy));
-    const passwordReady = !passwordOn || (password !== '' && [...password].length <= MAX_PASSWORD);
-    const ready = limitsChosen && passwordReady;
-    const hint = !limitsChosen ? t('upload.chooseLimits') : !passwordReady ? t('upload.enterPassword') : null;
-
-    const fields = (): BatchFields | null => {
-        if (!ready || expiryChoice === null || downloadsChoice === null) {
+    /** Returns the settings of the upload for the API, or null while one of them cannot be used. */
+    const batchFields = (): BatchFields | null => {
+        const limit = readExpiry(expiry, policy, me.timezone, Date.now());
+        const count = downloads.on ? wholeNumber(downloads.count, 1, maxDownloads(policy)) : null;
+        if (
+            typeof limit === 'string' ||
+            (downloads.on && count === null) ||
+            passwordProblem(password, false) !== null
+        ) {
             return null;
         }
         return {
-            ...limitFields(expiryChoice, customAt instanceof Date ? customAt : null, downloadsChoice),
+            ...limit,
+            ...(count === null ? { unlimited_downloads: true } : { downloads_remaining: count }),
             ...destinationFields(destination),
             ...serverEncryptionFields(serverPolicy, serverOn),
-            ...(passwordOn ? { password } : {}),
+            ...(password.on ? { password: password.password } : {}),
         };
     };
 
     /** Asks before a group upload whose link only this upload shows; resolves with the answer. */
     const confirmOnce = () => new Promise<boolean>(resolve => setOnceAsk(() => resolve));
 
-    const start = async (files: File[], batch: BatchFields) => {
+    /** Adds the files to the upload queue; resolves with whether it did. */
+    const start = async (files: File[], batch: BatchFields): Promise<boolean> => {
         if (!e2eOn) {
             uploadQueue.add(files, batch);
-            setQueuePanelOpen(true);
-            return;
+            return true;
         }
         let target: UploadTarget;
         try {
@@ -240,55 +223,65 @@ function UploadForm({
             });
         } catch (e) {
             setMessage(errorMessage(t, e));
-            return;
+            return false;
         }
         if (target.kind === 'cancel') {
-            return;
+            return false;
         }
         const owner = target.kind === 'envelope' ? target.target : null;
         uploadQueue.add(files, batch, file => prepareE2EUpload(file, owner));
-        setQueuePanelOpen(true);
+        return true;
+    };
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (chosen.length === 0) {
+            return;
+        }
+        const batch = batchFields();
+        if (batch === null) {
+            setSubmitted(true);
+            seekInvalid();
+            return;
+        }
+        setMessage(null);
+        const sent = new Set(chosen.map(c => c.id));
+        if (
+            await start(
+                chosen.map(c => c.file),
+                batch
+            )
+        ) {
+            setSubmitted(false);
+            setPassword(p => ({ ...p, password: '' }));
+            setChosen(list => list.filter(c => !sent.has(c.id)));
+            setQueuePanelOpen(true);
+        }
     };
 
     const addFiles = (files: File[], folders = 0) => {
-        onActivity();
         const notes: string[] = [];
         if (folders > 0) {
             notes.push(t('upload.foldersSkipped', { count: folders }));
         }
-        const batch = fields();
         const max = config.limits.max_files_per_upload;
-        if (files.length === 0) {
-            setMessage(notes.join(' ') || null);
-            return;
-        }
-        if (batch === null) {
-            setMessage([...notes, hint ?? ''].join(' '));
-            return;
-        }
-        if (files.length > max) {
-            setMessage([...notes, t('upload.tooMany', { count: max })].join(' '));
-            return;
+        if (chosen.length + files.length > max) {
+            notes.push(t('upload.tooMany', { count: max }));
+        } else if (files.length > 0) {
+            setChosen([...chosen, ...files.map(file => ({ id: nextId.current++, file }))]);
         }
         setMessage(notes.join(' ') || null);
-        if (files.length > CONFIRM_FILES) {
-            setPending({ files, fields: batch });
-            return;
-        }
-        void start(files, batch);
     };
 
     // The newest addFiles, for the paste listener that is registered once.
     const addRef = useRef(addFiles);
-    const activityRef = useRef(onActivity);
     useEffect(() => {
         addRef.current = addFiles;
-        activityRef.current = onActivity;
     });
 
     useEffect(() => {
         const onPaste = (e: ClipboardEvent) => {
-            if (focusInField() || e.clipboardData === null) {
+            if (pasteBelongsElsewhere() || e.clipboardData === null) {
                 return;
             }
             const stamp = formatFileStamp(Date.now(), me.timezone);
@@ -307,7 +300,6 @@ function UploadForm({
             const text = e.clipboardData.getData('text/plain');
             e.preventDefault();
             if (text.trim() === '') {
-                activityRef.current();
                 setMessage(t('upload.pasteEmpty'));
                 return;
             }
@@ -318,143 +310,105 @@ function UploadForm({
         return () => document.removeEventListener('paste', onPaste);
     }, [me.timezone, t]);
 
-    const onDrop = (e: DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        setDragging(false);
-        if (!ready) {
-            setMessage(hint);
-            return;
-        }
-        const items = e.dataTransfer.items;
-        if (items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
-            const { files, folders } = collectDropped(items);
-            addFiles(files, folders);
-        } else {
-            addFiles([...e.dataTransfer.files]);
-        }
-    };
-
-    const total = pending?.files.reduce((n, f) => n + f.size, 0) ?? 0;
+    const total = chosen.reduce((n, c) => n + c.file.size, 0);
+    const quota = me.quota;
 
     return (
-        <div className='space-y-5'>
-            {initial.adjustments.length > 0 && (
-                <InlineAlert tone='info'>
-                    <ul className='space-y-1'>
-                        {initial.adjustments.map(a => (
-                            <li key={a.kind}>{adjustmentText(t, a, lang)}</li>
-                        ))}
-                    </ul>
-                </InlineAlert>
-            )}
-            <div className='grid gap-5 md:grid-cols-2'>
-                <ExpiryField
-                    policy={policy}
-                    code={expiry}
-                    onCode={setExpiry}
-                    custom={custom}
-                    onCustom={setCustom}
-                    timeZone={me.timezone}
-                    extraSeconds={lastSeconds}
-                    error={expiryError}
-                />
-                <DownloadsField
-                    policy={policy}
-                    code={downloads}
-                    onCode={setDownloads}
-                    count={count}
-                    onCount={setCount}
-                    error={downloadsError}
-                />
-                <div className='space-y-3'>
-                    <label className='flex items-center gap-2 text-sm font-medium'>
-                        <input
-                            type='checkbox'
-                            checked={passwordOn}
-                            onChange={e => setPasswordOn(e.currentTarget.checked)}
-                            className={`size-4 accent-accent ${FOCUS_RING}`}
-                        />
-                        {t('limits.passwordOn')}
-                    </label>
-                    {passwordOn && (
-                        <TextField
-                            label={t('limits.password')}
-                            type='password'
-                            autoComplete='new-password'
-                            value={password}
-                            onChange={e => setPassword(e.currentTarget.value)}
-                            description={t('limits.passwordPerBatch')}
-                        />
-                    )}
-                </div>
-                <DestinationField value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
-                <ServerEncryptionField policy={serverPolicy} checked={serverOn} onChange={setServerOn} />
-                <E2EField
-                    policy={e2ePolicy}
-                    checked={e2eOn}
-                    onChange={setE2eChoice}
-                    note={e2eOn && myKey.data === null ? t('upload.e2eNoKey') : null}
-                />
-            </div>
-            <div
-                onDragOver={e => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = ready ? 'copy' : 'none';
-                    setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-                aria-describedby={hintId}
-                className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 text-center transition-colors ${
-                    large ? 'py-16' : 'py-8'
-                } ${dragging && ready ? 'border-accent bg-accent-soft' : 'border-line-strong'}`}
-            >
-                <Icon name='cloud_upload' className={`${large ? 'text-5xl' : 'text-4xl'} text-muted`} />
-                <p className={`text-sm ${ready ? '' : 'opacity-70'}`}>{t('upload.dropHere')}</p>
-                <Button variant='primary' icon='upload_file' disabled={!ready} onClick={() => input.current?.click()}>
-                    {t('upload.choose')}
-                </Button>
-                <input
-                    ref={input}
-                    type='file'
-                    multiple
-                    hidden
-                    data-testid='upload-input'
-                    onChange={e => {
-                        addFiles([...(e.currentTarget.files ?? [])]);
-                        e.currentTarget.value = '';
-                    }}
-                />
-                <p id={hintId} className='text-xs text-muted'>
-                    {hint ?? t('upload.pasteHint')}
-                </p>
-                <p className='text-xs text-muted'>
-                    {t('upload.limitsNote', {
-                        size: formatBytes(config.limits.max_file_bytes, lang),
-                        count: config.limits.max_files_per_upload,
-                    })}
-                </p>
-            </div>
-            <p role='status' className='min-h-5 text-sm text-warning'>
-                {message ?? ''}
-            </p>
-            <QuotaSummary quota={me.quota} />
-            <ConfirmDialog
-                open={pending !== null}
-                title={t('upload.confirmTitle')}
-                confirmLabel={t('upload.confirmStart')}
-                onClose={() => setPending(null)}
-                onConfirm={async () => {
-                    if (pending !== null) {
-                        void start(pending.files, pending.fields);
+        <>
+            <form ref={form} noValidate onSubmit={e => void submit(e)} className='space-y-4'>
+                <DropZone
+                    ref={zone}
+                    primary={chosen.length === 0}
+                    onFiles={addFiles}
+                    note={
+                        <>
+                            <span>
+                                {t('upload.limitsNote', {
+                                    size: formatBytes(config.limits.max_file_bytes, lang),
+                                    count: config.limits.max_files_per_upload,
+                                })}
+                            </span>{' '}
+                            <span>{t('upload.pasteHint')}</span>
+                        </>
                     }
-                }}
-            >
-                {t('upload.confirmMany', {
-                    count: pending?.files.length ?? 0,
-                    size: formatBytes(total, lang),
-                })}
-            </ConfirmDialog>
+                />
+                <p role='status' className={message === null ? 'sr-only' : 'text-base font-medium text-warning'}>
+                    {message ??
+                        (chosen.length > 0
+                            ? t('upload.chosenCount', { count: chosen.length, size: formatBytes(total, lang) })
+                            : '')}
+                </p>
+                {chosen.length > 0 && (
+                    <ChosenFiles files={chosen} onRemove={id => setChosen(chosen.filter(c => c.id !== id))} />
+                )}
+                {initial.adjustments.length > 0 && (
+                    <InlineAlert tone='info'>
+                        <ul className='space-y-1'>
+                            {initial.adjustments.map(a => (
+                                <li key={a.kind}>{adjustmentText(t, a, lang)}</li>
+                            ))}
+                        </ul>
+                    </InlineAlert>
+                )}
+                <div role='group' aria-label={t('limits.label')} className='flex flex-wrap items-start gap-x-5 gap-y-2'>
+                    <ExpiryLimit
+                        value={expiry}
+                        onChange={setExpiry}
+                        policy={policy}
+                        timeZone={me.timezone}
+                        submitted={submitted}
+                    />
+                    <CountLimit
+                        label={t('limits.downloads')}
+                        value={downloads}
+                        onChange={setDownloads}
+                        max={maxDownloads(policy)}
+                        unit={t('limits.unitTimes', { count: Number(downloads.count) })}
+                        required={!policy.allow_unlimited_downloads}
+                        submitted={submitted}
+                    />
+                    <PasswordLimit
+                        label={t('limits.password')}
+                        value={password}
+                        onChange={setPassword}
+                        submitted={submitted}
+                    />
+                </div>
+                {chosen.length > 0 && (
+                    <>
+                        <EncryptionRow
+                            server={serverPolicy}
+                            serverOn={serverOn}
+                            onServer={setServerOn}
+                            e2e={e2ePolicy}
+                            e2eOn={e2eOn}
+                            onE2e={setE2eChoice}
+                            note={e2eOn && myKey.data === null ? t('upload.e2eNoKey') : null}
+                        />
+                        <OwnerRow value={destination} onChange={setDestination} groups={groups} canShared={canShared} />
+                        <div className='flex flex-wrap items-center justify-end gap-x-4 gap-y-2'>
+                            {quota.limit_bytes !== null && (
+                                <p className='mr-auto text-sm text-muted'>
+                                    {t('preferences.storage')}:{' '}
+                                    {t('preferences.storageUsed', {
+                                        used: formatBytes(quota.used_bytes, lang),
+                                        limit: formatBytes(quota.limit_bytes, lang),
+                                    })}
+                                </p>
+                            )}
+                            <p aria-hidden='true' className='text-base'>
+                                {t('upload.chosenCount', { count: chosen.length, size: formatBytes(total, lang) })}
+                            </p>
+                            <Button variant='ghost' onClick={() => setChosen([])}>
+                                {t('upload.removeAll')}
+                            </Button>
+                            <Button variant='primary' type='submit'>
+                                {t('upload.button')}
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </form>
             <ConfirmDialog
                 open={onceAsk !== null}
                 title={t('upload.e2eNoGroupKeyTitle')}
@@ -471,6 +425,6 @@ function UploadForm({
                 {t('upload.e2eNoGroupKey')}
             </ConfirmDialog>
             {unlockPrompt.dialog}
-        </div>
+        </>
     );
 }

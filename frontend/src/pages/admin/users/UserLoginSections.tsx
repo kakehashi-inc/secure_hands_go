@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { api } from '../../../api/client';
 import { invalidate, useQuery } from '../../../api/query';
 import type { AdminUserDetail, ApiKeyPage, GeneratedPassword, SessionList as SessionPage } from '../../../api/types';
@@ -7,11 +8,14 @@ import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { CopyField } from '../../../components/CopyField';
 import { Dialog } from '../../../components/Dialog';
-import { RadioGroup, TextField } from '../../../components/Field';
+import { FieldRow } from '../../../components/FieldRow';
+import { FormRows } from '../../../components/FormRows';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { Section } from '../../../components/PageHeader';
+import { RadioRow } from '../../../components/RadioRow';
 import { SessionList } from '../../../components/SessionList';
+import { CONTROL_HEIGHT, INPUT_INLINE, TEXT_LINK } from '../../../components/styles';
 import { useToast } from '../../../components/Toast';
 import { errorMessage, fieldErrors } from '../../../lib/errors';
 import { useMe } from '../../../session/session';
@@ -80,7 +84,7 @@ function ReissueDialog({ user, open, onClose }: { user: AdminUserDetail; open: b
                     </Button>
                 }
             >
-                <p className='text-sm'>{t('users.reissueDoneText')}</p>
+                <p>{t('users.reissueDoneText')}</p>
                 {generated !== null && (
                     <>
                         <InlineAlert tone='warning'>{t('users.passwordShownOnce')}</InlineAlert>
@@ -95,6 +99,7 @@ function ReissueDialog({ user, open, onClose }: { user: AdminUserDetail; open: b
             open={open}
             title={t('users.reissue')}
             onClose={close}
+            size='lg'
             onSubmit={e => void submit(e)}
             footer={
                 <>
@@ -106,28 +111,37 @@ function ReissueDialog({ user, open, onClose }: { user: AdminUserDetail; open: b
             }
         >
             <p className='text-sm text-muted'>{t('users.reissueHelp')}</p>
-            <RadioGroup<'generate' | 'set'>
-                legend={t('users.newPassword')}
-                name='reissue-mode'
-                inline
-                value={mode}
-                onChange={setMode}
-                options={[
-                    { value: 'generate', label: t('users.passwordGenerate') },
-                    { value: 'set', label: t('users.passwordSet') },
-                ]}
-            />
-            {mode === 'set' && (
-                <TextField
-                    label={t('users.password')}
-                    type='password'
-                    autoComplete='new-password'
-                    value={password}
-                    onChange={e => setPassword(e.currentTarget.value)}
-                    error={fieldError}
-                    description={t('password.rule')}
+            <FormRows>
+                <RadioRow<'generate' | 'set'>
+                    label={t('users.newPassword')}
+                    value={mode}
+                    onChange={setMode}
+                    error={fieldError ?? null}
+                    options={[
+                        { value: 'generate', label: t('users.passwordGenerate') },
+                        {
+                            value: 'set',
+                            label: t('users.passwordSet'),
+                            note: t('password.rule'),
+                            control: (_, errorId) => (
+                                <input
+                                    type='password'
+                                    autoComplete='new-password'
+                                    aria-label={t('users.password')}
+                                    aria-invalid={fieldError !== undefined || undefined}
+                                    aria-describedby={errorId}
+                                    className={`${INPUT_INLINE} w-72`}
+                                    value={password}
+                                    onChange={e => {
+                                        setPassword(e.currentTarget.value);
+                                        setMode('set');
+                                    }}
+                                />
+                            ),
+                        },
+                    ]}
                 />
-            )}
+            </FormRows>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}
@@ -137,11 +151,34 @@ function ReissueDialog({ user, open, onClose }: { user: AdminUserDetail; open: b
     );
 }
 
+/** A row with a state and the operation that changes it, and what the operation does. */
+function StateRow({
+    label,
+    state,
+    action,
+    help,
+}: {
+    label: string;
+    state?: string;
+    action?: ReactNode;
+    help?: string;
+}) {
+    return (
+        <FieldRow label={label}>
+            <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center gap-x-4 gap-y-1`}>
+                {state !== undefined && <span>{state}</span>}
+                {action}
+            </div>
+            {help !== undefined && <p className='mt-1 text-sm text-muted'>{help}</p>}
+        </FieldRow>
+    );
+}
+
 /**
- * The password reissue, the reset of two-factor authentication, the browser
- * sessions and the API keys of a user.
+ * How a user signs in: the password with its reissue, two-factor
+ * authentication with its reset, the browser sessions and the API keys.
  */
-export function UserSecuritySection({ user, self }: { user: AdminUserDetail; self: boolean }) {
+export function UserLoginSections({ user, self }: { user: AdminUserDetail; self: boolean }) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
@@ -154,26 +191,43 @@ export function UserSecuritySection({ user, self }: { user: AdminUserDetail; sel
         api<ApiKeyPage>('/api-keys', { query: { user_id: user.id, limit: 50 } })
     );
     return (
-        <>
+        <div className='space-y-6'>
             <Section title={t('users.security')}>
-                {self ? (
-                    <p className='text-sm text-muted'>{t('users.selfPassword')}</p>
-                ) : (
-                    <div className='flex flex-wrap items-center justify-between gap-3'>
-                        <p className='text-sm text-muted'>{t('users.reissueHelp')}</p>
-                        <Button icon='password' onClick={() => setReissuing(true)}>
-                            {t('users.reissue')}
-                        </Button>
-                    </div>
-                )}
-                {!self && user.totp_enabled && (
-                    <div className='flex flex-wrap items-center justify-between gap-3'>
-                        <p className='text-sm text-muted'>{t('users.resetTotpHelp')}</p>
-                        <Button variant='danger' icon='restart_alt' onClick={() => setResettingTotp(true)}>
-                            {t('users.resetTotp')}
-                        </Button>
-                    </div>
-                )}
+                <FormRows>
+                    {self ? (
+                        <StateRow
+                            label={t('users.password')}
+                            action={
+                                <Link to='/account' className={TEXT_LINK}>
+                                    {t('users.ownSettings')}
+                                </Link>
+                            }
+                        />
+                    ) : (
+                        <StateRow
+                            label={t('users.password')}
+                            action={
+                                <Button size='sm' onClick={() => setReissuing(true)}>
+                                    {t('users.reissue')}
+                                </Button>
+                            }
+                            help={t('users.reissueHelp')}
+                        />
+                    )}
+                    <StateRow
+                        label={t('users.totp')}
+                        state={user.totp_enabled ? t('users.totpOn') : t('users.totpOff')}
+                        action={
+                            !self &&
+                            user.totp_enabled && (
+                                <Button size='sm' variant='danger' onClick={() => setResettingTotp(true)}>
+                                    {t('users.resetTotp')}
+                                </Button>
+                            )
+                        }
+                        help={!self && user.totp_enabled ? t('users.resetTotpHelp') : undefined}
+                    />
+                </FormRows>
                 <ReissueDialog user={user} open={reissuing} onClose={() => setReissuing(false)} />
                 <ConfirmDialog
                     open={resettingTotp}
@@ -194,7 +248,7 @@ export function UserSecuritySection({ user, self }: { user: AdminUserDetail; sel
                 title={t('users.sessions')}
                 actions={
                     (sessions.data?.items.length ?? 0) > 0 ? (
-                        <Button size='sm' variant='danger' icon='logout' onClick={() => setRevokingAll(true)}>
+                        <Button size='sm' variant='danger' onClick={() => setRevokingAll(true)}>
                             {t('users.revokeSessions')}
                         </Button>
                     ) : undefined
@@ -206,7 +260,7 @@ export function UserSecuritySection({ user, self }: { user: AdminUserDetail; sel
                 {sessions.data === undefined && sessions.error === undefined && <Skeleton />}
                 {sessions.data !== undefined &&
                     (sessions.data.items.length === 0 ? (
-                        <p className='text-sm text-muted'>{t('users.noSessions')}</p>
+                        <p className='text-muted'>{t('users.noSessions')}</p>
                     ) : (
                         <SessionList sessions={sessions.data.items} />
                     ))}
@@ -232,11 +286,11 @@ export function UserSecuritySection({ user, self }: { user: AdminUserDetail; sel
                 {keys.data === undefined && keys.error === undefined && <Skeleton />}
                 {keys.data !== undefined &&
                     (keys.data.items.length === 0 ? (
-                        <p className='text-sm text-muted'>{t('users.noApiKeys')}</p>
+                        <p className='text-muted'>{t('users.noApiKeys')}</p>
                     ) : (
-                        <ApiKeyTable keys={keys.data.items} showOwner={false} me={me} />
+                        <ApiKeyTable inset keys={keys.data.items} showOwner={false} me={me} />
                     ))}
             </Section>
-        </>
+        </div>
     );
 }

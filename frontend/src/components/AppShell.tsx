@@ -12,17 +12,17 @@ import { InlineAlert } from './InlineAlert';
 import { MachineTranslationNotice } from './MachineTranslationNotice';
 import { NavMenu } from './NavMenu';
 import { SiteLogo } from './SiteLogo';
-import { FOCUS_RING, TEXT_LINK } from './styles';
+import { CONTROL_HEIGHT, FOCUS_RING, ICON_BUTTON, TEXT_LINK } from './styles';
 import { UploadQueuePanel } from './UploadQueuePanel';
 import { UserMenu } from './UserMenu';
 
-/** The state of a move to /files that opens the upload panel. */
+/** The state of a move to /files that brings the upload panel into view. */
 export interface OpenUploadState {
     openUpload: number;
 }
 
 /**
- * The upload button of the top bar, which opens the upload panel of the
+ * The upload button of the top bar, which moves to the upload panel of the
  * files page, and the progress of the upload queue while it has rows.
  */
 function UploadButton() {
@@ -35,10 +35,13 @@ function UploadButton() {
                 <button
                     type='button'
                     onClick={() => setQueuePanelOpen(true)}
-                    className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+                    className={`flex ${CONTROL_HEIGHT} items-center gap-1 rounded-full px-3 text-sm text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
                     aria-label={t('upload.showQueue', { done: view.done, total: view.total })}
                 >
-                    <Icon name='cloud_upload' className='animate-pulse text-lg text-accent' />
+                    <Icon
+                        name='cloud_upload'
+                        className='animate-pulse text-xl text-accent motion-reduce:animate-none'
+                    />
                     <span aria-hidden='true'>
                         {view.done}/{view.total}
                     </span>
@@ -46,10 +49,10 @@ function UploadButton() {
             )}
             <button
                 type='button'
-                className={buttonClass('primary', 'sm')}
+                className={`${buttonClass('secondary')} max-sm:px-3`}
                 onClick={() => void navigate('/files', { state: { openUpload: Date.now() } satisfies OpenUploadState })}
             >
-                <Icon name='upload' className='text-base' />
+                <Icon name='upload' className='text-xl' />
                 <span className='max-sm:sr-only'>{t('upload.button')}</span>
             </button>
         </div>
@@ -57,23 +60,23 @@ function UploadButton() {
 }
 
 /** The page of the account with two-factor authentication. */
-const SECURITY_PATH = '/account/security';
+const ACCOUNT_PATH = '/account';
 
 /**
- * The warning above every page but the security page of the account while
+ * The warning above every page but the settings page of the account while
  * the user has two or fewer unused recovery codes, with a link to new ones.
  */
 function RecoveryCodesNotice() {
     const { t } = useTranslation();
     const me = useMe();
     const { pathname } = useLocation();
-    if (!recoveryCodesLow(me) || pathname === SECURITY_PATH) {
+    if (!recoveryCodesLow(me) || pathname === ACCOUNT_PATH) {
         return null;
     }
     return (
         <InlineAlert tone='warning' className='mb-6'>
             {t('twoFactor.recoveryLow')}{' '}
-            <Link to={SECURITY_PATH} className={TEXT_LINK}>
+            <Link to={ACCOUNT_PATH} className={TEXT_LINK}>
                 {t('twoFactor.recoveryLowLink')}
             </Link>
         </InlineAlert>
@@ -90,7 +93,7 @@ function SiteLink({ onNavigate }: { onNavigate?: () => void }) {
         <Link
             to='/files'
             onClick={onNavigate}
-            className={`block truncate rounded text-base font-semibold text-ink ${FOCUS_RING}`}
+            className={`block truncate rounded text-lg font-semibold tracking-tight text-ink ${FOCUS_RING}`}
         >
             <SiteLogo
                 name={config?.site_name ?? PAGE_BRANDING.siteName}
@@ -129,19 +132,14 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
                     onClose();
                 }
             }}
-            className='m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-line bg-surface p-0 text-ink backdrop:bg-overlay'
+            className='m-0 h-dvh max-h-none w-72 max-w-[85vw] border-r border-line bg-raised p-0 text-ink backdrop:bg-overlay'
         >
             {open && (
                 <div className='flex h-full flex-col'>
-                    <div className='flex items-center justify-between gap-2 border-b border-line px-4 py-3'>
+                    <div className='flex items-center justify-between gap-2 py-3 pr-2 pl-6'>
                         <SiteLink onNavigate={onClose} />
-                        <button
-                            type='button'
-                            onClick={onClose}
-                            aria-label={t('nav.close')}
-                            className={`rounded p-1 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
-                        >
-                            <Icon name='close' className='text-xl' />
+                        <button type='button' onClick={onClose} aria-label={t('nav.close')} className={ICON_BUTTON}>
+                            <Icon name='close' className='text-2xl' />
                         </button>
                     </div>
                     <NavMenu onNavigate={onClose} />
@@ -168,34 +166,34 @@ export function AppShell() {
     }
     return (
         <div className='min-h-screen lg:flex'>
-            <div className='hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col'>
-                <div className='border-b border-line px-6 py-3.5'>
+            <div className='hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col'>
+                <div className='px-6 py-4'>
                     <SiteLink />
                 </div>
                 <NavMenu />
             </div>
             <div className='flex min-w-0 flex-1 flex-col'>
                 <header className='sticky top-0 z-30 border-b border-line bg-surface'>
-                    <div className='flex items-center gap-2 px-4 py-2 sm:px-6'>
+                    <div className='flex min-h-15 items-center gap-2 px-3 py-2 sm:px-6 lg:px-8'>
                         <button
                             type='button'
                             onClick={() => setDrawer(true)}
                             aria-label={t('nav.open')}
                             aria-expanded={drawer}
-                            className={`-ml-1 rounded p-1.5 text-ink hover:bg-subtle lg:hidden ${FOCUS_RING}`}
+                            className={`${ICON_BUTTON} lg:hidden`}
                         >
                             <Icon name='menu' className='text-2xl' />
                         </button>
                         <div className='min-w-0 lg:hidden'>
                             <SiteLink />
                         </div>
-                        <div className='ml-auto flex items-center gap-2'>
+                        <div className='ml-auto flex min-w-0 items-center gap-2'>
                             <UploadButton />
                             <UserMenu />
                         </div>
                     </div>
                 </header>
-                <main className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8'>
+                <main className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8'>
                     <RecoveryCodesNotice />
                     <Outlet />
                 </main>

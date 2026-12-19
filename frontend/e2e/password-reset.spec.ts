@@ -65,7 +65,7 @@ adminTest('a user sets a new password with the link of the reset mail', async ({
     await watch.expectClean();
     await context.close();
 
-    await beforePage.goto('account/preferences');
+    await beforePage.goto('account');
     await expect(beforePage).toHaveURL(/\/login\?next=/);
     await expect(beforePage.getByRole('heading', { level: 1 })).toHaveText('Log in');
     await before.close();

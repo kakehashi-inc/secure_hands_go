@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
@@ -8,12 +8,16 @@ import { requestKey, useFileRequest } from '../../api/requests';
 import { useSystemConfig } from '../../api/system';
 import type { FileRequest, SystemConfig } from '../../api/types';
 import { Button } from '../../components/Button';
+import { CountLimit } from '../../components/CountLimit';
 import { Dialog } from '../../components/Dialog';
-import { Checkbox, RadioGroup, TextAreaField, TextField } from '../../components/Field';
-import { E2EField } from '../../components/E2EField';
 import { useUnlockPrompt } from '../../components/E2EUnlockDialog';
+import { EncryptionRow } from '../../components/EncryptionRow';
+import { ExpiryLimit } from '../../components/ExpiryLimit';
+import { FieldRow } from '../../components/FieldRow';
 import { InlineAlert } from '../../components/InlineAlert';
-import { ServerEncryptionField } from '../../components/ServerEncryptionField';
+import { OwnerRow } from '../../components/OwnerRow';
+import { PasswordLimit } from '../../components/PasswordLimit';
+import { INPUT } from '../../components/styles';
 import { useToast } from '../../components/Toast';
 import { getUnlocked } from '../../e2e/keyState';
 import type { ShareResult } from '../../e2e/pendingShares';
@@ -21,41 +25,42 @@ import { afterLinkKey, existingRecipients, linkKeyFor, type LinkRecipients } fro
 import { e2eCryptoAvailable } from '../../e2e/save';
 import { useMyKey } from '../../e2e/userKeys';
 import { useNow } from '../../hooks/useNow';
-import { formatBytes, formatDetailDateTime, formatNumber } from '../../i18n/format';
-import { EMPTY_DATE_TIME, readDateTime, type DateTimeValue } from '../../lib/dateTimeInput';
+import { formatBytes, formatNumber } from '../../i18n/format';
 import { errorMessage, fieldErrors } from '../../lib/errors';
 import {
-    bytesLimit,
-    filesLimit,
-    limitInput,
-    MAX_ACCESS_PASSWORD,
-    MAX_REQUEST_EXPIRY_DAYS,
+    countInputOf,
+    expiryInputAt,
+    expiryInputOf,
+    readExpiry,
+    sameCount,
+    sameExpiry,
+    wholeNumber,
+    type CountInput,
+    type ExpiryInput,
+} from '../../lib/limitInput';
+import { passwordProblem, type PasswordInput } from '../../lib/linkPassword';
+import {
+    bytesInput,
+    MAX_REQUEST_FILES,
     MAX_REQUEST_MEMBERS,
     MAX_REQUEST_NOTE,
     MAX_REQUEST_TITLE,
+    readBytes,
     requestCreateBody,
     requestExpiryPolicy,
-    requestExpiryProblem,
     requestUpdateBody,
+    sameBytes,
     textLength,
     validTitle,
-    type RequestExpiry,
+    type BytesInput,
     type RequestFormValues,
-    type RequestLimitInput,
-    type RequestPassword,
 } from '../../lib/requestForm';
 import { serverEncryptionDefault, serverEncryptionValue, type Destination } from '../../lib/uploadSettings';
 import { canCreateRequests } from '../../session/access';
 import { hasPermission, isAdmin, useMe } from '../../session/session';
-import { DestinationField, expiryFromCode, ExpiryField } from '../files/LimitFields';
 import { useGroupOptions } from '../files/UploadPanel';
+import { BytesLimit } from './BytesLimit';
 import { MemberList, MemberPicker, type PickedGroup, type PickedUser } from './MemberPicker';
-import { RequestLimitField } from './RequestLimitField';
-
-/** The option of the expiry that keeps the site default. */
-const DEFAULT = 'default';
-/** The option of the expiry that keeps the current value. */
-const KEEP = 'keep';
 
 /** The form fields that the API names differently. */
 const FIELD_OF: Record<string, string> = {
@@ -68,6 +73,9 @@ const FIELD_OF: Record<string, string> = {
     member_group_ids: 'members',
     member_emails: 'members',
 };
+
+/** The form fields that show their own error. */
+const SHOWN_FIELDS = ['title', 'note', 'expiry', 'max_files', 'max_file_bytes', 'password', 'members'];
 
 /** Returns the messages of a validation error by form field, with the limits of the link in words. */
 function formErrors(t: TFunction, err: unknown, lang: string): Record<string, string> {
@@ -96,23 +104,39 @@ function formErrors(t: TFunction, err: unknown, lang: string): Record<string, st
     return out;
 }
 
-/** The values of the form that both the creation and the change hold. */
-interface FormState {
-    title: string;
-    note: string;
-    expiry: string;
-    custom: DateTimeValue;
-    files: RequestLimitInput;
-    bytes: RequestLimitInput;
-    serverEncryption: boolean;
-    e2e: boolean;
-    passwordMode: RequestPassword['kind'];
-    password: string;
+/** The limits and the access password of a link as typed. */
+interface Limits {
+    expiry: ExpiryInput;
+    files: CountInput;
+    bytes: BytesInput;
+    password: PasswordInput;
+}
+
+/** Returns the limits of link, or those that the site gives a new link. */
+function initialLimits(config: SystemConfig, link: FileRequest | null, timeZone: string): Limits {
+    const site = config.requests;
+    const policy = requestExpiryPolicy(site.allow_no_expiry);
+    if (link === null) {
+        return {
+            expiry: expiryInputOf(site.default_expiry_days === 0 ? null : site.default_expiry_days, policy),
+            files: countInputOf(site.max_files, site.max_files),
+            bytes: bytesInput(site.max_file_bytes, site.max_file_bytes),
+            password: { on: true, password: '' },
+        };
+    }
+    return {
+        expiry: expiryInputAt(link.expires_at, policy, timeZone),
+        files: countInputOf(link.max_files, site.max_files),
+        bytes: bytesInput(link.max_file_bytes, site.max_file_bytes),
+        password: { on: link.has_password, password: '' },
+    };
 }
 
 /**
- * The creation of a file request link (/requests/new) over the list: title,
- * note, expiry, limits, owner, encryption, access password and members.
+ * The creation of a file request link (/requests/new) over the list: the
+ * title, the note, the limits with the defaults of the site, the
+ * encryption, the owner and the members. Only the title must be typed, and
+ * the access password unless it is turned off.
  */
 export function NewRequestDialog() {
     const config = useSystemConfig();
@@ -167,77 +191,77 @@ function RequestForm({
     // someone else ends in 412 instead of being overwritten.
     const [base] = useState(() => (link === undefined ? null : { link, etag }));
     const editing = base !== null;
-    const [form, setForm] = useState<FormState>(() => ({
-        title: base?.link.title ?? '',
-        note: base?.link.note ?? '',
-        expiry: editing ? KEEP : DEFAULT,
-        custom: EMPTY_DATE_TIME,
-        files: limitInput(editing ? 'keep' : 'default'),
-        bytes: limitInput(editing ? 'keep' : 'default'),
-        serverEncryption: base?.link.server_encryption ?? serverEncryptionDefault(policy),
-        e2e: base?.link.e2e ?? false,
-        passwordMode: editing ? 'keep' : 'set',
-        password: '',
-    }));
+    const [title, setTitle] = useState(base?.link.title ?? '');
+    const [note, setNote] = useState(base?.link.note ?? '');
+    const [start] = useState(() => initialLimits(config, base?.link ?? null, me.timezone));
+    const [limits, setLimits] = useState(start);
+    const [serverOn, setServerOn] = useState(base?.link.server_encryption ?? serverEncryptionDefault(policy));
+    const [e2eChoice, setE2eChoice] = useState(base?.link.e2e ?? false);
     const [destination, setDestination] = useState<Destination>({ kind: 'mine' });
     const [users, setUsers] = useState<PickedUser[]>([]);
     const [memberGroups, setMemberGroups] = useState<PickedGroup[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const [touched, setTouched] = useState(false);
-    const set = (patch: Partial<FormState>) => setForm(f => ({ ...f, ...patch }));
+    const [submitted, setSubmitted] = useState(false);
+    const titleId = useId();
+    const noteId = useId();
+    const set = (patch: Partial<Limits>) => setLimits(l => ({ ...l, ...patch }));
 
     const close = () =>
         navigate(base !== null ? { pathname: `/requests/${base.link.id}`, search } : { pathname: '/requests', search });
 
-    const customAt = form.expiry === 'custom' ? readDateTime(form.custom, me.timezone) : null;
-    const dateProblem = customAt instanceof Date ? requestExpiryProblem(customAt, clock) : null;
-    const expiry = expiryValue(form.expiry, customAt, dateProblem === null);
-    const maxFiles = filesLimit(form.files);
-    const maxFileBytes = bytesLimit(form.bytes);
-    const password: RequestPassword | null =
-        form.passwordMode === 'set'
-            ? form.password === '' || [...form.password].length > MAX_ACCESS_PASSWORD
-                ? null
-                : { kind: 'set', value: form.password }
-            : { kind: form.passwordMode };
+    // Users other than administrators stay within the limits of the site.
+    const maxFiles = admin ? MAX_REQUEST_FILES : site.max_files;
+    const maxBytes = admin ? Number.MAX_SAFE_INTEGER : site.max_file_bytes;
+    const expiryPolicy = requestExpiryPolicy(site.allow_no_expiry);
+    const same = {
+        expiry: sameExpiry(limits.expiry, start.expiry),
+        files: sameCount(limits.files, start.files),
+        bytes: sameBytes(limits.bytes, start.bytes),
+    };
+    const expiry = same.expiry ? undefined : readExpiry(limits.expiry, expiryPolicy, me.timezone, clock);
+    const files = same.files ? undefined : limits.files.on ? wholeNumber(limits.files.count, 1, maxFiles) : null;
+    const bytes = same.bytes ? undefined : limits.bytes.on ? readBytes(limits.bytes, maxBytes) : null;
+    const password = limits.password;
+    const hadPassword = base?.link.has_password ?? false;
     const memberCount = users.length + memberGroups.length;
     const ownerIsMember =
         !editing &&
         ((destination.kind === 'mine' && users.some(u => u.id === me.id)) ||
             (destination.kind === 'group' && memberGroups.some(g => g.id === destination.groupId)));
     const values: RequestFormValues | null =
-        validTitle(form.title) &&
-        textLength(form.note) <= MAX_REQUEST_NOTE &&
-        expiry !== null &&
-        maxFiles !== null &&
-        maxFileBytes !== null &&
-        password !== null &&
+        validTitle(title) &&
+        textLength(note) <= MAX_REQUEST_NOTE &&
+        typeof expiry !== 'string' &&
+        (files !== null || !limits.files.on) &&
+        (bytes !== null || !limits.bytes.on) &&
+        passwordProblem(password, hadPassword) === null &&
         !ownerIsMember
             ? {
-                  title: form.title,
-                  note: form.note,
+                  title,
+                  note,
                   expiry,
-                  maxFiles,
-                  maxFileBytes,
-                  serverEncryption:
-                      policy === 'unavailable' ? undefined : serverEncryptionValue(policy, form.serverEncryption),
-                  password,
+                  maxFiles: files,
+                  maxFileBytes: bytes,
+                  serverEncryption: policy === 'unavailable' ? undefined : serverEncryptionValue(policy, serverOn),
+                  password: !password.on
+                      ? hadPassword
+                          ? null
+                          : undefined
+                      : password.password === ''
+                        ? undefined
+                        : password.password,
               }
             : null;
-    const noPassword =
-        base !== null
-            ? form.passwordMode === 'remove' || (form.passwordMode === 'keep' && !base.link.has_password)
-            : form.passwordMode !== 'set';
     const errors = formErrors(t, error, lang);
     const titleError =
-        touched && !validTitle(form.title) ? t('requests.form.titleInvalid', { limit: MAX_REQUEST_TITLE }) : null;
-    const noteError =
-        textLength(form.note) > MAX_REQUEST_NOTE ? t('validation.tooLong', { limit: MAX_REQUEST_NOTE }) : null;
-    const generalError = error !== null && Object.keys(errors).length === 0 ? errorMessage(t, error) : null;
+        touched && !validTitle(title) ? t('requests.form.titleInvalid', { limit: MAX_REQUEST_TITLE }) : null;
+    const noteError = textLength(note) > MAX_REQUEST_NOTE ? t('validation.tooLong', { limit: MAX_REQUEST_NOTE }) : null;
+    const generalError = error !== null && !SHOWN_FIELDS.some(f => f in errors) ? errorMessage(t, error) : null;
 
     // The link uses E2E: chosen, or required by the site; a link that has it keeps it while the site cannot offer it.
-    const e2eOn = e2ePolicy === 'unavailable' ? (base?.link.e2e ?? false) : e2ePolicy === 'required' || form.e2e;
+    const e2eOn = e2ePolicy === 'unavailable' ? (base?.link.e2e ?? false) : e2ePolicy === 'required' || e2eChoice;
 
     // The key of a link that becomes end to end, made with the unlocked E2E key; null when the user stops.
     const linkKey = async (recipients: () => Promise<LinkRecipients>) => {
@@ -256,6 +280,7 @@ function RequestForm({
 
     const submit = async () => {
         setTouched(true);
+        setSubmitted(true);
         if (values === null) {
             return;
         }
@@ -332,44 +357,11 @@ function RequestForm({
         }
     };
 
-    const keepExpiryLabel =
-        base === null
-            ? ''
-            : base.link.expires_at === null
-              ? t('requests.form.keepNoExpiry')
-              : t('requests.form.keepExpiry', { at: formatDetailDateTime(base.link.expires_at, lang, me.timezone) });
-    const defaultExpiryLabel = t('requests.form.siteDefault', {
-        value:
-            site.default_expiry_days === 0
-                ? t('limits.noExpiry')
-                : t('limits.days', { count: site.default_expiry_days }),
-    });
-    const limitLabel = (kind: 'files' | 'bytes'): string => {
-        if (base === null) {
-            return t('requests.form.siteDefault', {
-                value:
-                    kind === 'files'
-                        ? t('requests.files', { count: site.max_files, value: formatNumber(site.max_files, lang) })
-                        : formatBytes(site.max_file_bytes, lang),
-            });
-        }
-        const v = kind === 'files' ? base.link.max_files : base.link.max_file_bytes;
-        if (v === null) {
-            return t('requests.form.keepUnlimited');
-        }
-        return t('requests.form.keepValue', {
-            value:
-                kind === 'files'
-                    ? t('requests.files', { count: v, value: formatNumber(v, lang) })
-                    : formatBytes(v, lang),
-        });
-    };
-
     return (
         <>
             <Dialog
                 open
-                wide
+                size='xl'
                 title={editing ? t('requests.form.editTitle') : t('requests.form.newTitle')}
                 onClose={close}
                 onSubmit={e => {
@@ -385,156 +377,151 @@ function RequestForm({
                     </>
                 }
             >
-                <TextField
-                    label={t('requests.form.title')}
-                    value={form.title}
-                    required
-                    autoComplete='off'
-                    dir='auto'
-                    onChange={e => set({ title: e.currentTarget.value })}
-                    onBlur={() => setTouched(true)}
-                    description={t('requests.form.titleHelp')}
-                    error={titleError ?? errors.title ?? null}
-                />
-                <TextAreaField
-                    label={t('requests.form.note')}
-                    value={form.note}
-                    rows={4}
-                    dir='auto'
-                    onChange={e => set({ note: e.currentTarget.value })}
-                    description={t('requests.form.noteHelp', {
-                        length: formatNumber(textLength(form.note), lang),
-                        limit: formatNumber(MAX_REQUEST_NOTE, lang),
-                    })}
-                    error={noteError ?? errors.note ?? null}
-                />
-                <ExpiryField
-                    policy={requestExpiryPolicy(site.allow_no_expiry)}
-                    code={form.expiry}
-                    onCode={code => set({ expiry: code })}
-                    custom={form.custom}
-                    onCustom={custom => set({ custom })}
-                    timeZone={me.timezone}
-                    required={false}
-                    extra={[
-                        editing
-                            ? { value: KEEP, label: keepExpiryLabel }
-                            : { value: DEFAULT, label: defaultExpiryLabel },
-                    ]}
-                    error={
-                        dateProblem === 'tooSoon'
-                            ? t('limits.tooSoon')
-                            : dateProblem === 'tooLate'
-                              ? t('limits.tooLate', { count: MAX_REQUEST_EXPIRY_DAYS })
-                              : (errors.expiry ?? null)
-                    }
-                />
-                <RequestLimitField
-                    kind='files'
-                    name='max-files'
-                    legend={t('requests.form.maxFiles')}
-                    value={form.files}
-                    onChange={files => set({ files })}
-                    first={{ mode: editing ? 'keep' : 'default', label: limitLabel('files') }}
-                    allowUnlimited={admin}
-                    error={
-                        form.files.mode === 'value' && maxFiles === null && form.files.amount !== ''
-                            ? t('requests.form.filesInvalid')
-                            : (errors.max_files ?? null)
-                    }
-                />
-                <RequestLimitField
-                    kind='bytes'
-                    name='max-file-bytes'
-                    legend={t('requests.form.maxFileBytes')}
-                    value={form.bytes}
-                    onChange={bytes => set({ bytes })}
-                    first={{ mode: editing ? 'keep' : 'default', label: limitLabel('bytes') }}
-                    allowUnlimited={admin}
-                    error={
-                        form.bytes.mode === 'value' && maxFileBytes === null && form.bytes.amount !== ''
-                            ? t('requests.form.bytesInvalid')
-                            : (errors.max_file_bytes ?? null)
-                    }
-                />
-                {!admin && <p className='text-xs text-muted'>{t('requests.form.limitsNote')}</p>}
-                {!editing && (
-                    <DestinationField
-                        value={destination}
-                        onChange={setDestination}
-                        groups={groups}
-                        canShared={hasPermission(me, 'shared.manage')}
+                <FieldRow label={t('requests.form.title')} htmlFor={titleId}>
+                    <input
+                        id={titleId}
+                        className={INPUT}
+                        data-autofocus
+                        value={title}
+                        required
+                        autoComplete='off'
+                        dir='auto'
+                        aria-invalid={(titleError ?? errors.title ?? null) !== null || undefined}
+                        aria-describedby={`${titleId}-help`}
+                        onChange={e => setTitle(e.currentTarget.value)}
+                        onBlur={() => setTouched(title !== '')}
                     />
-                )}
-                {(policy !== 'unavailable' || e2ePolicy !== 'unavailable') && (
-                    <fieldset className='space-y-2'>
-                        <legend className='mb-1 text-sm font-medium text-ink'>{t('requests.form.encryption')}</legend>
-                        <ServerEncryptionField
-                            policy={policy}
-                            checked={form.serverEncryption}
-                            onChange={serverEncryption => set({ serverEncryption })}
+                    <Help id={`${titleId}-help`} error={titleError ?? errors.title}>
+                        {t('requests.form.titleHelp')}
+                    </Help>
+                </FieldRow>
+                <FieldRow label={t('requests.form.note')} htmlFor={noteId} optional>
+                    <textarea
+                        id={noteId}
+                        className={INPUT}
+                        value={note}
+                        rows={2}
+                        dir='auto'
+                        aria-invalid={(noteError ?? errors.note ?? null) !== null || undefined}
+                        aria-describedby={`${noteId}-help`}
+                        onChange={e => setNote(e.currentTarget.value)}
+                    />
+                    <Help id={`${noteId}-help`} error={noteError ?? errors.note}>
+                        {t('requests.form.noteHelp', {
+                            length: formatNumber(textLength(note), lang),
+                            limit: formatNumber(MAX_REQUEST_NOTE, lang),
+                        })}
+                    </Help>
+                </FieldRow>
+                <FieldRow label={t('limits.label')}>
+                    <div className='flex flex-wrap items-start gap-x-6 gap-y-2'>
+                        <ExpiryLimit
+                            value={limits.expiry}
+                            onChange={expiry => set({ expiry })}
+                            policy={expiryPolicy}
+                            timeZone={me.timezone}
+                            required={!site.allow_no_expiry && start.expiry.on}
+                            submitted={submitted}
+                            unchanged={same.expiry}
+                            serverError={errors.expiry}
                         />
-                        <E2EField
-                            policy={e2ePolicy}
-                            checked={e2eOn}
-                            onChange={e2e => set({ e2e })}
-                            note={e2eOn ? t('requests.form.e2eNote') : null}
+                        <CountLimit
+                            label={t('requests.form.maxFiles')}
+                            value={limits.files}
+                            onChange={files => set({ files })}
+                            max={maxFiles}
+                            unit={t('requests.form.filesUnit')}
+                            required={!admin && start.files.on}
+                            submitted={submitted}
+                            unchanged={same.files}
+                            serverError={errors.max_files}
                         />
-                        {editing && <p className='text-xs text-muted'>{t('requests.form.encryptionLater')}</p>}
-                    </fieldset>
-                )}
-                <PasswordFields
-                    editing={editing}
-                    required={site.require_password}
-                    hasPassword={base?.link.has_password ?? false}
-                    mode={form.passwordMode}
-                    onMode={passwordMode => set({ passwordMode })}
-                    value={form.password}
-                    onValue={password => set({ password })}
-                    error={
-                        touched && form.passwordMode === 'set' && password === null
-                            ? form.password === ''
-                                ? t('validation.required')
-                                : t('validation.tooLong', { limit: MAX_ACCESS_PASSWORD })
-                            : (errors.password ?? null)
-                    }
-                />
-                {noPassword && <InlineAlert tone='warning'>{t('requests.form.noPasswordWarning')}</InlineAlert>}
-                {!editing && (
-                    <section className='space-y-3' aria-labelledby='request-members'>
-                        <h3 id='request-members' className='text-sm font-medium'>
-                            {t('requests.members.title')}
-                        </h3>
-                        <p className='text-xs text-muted'>{t('requests.members.help')}</p>
-                        <MemberList
-                            users={users}
-                            groups={memberGroups}
-                            onRemoveUser={u => setUsers(list => list.filter(x => x.id !== u.id))}
-                            onRemoveGroup={g => setMemberGroups(list => list.filter(x => x.id !== g.id))}
+                        <BytesLimit
+                            label={t('requests.form.maxFileBytes')}
+                            value={limits.bytes}
+                            onChange={bytes => set({ bytes })}
+                            max={maxBytes}
+                            tooLarge={t('requests.form.bytesAtMost', { limit: formatBytes(maxBytes, lang) })}
+                            required={!admin && start.bytes.on}
+                            submitted={submitted}
+                            unchanged={same.bytes}
+                            serverError={errors.max_file_bytes ?? null}
                         />
-                        {memberCount < MAX_REQUEST_MEMBERS ? (
-                            <MemberPicker
-                                onAddUser={u => setUsers(list => (list.some(x => x.id === u.id) ? list : [...list, u]))}
-                                onAddGroup={g =>
-                                    setMemberGroups(list => (list.some(x => x.id === g.id) ? list : [...list, g]))
-                                }
-                            />
+                        <PasswordLimit
+                            label={t('requests.form.password')}
+                            value={password}
+                            onChange={password => set({ password })}
+                            required={site.require_password && start.password.on}
+                            submitted={submitted}
+                            kept={hadPassword}
+                            serverError={errors.password ?? null}
+                        />
+                    </div>
+                    <p className='mt-1 text-sm text-muted'>
+                        {site.require_password && `${t('requests.form.passwordRequiredBySite')} `}
+                        {password.on ? (
+                            t('requests.form.passwordHelp')
                         ) : (
-                            <p className='text-sm text-muted'>
-                                {t('requests.members.tooMany', { limit: MAX_REQUEST_MEMBERS })}
-                            </p>
-                        )}
-                        {ownerIsMember && (
-                            <p className='text-xs font-medium text-danger' role='alert'>
-                                {t('errors.ownerCannotBeMember')}
-                            </p>
-                        )}
-                        {errors.members !== undefined && (
-                            <p className='text-xs font-medium text-danger' role='alert'>
-                                {errors.members}
-                            </p>
-                        )}
-                    </section>
+                            <span className='text-warning'>{t('requests.form.noPasswordWarning')}</span>
+                        )}{' '}
+                        {!admin && t('requests.form.limitsNote')}
+                    </p>
+                </FieldRow>
+                <EncryptionRow
+                    server={policy}
+                    serverOn={serverOn}
+                    onServer={setServerOn}
+                    e2e={e2ePolicy}
+                    e2eOn={e2eOn}
+                    onE2e={setE2eChoice}
+                    note={null}
+                    extra={[e2eOn && t('requests.form.e2eNote'), editing && t('requests.form.encryptionLater')]
+                        .filter(Boolean)
+                        .join(' ')}
+                />
+                {!editing && (
+                    <>
+                        <OwnerRow
+                            value={destination}
+                            onChange={setDestination}
+                            groups={groups}
+                            canShared={hasPermission(me, 'shared.manage')}
+                        />
+                        <FieldRow label={t('requests.members.title')} optional>
+                            <div className='space-y-3'>
+                                {memberCount > 0 && (
+                                    <MemberList
+                                        users={users}
+                                        groups={memberGroups}
+                                        onRemoveUser={u => setUsers(list => list.filter(x => x.id !== u.id))}
+                                        onRemoveGroup={g => setMemberGroups(list => list.filter(x => x.id !== g.id))}
+                                    />
+                                )}
+                                {memberCount < MAX_REQUEST_MEMBERS ? (
+                                    <MemberPicker
+                                        onAddUser={u =>
+                                            setUsers(list => (list.some(x => x.id === u.id) ? list : [...list, u]))
+                                        }
+                                        onAddGroup={g =>
+                                            setMemberGroups(list =>
+                                                list.some(x => x.id === g.id) ? list : [...list, g]
+                                            )
+                                        }
+                                    />
+                                ) : (
+                                    <p className='text-sm text-muted'>
+                                        {t('requests.members.tooMany', { limit: MAX_REQUEST_MEMBERS })}
+                                    </p>
+                                )}
+                                <p className='text-sm text-muted'>{t('requests.members.help')}</p>
+                                {(ownerIsMember || errors.members !== undefined) && (
+                                    <p className='text-sm font-medium text-danger' role='alert'>
+                                        {ownerIsMember ? t('errors.ownerCannotBeMember') : errors.members}
+                                    </p>
+                                )}
+                            </div>
+                        </FieldRow>
+                    </>
                 )}
                 {generalError !== null && (
                     <InlineAlert tone='danger' live>
@@ -547,89 +534,11 @@ function RequestForm({
     );
 }
 
-/** Returns the expiry of the form from its option, or null when the date entered cannot be used. */
-function expiryValue(code: string, customAt: Date | string | null, dateOk: boolean): RequestExpiry | null {
-    if (code === DEFAULT || code === KEEP) {
-        return { kind: code };
-    }
-    const choice = expiryFromCode(code);
-    if (choice === null) {
-        return null;
-    }
-    if (choice.kind === 'custom') {
-        return customAt instanceof Date && dateOk ? { kind: 'at', at: customAt } : null;
-    }
-    return choice;
-}
-
-/**
- * The access password: set one or not for a new link; keep, change or
- * remove it (or keep none and set one) for a link. While the site requires
- * one (required), a new link always gets one and none can be removed.
- */
-function PasswordFields({
-    editing,
-    required,
-    hasPassword,
-    mode,
-    onMode,
-    value,
-    onValue,
-    error,
-}: {
-    editing: boolean;
-    required: boolean;
-    hasPassword: boolean;
-    mode: RequestPassword['kind'];
-    onMode: (m: RequestPassword['kind']) => void;
-    value: string;
-    onValue: (v: string) => void;
-    error: string | null;
-}) {
-    const { t } = useTranslation();
-    const input = (
-        <TextField
-            label={editing && hasPassword ? t('requests.form.newPassword') : t('requests.form.password')}
-            type='password'
-            autoComplete='new-password'
-            value={value}
-            onChange={e => onValue(e.currentTarget.value)}
-            description={t('requests.form.passwordHelp')}
-            error={error}
-        />
-    );
-    if (!editing) {
-        return (
-            <div className='space-y-3'>
-                <Checkbox
-                    label={t('requests.form.passwordOn')}
-                    checked={mode === 'set'}
-                    disabled={required}
-                    description={required ? t('requests.form.passwordRequiredBySite') : undefined}
-                    onChange={e => onMode(e.currentTarget.checked ? 'set' : 'keep')}
-                />
-                {mode === 'set' && input}
-            </div>
-        );
-    }
+/** What a value means, or why it cannot be used, below its input. */
+function Help({ id, error, children }: { id: string; error: string | null | undefined; children: ReactNode }) {
     return (
-        <div className='space-y-3'>
-            <RadioGroup<RequestPassword['kind']>
-                legend={t('requests.form.password')}
-                name='request-password'
-                inline
-                value={mode}
-                onChange={onMode}
-                options={[
-                    { value: 'keep', label: hasPassword ? t('detail.passwordKeep') : t('detail.passwordNone') },
-                    { value: 'set', label: hasPassword ? t('detail.passwordChange') : t('detail.passwordSet') },
-                    ...(hasPassword && !required
-                        ? [{ value: 'remove' as const, label: t('detail.passwordRemove') }]
-                        : []),
-                ]}
-            />
-            {required && <p className='text-xs text-muted'>{t('requests.form.passwordRequiredBySite')}</p>}
-            {mode === 'set' && input}
-        </div>
+        <p id={id} className={`mt-1 text-sm ${error ? 'font-medium text-danger' : 'text-muted'}`}>
+            {error ?? children}
+        </p>
     );
 }

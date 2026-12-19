@@ -56,7 +56,7 @@ export default defineConfig({
     forbidOnly: true,
     retries: 0,
     reporter: [['list']],
-    use: { trace: 'retain-on-failure' },
+    use: { trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' } },
     projects: [
         ...browsers.flatMap(({ name, device }) => [
             ...projects(name, device, `${ROOT_URL}/`, { testIgnore: MOBILE_SPEC }),

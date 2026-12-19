@@ -53,13 +53,13 @@ export function ConfirmDialog({
             footer={
                 <>
                     <Button onClick={close}>{t('common.cancel')}</Button>
-                    <Button variant={danger ? 'danger' : 'primary'} busy={busy} onClick={() => void run()}>
+                    <Button variant={danger ? 'danger-solid' : 'primary'} busy={busy} onClick={() => void run()}>
                         {confirmLabel}
                     </Button>
                 </>
             }
         >
-            <div className='text-sm'>{children}</div>
+            <div className='text-base'>{children}</div>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {errorMessage(t, error)}

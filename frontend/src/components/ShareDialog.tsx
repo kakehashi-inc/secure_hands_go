@@ -13,12 +13,12 @@ import { mailtoHref, type LinkKind } from '../lib/share';
 import { useMe } from '../session/session';
 import { SITE_NAME } from '../site';
 import { Button, buttonClass } from './Button';
+import { CopyInput } from './CopyField';
 import { Dialog } from './Dialog';
-import { RadioGroup } from './Field';
 import { Icon } from './Icon';
 import { InlineAlert } from './InlineAlert';
 import { QrCode, saveQrImage } from './QrCode';
-import { INPUT } from './styles';
+import { Segmented } from './Segmented';
 
 /** Reports whether the browser can share url with another app. */
 function canShareUrl(url: string): boolean {
@@ -39,9 +39,10 @@ export interface ShareE2E {
 }
 
 /**
- * The share dialog of a file: its download page, direct download and
- * hotlink, with copying, a QR code, sharing with another app and a mail;
- * a user who may change the file creates its hotlink here. The password
+ * The share dialog of a file: the URL with copying, its kind (the download
+ * page, the direct download or the hotlink), a mail and sharing with
+ * another app, and beside them its QR code. A user who may change the file
+ * creates its hotlink here. The password
  * of the file is never part of what it shares. An end-to-end file shares
  * its download page with the file key in #k= only.
  */
@@ -52,8 +53,6 @@ export function ShareDialog({ file, e2e, onClose }: { file: FileItem; e2e?: Shar
     const urlId = useId();
     const [kind, setKind] = useState<LinkKind>('page');
     const [hotlinkUrl, setHotlinkUrl] = useState<string | null>(file.hotlink_url);
-    const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
-    const [qr, setQr] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<unknown>(null);
 
@@ -76,13 +75,6 @@ export function ShareDialog({ file, e2e, onClose }: { file: FileItem; e2e?: Shar
         ...(urls.direct !== null ? [{ value: 'direct' as const, label: t('share.kind.direct') }] : []),
         ...(urls.hotlink !== null ? [{ value: 'hotlink' as const, label: t('share.kind.hotlink') }] : []),
     ];
-
-    const doCopy = () => {
-        navigator.clipboard.writeText(url).then(
-            () => setCopy('copied'),
-            () => setCopy('failed')
-        );
-    };
 
     const createHotlink = async () => {
         setBusy(true);
@@ -111,80 +103,61 @@ export function ShareDialog({ file, e2e, onClose }: { file: FileItem; e2e?: Shar
     const mailto = mailtoHref(t('share.mailSubject', { site: SITE_NAME, name }), mailBody);
 
     return (
-        <Dialog open title={t('share.title', { name })} onClose={onClose} wide>
+        <Dialog open title={t('share.title', { name })} onClose={onClose} size='lg'>
             {e2e !== undefined && (
                 <InlineAlert tone={e2e.once ? 'warning' : 'info'}>
                     {e2e.once ? `${t('share.e2eKey')} ${t('share.e2eOnce')}` : t('share.e2eKey')}
                 </InlineAlert>
             )}
-            {options.length > 1 && (
-                <RadioGroup<LinkKind>
-                    legend={t('share.kindLegend')}
-                    name='share-kind'
-                    inline
-                    value={kind}
-                    options={options}
-                    onChange={v => {
-                        setKind(v);
-                        setCopy('idle');
-                    }}
-                />
-            )}
-            <div>
-                <label htmlFor={urlId} className='mb-1 block text-sm font-medium'>
-                    {t('share.url')}
-                </label>
-                <div className='flex gap-2'>
-                    <input
-                        id={urlId}
-                        readOnly
-                        value={url}
-                        dir='ltr'
-                        className={`${INPUT} font-mono`}
-                        onFocus={e => e.currentTarget.select()}
-                        spellCheck={false}
-                    />
-                    <Button variant='primary' icon='content_copy' onClick={doCopy}>
-                        {t('common.copy')}
-                    </Button>
+            <div className='flex flex-col gap-x-10 gap-y-6 md:flex-row'>
+                <div className='min-w-0 flex-1 space-y-4'>
+                    <div>
+                        <label htmlFor={urlId} className='mb-1 block text-base font-medium'>
+                            {t('share.url')}
+                        </label>
+                        <CopyInput id={urlId} value={url} variant='primary' />
+                    </div>
+                    {options.length > 1 && (
+                        <div role='radiogroup' aria-label={t('share.kindLegend')}>
+                            <Segmented<LinkKind> value={kind} options={options} onChange={setKind} />
+                        </div>
+                    )}
+                    {file.has_password && <InlineAlert tone='warning'>{t('share.passwordNote')}</InlineAlert>}
+                    <div className='flex flex-wrap gap-2'>
+                        <a href={mailto} className={buttonClass('secondary')}>
+                            <Icon name='mail' className='text-xl' />
+                            {t('share.mail')}
+                        </a>
+                        {canShareUrl(url) && (
+                            <Button
+                                icon='ios_share'
+                                onClick={() => {
+                                    navigator.share({ title: name, url }).catch(() => {});
+                                }}
+                            >
+                                {t('share.otherApps')}
+                            </Button>
+                        )}
+                        {canHotlink && (
+                            <Button icon='image' busy={busy} onClick={() => void createHotlink()}>
+                                {t('share.createHotlink')}
+                            </Button>
+                        )}
+                    </div>
                 </div>
-                <p role='status' className='mt-1 min-h-4 text-xs text-muted'>
-                    {copy === 'copied' ? t('common.copied') : copy === 'failed' ? t('common.copyFailed') : ''}
-                </p>
-            </div>
-            {file.has_password && <InlineAlert tone='warning'>{t('share.passwordNote')}</InlineAlert>}
-            <div className='flex flex-wrap gap-2'>
-                <Button icon='qr_code_2' aria-expanded={qr} onClick={() => setQr(q => !q)}>
-                    {t('share.qr')}
-                </Button>
-                {canShareUrl(url) && (
-                    <Button
-                        icon='ios_share'
-                        onClick={() => {
-                            navigator.share({ title: name, url }).catch(() => {});
-                        }}
-                    >
-                        {t('share.otherApps')}
-                    </Button>
-                )}
-                <a href={mailto} className={buttonClass('secondary')}>
-                    <Icon name='mail' className='text-lg' />
-                    {t('share.mail')}
-                </a>
-                {canHotlink && (
-                    <Button icon='image' busy={busy} onClick={() => void createHotlink()}>
-                        {t('share.createHotlink')}
-                    </Button>
+                {url !== '' && (
+                    <div className='flex flex-col items-center gap-2'>
+                        <QrCode text={url} label={t('share.qrLabel', { name })} />
+                        <Button
+                            variant='ghost'
+                            icon='download'
+                            onClick={() => void saveQrImage(url, `qr-${fileStem(name)}.png`)}
+                        >
+                            {t('share.saveQr')}
+                        </Button>
+                    </div>
                 )}
             </div>
-            {qr && url !== '' && (
-                <div className='flex flex-col items-center gap-3 rounded-md border border-line p-4'>
-                    <QrCode text={url} label={t('share.qrLabel', { name })} />
-                    <Button size='sm' icon='download' onClick={() => void saveQrImage(url, `qr-${fileStem(name)}.png`)}>
-                        {t('share.saveQr')}
-                    </Button>
-                </div>
-            )}
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {errorMessage(t, error)}

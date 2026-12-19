@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { UNKNOWN_SHARE, expectAccessible, expectNoSideScroll, watchPage } from './support';
+import { UNKNOWN_SHARE, expectAccessible, expectFitsEveryWidth, watchPage } from './support';
 
 // The download page of an unknown link answers 404, as its public API does.
 const PAGES: { path: string; heading: string; expected?: { errors: RegExp; responses: RegExp } }[] = [
     { path: 'login', heading: 'Log in' },
-    { path: `s/${UNKNOWN_SHARE.token}`, heading: 'Download file', expected: UNKNOWN_SHARE },
+    { path: `s/${UNKNOWN_SHARE.token}`, heading: 'This file is not available', expected: UNKNOWN_SHARE },
     { path: 'no/such/page', heading: 'Page not found' },
     { path: 'legal', heading: 'Open source licenses' },
 ];
@@ -29,17 +29,16 @@ for (const { path, heading, expected } of PAGES) {
             await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
             await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
                 'content',
-                colorScheme === 'dark' ? '#0b0f17' : '#f8fafc'
+                colorScheme === 'dark' ? '#17191e' : '#f5f6f8'
             );
             await expectAccessible(page);
         });
     }
 
-    test(`/${path} fits a 320 px wide screen`, async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 640 });
+    test(`/${path} fits every width from a phone to a large screen`, async ({ page }) => {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-        await expectNoSideScroll(page);
+        await expectFitsEveryWidth(page);
     });
 }
 
@@ -72,7 +71,7 @@ test('the theme follows a change of the OS preference', async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0b0f17');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#17191e');
 });
 
 test('a page after login opens the login page with next without asking the API', async ({ page }) => {

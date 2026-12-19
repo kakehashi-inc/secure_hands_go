@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { buttonClass } from './Button';
 import { Icon } from './Icon';
-import { FOCUS_RING } from './styles';
+import { ICON_BUTTON, MENU_ENTRY, POPUP } from './styles';
 
 /** An entry of a Menu. */
 export interface MenuItem {
@@ -10,20 +11,21 @@ export interface MenuItem {
     danger?: boolean;
 }
 
-const ENTRY = `flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-subtle ${FOCUS_RING}`;
-
 /**
  * A button that opens a short list of operations below it. The list
- * closes on a choice, on Escape (the focus returns to the button) and on a
- * click outside it.
+ * closes on a choice and on Escape (the focus returns to the button), and
+ * on a click outside it.
  */
 export function Menu({
     label,
-    icon = 'more_vert',
+    showLabel = false,
+    disabled = false,
     items,
 }: {
     label: string;
-    icon?: string;
+    /** Shows the label on the button, which is an icon otherwise. */
+    showLabel?: boolean;
+    disabled?: boolean;
     items: readonly MenuItem[];
 }) {
     const [open, setOpen] = useState(false);
@@ -62,28 +64,31 @@ export function Menu({
             <button
                 ref={button}
                 type='button'
-                aria-label={label}
-                title={label}
+                aria-label={showLabel ? undefined : label}
+                title={showLabel ? undefined : label}
                 aria-expanded={open}
                 aria-controls={panelId}
+                disabled={disabled}
                 onClick={() => setOpen(o => !o)}
-                className={`rounded-md p-1.5 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+                className={showLabel ? buttonClass() : ICON_BUTTON}
             >
-                <Icon name={icon} className='text-xl' />
+                {showLabel && label}
+                <Icon name={showLabel ? 'expand_more' : 'more_vert'} className={showLabel ? 'text-xl' : 'text-2xl'} />
             </button>
             {open && (
                 <ul
                     id={panelId}
                     aria-label={label}
-                    className='absolute right-0 z-30 mt-1 w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-1 shadow-lg'
+                    className={`absolute right-0 z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] p-1.5 ${POPUP}`}
                 >
                     {items.map(item => (
                         <li key={item.label}>
                             <button
                                 type='button'
-                                className={`${ENTRY} ${item.danger ? 'text-danger' : 'text-ink'}`}
+                                className={`${MENU_ENTRY} ${item.danger ? 'text-danger' : 'text-ink'}`}
                                 onClick={() => {
                                     setOpen(false);
+                                    button.current?.focus();
                                     item.onSelect();
                                 }}
                             >

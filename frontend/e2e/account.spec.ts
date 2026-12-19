@@ -17,16 +17,16 @@ import {
 
 test.use({ locale: 'en-US' });
 
-test('personal settings save the display name, the language and the theme', async ({ page, browser }) => {
+test('personal settings save the name, the theme, the time zone and the language', async ({ page, browser }) => {
     const user = await createUser(page.request, { prefix: 'prefs' });
     const context = await signedOutContext(browser, { locale: 'en-US', colorScheme: 'light' });
     const p = await context.newPage();
     const watch = await watchPage(p);
     await logIn(p, user);
     await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
-    await p.goto('account');
-    await expect(p).toHaveURL(/\/account\/preferences$/);
+    await p.goto('account/access');
     await expect(p.getByText('You do not belong to any group.')).toBeVisible();
+    await p.goto('account');
 
     const name = p.getByLabel('Display name');
     await name.fill('');
@@ -35,11 +35,16 @@ test('personal settings save the display name, the language and the theme', asyn
     await expect(p.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
     await expect(p.getByRole('button', { name: 'Hanako Test' })).toBeVisible();
 
+    // The theme follows the device until the user chooses one.
+    await expect(p.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+    await expect(p.locator('html')).toHaveAttribute('data-theme', 'light');
+    await p.emulateMedia({ colorScheme: 'dark' });
+    await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await p.emulateMedia({ colorScheme: 'light' });
     await p.getByRole('radio', { name: 'Dark' }).check();
     await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    await p.getByLabel('Search time zones').fill('tokyo');
-    await p.getByRole('listbox', { name: 'Time zone' }).selectOption('Asia/Tokyo');
+    await p.getByLabel('Time zone').selectOption('Asia/Tokyo');
     await expect.poll(async () => (await (await p.request.get('api/v1/me')).json()).timezone).toBe('Asia/Tokyo');
 
     // Every language other than ja and en is marked as machine translated
@@ -61,9 +66,22 @@ test('personal settings save the display name, the language and the theme', asyn
     await expect(p.getByLabel('言語', { exact: true }).locator('option[value="en"]')).toHaveText('English');
     await expect(p.locator('meta[name="sh-theme"]')).toHaveAttribute('content', 'dark');
     await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(p.getByLabel('表示名')).toHaveValue('Hanako Test');
+    await expect(p.getByLabel('名前')).toHaveValue('Hanako Test');
     await expectAccessible(p);
     await watch.expectClean();
+    await context.close();
+});
+
+test('a name that was just typed is saved also when the page is left at once', async ({ page, browser }) => {
+    const user = await createUser(page.request, { prefix: 'leaving' });
+    const context = await signedOutContext(browser, { locale: 'en-US' });
+    const p = await context.newPage();
+    await logIn(p, user);
+    await expect(p.getByRole('heading', { level: 1 })).toHaveText('Files');
+    await p.goto('account');
+    await p.getByLabel('Display name').fill('Left At Once');
+    await p.getByRole('link', { name: 'Logged-in devices' }).click();
+    await expect(p.getByRole('button', { name: 'Left At Once' })).toBeVisible();
     await context.close();
 });
 
@@ -90,7 +108,7 @@ test('a user without administration sees no administration and the forbidden pag
     await context.close();
 });
 
-test('the security page offers the email address change or its guidance and ends other sessions', async ({
+test('personal settings offer the email address change or its guidance and end other sessions', async ({
     page,
     browser,
 }) => {
@@ -103,14 +121,17 @@ test('the security page offers the email address change or its guidance and ends
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const p = await context.newPage();
     const watch = await watchPage(p);
-    await logIn(p, user, loginReturningTo(test.info(), 'account/security'));
-    await expect(p.getByRole('heading', { level: 2, name: 'Browser sessions' })).toBeVisible();
+    await logIn(p, user, loginReturningTo(test.info(), 'account'));
+    const email = p.getByRole('group', { name: 'Email address' });
+    await expect(email).toContainText(user.email);
     if (hasMail(test.info())) {
-        await expect(p.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+        await expect(email.getByRole('button', { name: 'Change' })).toBeVisible();
     } else {
-        await expect(p.getByText('Ask an administrator to change your email address.')).toBeVisible();
-        await expect(p.getByRole('button', { name: 'Change', exact: true })).toHaveCount(0);
+        await expect(email.getByText('Ask an administrator to change your email address.')).toBeVisible();
+        await expect(email.getByRole('button', { name: 'Change' })).toHaveCount(0);
     }
+    await p.getByRole('link', { name: 'Logged-in devices' }).click();
+    await expect(p.getByRole('heading', { level: 2, name: 'Browser sessions' })).toBeVisible();
     await expect(p.getByText('This browser', { exact: true }).filter({ visible: true })).toBeVisible();
     await p.getByRole('button', { name: 'Log out all other sessions' }).click();
     await p.getByRole('dialog').getByRole('button', { name: 'Log out all other sessions' }).click();
@@ -118,7 +139,7 @@ test('the security page offers the email address change or its guidance and ends
     await expect(p.getByRole('button', { name: 'Log out all other sessions' })).toHaveCount(0);
     await watch.expectClean();
 
-    await otherPage.goto('account/preferences');
+    await otherPage.goto('account');
     await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText('Log in');
     await context.close();
     await other.close();
@@ -130,15 +151,16 @@ test('a user changes the email address with the code sent to the new address', a
     const context = await signedOutContext(browser, { locale: 'en-US' });
     const p = await context.newPage();
     const watch = await watchPage(p);
-    await logIn(p, user, loginReturningTo(test.info(), 'account/security'));
-    await expect(p.getByRole('heading', { level: 2, name: 'Browser sessions' })).toBeVisible();
+    await logIn(p, user, loginReturningTo(test.info(), 'account'));
+    const email = p.getByRole('group', { name: 'Email address' });
+    await expect(email).toContainText(user.email);
     await (await apiSession(p.request, user.password)).reauth();
 
     const next = uniqueEmail('email-changed');
-    await p.getByRole('button', { name: 'Change', exact: true }).click();
+    await email.getByRole('button', { name: 'Change' }).click();
     await p.getByLabel('New email address').fill(next);
     await p.getByRole('button', { name: 'Send verification code' }).click();
-    await expect(p.getByText(`A verification code has been sent to ${next}.`)).toBeVisible();
+    await expect(p.getByRole('dialog').getByText(`A verification code has been sent to ${next}.`)).toBeVisible();
     let code = '';
     await expect
         .poll(() => {
@@ -153,9 +175,8 @@ test('a user changes the email address with the code sent to the new address', a
     await p.getByLabel('Verification code').fill(fullWidth(code));
     await p.getByRole('button', { name: 'Confirm and change' }).click();
     await expect(p.getByText('Your email address has been changed')).toBeVisible();
-    await expect(p.getByText(next, { exact: true }).first()).toBeVisible();
-    await expect(p.getByLabel('Verification code')).toHaveCount(0);
-    await expect(p.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+    await expect(p.getByRole('dialog')).toBeHidden();
+    await expect(email.getByText(next, { exact: true })).toBeVisible();
     await watch.expectClean();
     await context.close();
 });

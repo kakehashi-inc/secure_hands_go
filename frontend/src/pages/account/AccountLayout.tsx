@@ -1,38 +1,29 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';
-import { FOCUS_RING } from '../../components/styles';
-
-function tabClass({ isActive }: { isActive: boolean }): string {
-    return (
-        `-mb-px inline-flex items-center border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap ${FOCUS_RING} ` +
-        (isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink')
-    );
-}
+import { TAB_LIST, tabClass } from '../../components/styles';
 
 /** The heading and the tabs of the personal settings around their pages. */
 export function AccountLayout() {
     const { t } = useTranslation();
+    const tabs = [
+        { to: '/account', text: t('page.settings') },
+        { to: '/account/sessions', text: t('page.sessions') },
+        { to: '/account/e2e', text: t('page.e2e') },
+        { to: '/account/access', text: t('page.access') },
+    ];
     return (
         <>
             <PageHeader title={t('page.account')} />
-            <nav aria-label={t('account.tabs')} className='mb-6 overflow-x-auto border-b border-line'>
-                <ul className='flex gap-2'>
-                    <li>
-                        <NavLink to='/account/preferences' className={tabClass}>
-                            {t('page.preferences')}
-                        </NavLink>
-                    </li>
-                    <li>
-                        <NavLink to='/account/security' className={tabClass}>
-                            {t('page.security')}
-                        </NavLink>
-                    </li>
-                    <li>
-                        <NavLink to='/account/e2e' className={tabClass}>
-                            {t('page.e2e')}
-                        </NavLink>
-                    </li>
+            <nav aria-label={t('account.tabs')} className='mb-6'>
+                <ul className={TAB_LIST}>
+                    {tabs.map(tab => (
+                        <li key={tab.to} className='flex'>
+                            <NavLink to={tab.to} end className={({ isActive }) => tabClass(isActive)}>
+                                {tab.text}
+                            </NavLink>
+                        </li>
+                    ))}
                 </ul>
             </nav>
             <Outlet />

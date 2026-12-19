@@ -8,7 +8,7 @@ import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { E2EStatusBadge } from '../../components/E2EStatusBadge';
 import { LoadError, Skeleton } from '../../components/Loading';
-import { CARD } from '../../components/styles';
+import { Section } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
 import { createGeneration, ensureGeneration, fetchKeyring, shareGroupKey, waitingMembers } from '../../e2e/groupKeys';
 import { useUnlocked } from '../../e2e/keyState';
@@ -51,11 +51,11 @@ function GroupKeyDetail({ group }: { group: MyGroup }) {
         }
     };
     return (
-        <div className='mt-3 space-y-3 border-t border-line pt-3'>
-            <p className='text-xs text-muted'>
+        <div className='mt-3 space-y-3 rounded-md bg-subtle p-4'>
+            <p className='text-sm text-muted'>
                 {t('e2e.groups.generations', { n: formatNumber(data.generations.length, i18n.language) })}
             </p>
-            <ul className='space-y-1 text-sm'>
+            <ul className='space-y-1 text-base'>
                 {data.members.map(m => (
                     <li key={m.id} className='flex flex-wrap items-center gap-2'>
                         <span className='break-all' dir='auto'>
@@ -94,9 +94,9 @@ function GroupKeyDetail({ group }: { group: MyGroup }) {
                     </Button>
                 )}
             </div>
-            {unlocked === null && <p className='text-xs text-muted'>{t('e2e.key.unlockFirst')}</p>}
+            {unlocked === null && <p className='text-sm text-muted'>{t('e2e.key.unlockFirst')}</p>}
             {unlocked !== null && current !== null && !holds && (
-                <p className='text-xs text-muted'>{t('e2e.groups.notHolder')}</p>
+                <p className='text-sm text-muted'>{t('e2e.groups.notHolder')}</p>
             )}
             <ConfirmDialog
                 open={rekeying}
@@ -126,21 +126,21 @@ export function GroupKeysSection() {
     } else if (data === undefined) {
         body = <Skeleton lines={2} />;
     } else if (data.items.length === 0) {
-        body = <p className='text-sm text-muted'>{t('preferences.noGroups')}</p>;
+        body = <p className='text-base text-muted'>{t('preferences.noGroups')}</p>;
     } else {
         body = (
-            <ul className='space-y-3'>
+            <ul className='divide-y divide-line'>
                 {data.items.map(g => (
-                    <li key={g.id} className='rounded-md border border-line p-4' data-testid='group-key'>
+                    <li key={g.id} className='py-4 first:pt-0 last:pb-0' data-testid='group-key'>
                         <div className='flex flex-wrap items-start justify-between gap-2'>
                             <div className='min-w-0 space-y-1'>
-                                <p className='font-medium break-words' dir='auto'>
+                                <p className='font-medium wrap-anywhere' dir='auto'>
                                     {g.name}
                                 </p>
-                                <p className='font-mono text-xs break-all text-muted'>
+                                <p className='font-mono text-sm break-all text-muted'>
                                     {g.e2e_key === null ? t('groups.noGroupKey') : g.e2e_key.fingerprint}
                                 </p>
-                                <p className='text-xs text-muted'>
+                                <p className='text-sm text-muted'>
                                     {t('e2e.groups.holders', { n: formatNumber(g.e2e_key_holders, i18n.language) })}
                                 </p>
                                 {g.e2e_rekey_suggested_at !== null && (
@@ -164,10 +164,8 @@ export function GroupKeysSection() {
         );
     }
     return (
-        <section className={`space-y-4 p-5 ${CARD}`}>
-            <h2 className='text-lg font-semibold'>{t('e2e.groups.title')}</h2>
-            <p className='text-sm text-muted'>{t('e2e.groups.text')}</p>
+        <Section title={t('e2e.groups.title')} description={t('e2e.groups.text')}>
             {body}
-        </section>
+        </Section>
     );
 }

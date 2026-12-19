@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { PERMISSIONS, type SettingDefinition } from '../../../api/types';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
-import { Checkbox, EMAIL_INPUT, SelectField, TextAreaField, TextField } from '../../../components/Field';
+import { EMAIL_INPUT, Checkbox } from '../../../components/Field';
 import { LanguageOption } from '../../../components/LanguageOption';
-import { INPUT } from '../../../components/styles';
-import { TimezonePicker } from '../../../components/TimezonePicker';
+import { CONTROL_HEIGHT, INPUT, INPUT_INLINE } from '../../../components/styles';
+import { TimezoneSelect } from '../../../components/TimezonePicker';
 import { formatBytes, formatNumber } from '../../../i18n/format';
 import { LANGUAGES } from '../../../i18n/languages';
 import { choiceLabel, settingHelp, settingLabel } from '../../../lib/settingLabels';
 import { BYTE_UNITS, requirementOf, type ByteUnit, type InputValue, type Requirement } from '../../../lib/settingsForm';
 import { FooterLinksField } from './FooterLinksField';
+import { SettingCheckRow, SettingRow, describedBy, type SettingRowProps } from './SettingRow';
 
 /** The setting whose choices are the languages of the site. */
 const LANGUAGE_KEY = 'site.default_language';
@@ -35,31 +36,22 @@ export interface SettingFieldProps {
     disabled?: boolean;
 }
 
-/** The mark of how a setting is required. */
-function RequirementBadge({ requirement }: { requirement: Requirement }) {
+/** Returns how a setting is required, as text. */
+function useRequirementText(requirement: Requirement): string {
     const { t } = useTranslation();
-    let text: string;
     switch (requirement.kind) {
         case 'required':
-            text = t('adminSettings.required');
-            break;
+            return t('adminSettings.required');
         case 'optional':
-            text = t('adminSettings.optional');
-            break;
+            return t('common.optional');
         case 'when':
-            text =
-                requirement.key === 'smtp.auth' && requirement.value === 'true'
-                    ? t('adminSettings.requiredWithAuth')
-                    : t('adminSettings.requiredWhen', {
-                          setting: settingLabel(t, requirement.key),
-                          value: requirement.value,
-                      });
+            return requirement.key === 'smtp.auth' && requirement.value === 'true'
+                ? t('adminSettings.requiredWithAuth')
+                : t('adminSettings.requiredWhen', {
+                      setting: settingLabel(t, requirement.key),
+                      value: requirement.value,
+                  });
     }
-    return (
-        <span className='ml-2 align-middle'>
-            <Badge tone={requirement.kind === 'optional' ? 'neutral' : 'warning'}>{text}</Badge>
-        </span>
-    );
 }
 
 /** The range and the default of def as one line, or null when there is nothing to say. */
@@ -90,12 +82,12 @@ function useRangeText(def: SettingDefinition): string | null {
 }
 
 /**
- * The input of one setting of the definition, chosen by its kind: a check
- * box, a number, a size with its unit, a choice, a time zone, a text or a
- * list, the footer links, the permissions of new users, or a secret that
- * is never shown. Its label is the name of the setting; under it go the
- * explanation, the range and the default, the note of a setting that takes
- * effect after a restart, and note.
+ * The row of one setting of the definition, with the input of its kind: a
+ * check box, a number, a size with its unit, a choice, a time zone, a text
+ * or a list, the footer links, the permissions of new users, or a secret
+ * that is never shown. The range and the default go beside a short input
+ * and below a wide one, with the explanation, the note of a setting that
+ * takes effect after a restart, and note.
  */
 export function SettingField({
     def,
@@ -110,71 +102,70 @@ export function SettingField({
 }: SettingFieldProps) {
     const { t } = useTranslation();
     const id = useId();
-    const help = settingHelp(t, def.key);
     const range = useRangeText(def);
-    const name = settingLabel(t, def.key);
     const requirement = requirementOf(def);
-    const label = (
-        <>
-            {name}
-            {(showRequirement || requirement.kind === 'required') && <RequirementBadge requirement={requirement} />}
-        </>
-    );
-    const lines = [help, range, def.restart_required ? t('adminSettings.restartRequired') : undefined].filter(
-        (s): s is string => s !== undefined && s !== null
-    );
-    const description =
-        lines.length > 0 || note !== undefined ? (
-            <>
-                {lines.map(line => (
-                    <span key={line} className='block'>
-                        {line}
-                    </span>
-                ))}
-                {note !== undefined && <span className='block'>{note}</span>}
-            </>
-        ) : undefined;
+    const requirementText = useRequirementText(requirement);
+    // Short inputs leave room for the range at their right.
+    const short =
+        input.kind === 'bool' ||
+        input.kind === 'bytes' ||
+        (input.kind === 'text' && (def.type === 'int' || def.type === 'enum'));
+    const texts = [
+        settingHelp(t, def.key),
+        short ? undefined : (range ?? undefined),
+        def.restart_required ? t('adminSettings.restartRequired') : undefined,
+        note,
+    ].filter(v => v !== undefined);
+    const row: SettingRowProps = {
+        id,
+        name: settingLabel(t, def.key),
+        mark: showRequirement || requirement.kind === 'required' ? requirementText : undefined,
+        aside: short ? range : null,
+        help:
+            texts.length > 0
+                ? texts.map((text, i) => (
+                      <span key={i}>
+                          {i > 0 && ' '}
+                          {text}
+                      </span>
+                  ))
+                : undefined,
+        error,
+    };
+    const control = {
+        id,
+        disabled,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': describedBy(row),
+    };
 
     switch (input.kind) {
         case 'bool':
             return (
-                <div>
-                    <Checkbox
-                        label={label}
-                        description={description}
-                        checked={input.value}
-                        disabled={disabled}
-                        onChange={e => onChange({ kind: 'bool', value: e.currentTarget.checked })}
-                    />
-                    {error && <p className='mt-1 text-xs font-medium text-danger'>{error}</p>}
-                </div>
+                <SettingCheckRow
+                    {...row}
+                    checked={input.value}
+                    disabled={disabled}
+                    onChecked={value => onChange({ kind: 'bool', value })}
+                />
             );
         case 'bytes':
             return (
-                <fieldset disabled={disabled}>
-                    <legend className='mb-1 text-sm font-medium text-ink'>{label}</legend>
-                    <div className='flex max-w-xs gap-2'>
-                        <label htmlFor={`${id}-amount`} className='sr-only'>
-                            {t('adminSettings.amount')}
-                        </label>
+                <SettingRow {...row}>
+                    <div className='flex gap-2'>
                         <input
-                            id={`${id}-amount`}
-                            className={INPUT}
+                            {...control}
+                            aria-label={t('adminSettings.amount')}
+                            className={`${INPUT_INLINE} w-28 text-right`}
                             inputMode='decimal'
                             autoComplete='off'
                             value={input.amount}
-                            aria-invalid={error ? true : undefined}
-                            aria-describedby={[description ? `${id}-desc` : '', error ? `${id}-err` : '']
-                                .filter(Boolean)
-                                .join(' ')}
                             onChange={e => onChange({ ...input, amount: e.currentTarget.value })}
                         />
-                        <label htmlFor={`${id}-unit`} className='sr-only'>
-                            {t('adminSettings.unit')}
-                        </label>
                         <select
-                            id={`${id}-unit`}
-                            className={`${INPUT} w-24`}
+                            aria-label={t('adminSettings.unit')}
+                            disabled={disabled}
+                            className={INPUT_INLINE}
                             value={input.unit}
                             onChange={e => onChange({ ...input, unit: e.currentTarget.value as ByteUnit })}
                         >
@@ -185,38 +176,23 @@ export function SettingField({
                             ))}
                         </select>
                     </div>
-                    {description !== undefined && (
-                        <p id={`${id}-desc`} className='mt-1 text-xs text-muted'>
-                            {description}
-                        </p>
-                    )}
-                    {error && (
-                        <p id={`${id}-err`} className='mt-1 text-xs font-medium text-danger'>
-                            {error}
-                        </p>
-                    )}
-                </fieldset>
+                </SettingRow>
             );
         case 'links':
             return (
-                <FooterLinksField
-                    legend={label}
-                    description={description}
-                    links={input.value}
-                    error={error}
-                    onChange={value => onChange({ kind: 'links', value })}
-                />
+                <SettingRow {...row}>
+                    <FooterLinksField links={input.value} onChange={value => onChange({ kind: 'links', value })} />
+                </SettingRow>
             );
         case 'permissions':
             return (
-                <fieldset disabled={disabled}>
-                    <legend className='mb-1 text-sm font-medium text-ink'>{label}</legend>
-                    {description !== undefined && <p className='mb-2 text-xs text-muted'>{description}</p>}
-                    <div className='grid gap-2 sm:grid-cols-2'>
+                <SettingRow {...row}>
+                    <div className='grid w-full gap-x-6 gap-y-2 pt-2 sm:grid-cols-2'>
                         {PERMISSIONS.map(p => (
                             <Checkbox
                                 key={p}
                                 label={t(`permissions.${p}`)}
+                                disabled={disabled}
                                 checked={input.value.includes(p)}
                                 onChange={e =>
                                     onChange({
@@ -229,139 +205,119 @@ export function SettingField({
                             />
                         ))}
                     </div>
-                    {error && <p className='mt-1 text-xs font-medium text-danger'>{error}</p>}
-                </fieldset>
+                </SettingRow>
             );
         case 'secret':
-            return (
-                <SecretField label={label} description={description} input={input} onChange={onChange} error={error} />
-            );
+            return <SecretRow row={row} input={input} onChange={onChange} />;
         case 'list':
         case 'json':
             return (
-                <TextAreaField
-                    label={label}
-                    description={description}
-                    error={error}
-                    rows={input.kind === 'list' ? 3 : 4}
-                    className='font-mono'
-                    spellCheck={false}
-                    disabled={disabled}
-                    value={input.value}
-                    onChange={e => onChange({ kind: input.kind, value: e.currentTarget.value })}
-                />
+                <SettingRow {...row} single>
+                    <textarea
+                        {...control}
+                        className={`${INPUT} font-mono`}
+                        rows={input.kind === 'list' ? 2 : 4}
+                        spellCheck={false}
+                        value={input.value}
+                        onChange={e => onChange({ kind: input.kind, value: e.currentTarget.value })}
+                    />
+                </SettingRow>
             );
         case 'text':
             break;
     }
+    const setText = (value: string) => onChange({ kind: 'text', value });
     if (def.type === 'enum') {
         const options = (def.enum ?? []).filter(v => choices === undefined || choices.includes(v));
         return (
-            <SelectField
-                label={label}
-                description={description}
-                error={error}
-                disabled={disabled}
-                value={input.value}
-                onChange={e => onChange({ kind: 'text', value: e.currentTarget.value })}
-                fieldClassName='max-w-md'
-            >
-                {options.map(v => {
-                    const language = def.key === LANGUAGE_KEY ? LANGUAGES.find(l => l.code === v) : undefined;
-                    return language !== undefined ? (
-                        <LanguageOption key={v} language={language} />
-                    ) : (
-                        <option key={v} value={v}>
-                            {choiceLabel(t, def.key, v)}
-                        </option>
-                    );
-                })}
-            </SelectField>
+            <SettingRow {...row} single>
+                <select
+                    {...control}
+                    className={INPUT_INLINE}
+                    value={input.value}
+                    onChange={e => setText(e.currentTarget.value)}
+                >
+                    {options.map(v => {
+                        const language = def.key === LANGUAGE_KEY ? LANGUAGES.find(l => l.code === v) : undefined;
+                        return language !== undefined ? (
+                            <LanguageOption key={v} language={language} />
+                        ) : (
+                            <option key={v} value={v}>
+                                {choiceLabel(t, def.key, v)}
+                            </option>
+                        );
+                    })}
+                </select>
+            </SettingRow>
         );
     }
     if (def.key === TIMEZONE_KEY) {
         return (
-            <div className='max-w-md'>
-                <TimezonePicker
-                    label={name}
-                    value={input.value}
-                    onChange={value => onChange({ kind: 'text', value })}
-                />
-                {description !== undefined && <p className='mt-1 text-xs text-muted'>{description}</p>}
-                {error && <p className='mt-1 text-xs font-medium text-danger'>{error}</p>}
-            </div>
+            <SettingRow {...row} single>
+                <TimezoneSelect id={id} value={input.value} onChange={setText} disabled={disabled} />
+            </SettingRow>
         );
     }
     if (MULTILINE_KEYS.has(def.key)) {
         return (
-            <TextAreaField
-                label={label}
-                description={description}
-                error={error}
-                rows={4}
-                maxLength={def.max_length}
-                disabled={disabled}
-                value={input.value}
-                onChange={e => onChange({ kind: 'text', value: e.currentTarget.value })}
-            />
+            <SettingRow {...row} single>
+                <textarea
+                    {...control}
+                    className={INPUT}
+                    rows={3}
+                    maxLength={def.max_length}
+                    value={input.value}
+                    onChange={e => setText(e.currentTarget.value)}
+                />
+            </SettingRow>
         );
     }
     const kindProps =
         def.type === 'int'
-            ? { inputMode: 'numeric' as const, className: 'max-w-40' }
+            ? { inputMode: 'numeric' as const, className: `${INPUT_INLINE} w-28 text-right` }
             : def.type === 'email'
-              ? EMAIL_INPUT
+              ? { ...EMAIL_INPUT, className: INPUT }
               : def.type === 'url'
-                ? { inputMode: 'url' as const, spellCheck: false, autoCapitalize: 'none' }
+                ? { inputMode: 'url' as const, spellCheck: false, autoCapitalize: 'none', className: INPUT }
                 : def.type === 'string'
-                  ? {}
-                  : { spellCheck: false, autoCapitalize: 'none' };
+                  ? { className: INPUT }
+                  : { spellCheck: false, autoCapitalize: 'none', className: INPUT };
     return (
-        <TextField
-            label={label}
-            description={description}
-            error={error}
-            disabled={disabled}
-            autoComplete='off'
-            placeholder={placeholder}
-            fieldClassName='max-w-xl'
-            value={input.value}
-            onChange={e => onChange({ kind: 'text', value: e.currentTarget.value })}
-            {...kindProps}
-        />
+        <SettingRow {...row} single>
+            <input
+                {...control}
+                {...kindProps}
+                autoComplete='off'
+                placeholder={placeholder}
+                value={input.value}
+                onChange={e => setText(e.currentTarget.value)}
+            />
+        </SettingRow>
     );
 }
 
 /**
- * The input of a secret setting, which is never shown: "Set" with
- * "Change" and "Remove" while a value is saved, and a password input for a
- * new value.
+ * The row of a secret setting, which is never shown: "Set" with "Change"
+ * and "Remove" while a value is saved, and a password input for a new
+ * value.
  */
-function SecretField({
-    label,
-    description,
+function SecretRow({
+    row,
     input,
     onChange,
-    error,
 }: {
-    label: ReactNode;
-    description: ReactNode;
+    row: SettingRowProps;
     input: Extract<InputValue, { kind: 'secret' }>;
     onChange: (input: InputValue) => void;
-    error?: string | null;
 }) {
     const { t } = useTranslation();
-    const id = useId();
     if (input.set && input.action !== 'replace') {
         return (
-            <div>
-                <p id={id} className='mb-1 text-sm font-medium text-ink'>
-                    {label}
-                </p>
-                <div className='flex flex-wrap items-center gap-2' role='group' aria-labelledby={id}>
+            <SettingRow {...row}>
+                <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center gap-2`}>
                     {input.action === 'clear' ? (
                         <>
-                            <span className='text-sm text-danger'>{t('adminSettings.secretCleared')}</span>
+                            <span className='text-danger'>{t('adminSettings.secretCleared')}</span>
                             <Button size='sm' onClick={() => onChange({ ...input, action: 'keep' })}>
                                 {t('common.cancel')}
                             </Button>
@@ -378,30 +334,33 @@ function SecretField({
                         </>
                     )}
                 </div>
-                {description !== undefined && <p className='mt-1 text-xs text-muted'>{description}</p>}
-                {error && <p className='mt-1 text-xs font-medium text-danger'>{error}</p>}
-            </div>
+            </SettingRow>
         );
     }
     return (
-        <div className='max-w-xl'>
-            <TextField
-                label={label}
-                description={description}
-                error={error}
-                type='password'
-                autoComplete='new-password'
-                value={input.value}
-                onChange={e => {
-                    const value = e.currentTarget.value;
-                    onChange({ ...input, value, action: input.set || value !== '' ? 'replace' : 'keep' });
-                }}
-            />
-            {input.set && (
-                <Button size='sm' className='mt-2' onClick={() => onChange({ ...input, action: 'keep', value: '' })}>
-                    {t('adminSettings.secretKeep')}
-                </Button>
-            )}
-        </div>
+        <SettingRow {...row} single>
+            <div className='flex w-full flex-wrap gap-2'>
+                <div className='min-w-48 flex-1'>
+                    <input
+                        id={row.id}
+                        type='password'
+                        autoComplete='new-password'
+                        className={INPUT}
+                        aria-invalid={row.error ? true : undefined}
+                        aria-describedby={describedBy(row)}
+                        value={input.value}
+                        onChange={e => {
+                            const value = e.currentTarget.value;
+                            onChange({ ...input, value, action: input.set || value !== '' ? 'replace' : 'keep' });
+                        }}
+                    />
+                </div>
+                {input.set && (
+                    <Button size='sm' onClick={() => onChange({ ...input, action: 'keep', value: '' })}>
+                        {t('adminSettings.secretKeep')}
+                    </Button>
+                )}
+            </div>
+        </SettingRow>
     );
 }

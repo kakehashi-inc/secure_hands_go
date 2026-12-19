@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -18,7 +18,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { Pager, useCursorPages } from '../../components/Pager';
 import { E2ESearchResults } from '../../components/E2ESearchResults';
 import { ShareDialog } from '../../components/ShareDialog';
-import { FOCUS_RING, INPUT } from '../../components/styles';
+import { chipClass, ICON_BUTTON, INPUT, INPUT_INLINE, POPUP, TAB_LIST, tabClass } from '../../components/styles';
 import { useToast } from '../../components/Toast';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatBytes, formatUtcOffset } from '../../i18n/format';
@@ -45,7 +45,7 @@ import { fileRights } from '../../lib/fileRights';
 import { isReceivedView } from '../../lib/receivedQuery';
 import { canSeeReceived } from '../../session/access';
 import { hasPermission, useMe } from '../../session/session';
-import { DuplicateDialog } from './FileDialogs';
+import { DuplicateDialog } from './DuplicateDialog';
 import { FileList } from './FileList';
 import { FilterPanel } from './FilterPanel';
 import { MAX_BULK_FILES, useFileActions, useHiddenFiles } from './fileActions';
@@ -58,14 +58,6 @@ import { ViewToggle } from './ViewToggle';
 const PAGE_SIZE = 50;
 /** How long typing in the keyword field waits before the list is read, in milliseconds. */
 const SEARCH_DELAY_MS = 300;
-/** Whether the upload panel is open; it stays so while the user moves between pages. */
-let uploadOpen = true;
-
-const CHIP = `inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${FOCUS_RING}`;
-
-function chipClass(on: boolean): string {
-    return `${CHIP} ${on ? 'border-accent bg-accent-soft text-ink' : 'border-line-strong text-muted hover:bg-subtle hover:text-ink'}`;
-}
 
 /** The text of a condition of the list for its chip. */
 function conditionText(
@@ -146,20 +138,20 @@ function KeywordField({
         return () => window.clearTimeout(timer);
     }, [text, value, problem, onChange]);
     return (
-        <div className='w-full max-w-md'>
+        <div className='w-full sm:w-80'>
             <label htmlFor={id} className='sr-only'>
                 {t('files.search')}
             </label>
             <div className='relative'>
                 <Icon
                     name='search'
-                    className='pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-lg text-muted'
+                    className='pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xl text-muted'
                 />
                 <input
                     ref={inputRef}
                     id={id}
                     type='search'
-                    className={`${INPUT} pl-9`}
+                    className={`${INPUT} pl-10`}
                     placeholder={t('files.search')}
                     value={text}
                     onChange={e => setText(e.currentTarget.value)}
@@ -170,7 +162,7 @@ function KeywordField({
                 />
             </div>
             {problem !== null && (
-                <p id={`${id}-err`} className='mt-1 text-xs font-medium text-danger'>
+                <p id={`${id}-err`} className='mt-1 text-sm font-medium text-danger'>
                     {t(`files.keyword.${problem}`)}
                 </p>
             )}
@@ -192,7 +184,7 @@ function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void
                 {rows.map(([key, text]) => (
                     <div key={key} className='contents'>
                         <dt>
-                            <kbd className='rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-xs'>
+                            <kbd className='rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-sm'>
                                 {key}
                             </kbd>
                         </dt>
@@ -200,16 +192,18 @@ function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void
                     </div>
                 ))}
             </dl>
-            <p className='text-xs text-muted'>{t('shortcuts.settingsNote')}</p>
+            <p className='text-sm text-muted'>{t('shortcuts.settingsNote')}</p>
         </Dialog>
     );
 }
 
 /**
  * The sent files: the upload panel and the files that the user can see,
- * with the scope tabs, the chips of frequent conditions, the detailed
- * conditions, sorting, saved conditions and the bulk operations. The
- * conditions live in the query of the URL; toggle goes under the heading.
+ * with the scope tabs, the keyword, the chips of frequent conditions, the
+ * detailed and the saved conditions, sorting and the bulk operations. The
+ * conditions live in the query of the URL; toggle goes to the right of the
+ * heading. A move with the state openUpload scrolls to the upload panel and
+ * puts the focus there.
  */
 function SentFilesView({ toggle }: { toggle: ReactNode }) {
     const { t, i18n } = useTranslation();
@@ -233,7 +227,6 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
     const { groups } = useGroupOptions(me);
     const actions = useFileActions();
 
-    const [panel, setPanel] = useState(uploadOpen);
     const [filterOpen, setFilterOpen] = useState(false);
     const [savedOpen, setSavedOpen] = useState(false);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -251,18 +244,19 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
     const setSelected = (ids: ReadonlySet<number>) => setSelection({ qs, ids });
 
     const openState = (location.state as OpenUploadState | null)?.openUpload;
-    const [seenOpen, setSeenOpen] = useState(openState);
-    if (openState !== seenOpen) {
-        setSeenOpen(openState);
-        if (openState !== undefined) {
-            setPanel(true);
-        }
-    }
+    const zone = useRef<HTMLButtonElement | null>(null);
+    const [zoneShown, setZoneShown] = useState(false);
+    // The button of the drop zone appears once the settings of the site are read.
+    const setZone = useCallback((el: HTMLButtonElement | null) => {
+        zone.current = el;
+        setZoneShown(el !== null);
+    }, []);
     useEffect(() => {
-        uploadOpen = panel;
-    }, [panel]);
-
-    const togglePanel = () => setPanel(!panel);
+        if (openState !== undefined && zoneShown) {
+            zone.current?.scrollIntoView({ block: 'center' });
+            zone.current?.focus({ preventScroll: true });
+        }
+    }, [openState, zoneShown]);
 
     const apply = (next: FileFilters, replace = false) => {
         setParams(new URLSearchParams(filtersToQuery(next)), { replace });
@@ -397,7 +391,6 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
         if (filters.q.trim() !== '') {
             return (
                 <EmptyState
-                    icon='search_off'
                     action={
                         <Button size='sm' onClick={() => apply(clearCondition(filters, 'q'))}>
                             {t('files.clearSearch')}
@@ -411,7 +404,6 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
         if (conditions.length > 0) {
             return (
                 <EmptyState
-                    icon='filter_alt_off'
                     action={
                         <Button size='sm' onClick={() => apply(clearConditions(filters))}>
                             {t('filters.clearAll')}
@@ -424,75 +416,63 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
         }
         switch (filters.scope) {
             case 'group':
-                return <EmptyState icon='group'>{t('files.empty.group')}</EmptyState>;
+                return <EmptyState>{t('files.empty.group')}</EmptyState>;
             case 'shared':
                 return (
-                    <EmptyState icon='workspaces'>
+                    <EmptyState>
                         {t('files.empty.shared')} {t('owner.sharedDescription')}
                     </EmptyState>
                 );
             case 'others':
-                return <EmptyState icon='folder_off'>{t('files.empty.others')}</EmptyState>;
+                return <EmptyState>{t('files.empty.others')}</EmptyState>;
             default:
-                return <EmptyState icon='cloud_upload'>{t('files.empty.mine')}</EmptyState>;
+                return <EmptyState>{t('files.empty.mine')}</EmptyState>;
         }
     };
-    const noFilesAtAll =
-        data !== undefined &&
-        files.length === 0 &&
-        pages.page === 1 &&
-        conditions.length === 0 &&
-        (filters.scope === 'all' || filters.scope === 'mine');
     const ignored =
         data?.warnings?.filter(w => w.code === 'filter_param_ignored').flatMap(w => w.params.names ?? []) ?? [];
 
     return (
         <>
-            <PageHeader
-                title={t('page.files')}
-                actions={
-                    <Button
-                        variant={panel ? 'secondary' : 'primary'}
-                        icon={panel ? 'expand_less' : 'upload'}
-                        aria-expanded={panel}
-                        aria-controls='upload-panel'
-                        onClick={togglePanel}
-                    >
-                        {panel ? t('upload.hidePanel') : t('upload.button')}
-                    </Button>
-                }
-            />
-            {toggle}
-            <section
-                id='upload-panel'
-                hidden={!panel}
-                aria-label={t('upload.panel')}
-                className='mb-8 rounded-lg border border-line bg-surface p-5'
-            >
-                <UploadPanel large={noFilesAtAll} onActivity={() => setPanel(true)} />
+            <PageHeader title={t('page.files')} actions={toggle} />
+            <section id='upload-panel' aria-label={t('upload.panel')} className='mb-8'>
+                <UploadPanel zone={setZone} />
             </section>
 
-            <div className='space-y-3'>
-                <div className='flex flex-wrap items-start gap-3'>
-                    <KeywordField value={filters.q} onChange={q => apply({ ...filters, q }, true)} inputRef={search} />
-                    <div className='ml-auto flex flex-wrap items-center gap-2'>
-                        <Button icon='tune' onClick={() => setFilterOpen(true)}>
+            <div className='space-y-4'>
+                <div className='flex flex-wrap items-end gap-x-6 gap-y-3'>
+                    <div role='tablist' aria-label={t('files.scopeLabel')} className={`grow ${TAB_LIST}`}>
+                        {scopes.map(s => (
+                            <button
+                                key={s}
+                                type='button'
+                                role='tab'
+                                aria-selected={filters.scope === s}
+                                onClick={() =>
+                                    apply({
+                                        ...filters,
+                                        scope: s,
+                                        owner_group_id: s === 'group' ? filters.owner_group_id : null,
+                                    })
+                                }
+                                className={tabClass(filters.scope === s)}
+                            >
+                                {t(`files.scopes.${s}`)}
+                            </button>
+                        ))}
+                    </div>
+                    <div className='flex max-w-full flex-wrap items-center gap-2'>
+                        <Button onClick={() => setFilterOpen(true)}>
                             {t('filters.open')}
                             {conditions.length > 0 && (
-                                <span className='rounded-full bg-accent px-1.5 text-xs text-accent-contrast'>
+                                <span className='rounded-full bg-accent px-2 text-sm text-accent-contrast'>
                                     {conditions.length}
                                 </span>
                             )}
                         </Button>
-                        <Button icon='bookmarks' onClick={() => setSavedOpen(true)}>
-                            {t('savedFilters.open')}
-                        </Button>
-                        <label className='sr-only' htmlFor='files-sort'>
-                            {t('files.sort.label')}
-                        </label>
                         <select
-                            id='files-sort'
-                            className={`${INPUT} w-auto`}
+                            aria-label={t('files.sort.label')}
+                            className={INPUT_INLINE}
                             value={`${filters.sort}:${order}`}
                             onChange={e => {
                                 const [sort, o] = e.currentTarget.value.split(':') as [SortKey, SortOrder];
@@ -509,40 +489,7 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                         </select>
                     </div>
                 </div>
-
-                {scopes.length > 1 && (
-                    <div
-                        role='tablist'
-                        aria-label={t('files.scopeLabel')}
-                        className='flex flex-wrap gap-1 border-b border-line'
-                    >
-                        {scopes.map(s => (
-                            <button
-                                key={s}
-                                type='button'
-                                role='tab'
-                                aria-selected={filters.scope === s}
-                                onClick={() =>
-                                    apply({
-                                        ...filters,
-                                        scope: s,
-                                        owner_group_id: s === 'group' ? filters.owner_group_id : null,
-                                    })
-                                }
-                                className={`-mb-px inline-flex items-center gap-1 border-b-2 px-3 py-2 text-sm font-medium ${FOCUS_RING} ${
-                                    filters.scope === s
-                                        ? 'border-accent text-ink'
-                                        : 'border-transparent text-muted hover:text-ink'
-                                }`}
-                            >
-                                {s === 'group' && <Icon name='group' className='text-base' />}
-                                {s === 'shared' && <Icon name='workspaces' className='text-base' />}
-                                {t(`files.scopes.${s}`)}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                {filters.scope === 'shared' && <p className='text-xs text-muted'>{t('owner.sharedDescription')}</p>}
+                {filters.scope === 'shared' && <p className='text-sm text-muted'>{t('owner.sharedDescription')}</p>}
                 {filters.scope === 'group' && me.groups.length >= 2 && (
                     <div className='flex flex-wrap gap-2' role='group' aria-label={t('files.groupChips')}>
                         <button
@@ -561,48 +508,56 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                                 className={chipClass(filters.owner_group_id === g.id)}
                                 onClick={() => apply({ ...filters, owner_group_id: g.id, owner_user_id: null })}
                             >
-                                <Icon name='group' className='text-sm' />
                                 {g.name}
                             </button>
                         ))}
                     </div>
                 )}
 
-                <div className='flex flex-wrap gap-2' role='group' aria-label={t('files.chipsLabel')}>
-                    {chips.map(c => (
-                        <button
-                            key={c}
-                            type='button'
-                            aria-pressed={chipActive(filters, c)}
-                            className={chipClass(chipActive(filters, c))}
-                            onClick={() => apply(toggleChip(filters, c))}
+                <div className='flex flex-wrap items-start gap-x-4 gap-y-3'>
+                    <KeywordField value={filters.q} onChange={q => apply({ ...filters, q }, true)} inputRef={search} />
+                    {chips.length > 0 && (
+                        <div
+                            className='flex flex-wrap items-center gap-2'
+                            role='group'
+                            aria-label={t('files.chipsLabel')}
                         >
-                            {chipActive(filters, c) && <Icon name='check' className='text-sm' />}
-                            {t(`chips.${c}`)}
-                        </button>
-                    ))}
+                            {chips.map(c => (
+                                <button
+                                    key={c}
+                                    type='button'
+                                    aria-pressed={chipActive(filters, c)}
+                                    className={chipClass(chipActive(filters, c))}
+                                    onClick={() => apply(toggleChip(filters, c))}
+                                >
+                                    {chipActive(filters, c) && <Icon name='check' className='text-base' />}
+                                    {t(`chips.${c}`)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 {conditions.length > 0 && (
                     <div className='flex flex-wrap items-center gap-2' aria-label={t('filters.active')} role='group'>
-                        <span className='text-xs text-muted'>{t('filters.active')}</span>
+                        <span className='text-sm text-muted'>{t('filters.active')}</span>
                         {conditions.map(c => {
                             const text = conditionText(t, filters, c, knownNames, groupName, i18n.language);
                             return (
                                 <span
                                     key={c}
-                                    className='inline-flex max-w-full items-center gap-1 rounded-full bg-subtle py-0.5 pr-1 pl-3 text-xs'
+                                    className='inline-flex max-w-full items-center gap-1 rounded-full border border-transparent bg-subtle pl-4 text-sm'
                                 >
                                     <span className='truncate' dir='auto'>
                                         {text}
                                     </span>
                                     <button
                                         type='button'
-                                        className={`rounded-full p-0.5 text-muted hover:bg-line hover:text-ink ${FOCUS_RING}`}
+                                        className={ICON_BUTTON}
                                         aria-label={t('filters.remove', { name: text })}
                                         onClick={() => apply(clearCondition(filters, c))}
                                     >
-                                        <Icon name='close' className='text-sm' />
+                                        <Icon name='close' className='text-xl' />
                                     </button>
                                 </span>
                             );
@@ -617,19 +572,13 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                     <InlineAlert tone='warning'>{t('filters.ignored', { names: ignored.join(', ') })}</InlineAlert>
                 )}
 
-                <p className='text-xs text-muted'>
-                    {offset === null
-                        ? t('files.timeZone', { zone: me.timezone })
-                        : t('files.timeZoneOffset', { zone: me.timezone, offset })}
-                </p>
-
                 {selectedFiles.length > 0 && (
                     <div
-                        className='sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-accent bg-surface px-3 py-2 shadow-sm'
+                        className={`sticky top-2 z-20 flex flex-wrap items-center gap-2 px-4 py-2 ${POPUP}`}
                         role='region'
                         aria-label={t('files.bulk.label')}
                     >
-                        <span className='text-sm font-medium' aria-live='polite'>
+                        <span className='text-base font-medium' aria-live='polite'>
                             {t('files.bulk.selected', { count: selectedFiles.length })}
                         </span>
                         <Button size='sm' icon='content_copy' onClick={() => actions.copyLinks(selectedFiles)}>
@@ -641,11 +590,7 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                             </Button>
                         )}
                         {selectedRights.some(r => r.moveToShared) && (
-                            <Button
-                                size='sm'
-                                icon='workspaces'
-                                onClick={() => void runBulk('move').catch(e => toast.error(String(e)))}
-                            >
+                            <Button size='sm' onClick={() => void runBulk('move').catch(e => toast.error(String(e)))}>
                                 {t('files.bulk.moveToShared')}
                             </Button>
                         )}
@@ -696,6 +641,11 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                                 }}
                             />
                             <Pager pages={pages} nextCursor={data.next_cursor} />
+                            <p className='text-sm text-muted'>
+                                {offset === null
+                                    ? t('files.timeZone', { zone: me.timezone })
+                                    : t('files.timeZoneOffset', { zone: me.timezone, offset })}
+                            </p>
                         </>
                     ))}
                 <E2ESearchResults path='/files/e2e-index' qs={qs} q={filters.q} detailSearch={location.search} />
@@ -712,6 +662,10 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
                         setNames(found);
                         setFilterOpen(false);
                         apply(f);
+                    }}
+                    onOpenSaved={() => {
+                        setFilterOpen(false);
+                        setSavedOpen(true);
                     }}
                 />
             )}
@@ -744,8 +698,8 @@ function SentFilesView({ toggle }: { toggle: ReactNode }) {
 /**
  * /files: the sent files, or with view=received the received files for
  * the users who may see them (others are shown the sent files). The switch
- * between the two goes under the heading. /files/:fileId shows the detail
- * over the list.
+ * between the two goes to the right of the heading. /files/:fileId shows
+ * the detail over the list.
  */
 export function FilesPage() {
     const { t } = useTranslation();

@@ -82,7 +82,7 @@ export function TwoFactorEnrollment({
     if (setup === null) {
         return (
             <div className='space-y-4'>
-                <p className='text-sm text-muted'>{t('twoFactor.intro')}</p>
+                <p className='text-base'>{t('twoFactor.intro')}</p>
                 {alert}
                 <div className='flex flex-wrap gap-2'>
                     <Button variant='primary' icon='qr_code_2' busy={busy} onClick={() => void start()}>
@@ -95,7 +95,7 @@ export function TwoFactorEnrollment({
     }
     return (
         <form noValidate onSubmit={e => void enable(e)} className='space-y-4'>
-            <p className='text-sm'>{t('twoFactor.scan')}</p>
+            <p className='text-base'>{t('twoFactor.scan')}</p>
             <div className='flex justify-center sm:justify-start'>
                 <QrCode text={setup.otpauth_uri} label={t('twoFactor.qrLabel')} />
             </div>
@@ -103,7 +103,7 @@ export function TwoFactorEnrollment({
                 <p className='mb-2 text-sm text-muted'>{t('twoFactor.manual')}</p>
                 <CopyField label={t('twoFactor.secret')} value={groupSecret(setup.secret)} />
             </div>
-            <p className='text-sm'>{t('twoFactor.enterCode')}</p>
+            <p className='text-base'>{t('twoFactor.enterCode')}</p>
             <div className='max-w-xs'>
                 <TextField
                     label={t('twoFactor.code')}

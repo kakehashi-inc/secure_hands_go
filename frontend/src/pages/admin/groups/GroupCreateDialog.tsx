@@ -6,14 +6,16 @@ import { invalidate } from '../../../api/query';
 import type { GroupCreate, GroupDetail, Permission } from '../../../api/types';
 import { Button } from '../../../components/Button';
 import { Dialog } from '../../../components/Dialog';
-import { TextAreaField, TextField } from '../../../components/Field';
+import { FieldRow } from '../../../components/FieldRow';
+import { FormRows } from '../../../components/FormRows';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { PermissionChecks } from '../../../components/PermissionChecks';
+import { TextAreaRow, TextRow } from '../../../components/TextRow';
 import { useToast } from '../../../components/Toast';
 import { errorMessage, fieldErrors } from '../../../lib/errors';
 import { MAX_GROUP_DESCRIPTION, MAX_GROUP_NAME, splitEmails } from '../../../lib/names';
 
-/** /admin/groups/new: creates a group with its permissions and members in one request. */
+/** /admin/groups/new: creates a group with its members and permissions in one request. */
 export function GroupCreateDialog() {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -79,7 +81,7 @@ export function GroupCreateDialog() {
             title={t('groups.create')}
             onClose={close}
             onSubmit={e => void submit(e)}
-            wide
+            size='lg'
             footer={
                 <>
                     <Button onClick={close}>{t('common.cancel')}</Button>
@@ -89,32 +91,39 @@ export function GroupCreateDialog() {
                 </>
             }
         >
-            <TextField
-                label={t('groups.name')}
-                value={name}
-                onChange={e => setName(e.currentTarget.value)}
-                error={errors.name}
-                description={t('groups.nameHelp')}
-                autoComplete='off'
-            />
-            <TextAreaField
-                label={t('groups.descriptionLabel')}
-                rows={3}
-                value={description}
-                onChange={e => setDescription(e.currentTarget.value)}
-                error={errors.description}
-            />
-            <PermissionChecks legend={t('groups.permissions')} value={permissions} onChange={setPermissions} />
-            <TextAreaField
-                label={t('groups.initialMembers')}
-                rows={3}
-                value={members}
-                onChange={e => setMembers(e.currentTarget.value)}
-                error={errors.member_emails}
-                description={t('groups.initialMembersHelp')}
-                spellCheck={false}
-                autoCapitalize='none'
-            />
+            <FormRows>
+                <TextRow
+                    label={t('groups.name')}
+                    data-autofocus
+                    value={name}
+                    onChange={e => setName(e.currentTarget.value)}
+                    error={errors.name}
+                    description={t('groups.nameHelp')}
+                    autoComplete='off'
+                />
+                <TextAreaRow
+                    label={t('groups.descriptionLabel')}
+                    optional
+                    rows={2}
+                    value={description}
+                    onChange={e => setDescription(e.currentTarget.value)}
+                    error={errors.description}
+                />
+                <TextAreaRow
+                    label={t('groups.members')}
+                    optional
+                    rows={2}
+                    value={members}
+                    onChange={e => setMembers(e.currentTarget.value)}
+                    error={errors.member_emails}
+                    description={t('groups.initialMembersHelp')}
+                    spellCheck={false}
+                    autoCapitalize='none'
+                />
+                <FieldRow label={t('groups.permissions')} optional>
+                    <PermissionChecks value={permissions} onChange={setPermissions} />
+                </FieldRow>
+            </FormRows>
             {error !== null && (
                 <InlineAlert tone='danger' live>
                     {error}

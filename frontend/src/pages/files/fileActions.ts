@@ -6,6 +6,7 @@ import { api, ApiError, apiURL } from '../../api/client';
 import { invalidate } from '../../api/query';
 import type { ArchiveTicket, BulkAction, BulkResult, FileItem } from '../../api/types';
 import { useToast } from '../../components/Toast';
+import { copyText } from '../../lib/clipboard';
 import { errorMessage } from '../../lib/errors';
 import { joinLinks } from '../../lib/share';
 
@@ -164,7 +165,7 @@ export function useFileActions() {
             return;
         }
         const count = files.length - skipped;
-        navigator.clipboard.writeText(text).then(
+        copyText(text).then(
             () =>
                 toast.success(
                     skipped > 0

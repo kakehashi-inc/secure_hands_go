@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import { api, apiFetch, isApiError, type ApiResponse } from '../../../api/client';
 import { invalidate, useQuery } from '../../../api/query';
 import type { AdminUserDetail } from '../../../api/types';
@@ -10,8 +9,9 @@ import { Button } from '../../../components/Button';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { LoadError, Skeleton } from '../../../components/Loading';
 import { useE2ELossConfirm } from '../../../components/E2ELossConfirm';
+import { Info, InfoList } from '../../../components/InfoList';
 import { PageHeader, Section } from '../../../components/PageHeader';
-import { TEXT_LINK } from '../../../components/styles';
+import { TAB_LIST, TEXT_LINK, tabClass } from '../../../components/styles';
 import { useToast } from '../../../components/Toast';
 import { UserLabel } from '../../../components/UserLabel';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
@@ -21,8 +21,8 @@ import { NotFoundPage } from '../../notfound/NotFoundPage';
 import { DeleteOwnerDialog } from '../DeleteOwnerDialog';
 import { UserAccessSection } from './UserAccessSection';
 import { UserGroupsSection } from './UserGroupsSection';
+import { UserLoginSections } from './UserLoginSections';
 import { UserProfileSection, userKey } from './UserProfileSection';
-import { UserSecuritySection } from './UserSecuritySection';
 
 /** The facts of a user that the page does not edit. */
 function UserFacts({ user }: { user: AdminUserDetail }) {
@@ -52,34 +52,42 @@ function UserFacts({ user }: { user: AdminUserDetail }) {
         rows.unshift([t('users.deletedAt'), formatListDateTime(user.deleted_at, me.timezone)]);
     }
     return (
-        <dl className='grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]'>
+        <InfoList>
             {rows.map(([k, v]) => (
-                <div key={k} className='contents'>
-                    <dt className='text-muted'>{k}</dt>
-                    <dd className='break-words'>{v}</dd>
-                </div>
+                <Info key={k} label={k}>
+                    {v}
+                </Info>
             ))}
-        </dl>
+        </InfoList>
     );
 }
 
-/** /admin/users/:userId: one user with its profile, access, groups, security and deletion. */
+/** The parts of the page of a user, by the last part of their address. */
+const TABS = ['', 'access', 'login'] as const;
+
+type Tab = (typeof TABS)[number];
+
+/**
+ * /admin/users/:userId/:tab: one user in three tabs: the profile with the
+ * deletion, the role with the permissions and the groups (access), and the
+ * password with the sessions and the API keys (login).
+ */
 export function UserDetailPage() {
-    const { userId } = useParams();
+    const { userId, tab = '' } = useParams();
     const id = /^[1-9][0-9]*$/.test(userId ?? '') ? Number(userId) : null;
     const { data, error, refetch } = useQuery<ApiResponse<AdminUserDetail>>(id === null ? null : userKey(id), () =>
         apiFetch<AdminUserDetail>(`/users/${id}`)
     );
-    if (id === null || isApiError(error, 'not_found')) {
+    if (id === null || !TABS.includes(tab as Tab) || isApiError(error, 'not_found')) {
         return <NotFoundPage />;
     }
     if (data === undefined) {
         return error !== undefined ? <LoadError error={error} retry={refetch} /> : <Skeleton />;
     }
-    return <UserDetail user={data.data} etag={data.etag} />;
+    return <UserDetail user={data.data} etag={data.etag} tab={tab as Tab} />;
 }
 
-function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null }) {
+function UserDetail({ user, etag, tab }: { user: AdminUserDetail; etag: string | null; tab: Tab }) {
     const { t } = useTranslation();
     const me = useMe();
     const toast = useToast();
@@ -87,13 +95,20 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
     const navigate = useNavigate();
     const [deleting, setDeleting] = useState(false);
     const [anonymizing, setAnonymizing] = useState(false);
-    // True from the start of the deletion: the sessions of a deleted user
-    // cannot be read, so their section stops reading them.
-    const [removing, setRemoving] = useState(false);
     useDocumentTitle(user.display_name);
     const self = user.id === me.id;
     const deleted = user.deleted_at !== null;
     const formKey = `${etag ?? ''}|${user.role}|${user.permissions.join()}`;
+    const tabs: Record<Tab, string> = {
+        '': t('users.tabs.basic'),
+        access: t('users.tabs.access'),
+        login: t('users.tabs.login'),
+    };
+    const summary = (
+        <Section title={t('users.summary')}>
+            <UserFacts user={user} />
+        </Section>
+    );
     return (
         <>
             <p className='mb-2 text-sm'>
@@ -107,53 +122,83 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
                         user={{ id: user.id, display_name: user.display_name, deleted, anonymized: user.anonymized }}
                     />
                 }
-                description={user.email ?? undefined}
+                description={
+                    <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                        {user.email !== null && <span className='wrap-anywhere'>{user.email}</span>}
+                        <Badge>{t(`roles.${user.role}`)}</Badge>
+                        {self && <Badge tone='info'>{t('users.you')}</Badge>}
+                        {user.must_change_password && !deleted && (
+                            <Badge tone='warning'>{t('users.states.passwordChange')}</Badge>
+                        )}
+                        {deleted && <Badge>{t('users.states.deleted')}</Badge>}
+                    </span>
+                }
             />
-            <div className='mb-6 flex flex-wrap gap-2'>
-                <Badge tone={user.role === 'admin' ? 'accent' : 'neutral'}>{t(`roles.${user.role}`)}</Badge>
-                {self && <Badge tone='info'>{t('users.you')}</Badge>}
-                {user.must_change_password && !deleted && (
-                    <Badge tone='warning'>{t('users.states.passwordChange')}</Badge>
-                )}
-                {deleted && <Badge>{t('users.states.deleted')}</Badge>}
-            </div>
-            <div className='space-y-6'>
-                <Section title={t('users.summary')}>
-                    <UserFacts user={user} />
-                </Section>
-                {deleted ? (
-                    <>
-                        <p className='text-sm text-muted'>{t('users.deletedReadOnly')}</p>
-                        {!user.anonymized && (
-                            <Section title={t('users.anonymizeTitle')} danger>
-                                <div className='flex flex-wrap items-center justify-between gap-3'>
-                                    <p className='text-sm text-muted'>{t('users.anonymizeHelp')}</p>
-                                    <Button variant='danger' icon='person_off' onClick={() => setAnonymizing(true)}>
-                                        {t('users.anonymize')}
-                                    </Button>
+            {deleted ? (
+                <div className='space-y-6'>
+                    <p className='text-muted'>{t('users.deletedReadOnly')}</p>
+                    {summary}
+                    {!user.anonymized && (
+                        <Section
+                            title={t('users.anonymizeTitle')}
+                            description={t('users.anonymizeHelp')}
+                            actions={
+                                <Button variant='danger' onClick={() => setAnonymizing(true)}>
+                                    {t('users.anonymize')}
+                                </Button>
+                            }
+                            danger
+                        />
+                    )}
+                </div>
+            ) : (
+                <>
+                    <nav aria-label={t('users.tabsLabel')} className='mb-6'>
+                        <ul className={TAB_LIST}>
+                            {TABS.map(v => (
+                                <li key={v} className='flex'>
+                                    <NavLink
+                                        to={`/admin/users/${user.id}${v === '' ? '' : `/${v}`}`}
+                                        end
+                                        className={({ isActive }) => tabClass(isActive)}
+                                    >
+                                        {tabs[v]}
+                                    </NavLink>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                    {tab === '' && (
+                        <div className='grid items-start gap-6 xl:grid-cols-3'>
+                            <div className='min-w-0 xl:col-span-2'>
+                                <UserProfileSection key={formKey} user={user} etag={etag} self={self} />
+                            </div>
+                            {summary}
+                            {!self && (
+                                <div className='xl:col-span-3'>
+                                    <Section
+                                        title={t('users.delete')}
+                                        description={t('users.deleteHelp')}
+                                        actions={
+                                            <Button variant='danger' onClick={() => setDeleting(true)}>
+                                                {t('common.delete')}
+                                            </Button>
+                                        }
+                                        danger
+                                    />
                                 </div>
-                            </Section>
-                        )}
-                    </>
-                ) : (
-                    <>
-                        <UserProfileSection key={`p${formKey}`} user={user} etag={etag} self={self} />
-                        <UserAccessSection key={`a${formKey}`} user={user} etag={etag} self={self} />
-                        <UserGroupsSection user={user} />
-                        {!removing && <UserSecuritySection user={user} self={self} />}
-                        {!self && (
-                            <Section title={t('users.danger')} danger>
-                                <div className='flex flex-wrap items-center justify-between gap-3'>
-                                    <p className='text-sm text-muted'>{t('users.deleteHelp')}</p>
-                                    <Button variant='danger' icon='person_remove' onClick={() => setDeleting(true)}>
-                                        {t('users.delete')}
-                                    </Button>
-                                </div>
-                            </Section>
-                        )}
-                    </>
-                )}
-            </div>
+                            )}
+                        </div>
+                    )}
+                    {tab === 'access' && (
+                        <div className='space-y-6'>
+                            <UserAccessSection key={formKey} user={user} etag={etag} self={self} />
+                            <UserGroupsSection user={user} />
+                        </div>
+                    )}
+                    {tab === 'login' && <UserLoginSections user={user} self={self} />}
+                </>
+            )}
             <DeleteOwnerDialog
                 open={deleting}
                 title={t('users.deleteTitle', { name: user.display_name })}
@@ -162,22 +207,15 @@ function UserDetail({ user, etag }: { user: AdminUserDetail; etag: string | null
                 handlingParam='files'
                 onClose={() => setDeleting(false)}
                 onDelete={async query => {
-                    flushSync(() => setRemoving(true));
-                    try {
-                        const done = await loss.run(accept =>
-                            api(`/users/${user.id}`, {
-                                method: 'DELETE',
-                                query: { ...query, accept_e2e_loss: accept || undefined },
-                                ifMatch: etag,
-                            })
-                        );
-                        if (!done) {
-                            setRemoving(false);
-                            return;
-                        }
-                    } catch (e) {
-                        setRemoving(false);
-                        throw e;
+                    const done = await loss.run(accept =>
+                        api(`/users/${user.id}`, {
+                            method: 'DELETE',
+                            query: { ...query, accept_e2e_loss: accept || undefined },
+                            ifMatch: etag,
+                        })
+                    );
+                    if (!done) {
+                        return;
                     }
                     invalidate('users');
                     toast.success(t('users.deletedToast', { name: user.display_name }));

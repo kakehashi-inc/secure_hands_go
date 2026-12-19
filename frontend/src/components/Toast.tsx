@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Icon';
-import { FOCUS_RING } from './styles';
+import { FOCUS_RING, POPUP } from './styles';
 
 /** How long a success toast stays, in milliseconds. */
 export const SUCCESS_TOAST_MS = 4_000;
@@ -81,15 +81,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const successes = items.filter(i => i.tone === 'success');
     const errors = items.filter(i => i.tone === 'error');
     const card = (item: ToastItem) => (
-        <div
-            key={item.id}
-            className='pointer-events-auto flex w-full items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink shadow-lg'
-        >
+        <div key={item.id} className={`pointer-events-auto flex w-full items-start gap-3 px-4 py-3 text-base ${POPUP}`}>
             <Icon
                 name={item.tone === 'success' ? 'check_circle' : 'error'}
-                className={`text-lg ${item.tone === 'success' ? 'text-success' : 'text-danger'}`}
+                className={`text-2xl ${item.tone === 'success' ? 'text-success' : 'text-danger'}`}
             />
-            <p className='min-w-0 flex-1 break-words'>{item.text}</p>
+            <p className='min-w-0 flex-1 wrap-anywhere'>{item.text}</p>
             {item.action !== undefined && (
                 <button
                     type='button'
@@ -105,10 +102,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
                 type='button'
                 onClick={() => remove(item.id)}
-                className={`-m-0.5 rounded p-0.5 text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+                className={`rounded-full text-muted hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
                 aria-label={t('common.close')}
             >
-                <Icon name='close' className='text-base' />
+                <Icon name='close' className='text-2xl' />
             </button>
         </div>
     );

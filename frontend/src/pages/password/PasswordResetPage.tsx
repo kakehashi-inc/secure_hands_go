@@ -6,9 +6,10 @@ import { api, isApiError } from '../../api/client';
 import type { PasswordResetCheck, PasswordResetComplete } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/Field';
+import { FocusCard } from '../../components/FocusCard';
 import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
-import { TEXT_LINK } from '../../components/styles';
+import { FOCUS_FORM, TEXT_LINK } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useManualQuery } from '../../hooks/useManualQuery';
 import { errorMessage } from '../../lib/errors';
@@ -24,12 +25,12 @@ export interface PasswordResetDone {
 function InvalidLink() {
     const { t } = useTranslation();
     return (
-        <div className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'>
+        <>
             <InlineAlert tone='warning'>{t('passwordReset.invalidLink')}</InlineAlert>
-            <Link to='/password/forgot' className={`text-sm ${TEXT_LINK}`}>
+            <Link to='/password/forgot' className={`text-base ${TEXT_LINK}`}>
                 {t('passwordReset.requestAgain')}
             </Link>
-        </div>
+        </>
     );
 }
 
@@ -122,11 +123,7 @@ function ResetForm({ token, check }: { token: string; check: PasswordResetCheck 
         return <InvalidLink />;
     }
     return (
-        <form
-            noValidate
-            onSubmit={e => void submit(e)}
-            className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'
-        >
+        <form noValidate onSubmit={e => void submit(e)} className={FOCUS_FORM}>
             <TextField
                 label={t('password.new')}
                 type='password'
@@ -186,7 +183,7 @@ function ResetForm({ token, check }: { token: string; check: PasswordResetCheck 
                     {error}
                 </InlineAlert>
             )}
-            <Button type='submit' variant='primary' busy={busy} className='w-full'>
+            <Button type='submit' variant='primary' size='lg' busy={busy} className='w-full'>
                 {t('passwordReset.submit')}
             </Button>
         </form>
@@ -207,18 +204,10 @@ function CheckedReset({ token }: { token: string }) {
         return <InvalidLink />;
     }
     if (error !== undefined && !loading) {
-        return (
-            <div className='mt-6'>
-                <LoadError error={error} retry={reload} />
-            </div>
-        );
+        return <LoadError error={error} retry={reload} />;
     }
     if (data === undefined) {
-        return (
-            <div className='mt-6'>
-                <Skeleton />
-            </div>
-        );
+        return <Skeleton />;
     }
     return <ResetForm token={token} check={data} />;
 }
@@ -252,15 +241,10 @@ export function PasswordResetPage() {
     }, [hashToken, location.pathname, location.search, navigate]);
 
     return (
-        <>
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.passwordReset')}</h1>
-            {available === undefined && (
-                <div className='mt-6'>
-                    <Skeleton />
-                </div>
-            )}
+        <FocusCard title={t('page.passwordReset')}>
+            {available === undefined && <Skeleton />}
             {available === false && <PasswordResetUnavailable />}
             {available === true && (token === null ? <InvalidLink /> : <CheckedReset token={token} />)}
-        </>
+        </FocusCard>
     );
 }

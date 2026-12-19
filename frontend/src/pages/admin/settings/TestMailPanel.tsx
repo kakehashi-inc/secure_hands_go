@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../../api/client';
 import type { MailTestResult } from '../../../api/types';
-import { Button } from '../../../components/Button';
-import { EMAIL_INPUT, TextField } from '../../../components/Field';
+import { ActionField } from '../../../components/ActionField';
+import { EMAIL_INPUT } from '../../../components/Field';
 import { InlineAlert } from '../../../components/InlineAlert';
 import { Section } from '../../../components/PageHeader';
 import { errorMessage, fieldErrors } from '../../../lib/errors';
@@ -52,22 +52,21 @@ export function TestMailPanel({ configured, unsaved }: { configured: boolean; un
     return (
         <Section title={t('adminSettings.testMail.title')} description={t('adminSettings.testMail.description')}>
             {!configured ? (
-                <p className='text-sm text-muted'>{t('adminSettings.testMail.notConfigured')}</p>
+                <p className='text-muted'>{t('adminSettings.testMail.notConfigured')}</p>
             ) : (
                 <form noValidate onSubmit={e => void send(e)} className='space-y-4'>
                     {unsaved && <InlineAlert tone='warning'>{t('adminSettings.testMail.unsaved')}</InlineAlert>}
-                    <TextField
+                    <ActionField
                         label={t('adminSettings.testMail.to')}
                         {...EMAIL_INPUT}
                         autoComplete='email'
-                        fieldClassName='max-w-xl'
                         value={to}
                         onChange={e => setTo(e.currentTarget.value)}
                         error={toError}
+                        action={t('adminSettings.testMail.send')}
+                        icon='send'
+                        busy={busy}
                     />
-                    <Button type='submit' icon='send' busy={busy}>
-                        {t('adminSettings.testMail.send')}
-                    </Button>
                     {result?.ok === true && (
                         <InlineAlert tone='success' live>
                             {t('adminSettings.testMail.sent')}
@@ -86,7 +85,7 @@ export function TestMailPanel({ configured, unsaved }: { configured: boolean; un
                                 <p>{t('adminSettings.testMail.code', { code: result.smtp_code })}</p>
                             )}
                             {result.message !== undefined && result.message !== '' && (
-                                <p dir='auto' className='mt-1 font-mono text-xs break-words'>
+                                <p dir='auto' className='mt-1 font-mono text-sm wrap-anywhere'>
                                     {result.message}
                                 </p>
                             )}

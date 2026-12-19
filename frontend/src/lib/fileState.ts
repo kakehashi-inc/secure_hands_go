@@ -1,7 +1,7 @@
 // The state of a file as the list and the detail show it: active, expired
 // or used up, when an inactive file is removed, whether its expiry is near,
 // and how it is encrypted.
-import type { FileItem } from '../api/types';
+import type { FileItem, FileType } from '../api/types';
 import type { Encryption } from './fileQuery';
 
 /** An expiry closer than this is shown as near, in milliseconds (24 hours). */
@@ -134,7 +134,7 @@ export function typeIcon(category: string): string {
 }
 
 /** Returns the kind of a file of a media type, roughly as the server decides it. */
-export function mimeCategory(type: string): string {
+export function mimeCategory(type: string): FileType {
     const major = type.split('/')[0];
     if (major === 'image' || major === 'video' || major === 'audio') {
         return major;

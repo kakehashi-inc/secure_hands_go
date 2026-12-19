@@ -56,11 +56,13 @@ test('an API key is shown in full once, then revoked and deleted', async ({ requ
     await expect(row).toContainText('files:write');
     await expect(row).toContainText('Active');
 
+    await row.getByRole('button', { name: `Actions for ${name}` }).click();
     await row.getByRole('button', { name: 'Revoke' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(row).toContainText('Revoked');
 
+    await row.getByRole('button', { name: `Actions for ${name}` }).click();
     await row.getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -81,7 +83,7 @@ test('an API key can be renamed and narrowed', async ({ request, browser }) => {
     await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: name });
-    await row.getByRole('button', { name: 'Edit' }).click();
+    await row.getByRole('button', { name: `Edit ${name}` }).click();
     const edit = page.getByRole('dialog');
     await edit.getByLabel('Name').fill(`${name} renamed`);
     await edit.getByRole('checkbox', { name: 'Read file requests' }).uncheck();
@@ -108,7 +110,7 @@ test('the expiry of an API key is moved earlier in the date and time field', asy
     await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row').filter({ hasText: name });
-    await row.getByRole('button', { name: 'Edit' }).click();
+    await row.getByRole('button', { name: `Edit ${name}` }).click();
     const edit = page.getByRole('dialog');
     const field = edit.getByRole('group', { name: 'Expires' });
     await expect(field.getByText(/^Time zone: /)).toBeVisible();
@@ -129,7 +131,7 @@ test('the expiry of an API key is moved earlier in the date and time field', asy
     await edit.getByRole('button', { name: 'Save' }).click();
     await expect(edit).toBeHidden();
 
-    await row.getByRole('button', { name: 'Edit' }).click();
+    await row.getByRole('button', { name: `Edit ${name}` }).click();
     await expect(page.getByRole('dialog').getByRole('group', { name: 'Expires' }).getByLabel('Date')).toHaveValue(
         shift(-10)
     );

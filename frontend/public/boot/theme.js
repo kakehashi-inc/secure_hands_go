@@ -5,7 +5,7 @@
     'use strict';
 
     var root = document.documentElement;
-    var colors = { light: '#f8fafc', dark: '#0b0f17' };
+    var colors = { light: '#f5f6f8', dark: '#17191e' };
     var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     function meta(name) {

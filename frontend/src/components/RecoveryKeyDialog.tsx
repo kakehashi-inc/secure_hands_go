@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { displayRecoveryKey } from '../crypto/userKey';
+import { copyText } from '../lib/clipboard';
 import { saveBlob } from '../lib/download';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -55,7 +56,7 @@ export function RecoveryKeyDialog({ recoveryKey, onDone }: { recoveryKey: string
                     size='sm'
                     icon='content_copy'
                     onClick={() =>
-                        navigator.clipboard.writeText(shown).then(
+                        copyText(shown).then(
                             () => setCopied('copied'),
                             () => setCopied('failed')
                         )
@@ -70,7 +71,7 @@ export function RecoveryKeyDialog({ recoveryKey, onDone }: { recoveryKey: string
                     {t('e2e.recovery.print')}
                 </Button>
             </div>
-            {copied === 'failed' && <p className='text-xs text-warning'>{t('e2e.recovery.copyFailed')}</p>}
+            {copied === 'failed' && <p className='text-sm text-warning'>{t('e2e.recovery.copyFailed')}</p>}
             <Checkbox label={t('e2e.recovery.kept')} checked={kept} onChange={e => setKept(e.currentTarget.checked)} />
             <TextField
                 label={t('e2e.recovery.tail')}

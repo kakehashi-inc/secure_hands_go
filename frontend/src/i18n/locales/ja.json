@@ -9,8 +9,6 @@
         "notFound": "ページが見つかりません",
         "passwordChange": "パスワードの変更",
         "account": "個人設定",
-        "preferences": "表示とプロフィール",
-        "security": "ログインとセキュリティ",
         "twoFactorSetup": "2 段階認証の設定",
         "apiKeys": "API キー",
         "users": "ユーザー",
@@ -25,7 +23,9 @@
         "privacy": "本人からの請求",
         "passwordForgot": "パスワードの再設定",
         "passwordReset": "新しいパスワードの設定",
-        "legal": "オープンソースライセンス"
+        "legal": "オープンソースライセンス",
+        "sessions": "ログイン中の端末",
+        "access": "容量と権限"
     },
     "notFound": {
         "description": "URL を確かめてください。",
@@ -65,7 +65,10 @@
         "pagination": "ページ送り",
         "page": "{{page}} ページ目",
         "previous": "前へ",
-        "next": "次へ"
+        "next": "次へ",
+        "moreActions": "その他の操作",
+        "advanced": "詳細設定",
+        "optional": "任意"
     },
     "nav": {
         "label": "メニュー",
@@ -134,8 +137,7 @@
         "tabs": "個人設定の項目"
     },
     "settings": {
-        "displayName": "表示名",
-        "loginId": "メールアドレス（ログイン ID）",
+        "displayName": "名前",
         "language": "言語",
         "languageMachine": "{{name}}（機械翻訳）",
         "timezone": "タイムゾーン",
@@ -151,17 +153,11 @@
         "admin": "管理者",
         "user": "一般ユーザー"
     },
-    "timezone": {
-        "search": "タイムゾーンを検索"
-    },
     "preferences": {
         "profile": "プロフィール",
-        "autoSave": "変更はすぐに保存します。",
         "saved": "保存しました",
-        "emailOnSecurity": "ログインとセキュリティで確認",
         "display": "表示",
         "access": "役割と権限",
-        "permissions": "実効権限",
         "adminHasAll": "管理者はすべての権限を持ちます。",
         "noPermissions": "付与されている権限はありません。",
         "direct": "ユーザーに直接付与",
@@ -175,14 +171,13 @@
         "groupNoPermissions": "このグループで付く権限はありません。",
         "members": "所属者",
         "list": "ファイルの一覧",
-        "listDescription_other": "一覧の上部に出すよく使う条件のチップを {{count}} 個まで選べます。",
         "chips": "よく使う条件のチップ",
         "chipsCount_other": "{{count}} / {{max}} 個を選択中",
         "shortcuts": "キーボードショートカット",
         "shortcutsDescription": "一覧で「/」で検索欄へ、「?」でショートカットの一覧を開きます。"
     },
     "security": {
-        "email": "メールアドレス（ログイン ID）",
+        "email": "メールアドレス",
         "emailChangeAsk": "メールアドレスの変更は管理者に依頼してください。",
         "emailChangeAdmin": "メールアドレスの変更は、ほかの管理者に依頼するか、サーバーのホストで secure_hands user update を実行してください。",
         "password": "パスワード",
@@ -195,7 +190,7 @@
         "revokeOthers": "ほかのセッションをすべてログアウト",
         "revokeOthersConfirm": "このブラウザ以外のすべてのセッションをログアウトさせます。API キーは失効しません。",
         "revokedOthers": "ほかのセッションをすべてログアウトさせました",
-        "changeEmail": "変更",
+        "changeEmail": "メールアドレスの変更",
         "newEmail": "新しいメールアドレス",
         "newEmailHelp": "確認コードを新しいアドレスへ送ります。コードを入力するまで、今のアドレスのままです。",
         "sendCode": "確認コードを送る",
@@ -208,7 +203,8 @@
         "resendCode": "コードを送り直す",
         "codeResent": "確認コードを送り直しました",
         "cancelChange": "変更をやめる",
-        "emailChanged": "メールアドレスを変更しました"
+        "emailChanged": "メールアドレスを変更しました",
+        "change": "変更"
     },
     "twoFactor": {
         "title": "2 段階認証",
@@ -233,7 +229,7 @@
         "enabled": "2 段階認証を有効にしました",
         "recoveryRemaining": "未使用の回復コード: {{remaining}} 個",
         "recoveryLow": "未使用の回復コードが残りわずかです。新しい回復コードを発行してください。",
-        "recoveryLowLink": "ログインとセキュリティを開く",
+        "recoveryLowLink": "個人設定を開く",
         "regenerate": "回復コードを再発行",
         "regenerateConfirm": "新しい回復コードを 10 個発行します。今の回復コードはすべてすぐに使えなくなります。",
         "disable": "無効にする",
@@ -247,7 +243,8 @@
             "print": "印刷",
             "kept": "安全な場所に保存しました",
             "done": "完了"
-        }
+        },
+        "open": "設定"
     },
     "sessions": {
         "caption": "ブラウザのセッション",
@@ -271,16 +268,12 @@
         "name": "名前",
         "nameHelp": "用途がわかる名前を付けてください（100 文字まで）。",
         "owner": "ユーザー",
-        "scopes": "スコープ",
-        "customScopes": "許す操作",
-        "scopesReduce": "スコープ（外すことだけができます）",
+        "scopes": "権限",
+        "scopesReduce": "権限（外すことだけができます）",
         "presets": {
             "readOnly": "読み取りのみ",
-            "readOnlyHelp": "ファイル、受け取り用リンク、自分の情報を読み取ります。",
             "upload": "アップロード",
-            "uploadHelp": "ファイルの読み取りとアップロードをします。",
-            "all": "ユーザーの権限すべて",
-            "allHelp": "あなたが使えるすべての操作を許します。",
+            "all": "すべての権限",
             "custom": "個別に選ぶ"
         },
         "lifetime": "有効期限",
@@ -297,9 +290,7 @@
             "revoked": "失効",
             "expired": "期限切れ"
         },
-        "showing": "表示するキー",
-        "showOwn": "自分のキー",
-        "showAll": "すべてのユーザーのキー",
+        "showAll": "すべてのユーザーのキーを表示",
         "empty": "API キーはありません。",
         "edit": "API キーを編集",
         "revoke": "失効",
@@ -318,7 +309,7 @@
         "requests_write": "受け取り用リンクの作成と編集",
         "api_keys_read": "API キーの読み取り",
         "api_keys_write": "API キーの作成と変更",
-        "me_read": "自分の情報の読み取り",
+        "me_read": "アカウント情報の読み取り",
         "me_write": "個人設定の変更",
         "logs_read": "ログの閲覧",
         "logs_write": "ログの削除と匿名化",
@@ -358,7 +349,7 @@
                 "create": "受け取り用リンクを作れます。"
             },
             "api_keys": {
-                "create": "自分の API キーを作れます。"
+                "create": "API キーを作れます。"
             },
             "logs": {
                 "view": "監査ログとアクセスログを見られます。"
@@ -379,13 +370,13 @@
         "typeToConfirm": "確認のため「{{text}}」と入力してください",
         "received": "受け取り用リンクの受信ファイル",
         "receivedDelete": "リンクと一緒に削除",
-        "receivedMove": "削除を実行する自分に移す",
-        "receivedHelp": "削除するリンクに受信ファイルがあるときだけ使います。自分に移したファイルは、リンクの無い受信ファイルとして残ります。",
+        "receivedMove": "削除を実行する人に移す",
+        "receivedHelp": "削除するリンクに受信ファイルがあるときだけ使います。移したファイルは、リンクの無い受信ファイルとして、削除を実行したあなたの一覧に残ります。",
         "receivedRequired": "削除するリンクに受信ファイルがあります。扱いを選んでください。",
         "receivedToExecutor": "リンクの無い受信ファイルは、削除を実行するあなたに移ります。"
     },
     "users": {
-        "search": "メールアドレスか表示名で検索",
+        "search": "メールアドレスか名前で検索",
         "create": "ユーザーを作成",
         "createSubmit": "作成",
         "user": "ユーザー",
@@ -393,17 +384,14 @@
         "deleted": "削除済みユーザー: {{name}}",
         "anonymized": "削除済みユーザー #{{id}}",
         "permissions": "権限",
-        "allPermissions": "すべて",
         "groups": "所属グループ",
-        "totp": "2 段階認証",
+        "totp": "2 段階認証",
         "totpOn": "有効",
         "totpOff": "無効",
         "lastLogin": "最終ログイン",
         "neverLoggedIn": "未ログイン",
         "files": "ファイル数",
-        "state": "状態",
         "states": {
-            "active": "有効",
             "passwordChange": "パスワードの変更待ち",
             "deleted": "削除済み"
         },
@@ -417,12 +405,8 @@
         "password": "パスワード",
         "mustChange": "次回ログイン時にパスワードの変更を求める",
         "adminHelp": "管理者はすべての権限を持ち、ユーザーと設定を管理できます。",
-        "permissionsDefault": "サイトの既定",
-        "permissionsCustom": "指定する",
-        "permissionsChoose": "付与する権限",
         "siteDefault": "サイトの既定",
         "quota": "容量の上限",
-        "quotaDefault": "サイトの既定",
         "quotaUnlimited": "上限なし",
         "quotaCustom": "指定する",
         "quotaAmount": "容量の上限の値",
@@ -438,7 +422,6 @@
         "deletedAt": "削除日時",
         "deletedReadOnly": "削除済みのユーザーは変更できません。",
         "profile": "プロフィール",
-        "selfEmail": "自分のメールアドレスは個人設定で変更します",
         "emailChangeHelp": "変更はすぐに反映し、確認のメールは送りません。",
         "access": "役割と権限",
         "changeRole": "役割を変更",
@@ -458,8 +441,7 @@
         "removeTitle": "{{group}} から外しますか？",
         "removeConfirm": "グループが所有するものはグループに残ります。",
         "removedFromGroup": "{{group}} から外しました",
-        "security": "パスワード",
-        "selfPassword": "自分のパスワードは個人設定で変更します。",
+        "security": "パスワードと 2 段階認証",
         "reissue": "パスワードを再発行",
         "reissueHelp": "新しいパスワードを発行し、次回ログイン時に変更を求めます。このユーザーのセッションはすべてログアウトします。",
         "newPassword": "新しいパスワード",
@@ -477,17 +459,23 @@
         "sessionsRevoked": "セッションをすべてログアウトさせました",
         "apiKeys": "API キー",
         "noApiKeys": "API キーはありません。",
-        "danger": "危険な操作",
         "delete": "ユーザーを削除",
         "deleteHelp": "削除したユーザーは戻せません。",
         "deleteTitle": "{{name}} を削除しますか？",
         "deleteWarning": "このユーザーはログインできなくなり、セッションと API キーは失効します。元に戻せません。",
         "deletedToast": "{{name}} を削除しました",
         "anonymizeTitle": "匿名化",
-        "anonymizeHelp": "メールアドレスと表示名を消し、このユーザーが操作した記録から IP アドレスと User-Agent を消します。元に戻せません。",
+        "anonymizeHelp": "メールアドレスと名前を消し、このユーザーが操作した記録から IP アドレスと User-Agent を消します。元に戻せません。",
         "anonymize": "匿名化",
-        "anonymizeConfirm": "このユーザーを匿名化しますか？メールアドレス、表示名、2 段階認証の情報、セッション、API キーを消し、監査ログの操作者の名前を置き換えます。元に戻せません。",
-        "anonymizedToast": "ユーザーを匿名化しました"
+        "anonymizeConfirm": "このユーザーを匿名化しますか？メールアドレス、名前、2 段階認証の情報、セッション、API キーを消し、監査ログの操作者の名前を置き換えます。元に戻せません。",
+        "anonymizedToast": "ユーザーを匿名化しました",
+        "tabsLabel": "ユーザーの設定の区分",
+        "tabs": {
+            "basic": "基本",
+            "access": "権限とグループ",
+            "login": "ログインと API キー"
+        },
+        "ownSettings": "個人設定で変更する"
     },
     "groups": {
         "description": "グループに権限を付け、所属者で共有して使えます。",
@@ -501,19 +489,17 @@
         "memberCount": "所属者数",
         "permissions": "権限",
         "permissionsHelp": "所属者全員に付く権限です。",
-        "permissionsChoose": "付与する権限",
         "savePermissions": "権限を保存",
-        "files": "所有ファイル数",
-        "requests": "所有している受け取り用リンクの数",
-        "totalSize": "所有ファイルの合計サイズ",
-        "groupKey": "グループの鍵の指紋",
+        "files": "ファイル",
+        "requests": "受け取り用リンク",
+        "totalSize": "合計サイズ",
+        "groupKey": "E2E 鍵の指紋",
         "noGroupKey": "未作成",
-        "keyHolders": "グループの鍵を持つ所属者",
+        "keyHolders": "E2E 鍵を持つ人",
         "createdAt": "作成日時",
         "deletedAt": "削除日時",
         "empty": "グループはありません。",
         "noMatch": "一致するグループはありません。",
-        "initialMembers": "所属者のメールアドレス",
         "initialMembersHelp": "1 行に 1 つ、またはカンマで区切って入力します。後から追加することもできます。",
         "memberNotFound": "このメールアドレスのユーザーは見つかりません。",
         "backToList": "グループの一覧へ戻る",
@@ -530,7 +516,6 @@
         "removeTitle": "{{name}} をグループから外しますか？",
         "removeConfirm": "グループが所有するものはグループに残ります。",
         "memberRemoved": "{{name}} を外しました",
-        "danger": "危険な操作",
         "delete": "グループを削除",
         "deleteHelp": "削除したグループは戻せません。",
         "deleteTitle": "{{name}} を削除しますか？",
@@ -556,8 +541,8 @@
         "network": "サーバーに接続できません。接続を確かめてから、もう一度お試しください。",
         "serverBusy": "サーバーが混み合っています。しばらくしてから、もう一度お試しください。",
         "rateLimited": "試行の回数が上限に達しました。{{duration}}後に、もう一度お試しください。",
-        "selfService": "自分のアカウントのこの項目は、個人設定で変更してください。",
-        "cannotDeleteSelf": "自分自身は削除できません。",
+        "selfService": "ご自身のアカウントのこの項目は、個人設定で変更してください。",
+        "cannotDeleteSelf": "ログイン中のユーザー本人は削除できません。",
         "forbidden": "この操作の権限がありません。",
         "notFound": "対象が見つかりません。削除された可能性があります。",
         "conflict": "ほかの操作で先に変更されました。ページを再読み込みしてから、もう一度お試しください。",
@@ -615,7 +600,9 @@
         "timeInvalid": "時刻は 0〜23 時、0〜59 分で入力してください。",
         "timeZone": "タイムゾーン: {{zone}}",
         "timeZoneOffset": "タイムゾーン: {{zone}}（{{offset}}）",
-        "startOfDay": "時刻を省くと、その日の 0:00:00 になります。"
+        "startOfDay": "時刻を省くと、その日の 0:00:00 になります。",
+        "from": "開始",
+        "to": "終了"
     },
     "owner": {
         "shared": "共用",
@@ -624,9 +611,9 @@
         "noRecord": "記録なし"
     },
     "quota": {
-        "own_files": "自分のファイル: {{size}}",
-        "group_uploads": "グループのファイル（自分がアップロード）: {{size}}",
-        "shared_uploads": "共用のファイル（自分がアップロード）: {{size}}",
+        "own_files": "マイファイル: {{size}}",
+        "group_uploads": "グループへ送ったファイル: {{size}}",
+        "shared_uploads": "共用へ送ったファイル: {{size}}",
         "open_uploads": "送信中: {{size}}"
     },
     "chips": {
@@ -641,55 +628,51 @@
         "images": "画像"
     },
     "limits": {
-        "choose": "選んでください",
-        "count": "回数",
-        "countInvalid": "許される範囲の整数を入力してください。",
-        "countRange": "1〜{{max}} 回",
-        "customCount": "回数を指定",
         "customDate": "日時を指定",
         "days_other": "{{count}} 日",
-        "times_other": "{{count}} 回",
         "downloads": "ダウンロード回数",
         "expiry": "有効期限",
         "expiryDate": "期限の日時",
-        "group": "グループ",
-        "noExpiry": "無期限",
         "unlimited": "無制限",
         "owner": "保存先",
-        "ownerGroup": "所属グループ",
-        "ownerMine": "自分",
+        "ownerGroup": "グループ",
+        "ownerMine": "マイファイル",
         "password": "パスワード",
-        "passwordOn": "パスワードを付ける",
-        "passwordPerBatch": "ドロップや選択でまとめて追加したファイルに同じパスワードが付きます。パスワードは保存されません。",
         "tooLate_other": "期限は {{count}} 日後までにしてください。",
-        "tooSoon": "期限は今から 1 分より後にしてください。"
+        "tooSoon": "期限は今から 1 分より後にしてください。",
+        "unitDays_other": "日",
+        "unitTimes_other": "回",
+        "label": "制限",
+        "expiryUnit": "有効期限の単位",
+        "outOfRange": "{{min}}〜{{max}} の数字を入力してください。",
+        "passwordGenerate": "パスワードを生成",
+        "passwordAgain": "別のパスワードを生成",
+        "passwordCopy": "パスワードをコピー",
+        "passwordShow": "パスワードを表示",
+        "passwordHide": "パスワードを隠す"
     },
     "upload": {
         "adjusted": {
             "expiry": "前回の {{from}} は上限を超えるため {{to}} にしました。",
             "downloads": "前回の {{from}} 回は上限を超えるため {{to}} 回にしました。",
-            "noExpiryNotAllowed": "前回の「無期限」は使えなくなったため、期限を選んでください。",
-            "unlimitedNotAllowed": "前回の「無制限」は使えなくなったため、回数を選んでください。",
-            "sharedNotAllowed": "共用に保存する権限が無いため、保存先を自分にしました。",
-            "groupNotAllowed": "前回のグループを選べないため、保存先を自分にしました。",
+            "noExpiryNotAllowed": "無期限は使えなくなったため、有効期限を付けました。",
+            "unlimitedNotAllowed": "無制限は使えなくなったため、ダウンロード回数を付けました。",
+            "sharedNotAllowed": "共用に保存する権限が無いため、保存先をマイファイルにしました。",
+            "groupNotAllowed": "前回のグループを選べないため、保存先をマイファイルにしました。",
             "serverEncryptionRequired": "サーバー側暗号化がサイトの設定で必須になったため、オンにしました。",
             "serverEncryptionUnavailable": "サーバー側暗号化が使えなくなったため、オフにしました。"
         },
         "button": "アップロード",
-        "hidePanel": "アップロードの欄を閉じる",
         "panel": "アップロード",
         "choose": "ファイルを選択",
-        "chooseLimits": "期限と回数を選んでください。",
         "enterPassword": "パスワードを入力してください。",
-        "dropHere": "ここにファイルをドロップ",
+        "dropHere": "ここにドラッグ＆ドロップ、または",
         "pasteHint": "ページに貼り付けたファイルや文字もアップロードできます。",
         "pasteEmpty": "貼り付けた内容が空です。",
         "foldersSkipped_other": "フォルダは対象外のため除きました（{{count}} 件）。",
         "tooMany_other": "一度にアップロードできるのは {{count}} 件までです。",
         "limitsNote_other": "1 ファイル {{size}} まで、一度に {{count}} 件まで",
-        "confirmTitle": "まとめてアップロード",
         "confirmStart": "アップロード",
-        "confirmMany_other": "{{count}} 件（合計 {{size}}）をアップロードします。",
         "queue": "アップロード",
         "summary": "{{done}}/{{total}} 件完了",
         "summaryRemaining": "{{done}}/{{total}} 件完了・残り約 {{duration}}",
@@ -746,7 +729,11 @@
         "e2eNoKey": "E2E 鍵が無いため、リンクはアップロードの完了時に 1 回だけ表示します。",
         "e2eUnlock": "E2E でアップロードするには、E2E 鍵を解除してください。",
         "e2eNoGroupKeyTitle": "グループの鍵が未作成です",
-        "e2eNoGroupKey": "このファイルはグループの鍵が未作成のため、ほかの所属者は再表示できません。リンクはアップロードの完了時に 1 回だけ表示します。"
+        "e2eNoGroupKey": "このファイルはグループの鍵が未作成のため、ほかの所属者は再表示できません。リンクはアップロードの完了時に 1 回だけ表示します。",
+        "chosen": "選んだファイル",
+        "removeChosen": "{{name}} を外す",
+        "removeAll": "すべて外す",
+        "chosenCount_other": "{{count}} 件（{{size}}）"
     },
     "encryption": {
         "server": "サーバー側で暗号化する",
@@ -754,7 +741,8 @@
         "serverRequired": "サイトの設定で必須です。",
         "e2e": "E2E で暗号化する",
         "e2eHelp": "このブラウザで暗号化してから送ります。サーバーは中身もファイル名も読めません。プレビューとホットリンクは使えません。",
-        "e2eRequired": "サイトの設定で必須です。"
+        "e2eRequired": "サイトの設定で必須です。",
+        "label": "暗号化"
     },
     "share": {
         "title": "{{name}} を共有",
@@ -765,7 +753,6 @@
             "hotlink": "画像の直接表示リンク（ホットリンク）"
         },
         "url": "URL",
-        "qr": "QR コード",
         "qrLabel": "{{name}} のリンクの QR コード",
         "saveQr": "画像で保存",
         "otherApps": "他のアプリで共有",
@@ -808,10 +795,10 @@
         "scopeLabel": "ファイルの種類",
         "scopes": {
             "all": "すべて",
-            "mine": "自分",
+            "mine": "マイファイル",
             "group": "グループ",
             "shared": "共用",
-            "others": "他人"
+            "others": "他のユーザー"
         },
         "groupChips": "グループ",
         "allGroups": "すべてのグループ",
@@ -850,15 +837,14 @@
             "expiry": "有効期限",
             "downloads": "ダウンロード",
             "owner": "所有者",
-            "uploadedBy": "アップロードしたユーザー",
+            "uploadedBy": "送信者",
             "uploaded": "アップロード日"
         },
         "badges": {
             "password": "パスワード",
             "server": "サーバー側暗号化",
             "e2e": "E2E",
-            "hotlink": "ホットリンク",
-            "group": "グループ"
+            "hotlink": "ホットリンク"
         },
         "status": {
             "expired": "無効（期限切れ）",
@@ -880,9 +866,7 @@
             "other": "その他"
         },
         "copyLink": "リンクをコピー",
-        "copyLinkOf": "{{name}} のリンクをコピー",
         "share": "共有",
-        "shareOf": "{{name}} を共有",
         "moreOf": "{{name}} の操作",
         "details": "詳細",
         "download": "ダウンロード",
@@ -899,10 +883,10 @@
         "empty": {
             "search": "「{{q}}」に一致するファイルはありません。",
             "filtered": "条件に一致するファイルはありません。",
-            "mine": "まだファイルがありません。上の欄にファイルをドロップするか、ページに貼り付けてアップロードできます。",
+            "mine": "まだファイルがありません。",
             "group": "所属グループのファイルはありません。",
             "shared": "共用のファイルはありません。",
-            "others": "他人のファイルはありません。"
+            "others": "他のユーザーのファイルはありません。"
         },
         "bulk": {
             "label": "選んだファイルの操作",
@@ -920,8 +904,8 @@
         }
     },
     "filters": {
-        "open": "詳細条件",
-        "title": "詳細条件",
+        "open": "絞り込み",
+        "title": "絞り込み",
         "apply": "適用",
         "clear": "解除",
         "clearAll": "すべて解除",
@@ -966,8 +950,7 @@
         "datesNote": "日付は {{zone}} の日付として扱います。",
         "owner": "所有者",
         "ownerGroup": "所有するグループ",
-        "uploadedBy": "アップロードしたユーザー",
-        "byEmail": "メールアドレスで探します。",
+        "uploadedBy": "送信者",
         "find": "検索",
         "userNotFound": "このメールアドレスのユーザーは見つかりません。",
         "userId": "ユーザー #{{id}}",
@@ -1014,15 +997,6 @@
     "detail": {
         "title": "ファイルの詳細",
         "preview": "{{name}} のプレビュー",
-        "sections": {
-            "share": "共有",
-            "limits": "制限",
-            "hotlink": "画像の直接表示リンク（ホットリンク）",
-            "replace": "内容の置き換え",
-            "info": "情報",
-            "owner": "所有者",
-            "e2e": "エンドツーエンド暗号化（E2E）"
-        },
         "inactive": {
             "expired": "期限が切れたため、ダウンロードできません。期限を直すと再び使えます。",
             "exhausted": "ダウンロード回数が残っていないため、ダウンロードできません。回数を直すと再び使えます。"
@@ -1033,13 +1007,6 @@
         "regenerated": "リンクを再発行しました。",
         "name": "名前",
         "nameRequired": "名前を入力してください。",
-        "keep": "変更しない",
-        "passwordKeep": "変更しない",
-        "passwordNone": "なし",
-        "passwordSet": "設定",
-        "passwordChange": "変更",
-        "passwordRemove": "解除",
-        "newPassword": "新しいパスワード",
         "type": "種類",
         "updated": "更新日時",
         "downloadCount": "ダウンロード数",
@@ -1049,16 +1016,13 @@
         "discardBody": "保存していない変更を破棄しますか。",
         "discard": "破棄",
         "hotlinkLossTitle": "ホットリンクの削除",
-        "hotlinkLossBody": "この変更を保存すると、ホットリンクにできない条件になるため、ホットリンクが削除されます。"
+        "hotlinkLossBody": "この変更を保存すると、ホットリンクにできない条件になるため、ホットリンクが削除されます。",
+        "passwordKept": "設定済み",
+        "link": "リンク"
     },
     "duplicate": {
         "title": "ファイルの複製",
         "description": "{{name}}（{{size}}）を別のファイルとして複製します。新しい URL を作り、ダウンロード数は 0 から数えます。",
-        "required": "複製元に引き継げる期限か回数が無いため、選んでください。",
-        "keepExpiry": "複製元と同じ",
-        "keepNoExpiry": "複製元と同じ（無期限）",
-        "keepDownloads_other": "複製元と同じ（残り {{value}} 回）",
-        "keepUnlimited": "複製元と同じ（無制限）",
         "expiryCapped_other": "複製元の期限は上限を超えるため、{{count}} 日後になります。",
         "downloadsCapped_other": "複製元の残り回数は上限を超えるため、{{count}} 回になります。",
         "passwordKept": "パスワードは複製元と同じです。",
@@ -1068,16 +1032,14 @@
     "transfer": {
         "title": "所有者の変更",
         "target": "新しい所有者",
-        "toMe": "自分",
-        "toGroup": "所属グループ",
         "toUser": "ほかのユーザー",
         "email": "ユーザーのメールアドレス",
         "note": "変更できるかどうかは、権限と所属で決まります。",
         "nothing": "変更できる先がありません。",
         "submit": "所有者を変更",
         "done": "所有者を変更しました。",
-        "returnToMe": "自分に戻す",
-        "returned": "{{name}} を自分のファイルに戻しました。",
+        "returnToMe": "マイファイルに戻す",
+        "returned": "{{name}} をマイファイルに戻しました。",
         "e2eKeep": "移動後にリンクを再表示できるのは、今の封筒を解ける人（{{who}}）だけです。共有済みのリンクはそのまま使えます。",
         "e2eGroupMembers": "グループ「{{name}}」の所属者",
         "e2eUploader": "アップロードした人"
@@ -1085,10 +1047,7 @@
     "replace": {
         "keeps": "URL・期限・残り回数・ダウンロード数・パスワードは引き継ぎ、名前は新しい内容の名前になります。",
         "keepsEncryption": "暗号化は選んだファイルと同じになります。",
-        "upload": "新しいファイルで置き換え",
-        "fromFile": "自分の別のファイルで置き換え",
-        "fromFileTitle": "自分の別のファイルで置き換え",
-        "searchMine": "自分のファイルを名前で検索",
+        "searchMine": "マイファイルを名前で検索",
         "source": "置き換え元",
         "sourceDescription": "{{size}}、暗号化: {{encryption}}",
         "noCandidates": "置き換えに使えるファイルがありません。",
@@ -1096,21 +1055,21 @@
         "done": "内容を置き換えました。",
         "started": "{{name}} での置き換えを始めました。",
         "e2eNewKey": "置き換えると、新しい内容は新しい鍵で E2E 暗号化され、リンクの #k= 以降（鍵）が変わります。鍵入りの URL を伝え直してください。URL のほかの部分は変わりません。",
-        "e2eToPlain": "置き換えた後は E2E ではなくなり、鍵の無い URL でも内容を読めるようになります。"
+        "e2eToPlain": "置き換えた後は E2E ではなくなり、鍵の無い URL でも内容を読めるようになります。",
+        "fromNew": "新しいファイル",
+        "fromExisting": "アップロード済みのファイル",
+        "title": "内容の置き換え"
     },
     "download": {
-        "locked": "このファイルはパスワードで保護されています。",
+        "locked": "このファイルはパスワードで保護されています",
         "password": "ダウンロードパスワード",
         "passwordRequired": "パスワードを入力してください。",
-        "unlock": "ロックを解除",
+        "unlock": "開く",
         "expiry": "有効期限",
         "remaining": "残りのダウンロード回数",
-        "remainingCount_other": "あと {{value}} 回",
-        "unlimited": "制限なし",
         "lastOne": "ダウンロードできるのはあと 1 回です。",
         "button": "ダウンロード",
-        "timeZoneNote": "時刻はこのブラウザのタイムゾーン（{{zone}}）で表示しています。",
-        "unavailable": "このファイルは利用できません。URL を確かめるか、このファイルの所有者に確認してください。",
+        "unavailable": "このファイルは利用できません",
         "e2eButton": "復号してダウンロード",
         "e2eProgress": "復号の進み具合",
         "e2eSaved": "復号したファイルを保存しました。",
@@ -1121,15 +1080,13 @@
         "e2eLimitsTitle": "E2E で守れない範囲",
         "e2eLimitHistory": "鍵入りのリンクは、ブラウザの閲覧履歴、同期先、送ったメッセージやメールに残ることがあります。リンクを知っている人は誰でも復号できます。",
         "e2eLimitDevice": "復号はこの端末で行います。端末やブラウザが信頼できない場合は守れません。保存したファイルは暗号化されていません。",
-        "e2eLimitServer": "サーバーは、ファイルの大きさ、日時、ダウンロードの回数と、ページのプログラムを扱います。サーバーから配られるプログラムが改ざんされた場合は守れません。"
+        "e2eLimitServer": "サーバーは、ファイルの大きさ、日時、ダウンロードの回数と、ページのプログラムを扱います。サーバーから配られるプログラムが改ざんされた場合は守れません。",
+        "unavailableHelp": "URL を確かめるか、このファイルの所有者に確認してください。"
     },
     "received": {
-        "badge": "受信",
-        "badgeTitle": "受け取り用リンクで受け取ったファイル",
         "caption": "受信ファイル",
         "caution": "受け取り用リンクから届いたファイルです。内容を確かめてから開いてください。",
         "downloadTitle": "受信ファイルのダウンロード",
-        "downloadOf": "{{name}} をダウンロード",
         "columns": {
             "comment": "コメント",
             "link": "リンク",
@@ -1169,11 +1126,11 @@
         "scopeLabel": "表示するリンクの種類",
         "scopes": {
             "all": "すべて",
-            "mine": "自分",
+            "mine": "マイリンク",
             "group": "グループ",
             "member": "メンバー",
             "shared": "共用",
-            "others": "他人"
+            "others": "他のユーザー"
         },
         "sort": {
             "created": {
@@ -1192,8 +1149,7 @@
         "caption": "受け取り用リンク",
         "columns": {
             "title": "題名",
-            "received": "受信件数",
-            "status": "状態"
+            "received": "受信件数"
         },
         "status": {
             "accepting": "受付中",
@@ -1203,22 +1159,19 @@
         "noPassword": "パスワードなし",
         "noPasswordNote": "このリンクにはアクセスパスワードがありません。URL を知っている人なら誰でもファイルを送れます。",
         "rekeySuggested": "鍵の作り直しを推奨",
-        "receivedCount_other": "{{value}} 件",
         "files_other": "{{value}} 件",
         "copyUrl": "URL をコピー",
-        "copyUrlOf": "{{title}} の URL をコピー",
-        "detailsOf": "{{title}} の詳細",
         "copied": "URL をコピーしました。",
         "empty": "受け取り用リンクはまだありません。",
         "emptyFiltered": "条件に合うリンクはありません。",
         "created": "{{title}} を作成しました。",
         "saved": "設定を保存しました。",
         "deleted": "{{title}} を削除しました。",
-        "deletedMoved": "{{title}} を削除し、受信ファイルを自分に移しました。",
+        "deletedMoved": "{{title}} を削除し、受信ファイルをマイファイルに移しました。",
         "restored": "{{title}} を元に戻しました。",
         "regenerated": "URL を再発行しました。今までの URL は使えません。",
         "movedToShared": "{{title}} を共用に移しました。",
-        "returned": "{{title}} を自分のリンクに戻しました。",
+        "returned": "{{title}} をマイリンクに戻しました。",
         "form": {
             "newTitle": "受け取り用リンクの作成",
             "editTitle": "リンクの設定の変更",
@@ -1228,30 +1181,17 @@
             "titleInvalid": "題名は 1〜{{limit}} 文字で入力してください。",
             "note": "メモ",
             "noteHelp": "ファイルを送るページにそのまま表示します（HTML や Markdown は使えません）。{{length}} / {{limit}} 文字",
-            "siteDefault": "サイトの既定（{{value}}）",
-            "keepExpiry": "現在のまま（{{at}} まで）",
-            "keepNoExpiry": "現在のまま（無期限）",
-            "keepValue": "現在のまま（{{value}}）",
-            "keepUnlimited": "現在のまま（無制限）",
             "maxFiles": "最大ファイル数",
             "maxFileBytes": "1 ファイルの上限",
-            "filesValue": "件数を指定",
-            "filesAmount": "最大ファイル数",
             "filesUnit": "件",
-            "filesInvalid": "1 以上の整数を入力してください。",
             "filesAtMost": "{{limit}} 件以下にしてください。",
-            "bytesValue": "サイズを指定",
-            "bytesAmount": "1 ファイルの上限のサイズ",
             "bytesUnit": "単位",
             "bytesInvalid": "0 より大きい数を入力してください。",
             "bytesAtMost": "{{limit}} 以下にしてください。",
             "limitsNote": "サイトの上限を超える値と無制限は、管理者だけが指定できます。",
-            "encryption": "暗号化",
             "encryptionLater": "変更は、これから受け取るファイルにだけ適用します。",
             "password": "アクセスパスワード",
-            "passwordOn": "アクセスパスワードを付ける",
             "passwordRequiredBySite": "このサイトでは、すべてのリンクにアクセスパスワードが必要です。",
-            "newPassword": "新しいアクセスパスワード",
             "passwordHelp": "このリンクでアップロードする人に、URL とは別の方法で伝えてください。",
             "noPasswordWarning": "アクセスパスワードの無いリンクは、URL を知っている人なら誰でもファイルを送れます。",
             "e2eNote": "アップロードするブラウザがファイルと名前とコメントを暗号化します。受け取ったファイルを開けるのは、リンクの鍵を受け取った宛先だけです。作成と有効化にはあなたの E2E 鍵が必要です。",
@@ -1261,17 +1201,13 @@
             "title": "メンバー",
             "help": "メンバーのユーザーとグループの所属者は、受信ファイルを扱い、リンクの設定を変更できます。ユーザーとグループを合わせて 50 件まで指定できます。",
             "none": "メンバーはいません。",
-            "addUser": "ユーザーを追加",
-            "addGroup": "グループを追加",
             "searchUsers": "ユーザーを検索",
             "searchGroups": "グループを検索",
             "noMatch": "一致するものはありません。",
             "email": "ユーザーのメールアドレス",
             "lookUp": "照会",
             "userNotFound": "このメールアドレスのユーザーは見つかりません。",
-            "myGroups": "所属グループ",
             "groupName": "グループ名",
-            "lookUpAndAdd": "照会して追加",
             "groupNotFound": "この名前のグループは見つかりません。",
             "groupCount_other": "（所属者 {{count}} 人）",
             "remove": "外す",
@@ -1283,7 +1219,6 @@
             "back": "受け取り用リンクの一覧へ",
             "edit": "設定を変更",
             "stopped": "このリンクは今ファイルを受け付けていません。サイトの設定（受け取り用リンクの機能、アクセスパスワードの必須、暗号化）に合っているか確かめてください。",
-            "url": "URL",
             "urlHelp": "この URL を知っている人なら誰でも、このリンクにファイルを送れます。",
             "urlLabel": "受け取り用リンクの URL",
             "regenerate": "URL を再発行",
@@ -1293,21 +1228,17 @@
             "createdBy": "作成した人",
             "sharedBy": "共用に移した人",
             "passwordSet": "設定済み",
-            "e2e": "エンドツーエンド暗号化（E2E）",
-            "on": "オン",
-            "off": "オフ",
             "created": "作成日時",
             "updated": "更新日時",
-            "noNote": "メモはありません。",
             "files": "受信ファイル",
             "filesHidden": "このリンクの受信ファイルは、所有者、メンバー、管理者だけが見られます。",
             "noFiles": "このリンクにはまだファイルが届いていません。",
             "zipAll": "すべて ZIP でダウンロード",
-            "owner": "所有者",
             "ownerHelp": "リンクの所有者を変更します。受信ファイルはリンクと一緒に移ります。",
             "moveToShared": "共用に移す",
             "moveToSharedTitle": "リンクを共用に移す",
-            "moveToSharedBody": "このリンクを共用に移します。受信ファイルはリンクと一緒に移ります。"
+            "moveToSharedBody": "このリンクを共用に移します。受信ファイルはリンクと一緒に移ります。",
+            "returnToMe": "マイリンクに戻す"
         },
         "delete": {
             "title": "{{title}} の削除",
@@ -1319,8 +1250,8 @@
             "handling": "受信ファイルの扱い",
             "withFiles": "リンクと一緒に削除",
             "withFilesHelp": "元に戻すと、受信ファイルも戻ります。",
-            "moveToMe": "自分に移す",
-            "moveToMeHelp": "リンクの無い受信ファイルとして自分の所有にします。リンクを元に戻しても、移したファイルはリンクに戻りません。",
+            "moveToMe": "マイファイルに移す",
+            "moveToMeHelp": "リンクの無い受信ファイルとして、マイファイルに入ります。リンクを元に戻しても、移したファイルはリンクに戻りません。",
             "choose": "受信ファイルの扱いを選んでください。",
             "arrived": "受信ファイルが届きました。扱いを選んでください。"
         },
@@ -1346,7 +1277,7 @@
     "requestUpload": {
         "locked": "このリンクはアクセスパスワードで保護されています。",
         "relocked": "リンクの設定が変わりました。アクセスパスワードを入力し直してください。",
-        "unavailable": "このリンクは現在ファイルを受け付けていません。URL を確かめるか、このリンクの所有者に確認してください。",
+        "unavailable": "このリンクは現在ファイルを受け付けていません",
         "owner": "所有者",
         "full": "このリンクは受け付ける件数の上限に達しています。送ったファイルを削除すると、その分を送れます。",
         "until": "受付期限",
@@ -1355,7 +1286,6 @@
         "encrypted": "送信したファイルは暗号化して保管されます。",
         "noFolders": "フォルダは送れません。複数のファイルを選べます。",
         "tooLargeSkipped_other": "1 ファイルの上限（{{limit}}）を超える {{count}} 件を除きました。",
-        "staged_other": "送信するファイル（{{value}} 件）",
         "sameComment": "全ファイルに同じコメント",
         "applyToAll": "全ファイルに適用",
         "commentOf": "{{name}} のコメント",
@@ -1369,14 +1299,12 @@
         "sent_other": "{{value}} 件のファイルを送信しました。",
         "sendMore": "続けて送信",
         "keepOpen": "送信が終わるまでこのページを開いたままにしてください。再読み込みやタブを閉じると、送信中のファイルは取り消されます。",
-        "myFiles": "自分が送ったファイル",
+        "myFiles": "送ったファイル",
         "myFilesHelp": "このリンクがファイルを受け付けている間は、送ったファイルの名前とコメントを変更したり、削除したりできます。",
         "downloadOf": "{{name}} をダウンロード",
         "rename": "名前を変更",
-        "renameOf": "{{name}} の名前を変更",
         "renamed": "名前を変更しました。",
         "editComment": "コメントを編集",
-        "editCommentOf": "{{name}} のコメントを編集",
         "commentSaved": "コメントを保存しました。",
         "deleteOf": "{{name}} を削除",
         "deleted": "{{name}} を削除しました。",
@@ -1386,7 +1314,10 @@
         "e2eNoKey": "このリンクの鍵がまだ作られていないため、今は送れません。リンクを送ってきた人に連絡してください。",
         "e2eNoStorage": "このブラウザでは送ったファイルの鍵を保存できないため、送った後にここで名前とコメントの変更やダウンロードはできません。",
         "e2eNoDeviceKey": "この端末には復号の鍵がありません。削除だけができます。",
-        "e2eKeysHelp": "暗号化したファイルの鍵は、送ったこのブラウザにだけ保存します（取り出せない形）。別のブラウザやデータの消去の後は、名前とコメントの変更やダウンロードはできません。"
+        "e2eKeysHelp": "暗号化したファイルの鍵は、送ったこのブラウザにだけ保存します（取り出せない形）。別のブラウザやデータの消去の後は、名前とコメントの変更やダウンロードはできません。",
+        "unavailableHelp": "URL を確かめるか、このリンクの所有者に確認してください。",
+        "commentPlaceholder": "コメント（任意）",
+        "stagedLabel": "送信するファイル"
     },
     "e2e": {
         "intro": "E2E（エンドツーエンド暗号化）では、ファイルと名前をこのブラウザで暗号化してから送ります。サーバーは中身も名前も読めません。E2E 鍵は、送ったファイルのリンクを別の端末で再表示するためと、グループや受け取り用リンクの鍵を受け取るために使います。",
@@ -1444,7 +1375,6 @@
             "fingerprint": "指紋",
             "created": "作成日時",
             "updated": "更新日時",
-            "state": "このタブでの状態",
             "unlocked": "解除しています",
             "locked": "ロックしています",
             "lock": "ロックする",
@@ -1539,7 +1469,6 @@
             "storage": "ファイルの実体を保存する場所です。新しいアップロードはアップロード先に保存します。"
         },
         "required": "必須",
-        "optional": "任意",
         "requiredWithAuth": "認証を使うとき必須",
         "requiredWhen": "{{setting}} が {{value}} のとき必須",
         "range": "範囲: {{min}}〜{{max}}",
@@ -1561,7 +1490,6 @@
         "applyIpMode": "これまでの記録にも当てはめる",
         "applyIpModeHelp": "データベースに残っている IP アドレスも、選んだ方式に合わせて消すか短くします。元に戻せません。",
         "links": {
-            "none": "リンクはありません。",
             "label": "リンク {{n}} の表示名",
             "url": "リンク {{n}} の URL",
             "up": "リンク {{n}} を上へ",
@@ -1877,7 +1805,9 @@
         "makeTargetTitle": "{{name}} をアップロード先にしますか？",
         "makeTargetConfirm": "新しいアップロードをこの保存先に保存します。今あるファイルは今の場所のままです。",
         "switched": "{{name}} をアップロード先にしました",
-        "hostOnly": "保存先の削除と、保存先の間での実体の移動は、サーバーのホストで CLI（storage delete、storage move）を使います。"
+        "hostOnly": "保存先の削除と、保存先の間での実体の移動は、サーバーのホストで CLI（storage delete、storage move）を使います。",
+        "connection": "接続先",
+        "credentials": "認証"
     },
     "status": {
         "reload": "再読み込み",
@@ -1916,7 +1846,7 @@
         "garbage": "削除を待つ実体",
         "garbageValue": "{{count}}（3 回以上失敗: {{failing}}）",
         "mail": "メール",
-        "mailConfigured": "SMTP サーバーの設定",
+        "mailConfigured": "SMTP サーバーを設定済み",
         "mailSent": "起動してから送った数",
         "mailFailed": "起動してから失敗した数",
         "mailLastFailure": "最後の失敗",
@@ -1946,7 +1876,7 @@
         }
     },
     "logs": {
-        "description": "監査ログとアクセスログです。開いたときと「最新にする」を押したときだけ読み込みます。",
+        "description": "監査ログとアクセスログです。開いたときと［再読み込み］を押したときだけ読み込みます。",
         "kindsLabel": "ログの種類",
         "kinds": {
             "audit": "監査ログ",
@@ -1956,9 +1886,9 @@
         "total": "{{count}} 件",
         "empty": "記録はありません。",
         "noMatch": "条件に合う記録はありません。",
-        "exportCsv": "CSV で出力",
-        "exportJson": "JSON で出力",
-        "exportTooMany": "出力できるのは 100,000 件までです。期間を短くしてください。",
+        "exportCsv": "CSV で書き出す",
+        "exportJson": "JSON で書き出す",
+        "exportTooMany": "書き出せるのは 100,000 件までです。期間を短くしてください。",
         "time": "時刻",
         "actor": "操作者",
         "deletedActor": "（削除済み）",
@@ -1976,8 +1906,6 @@
         "request": "受け取り用リンク",
         "filter": {
             "label": "ログの絞り込み",
-            "from": "開始",
-            "to": "終了",
             "ip": "IP アドレス",
             "ipHelp": "アドレスか、192.0.2.0/24 のようなネットワークです。",
             "fileId": "ファイルの ID",
@@ -1991,7 +1919,10 @@
             "apply": "絞り込む",
             "clear": "条件を消す",
             "timeInvalid": "日付と時刻を確かめてください。",
-            "toBeforeFrom": "終了は開始より後にしてください。"
+            "toBeforeFrom": "終了は開始より後にしてください。",
+            "period": "期間",
+            "more": "ほかの条件",
+            "moreCount": "ほかの条件（{{count}}）"
         },
         "purge": {
             "open": "古い記録を削除",
@@ -2008,17 +1939,17 @@
             "submit": "削除",
             "confirm": "{{kind}}のうち、{{time}} より前の記録を削除します。元に戻せません。",
             "done": "{{count}} 件の記録を削除しました"
-        }
+        },
+        "export": "書き出し"
     },
     "privacy": {
-        "description": "IP アドレスなどで本人の記録を探し、出力、匿名化、削除をします。",
+        "description": "IP アドレスなどで本人の記録を探し、書き出し、匿名化、削除をします。",
         "backToLogs": "ログへ戻る",
         "logFilesNote": "対象はデータベースの記録だけです。サーバーのログファイルに書いた IP アドレスは、ログファイルの保持日数が過ぎて消えるまで残ります。",
         "conditions": "条件",
         "target": "探す記録",
         "targetHelp": "1 つ以上を入力してください。",
         "targetRequired": "IP アドレス、ファイルの ID、受け取り用リンクの ID のどれかを入力してください。",
-        "events": "イベント（選ばなければすべて）",
         "search": "探す",
         "morePages": "最初の 100 件を表示しています。",
         "openInLogs": "ログの画面で続きを見る",

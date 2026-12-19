@@ -5,8 +5,9 @@ import { api, isApiError, setCsrfToken } from '../../api/client';
 import type { LoginResult } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Checkbox, EMAIL_INPUT, TextField } from '../../components/Field';
+import { FocusCard } from '../../components/FocusCard';
 import { InlineAlert } from '../../components/InlineAlert';
-import { TEXT_LINK } from '../../components/styles';
+import { FOCUS_FORM, TEXT_LINK } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { errorMessage } from '../../lib/errors';
 import { codeDigits, isTotpCode, RECOVERY_CODE_MAX_LENGTH, TOTP_DIGITS } from '../../lib/twoFactor';
@@ -76,15 +77,9 @@ function SecondFactorForm({ onDone, onRestart }: { onDone: () => void; onRestart
     };
 
     return (
-        <form
-            noValidate
-            onSubmit={e => void submit(e)}
-            className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'
-        >
-            <h2 className='text-base font-semibold'>{t('twoFactor.title')}</h2>
-            <p className='text-sm text-muted'>
-                {useRecovery ? t('login.recoveryDescription') : t('login.codeDescription')}
-            </p>
+        <form noValidate onSubmit={e => void submit(e)} className={FOCUS_FORM}>
+            <h2 className='text-lg font-semibold'>{t('twoFactor.title')}</h2>
+            <p className='text-base'>{useRecovery ? t('login.recoveryDescription') : t('login.codeDescription')}</p>
             {useRecovery ? (
                 <TextField
                     key='recovery'
@@ -116,10 +111,10 @@ function SecondFactorForm({ onDone, onRestart }: { onDone: () => void; onRestart
                     {error}
                 </InlineAlert>
             )}
-            <Button type='submit' variant='primary' busy={busy} className='w-full'>
+            <Button type='submit' variant='primary' size='lg' busy={busy} className='w-full'>
                 {t('login.verify')}
             </Button>
-            <div className='flex flex-wrap justify-between gap-2'>
+            <div className='flex flex-col items-center gap-1'>
                 <Button
                     size='sm'
                     variant='ghost'
@@ -206,8 +201,7 @@ export function LoginPage() {
     }
     if (secondFactor) {
         return (
-            <>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('page.login')}</h1>
+            <FocusCard title={t('page.login')}>
                 <SecondFactorForm
                     onDone={() => location.replace(afterLogin(next))}
                     onRestart={message => {
@@ -216,27 +210,22 @@ export function LoginPage() {
                         setError(message === '' ? null : message);
                     }}
                 />
-            </>
+            </FocusCard>
         );
     }
     return (
-        <>
-            <h1 className='text-2xl font-semibold tracking-tight'>{t('page.login')}</h1>
+        <FocusCard title={t('page.login')}>
             {resetDone && (
-                <InlineAlert tone='success' live className='mt-6'>
+                <InlineAlert tone='success' live>
                     {t('passwordReset.done')}
                 </InlineAlert>
             )}
             {PAGE_BRANDING.loginNotice !== null && (
-                <InlineAlert className='mt-6'>
+                <InlineAlert>
                     <p className='whitespace-pre-line'>{PAGE_BRANDING.loginNotice}</p>
                 </InlineAlert>
             )}
-            <form
-                noValidate
-                onSubmit={e => void submit(e)}
-                className='mt-6 space-y-4 rounded-lg border border-line bg-surface p-6'
-            >
+            <form noValidate onSubmit={e => void submit(e)} className={FOCUS_FORM}>
                 <TextField
                     label={t('login.loginId')}
                     {...EMAIL_INPUT}
@@ -264,17 +253,17 @@ export function LoginPage() {
                         {error}
                     </InlineAlert>
                 )}
-                <Button type='submit' variant='primary' busy={busy} className='w-full'>
+                <Button type='submit' variant='primary' size='lg' busy={busy} className='w-full'>
                     {t('login.submit')}
                 </Button>
                 {resetAvailable === true && (
-                    <p className='text-center text-sm'>
+                    <p className='text-center text-base'>
                         <Link to='/password/forgot' className={TEXT_LINK}>
                             {t('login.forgot')}
                         </Link>
                     </p>
                 )}
             </form>
-        </>
+        </FocusCard>
     );
 }

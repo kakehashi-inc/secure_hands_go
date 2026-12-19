@@ -6,12 +6,13 @@ import type { MyFile, MyFiles } from '../../api/types';
 import { Button, buttonClass } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { TextAreaField, TextField } from '../../components/Field';
-import { Icon } from '../../components/Icon';
 import { InlineAlert } from '../../components/InlineAlert';
 import { LoadError, Skeleton } from '../../components/Loading';
+import { Menu } from '../../components/Menu';
 import { Pager, useCursorPages } from '../../components/Pager';
 import { E2EDownloadButton } from '../../components/E2EDownloadButton';
 import { CommentText } from '../../components/ReceivedFileList';
+import { CARD } from '../../components/styles';
 import { DetailTime } from '../../components/TimeText';
 import { useToast } from '../../components/Toast';
 import { fromBase64Url, toBase64Url, type Bytes } from '../../crypto/bytes';
@@ -19,7 +20,7 @@ import { openComment, sealComment, sealFileMeta } from '../../crypto/envelope';
 import { openMeta, type OpenedMeta } from '../../e2e/names';
 import { fetchCiphertext } from '../../e2e/save';
 import { browserUploaderKeys, pruneUploaderKeys, uploaderKey } from '../../e2e/uploaderKeys';
-import { formatBytes, formatNumber } from '../../i18n/format';
+import { browserTimeZone, formatBytes, formatNumber } from '../../i18n/format';
 import { commentFits, commentLength, MAX_COMMENT, normalizeComment } from '../../lib/comment';
 import { errorMessage } from '../../lib/errors';
 import { sanitizeFileName } from '../../lib/fileName';
@@ -127,12 +128,10 @@ function useSentKeys(
  */
 export function MyFilesSection({
     token,
-    zone,
     e2e,
     blobMax,
 }: {
     token: string;
-    zone: string;
     /** The link takes end-to-end files. */
     e2e: boolean;
     /** The largest end-to-end file saved through a Blob. */
@@ -140,6 +139,7 @@ export function MyFilesSection({
 }) {
     const { t, i18n } = useTranslation();
     const lang = i18n.language;
+    const zone = browserTimeZone() ?? 'UTC';
     const toast = useToast();
     const pages = useCursorPages(token);
     const base = `/public/requests/${encodeURIComponent(token)}/my-files`;
@@ -202,82 +202,81 @@ export function MyFilesSection({
         return null;
     }
     return (
-        <section className='space-y-3' aria-labelledby='my-files'>
-            <h2 id='my-files' className='text-base font-semibold'>
+        <section className={`space-y-4 p-5 sm:p-8 ${CARD}`} aria-labelledby='my-files'>
+            <h2 id='my-files' className='text-xl font-semibold tracking-tight'>
                 {t('requestUpload.myFiles')}
             </h2>
-            <ul className='divide-y divide-line rounded-md border border-line'>
+            <ul className='divide-y divide-line border-y border-line'>
                 {files.map(f => {
                     const name = nameOf(f);
                     const isE2E = f.e2e_meta !== null;
                     const opened = isE2E ? sentOf(f) : null;
                     const comment = isE2E ? (opened?.comment ?? null) : f.comment;
                     const canEdit = !isE2E || (opened !== null && opened !== undefined);
+                    const edit = (field: 'name' | 'comment') => setEditing({ file: f, field, opened: opened ?? null });
                     return (
-                        <li key={f.id} className='space-y-2 px-3 py-3'>
-                            <div className='flex flex-wrap items-start gap-2'>
-                                <div className='min-w-0 flex-1'>
-                                    <p className='text-sm font-medium break-all' dir='auto'>
+                        <li key={f.id} className='space-y-2 py-3'>
+                            <div className='flex flex-wrap items-start gap-x-3 gap-y-1'>
+                                <div className='min-w-40 flex-1 space-y-0.5'>
+                                    <p className='text-base font-medium wrap-anywhere' dir='auto'>
                                         {name}
                                     </p>
-                                    <p className='text-xs text-muted'>
+                                    <p className='text-sm text-muted'>
                                         {formatBytes(opened?.meta.size ?? f.size, lang)} ·{' '}
                                         <DetailTime value={f.created_at} timeZone={zone} />
                                     </p>
+                                    {comment !== null && comment !== '' && (
+                                        <div>
+                                            <span className='sr-only'>{t('received.columns.comment')}: </span>
+                                            <CommentText comment={comment} />
+                                        </div>
+                                    )}
                                 </div>
-                                <div className='flex flex-wrap gap-1'>
+                                <div className='ml-auto flex items-center'>
                                     {!isE2E && (
                                         <a
                                             href={apiURL(`${base}/${f.id}/content`)}
-                                            className={buttonClass('secondary', 'sm')}
+                                            className={buttonClass('ghost', 'xs')}
                                             download
                                             aria-label={t('requestUpload.downloadOf', { name })}
                                         >
-                                            <Icon name='download' className='text-base' />
                                             {t('files.download')}
                                         </a>
                                     )}
-                                    {canEdit && (
-                                        <>
-                                            <Button
-                                                size='sm'
-                                                icon='edit'
-                                                aria-label={t('requestUpload.renameOf', { name })}
-                                                onClick={() =>
-                                                    setEditing({ file: f, field: 'name', opened: opened ?? null })
-                                                }
-                                            >
-                                                {t('requestUpload.rename')}
-                                            </Button>
-                                            <Button
-                                                size='sm'
-                                                icon='comment'
-                                                aria-label={t('requestUpload.editCommentOf', { name })}
-                                                onClick={() =>
-                                                    setEditing({ file: f, field: 'comment', opened: opened ?? null })
-                                                }
-                                            >
-                                                {t('requestUpload.editComment')}
-                                            </Button>
-                                        </>
-                                    )}
                                     <Button
-                                        size='sm'
-                                        variant='danger'
-                                        icon='delete'
+                                        size='xs'
+                                        variant='ghost'
                                         aria-label={t('requestUpload.deleteOf', { name })}
                                         onClick={() => void remove(f)}
                                     >
                                         {t('common.delete')}
                                     </Button>
+                                    {canEdit && (
+                                        <Menu
+                                            label={t('files.moreOf', { name })}
+                                            items={[
+                                                {
+                                                    label: t('requestUpload.rename'),
+                                                    icon: 'edit',
+                                                    onSelect: () => edit('name'),
+                                                },
+                                                {
+                                                    label: t('requestUpload.editComment'),
+                                                    icon: 'comment',
+                                                    onSelect: () => edit('comment'),
+                                                },
+                                            ]}
+                                        />
+                                    )}
                                 </div>
                             </div>
                             {isE2E && opened === null && (
-                                <p className='text-xs text-muted'>{t('requestUpload.e2eNoDeviceKey')}</p>
+                                <p className='text-sm text-muted'>{t('requestUpload.e2eNoDeviceKey')}</p>
                             )}
                             {isE2E && opened !== null && opened !== undefined && (
                                 <E2EDownloadButton
                                     size='sm'
+                                    variant='secondary'
                                     save={{
                                         name: opened.meta.name,
                                         plainSize: opened.meta.size,
@@ -290,19 +289,13 @@ export function MyFilesSection({
                                     }}
                                 />
                             )}
-                            {comment !== null && comment !== '' && (
-                                <div className='rounded-md bg-subtle px-3 py-2 text-sm'>
-                                    <span className='sr-only'>{t('received.columns.comment')}: </span>
-                                    <CommentText comment={comment} />
-                                </div>
-                            )}
                         </li>
                     );
                 })}
             </ul>
             <Pager pages={pages} nextCursor={data.next_cursor} />
-            <p className='text-xs text-muted'>{t('requestUpload.myFilesHelp')}</p>
-            {e2e && <p className='text-xs text-muted'>{t('requestUpload.e2eKeysHelp')}</p>}
+            <p className='text-sm text-muted'>{t('requestUpload.myFilesHelp')}</p>
+            {e2e && <p className='text-sm text-muted'>{t('requestUpload.e2eKeysHelp')}</p>}
             {editing !== null && (
                 <EditDialog
                     key={`${editing.file.id}:${editing.field}`}

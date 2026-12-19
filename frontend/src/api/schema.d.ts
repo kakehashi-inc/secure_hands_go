@@ -4147,6 +4147,11 @@ export interface components {
         LoginInput: {
             email: string;
             password: string;
+            /**
+             * @description Keep the login after the browser is closed. Without it the cookie lasts until the browser is closed, and the session ends after at most 12 hours without use.
+             * @default false
+             */
+            remember: boolean;
         };
         /** @description Exactly one of code and recovery_code. */
         TotpInput: {

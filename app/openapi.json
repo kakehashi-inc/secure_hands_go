@@ -17595,6 +17595,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 1024
+          },
+          "remember": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep the login after the browser is closed. Without it the cookie lasts until the browser is closed, and the session ends after at most 12 hours without use."
           }
         },
         "required": [

@@ -20,7 +20,7 @@ func (c *core) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, r, err)
 		return
 	}
-	c.setSessionCookie(w, token, sess.AbsoluteExpiresAt)
+	c.setSessionCookie(w, token, &sess)
 	writeAPI(w, r, http.StatusOK, services.LoginResult{State: sess.State, CSRFToken: c.sessions.CSRFToken(&sess)})
 }
 

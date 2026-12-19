@@ -63,7 +63,7 @@ func runSetup(t *testing.T, env *Env, args ...string) error {
 	var c struct {
 		Setup SetupCmd `cmd:""`
 	}
-	p, err := kong.New(&c, kong.Vars{"default_port": "8080"}, kong.Exit(func(int) { t.Fatal("kong exited") }))
+	p, err := kong.New(&c, kong.Vars{"default_port": "9680"}, kong.Exit(func(int) { t.Fatal("kong exited") }))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +386,7 @@ func TestSetupRerun(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Result != "updated" || len(got.Changes) != 1 || got.Changes[0].Key != settings.ServerPort ||
-		*got.Changes[0].Before != "8080" || *got.Changes[0].After != "18081" || got.BackupFile == "" || backups() != 1 {
+		*got.Changes[0].Before != "9680" || *got.Changes[0].After != "18081" || got.BackupFile == "" || backups() != 1 {
 		t.Errorf("--port 18081 = %+v, %d backups", got, backups())
 	}
 
@@ -570,7 +570,7 @@ func TestSetupDialog(t *testing.T) {
 	for _, want := range []string{
 		"Public URL (for example https://files.example.org): ",
 		"Listen address [0.0.0.0]: ",
-		"Port [8080]: ",
+		"Port [9680]: ",
 		"Default language of new users (ja, en, ",
 		"fr) [en]: ",
 		"[Europe/Paris]: ",

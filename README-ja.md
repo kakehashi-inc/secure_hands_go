@@ -57,7 +57,7 @@ SecureHands は、メールに添付できない大きなファイルや、人�
 
    | 質問 | 答え |
    | --- | --- |
-   | Public URL（サイトの URL） | `http://localhost:8080` |
+   | Public URL（サイトの URL） | `http://localhost:9680` |
    | Exposure（公開のしかた） | `proxy`（このパソコンからだけ開ける状態になります） |
    | Administrator login ID（管理者のログイン ID） | ご自分のメールアドレス |
    | Administrator password（管理者のパスワード） | 好きなパスワード（確認のため 2 回） |
@@ -68,7 +68,7 @@ SecureHands は、メールに添付できない大きなファイルや、人�
    ./secure_hands service start
    ```
 
-4. ブラウザで http://localhost:8080 を開き、決めたログイン ID とパスワードでログインします。
+4. ブラウザで http://localhost:9680 を開き、決めたログイン ID とパスワードでログインします。
 
 止めるときは、起動したターミナルで Ctrl+C を押します。Windows では `./secure_hands` の代わりに `.\secure_hands.exe` と入力します。
 
@@ -214,7 +214,7 @@ yarn setup:fonts
 go run . --data-dir ./data service start
 ```
 
-http://localhost:8080 でWeb画面が開きます。実行時データ（DBファイルなど）は`--data-dir`の場所に作成されます。
+http://localhost:9680 でWeb画面が開きます。実行時データ（DBファイルなど）は`--data-dir`の場所に作成されます。
 
 ### Lintとテスト
 

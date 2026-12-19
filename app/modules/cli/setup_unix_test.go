@@ -32,7 +32,7 @@ func TestSetupServerRunning(t *testing.T) {
 	if err := runSetup(t, env, "--port", "18081"); modules.ExitCodeOf(err) != modules.ExitConfig || err.Error() != serverRunningMessage {
 		t.Errorf("setup while the server runs = %v", err)
 	}
-	checkSettings(t, dir, map[string]string{settings.ServerPort: "8080"})
+	checkSettings(t, dir, map[string]string{settings.ServerPort: "9680"})
 }
 
 func TestKeyRotateServerRunning(t *testing.T) {

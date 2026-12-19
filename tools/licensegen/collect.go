@@ -79,11 +79,6 @@ func isLicenseFile(name string) bool {
 	return false
 }
 
-// isNoticeFile reports whether p names a NOTICE file.
-func isNoticeFile(p string) bool {
-	return strings.HasPrefix(strings.ToUpper(path.Base(p)), "NOTICE")
-}
-
 // collectLicenseFiles returns the license files of root found in each of the
 // directories subdirs (relative to root, with "/"; "" is root) and in every
 // directory between them and root.

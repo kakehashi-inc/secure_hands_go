@@ -39,7 +39,7 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         proxy: {
-            [serverPaths]: { target: 'http://127.0.0.1:8080' },
+            [serverPaths]: { target: 'http://127.0.0.1:9680' },
         },
     },
     test: {

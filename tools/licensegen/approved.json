@@ -80,7 +80,7 @@
         }
       ],
       "reviewed": "2026-12-15",
-      "note": "NOTICE.txt is reproduced in NOTICE. internal/sync/singleflight is a copy of Go code (BSD-3-Clause)."
+      "note": "internal/sync/singleflight is a copy of Go code (BSD-3-Clause)."
     },
     {
       "ecosystem": "go",
@@ -314,7 +314,7 @@
         }
       ],
       "reviewed": "2026-12-15",
-      "note": "NOTICE is reproduced in NOTICE. internal/sync/singleflight and transport/http/protocol/internal/json/internal/stdlib are copies of Go code (BSD-3-Clause)."
+      "note": "internal/sync/singleflight and transport/http/protocol/internal/json/internal/stdlib are copies of Go code (BSD-3-Clause)."
     },
     {
       "ecosystem": "go",

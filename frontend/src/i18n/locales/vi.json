@@ -95,6 +95,8 @@
     "login": {
         "loginId": "ID đăng nhập",
         "password": "Mật khẩu",
+        "remember": "Duy trì đăng nhập",
+        "rememberDescription": "Hãy để tắt trên thiết bị dùng chung. Khi tắt, bạn sẽ được đăng xuất khi đóng trình duyệt.",
         "submit": "Đăng nhập",
         "failed": "ID đăng nhập hoặc mật khẩu không đúng.",
         "codeDescription": "Hãy nhập mã 6 chữ số hiển thị trong ứng dụng xác thực của bạn.",
@@ -2056,7 +2058,7 @@
     "legal": {
         "license": "{{product}} được cấp phép theo {{license}}.",
         "licenseFile": "Toàn văn giấy phép",
-        "noticeFile": "Thông báo bản quyền và ghi nhận nguồn gốc",
+        "noticeFile": "Thông báo bản quyền",
         "thirdPartyFile": "Giấy phép của mọi phần mềm bên thứ ba trong một tệp văn bản",
         "thirdParty": "Phần mềm của bên thứ ba",
         "thirdPartyDescription": "{{product}} bao gồm các phần mềm sau. Mở một tên để xem giấy phép của phần mềm đó; nội dung giấy phép được hiển thị bằng ngôn ngữ gốc.",

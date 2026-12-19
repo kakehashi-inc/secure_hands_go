@@ -46,7 +46,7 @@ Answer the questions. The value in `[ ]` is the default; press Enter to accept i
 | --- | --- |
 | Public URL | The public URL |
 | Exposure | `proxy` behind a reverse proxy, or `direct` if the server faces the network directly |
-| Listen address / Port | Where the server listens. The default address is `127.0.0.1` for `proxy` and `0.0.0.0` for `direct`; the default port is `8080` for both |
+| Listen address / Port | Where the server listens. The default address is `127.0.0.1` for `proxy` and `0.0.0.0` for `direct`; the default port is `9680` for both |
 | Trusted proxies | The address of the reverse proxy (`proxy` only). Keep the default if the proxy is on the same server |
 | TLS certificate / key | The certificate and private key files (`direct` only) |
 | Site name | The name shown on the screens |
@@ -89,7 +89,7 @@ The setup creates `secret.key` in the data folder. **Back up this file right awa
 
 You need this only if you chose `proxy`. Configure the proxy as follows:
 
-- Accept HTTPS and forward to `http://127.0.0.1:8080` (the listen address and port).
+- Accept HTTPS and forward to `http://127.0.0.1:9680` (the listen address and port).
 - Forward the path of the URL unchanged.
 - Pass the `Host` header unchanged, and add the IP address of the client to the `X-Forwarded-For` header.
 - Accept request bodies of up to 64 MiB.

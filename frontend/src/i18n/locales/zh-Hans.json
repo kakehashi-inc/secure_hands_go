@@ -95,6 +95,8 @@
     "login": {
         "loginId": "登录 ID",
         "password": "密码",
+        "remember": "保持登录状态",
+        "rememberDescription": "在共用设备上请勿勾选。未勾选时，关闭浏览器后会退出登录。",
         "submit": "登录",
         "failed": "登录 ID 或密码不正确。",
         "codeDescription": "请输入身份验证器应用中显示的 6 位数代码。",
@@ -2056,7 +2058,7 @@
     "legal": {
         "license": "{{product}} 依据 {{license}} 授权。",
         "licenseFile": "许可证全文",
-        "noticeFile": "版权与归属声明",
+        "noticeFile": "版权声明",
         "thirdPartyFile": "所有第三方软件的许可证（单个文本文件）",
         "thirdParty": "第三方软件",
         "thirdPartyDescription": "{{product}} 包含以下软件。展开名称即可查看其许可证；许可证文本按原文显示。",

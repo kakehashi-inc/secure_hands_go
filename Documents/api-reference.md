@@ -4087,6 +4087,7 @@ name or `e2e_meta`, and comment or `e2e_comment`, by whether the link uses E2E.
 | --- | --- | --- | --- |
 | `email` | string | Yes | Up to 254 characters. |
 | `password` | string | Yes | 1 to 1,024 characters. |
+| `remember` | boolean |  | Keep the login after the browser is closed. Without it the cookie lasts until the browser is closed, and the session ends after at most 12 hours without use. Default: `false`. |
 
 ### TotpInput
 

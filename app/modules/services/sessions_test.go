@@ -61,7 +61,7 @@ func TestSessionCreateAndLookup(t *testing.T) {
 	u := addTestUser(t, db, "u@example.test", models.RoleUser, testHash)
 	ip := netip.MustParseAddr("192.0.2.7")
 
-	token, sess, evicted, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive, IP: ip, UserAgent: strings.Repeat("a", 600)})
+	token, sess, evicted, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive, Persistent: true, IP: ip, UserAgent: strings.Repeat("a", 600)})
 	if err != nil || len(evicted) != 0 {
 		t.Fatalf("Create = %v, %v", evicted, err)
 	}
@@ -203,7 +203,7 @@ func TestSessionTouchAndRotation(t *testing.T) {
 	clock := &testClock{t: start}
 	s := newTestSessions(t, db, clock)
 	u := addTestUser(t, db, "u@example.test", models.RoleUser, testHash)
-	token, sess, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive})
+	token, sess, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive, Persistent: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestSessionLoginAndRotate(t *testing.T) {
 	clock := &testClock{t: start}
 	s := newTestSessions(t, db, clock)
 	u := addTestUser(t, db, "u@example.test", models.RoleUser, testHash)
-	token, sess, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionMFAPending})
+	token, sess, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionMFAPending, Persistent: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,6 +330,66 @@ func TestSessionLoginAndRotate(t *testing.T) {
 	if _, err := s.Rotate(ctx, db, &stale, models.SessionActive); !errors.Is(err, ErrUnauthenticated) {
 		t.Errorf("Rotate with a replaced token = %v", err)
 	}
+}
+
+// A session that is not persistent ends after TransientSessionIdle without
+// use, or after a shorter idle lifetime of the settings.
+func TestTransientSession(t *testing.T) {
+	ctx := context.Background()
+	db, _ := openTestDB(t)
+	start := time.Unix(1_000_000, 0)
+	clock := &testClock{t: start}
+	s := newTestSessions(t, db, clock)
+	u := addTestUser(t, db, "u@example.test", models.RoleUser, testHash)
+	expectDeadlines := func(name string, id, idle int64) {
+		t.Helper()
+		got, err := models.GetSession(ctx, db, id)
+		if now := clock.t.Unix(); err != nil || got.Persistent || got.IdleExpiresAt != now+idle*3600 {
+			t.Errorf("%s: %+v, %v; want an idle deadline in %d hours", name, got, err, idle)
+		}
+	}
+
+	token, sess, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectDeadlines("created", sess.ID, 12)
+	if sess.AbsoluteExpiresAt != start.Unix()+720*3600 {
+		t.Errorf("absolute deadline = %d", sess.AbsoluteExpiresAt)
+	}
+
+	clock.t = start.Add(SessionTouchInterval)
+	auth, err := s.Lookup(ctx, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Touch(ctx, &auth); err != nil {
+		t.Fatal(err)
+	}
+	expectDeadlines("used", sess.ID, 12)
+	clock.t = clock.t.Add(TransientSessionIdle)
+	if _, err := s.Lookup(ctx, token); !errors.Is(err, ErrUnauthenticated) {
+		t.Errorf("Lookup after TransientSessionIdle = %v", err)
+	}
+
+	_, pending, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionMFAPending})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.CompleteLogin(ctx, &pending, models.SessionActive); err != nil {
+		t.Fatal(err)
+	}
+	expectDeadlines("second factor", pending.ID, 12)
+
+	if err := models.SetSetting(ctx, db, settings.SecuritySessionIdleHours, "2"); err != nil {
+		t.Fatal(err)
+	}
+	s.snapshot = loadSnapshot(t, db)
+	_, short, _, err := s.Create(ctx, NewSession{UserID: u.ID, State: models.SessionActive})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectDeadlines("shorter setting", short.ID, 2)
 }
 
 func TestSessionCSRFAndReauth(t *testing.T) {

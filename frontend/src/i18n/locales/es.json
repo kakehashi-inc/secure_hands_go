@@ -95,6 +95,8 @@
     "login": {
         "loginId": "ID de inicio de sesión",
         "password": "Contraseña",
+        "remember": "Mantener la sesión iniciada",
+        "rememberDescription": "Déjelo desactivado en un dispositivo compartido. Así, la sesión termina al cerrar el navegador.",
         "submit": "Iniciar sesión",
         "failed": "El ID de inicio de sesión o la contraseña no son correctos.",
         "codeDescription": "Introduzca el código de 6 dígitos que muestra su aplicación de autenticación.",
@@ -2128,7 +2130,7 @@
     "legal": {
         "license": "{{product}} se distribuye bajo la {{license}}.",
         "licenseFile": "Texto completo de la licencia",
-        "noticeFile": "Avisos de derechos de autor y atribución",
+        "noticeFile": "Aviso de derechos de autor",
         "thirdPartyFile": "Las licencias de todo el software de terceros en un solo archivo de texto",
         "thirdParty": "Software de terceros",
         "thirdPartyDescription": "{{product}} incluye el siguiente software. Abra un nombre para mostrar su licencia; los textos de las licencias se muestran en su idioma original.",

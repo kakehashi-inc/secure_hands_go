@@ -154,7 +154,7 @@ const RevisionCheckInterval = 2 * time.Second
 // Code defaults of the public listener.
 const (
 	DefaultListenAddress = "127.0.0.1"
-	DefaultPort          = 8080
+	DefaultPort          = 9680
 )
 
 // ServerPrefix starts the keys of the server.* settings, which take effect
@@ -324,7 +324,7 @@ var definitions = []Definition{
 	{Key: RequestsReceivedRetentionDays, Kind: KindInt, Default: "0", Max: 3650, Section: SectionRequests},
 
 	// security
-	{Key: SecurityPasswordMinLength, Kind: KindInt, Default: "12", Min: 8, Max: 64, Section: SectionSecurity},
+	{Key: SecurityPasswordMinLength, Kind: KindInt, Default: "8", Min: 8, Max: 64, Section: SectionSecurity},
 	{Key: SecurityTOTPPolicy, Kind: KindEnum, Default: TOTPOptional,
 		Choices: []string{TOTPOptional, TOTPAdmins, TOTPAll}, Section: SectionSecurity},
 	{Key: SecuritySessionIdleHours, Kind: KindInt, Default: "168", Min: 1, Max: 720, Section: SectionSecurity},

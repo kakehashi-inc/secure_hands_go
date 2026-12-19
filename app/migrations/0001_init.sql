@@ -174,6 +174,7 @@ CREATE TABLE sessions (
     last_seen_at           INTEGER NOT NULL,
     idle_expires_at        INTEGER NOT NULL,
     absolute_expires_at    INTEGER NOT NULL,
+    persistent             INTEGER NOT NULL DEFAULT 0 CHECK (persistent IN (0, 1)),
     reauth_at              INTEGER,
     failed_attempts        INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 5),
     ip                     TEXT CHECK (ip IS NULL OR length(ip) <= 45),

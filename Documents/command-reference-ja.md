@@ -89,7 +89,7 @@ secure_hands setup [flags]
 | `--public-url=URL` | サイトの公開 URL。http か https で、ポートとパスも付けられる |
 | `--exposure=direct\|proxy` | サーバーへの届き方。direct（サーバーが直接公開する）か proxy（リバースプロキシの後ろに置く） |
 | `--listen=ADDR` | 待受のアドレス。IPv4 か IPv6（既定: direct は 0.0.0.0、proxy は 127.0.0.1） |
-| `--port=N` | 待受のポート（既定: 8080） |
+| `--port=N` | 待受のポート（既定: 9680） |
 | `--tls-cert=FILE` | HTTPS に使う TLS 証明書のファイル（PEM）。`--tls-key` と一緒に指定する。direct だけ。空にすると使わない |
 | `--tls-key=FILE` | TLS の秘密鍵のファイル（PEM）。`--tls-cert` と一緒に指定する。direct だけ。空にすると使わない |
 | `--trusted-proxy=CIDR,...` | X-Forwarded-For を信頼するリバースプロキシ。IP アドレスか CIDR を、繰り返すかカンマで区切る。proxy だけ（既定: 127.0.0.1/32,::1/128） |
@@ -133,7 +133,7 @@ secure_hands service start [flags]
 | オプション | 説明 |
 | --- | --- |
 | `--listen=ADDR` | この起動だけの待受アドレス。IPv4 か IPv6（既定: 保存した設定、無ければ 127.0.0.1） |
-| `--port=N` | この起動だけの待受ポート（既定: 保存した設定、無ければ 8080） |
+| `--port=N` | この起動だけの待受ポート（既定: 保存した設定、無ければ 9680） |
 
 ### `service stop`
 

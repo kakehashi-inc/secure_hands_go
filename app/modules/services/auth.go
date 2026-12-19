@@ -48,10 +48,10 @@ func LoginID(email string) string {
 }
 
 // Login checks the email address and the password of in from the client ip
-// with User-Agent ua and creates a session. It returns the token of the
-// session cookie and the session, whose state is mfa_pending for a user with
-// two-factor authentication and otherwise the state of the user
-// (UserState). A missing member is validation_failed. While the IP or the
+// with User-Agent ua and creates a session, persistent when in asks to be
+// remembered. It returns the token of the session cookie and the session,
+// whose state is mfa_pending for a user with two-factor authentication and
+// otherwise the state of the user (UserState). A missing member is validation_failed. While the IP or the
 // login ID is blocked it is rate_limited before anything is verified. An
 // address that is not one or not registered, and a password that cannot be
 // one, are verified against the dummy hash so that every failure takes the
@@ -102,7 +102,9 @@ func (a *Auth) Login(ctx context.Context, in LoginInput, ip netip.Addr, ua strin
 		a.limits.LoginSucceeded(loginID)
 		state = UserState(a.snapshot(ctx), user)
 	}
-	token, sess, evicted, err := a.sessions.Create(ctx, NewSession{UserID: user.ID, State: state, IP: ip, UserAgent: ua})
+	token, sess, evicted, err := a.sessions.Create(ctx, NewSession{
+		UserID: user.ID, State: state, Persistent: in.Remember.Value, IP: ip, UserAgent: ua,
+	})
 	if err != nil {
 		return "", models.Session{}, err
 	}

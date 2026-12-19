@@ -4087,6 +4087,7 @@ ip、`file_id`、`file_request_id` の 1 つ以上。
 | --- | --- | --- | --- |
 | `email` | string | 必須 | 254 文字まで。 |
 | `password` | string | 必須 | 1〜1,024 文字。 |
+| `remember` | boolean |  | ブラウザを閉じてもログインを保つ。指定しなければ、Cookie はブラウザを閉じると消え、セッションは使わない状態が最長 12 時間続くと切れる。既定値: `false`。 |
 
 ### TotpInput
 

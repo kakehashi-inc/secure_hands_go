@@ -57,7 +57,7 @@ These steps let you try SecureHands on your own computer.
 
    | Question | Answer |
    | --- | --- |
-   | Public URL | `http://localhost:8080` |
+   | Public URL | `http://localhost:9680` |
    | Exposure | `proxy` (the site can then be opened only from this computer) |
    | Administrator login ID | Your email address |
    | Administrator password | A password of your choice (asked twice) |
@@ -68,7 +68,7 @@ These steps let you try SecureHands on your own computer.
    ./secure_hands service start
    ```
 
-4. Open http://localhost:8080 in your browser and sign in with the login ID and password you chose.
+4. Open http://localhost:9680 in your browser and sign in with the login ID and password you chose.
 
 To stop the server, press Ctrl+C in the terminal where it runs. On Windows, type `.\secure_hands.exe` instead of `./secure_hands`.
 
@@ -214,7 +214,7 @@ yarn setup:fonts
 go run . --data-dir ./data service start
 ```
 
-The web interface opens at http://localhost:8080. The runtime data (such as the database file) is created in the directory of `--data-dir`.
+The web interface opens at http://localhost:9680. The runtime data (such as the database file) is created in the directory of `--data-dir`.
 
 ### Lint and tests
 

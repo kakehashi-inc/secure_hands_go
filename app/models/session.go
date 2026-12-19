@@ -29,7 +29,9 @@ type Session struct {
 	LastSeenAt          int64
 	IdleExpiresAt       int64
 	AbsoluteExpiresAt   int64
-	ReauthAt            *int64
+	// Persistent marks a login that the browser keeps after it is closed.
+	Persistent bool
+	ReauthAt   *int64
 	// FailedAttempts counts the tries of a second factor taken by a session
 	// waiting for its second factor.
 	FailedAttempts int64
@@ -39,13 +41,13 @@ type Session struct {
 
 const sessionColumns = `id, user_id, token_hash, prev_token_hash, prev_token_valid_until, state,
 	csrf_secret, created_at, rotated_at, last_seen_at, idle_expires_at, absolute_expires_at,
-	reauth_at, failed_attempts, ip, user_agent`
+	persistent, reauth_at, failed_attempts, ip, user_agent`
 
 func scanSession(r rowScanner) (Session, error) {
 	var s Session
 	err := r.Scan(&s.ID, &s.UserID, &s.TokenHash, &s.PrevTokenHash, &s.PrevTokenValidUntil,
 		&s.State, &s.CSRFSecret, &s.CreatedAt, &s.RotatedAt, &s.LastSeenAt, &s.IdleExpiresAt,
-		&s.AbsoluteExpiresAt, &s.ReauthAt, &s.FailedAttempts, &s.IP, &s.UserAgent)
+		&s.AbsoluteExpiresAt, &s.Persistent, &s.ReauthAt, &s.FailedAttempts, &s.IP, &s.UserAgent)
 	return s, err
 }
 
@@ -54,11 +56,11 @@ func InsertSession(ctx context.Context, q Querier, s *Session) error {
 	id, err := insertRow(ctx, q,
 		`INSERT INTO sessions (user_id, token_hash, prev_token_hash, prev_token_valid_until, state,
 		     csrf_secret, created_at, rotated_at, last_seen_at, idle_expires_at, absolute_expires_at,
-		     reauth_at, ip, user_agent)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		     persistent, reauth_at, ip, user_agent)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		s.UserID, s.TokenHash, s.PrevTokenHash, s.PrevTokenValidUntil, s.State, s.CSRFSecret,
 		s.CreatedAt, s.RotatedAt, s.LastSeenAt, s.IdleExpiresAt, s.AbsoluteExpiresAt,
-		s.ReauthAt, s.IP, s.UserAgent)
+		s.Persistent, s.ReauthAt, s.IP, s.UserAgent)
 	if err != nil {
 		return err
 	}

@@ -79,7 +79,8 @@ func (s site) uploaderCookie(token, value string) *http.Cookie {
 }
 
 // sessionCookie returns the session cookie holding value for maxAge
-// seconds; a negative maxAge deletes the cookie. It is HttpOnly,
+// seconds; with 0 the browser drops the cookie when it is closed, and a
+// negative maxAge deletes the cookie. It is HttpOnly,
 // SameSite=Strict, without Domain, on the base path, and Secure over HTTPS.
 func (s site) sessionCookie(value string, maxAge int) *http.Cookie {
 	return &http.Cookie{

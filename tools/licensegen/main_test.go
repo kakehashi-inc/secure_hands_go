@@ -196,9 +196,6 @@ func TestCollectLicenseFiles(t *testing.T) {
 	if got, want := paths(files), []string{"LICENSE", "a/Licence.md", "a/b/COPYING", "a/b/PATENTS", "notice.txt"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}
-	if !isNoticeFile("a/NOTICE.txt") || !isNoticeFile("notice") || isNoticeFile("NOTICES/LICENSE") {
-		t.Error("isNoticeFile")
-	}
 }
 
 func TestParseGoList(t *testing.T) {
@@ -400,66 +397,55 @@ func TestCheckDependencies(t *testing.T) {
 	mod := &dependency{ecosystem: ecosystemGo, name: "example.com/m", scope: scopeTest, dir: "/m", files: []licenseFile{{"LICENSE", []byte("bsd")}}}
 	pylib := &dependency{ecosystem: ecosystemPypi, name: "pylib", version: "2.0", scope: scopeScript, dir: "scripts/x/requirements.txt"}
 	installed := []installedPackage{{name: "lib", declared: "MIT"}, {name: "tool", declared: "MPL-2.0"}}
-	notice := "Product\n\n" + noticeIntro + "\n\nLib\nCopyright X\n"
 	entries := []entry{hashEntry(lib, "MIT"), hashEntry(mod, "BSD-3-Clause"),
 		{Ecosystem: ecosystemPypi, Name: "pylib", Version: "2.0", License: "MPL-2.0", Scope: scopeScript, Reviewed: "2026-12-15"}}
-	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod, pylib}, installed, notice); len(problems) != 0 {
+	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod, pylib}, installed); len(problems) != 0 {
 		t.Fatalf("problems = %q", problems)
 	}
 
 	for name, c := range map[string]struct {
-		change func(a *approved, deps []*dependency, installed *[]installedPackage, notice *string)
+		change func(a *approved, deps []*dependency, installed *[]installedPackage)
 		want   string
 	}{
-		"no entry": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"no entry": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries = a.Entries[1:]
 		}, "npm lib (dist) has no entry in approved.json; print one with: go run ./tools/licensegen -print-entry lib"},
-		"scope": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"scope": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries[1].Scope = scopeDist
 		}, "go example.com/m is used as test, but its entry has scope dist"},
-		"denied": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"denied": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries[1].License = "GPL-2.0-only"
 		}, "go example.com/m: license GPL-2.0-only is denied (GPL-2.0-only)"},
-		"not allowed": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"not allowed": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries[0].License = "MPL-2.0"
 		}, "npm lib: license MPL-2.0 is not allowed in the release"},
-		"no files": {func(_ *approved, deps []*dependency, _ *[]installedPackage, _ *string) {
+		"no files": {func(_ *approved, deps []*dependency, _ *[]installedPackage) {
 			deps[1] = &dependency{ecosystem: ecosystemGo, name: "example.com/m", scope: scopeTest, dir: "/m"}
 		}, "go example.com/m: no license file found in /m"},
-		"changed file": {func(_ *approved, deps []*dependency, _ *[]installedPackage, _ *string) {
+		"changed file": {func(_ *approved, deps []*dependency, _ *[]installedPackage) {
 			deps[1] = &dependency{ecosystem: ecosystemGo, name: "example.com/m", scope: scopeTest, dir: "/m", files: []licenseFile{{"LICENSE", []byte("other")}, {"COPYING", []byte("x")}}}
 		}, "go example.com/m: COPYING is not recorded; review it and update approved.json"},
-		"notice": {func(_ *approved, _ []*dependency, _ *[]installedPackage, notice *string) {
-			*notice = "Product\n"
-		}, "npm lib: NOTICE is not reproduced in NOTICE"},
-		"notice without intro": {func(_ *approved, _ []*dependency, _ *[]installedPackage, notice *string) {
-			*notice = "Product\n\nLib\nCopyright X\n"
-		}, "NOTICE does not introduce the third-party notices, after its first paragraph, with: " + strings.ReplaceAll(noticeIntro, "\n", " ")},
-		"notice of no dependency": {func(_ *approved, _ []*dependency, _ *[]installedPackage, notice *string) {
-			*notice += "\nOther SDK\nCopyright 2015 Other\n"
-		}, `NOTICE line 9 ("Other SDK") is not from the NOTICE file of a dependency of the release; remove it, or add it together with the dependency`},
-		"stale entry": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"stale entry": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries = append(a.Entries, entry{Ecosystem: ecosystemGo, Name: "example.com/gone", License: "MIT", Scope: scopeDist, Files: []fileHash{{"LICENSE", hashA}}, Reviewed: "2026-12-15"})
 		}, "approved.json entry go example.com/gone matches no dependency; remove it"},
-		"denied build package": {func(_ *approved, _ []*dependency, installed *[]installedPackage, _ *string) {
+		"denied build package": {func(_ *approved, _ []*dependency, installed *[]installedPackage) {
 			*installed = append(*installed, installedPackage{name: "gpl", dir: "/n/gpl", declared: "(MIT OR GPL-3.0)"})
 		}, "npm gpl (/n/gpl): license (MIT OR GPL-3.0) is denied (GPL-3.0)"},
-		"no declared license": {func(_ *approved, _ []*dependency, installed *[]installedPackage, _ *string) {
+		"no declared license": {func(_ *approved, _ []*dependency, installed *[]installedPackage) {
 			*installed = append(*installed, installedPackage{name: "anon", dir: "/n/anon"})
 		}, "npm anon (/n/anon) declares no license; review it and add an entry of scope build: go run ./tools/licensegen -print-entry anon"},
-		"pypi version": {func(a *approved, deps []*dependency, _ *[]installedPackage, _ *string) {
+		"pypi version": {func(a *approved, deps []*dependency, _ *[]installedPackage) {
 			a.Entries[2].Version = "1.0"
 		}, "pypi pylib: scripts/x/requirements.txt pins 2.0, but its entry reviewed 1.0; review its license and update approved.json"},
-		"denied pypi": {func(a *approved, _ []*dependency, _ *[]installedPackage, _ *string) {
+		"denied pypi": {func(a *approved, _ []*dependency, _ *[]installedPackage) {
 			a.Entries[2].License = "GPL-3.0-only"
 		}, "pypi pylib: license GPL-3.0-only is denied (GPL-3.0-only)"},
 	} {
 		a := validApproved(append([]entry(nil), entries...)...)
 		deps := []*dependency{lib, mod, pylib}
 		inst := append([]installedPackage(nil), installed...)
-		n := notice
-		c.change(a, deps, &inst, &n)
-		problems := checkDependencies(a, deps, inst, n)
+		c.change(a, deps, &inst)
+		problems := checkDependencies(a, deps, inst)
 		found := false
 		for _, p := range problems {
 			found = found || p == c.want
@@ -469,15 +455,9 @@ func TestCheckDependencies(t *testing.T) {
 		}
 	}
 
-	// A NOTICE may name each notice in a heading line before it.
-	headed := "Product\nCopyright Y\n\n" + noticeIntro + "\n\nlib\nLib\nCopyright X\n"
-	if problems := checkDependencies(validApproved(entries...), []*dependency{lib, mod, pylib}, installed, headed); len(problems) != 0 {
-		t.Errorf("notice with a heading: %q", problems)
-	}
-
 	// A package without a declared license passes with a build entry.
 	a := validApproved(append(entries, entry{Ecosystem: ecosystemNpm, Name: "anon", License: "MIT", Scope: scopeBuild, Reviewed: "2026-12-15"})...)
-	if problems := checkDependencies(a, []*dependency{lib, mod, pylib}, append(installed, installedPackage{name: "anon"}), notice); len(problems) != 0 {
+	if problems := checkDependencies(a, []*dependency{lib, mod, pylib}, append(installed, installedPackage{name: "anon"})); len(problems) != 0 {
 		t.Errorf("anon with a build entry: %q", problems)
 	}
 }
@@ -504,7 +484,7 @@ func TestSupplyTexts(t *testing.T) {
 	if !reflect.DeepEqual(d.files, text) {
 		t.Errorf("files = %q", d.files)
 	}
-	if problems := checkDependencies(a, []*dependency{d}, nil, "Product\n"); len(problems) != 0 {
+	if problems := checkDependencies(a, []*dependency{d}, nil); len(problems) != 0 {
 		t.Errorf("check with the supplied text: %q", problems)
 	}
 
@@ -528,39 +508,6 @@ func TestSupplyTexts(t *testing.T) {
 		problems := supplyTexts(validApproved(e), []*dependency{d}, filepath.Join(dir, "tools"))
 		if len(problems) != 1 || !strings.HasPrefix(problems[0], c.want) {
 			t.Errorf("%s: problems = %q, want %q", name, problems, c.want)
-		}
-	}
-}
-
-func TestCheckNoticeSections(t *testing.T) {
-	own := "Product\nCopyright 2026 Holder\n"
-	intro := "\n" + noticeIntro + "\n"
-	for _, tc := range []struct {
-		name   string
-		notice string
-		texts  []string
-		want   []string
-	}{
-		{"own notice only", own, nil, nil},
-		{"own notice of one line", "Product", nil, nil},
-		{"notices and heading", own + intro + "\nA\nCopyright A\n\nb\nCopyright B\n", []string{"A\nCopyright A", "Copyright B\r\n"}, nil},
-		{"same notice twice", own + intro + "\nCopyright B\n", []string{"Copyright B", "Copyright B"}, nil},
-		{"third-party text without dependencies", own + intro + "\nAWS SDK\nCopyright AWS\n", nil, []string{
-			`NOTICE line 4 ("This product includes third-party software. The following notices are") is not from the NOTICE file of a dependency of the release; remove it, or add it together with the dependency`,
-			`NOTICE line 7 ("AWS SDK") is not from the NOTICE file of a dependency of the release; remove it, or add it together with the dependency`,
-		}},
-		{"two headings", own + intro + "\nx\ny\nCopyright B\n", []string{"Copyright B"}, []string{
-			`NOTICE line 7 ("x") is not from the NOTICE file of a dependency of the release; remove it, or add it together with the dependency`,
-		}},
-		{"text after a notice", own + intro + "\nCopyright B\nmore\n", []string{"Copyright B"}, []string{
-			`NOTICE line 8 ("more") is not from the NOTICE file of a dependency of the release; remove it, or add it together with the dependency`,
-		}},
-		{"no paragraph for the notices", "Product\nCopyright B\n", []string{"Copyright B"}, []string{
-			"NOTICE does not introduce the third-party notices, after its first paragraph, with: " + strings.ReplaceAll(noticeIntro, "\n", " "),
-		}},
-	} {
-		if got := checkNoticeSections(tc.notice, tc.texts); !reflect.DeepEqual(got, tc.want) {
-			t.Errorf("%s: problems %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }
@@ -606,7 +553,6 @@ func testRoot(t *testing.T) (string, goRunner) {
 	tree := map[string]string{
 		"goroot/LICENSE":                    "go license",
 		"mod/LICENSE":                       "mod license",
-		"NOTICE":                            "SecureHands\nCopyright 2026 Kakehashi Inc.\n",
 		approvedFile:                        "{}",
 		"frontend/src/x.ts":                 "",
 		"scripts/tool/requirements.txt":     "# runtime\nLib_One==1.0 \\\n    --hash=sha256:" + hashA + "\n",

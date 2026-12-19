@@ -95,6 +95,8 @@
     "login": {
         "loginId": "ログイン ID",
         "password": "パスワード",
+        "remember": "ログインしたままにする",
+        "rememberDescription": "ほかの人も使う端末ではオフのままにしてください。オフのときは、ブラウザを閉じるとログアウトします。",
         "submit": "ログイン",
         "failed": "ログイン ID かパスワードが違います。",
         "codeDescription": "認証アプリに表示されている 6 桁のコードを入力してください。",
@@ -2056,7 +2058,7 @@
     "legal": {
         "license": "{{product}} は {{license}} のもとで提供されています。",
         "licenseFile": "ライセンスの全文",
-        "noticeFile": "著作権と帰属の表示",
+        "noticeFile": "著作権の表示",
         "thirdPartyFile": "すべての第三者のソフトウェアのライセンス（1 つのテキストファイル）",
         "thirdParty": "第三者のソフトウェア",
         "thirdPartyDescription": "{{product}} には次のソフトウェアが含まれています。名前を開くとライセンスを表示します。ライセンスの本文は原文のまま表示します。",

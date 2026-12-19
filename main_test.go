@@ -68,7 +68,7 @@ func TestRunHelp(t *testing.T) {
 	}
 	code, out, _ = runArgs("setup", "--help")
 	if code != 0 || !strings.Contains(out, "--public-url=URL") || !strings.Contains(out, "--port=N") ||
-		!strings.Contains(out, "(default: 8080)") || !strings.Contains(out, "--no-admin") ||
+		!strings.Contains(out, "(default: 9680)") || !strings.Contains(out, "--no-admin") ||
 		!strings.Contains(out, "--admin-password-file=FILE|-") || !strings.Contains(out, "--s3-secret-file=FILE|-") ||
 		!strings.Contains(out, "--skip-check") {
 		t.Errorf("setup --help = %d %q", code, out)

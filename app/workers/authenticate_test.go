@@ -40,6 +40,9 @@ func TestSessionCookie(t *testing.T) {
 		if got := c.String(); got != want {
 			t.Errorf("%s: %q, want %q", tc.url, got, want)
 		}
+		if got, want := s.sessionCookie("shs_x", 0).String(), strings.Replace(want, " Max-Age=60;", "", 1); got != want {
+			t.Errorf("%s: until the browser is closed %q, want %q", tc.url, got, want)
+		}
 		if got := s.sessionCookie("", -1).String(); !strings.Contains(got, "Max-Age=0") {
 			t.Errorf("%s: deletion %q", tc.url, got)
 		}
@@ -107,11 +110,11 @@ func newAuthFixture(t *testing.T) *authFixture {
 	return f
 }
 
-// login creates a session of the user in state and returns its token and
+// login creates a persistent session of the user in state and returns its token and
 // its CSRF token.
 func (f *authFixture) login(t *testing.T, state string) (token, csrf string, sess models.Session) {
 	t.Helper()
-	token, sess, _, err := f.c.sessions.Create(context.Background(), services.NewSession{UserID: f.user.ID, State: state})
+	token, sess, _, err := f.c.sessions.Create(context.Background(), services.NewSession{UserID: f.user.ID, State: state, Persistent: true})
 	if err != nil {
 		t.Fatal(err)
 	}

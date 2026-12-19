@@ -95,6 +95,8 @@
     "login": {
         "loginId": "Iyong login ID",
         "password": "Iyong password",
+        "remember": "Manatiling naka-log in",
+        "rememberDescription": "Huwag itong i-on sa shared na device. Kapag naka-off, mala-log out ka kapag isinara ang browser.",
         "submit": "Mag-log in",
         "failed": "Mali ang login ID o ang password.",
         "codeDescription": "Ilagay ang 6 na digit na code na ipinapakita sa iyong authenticator app.",
@@ -2092,7 +2094,7 @@
     "legal": {
         "license": "Ang {{product}} ay lisensyado sa ilalim ng {{license}}.",
         "licenseFile": "Ang buong teksto ng lisensya",
-        "noticeFile": "Ang mga abiso ng copyright at atribusyon",
+        "noticeFile": "Ang abiso ng copyright",
         "thirdPartyFile": "Ang mga lisensya ng lahat ng third-party na software sa iisang text file",
         "thirdParty": "Third-party na software",
         "thirdPartyDescription": "Kasama sa {{product}} ang sumusunod na software. Buksan ang isang pangalan para ipakita ang lisensya nito; ipinapakita ang mga teksto ng lisensya sa orihinal na wika.",

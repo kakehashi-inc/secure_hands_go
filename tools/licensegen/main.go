@@ -34,7 +34,6 @@ import (
 const (
 	approvedFile = "tools/licensegen/approved.json"
 	noticesFile  = "THIRD_PARTY_LICENSES.txt"
-	noticeFile   = "NOTICE"
 	frontendDir  = "frontend"
 	reportFile   = "frontend/.license-report.json"
 	scriptsDir   = "scripts"
@@ -121,12 +120,8 @@ func (o *options) run(goCmd goRunner, stdout, stderr io.Writer) int {
 		return exitSuccess
 	}
 
-	notice, err := os.ReadFile(filepath.Join(o.root, noticeFile))
-	if err != nil {
-		return fail(err)
-	}
 	problems := supplyTexts(a, deps, filepath.Join(o.root, filepath.Dir(approvedFile)))
-	problems = append(problems, checkDependencies(a, deps, installed, string(notice))...)
+	problems = append(problems, checkDependencies(a, deps, installed)...)
 	if len(problems) > 0 {
 		for _, p := range problems {
 			fmt.Fprintln(stderr, "Error:", p)

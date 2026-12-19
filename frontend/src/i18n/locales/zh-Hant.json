@@ -95,6 +95,8 @@
     "login": {
         "loginId": "登入 ID",
         "password": "密碼",
+        "remember": "保持登入狀態",
+        "rememberDescription": "在共用裝置上請勿勾選。未勾選時，關閉瀏覽器後會登出。",
         "submit": "登入",
         "failed": "登入 ID 或密碼不正確。",
         "codeDescription": "請輸入驗證器應用程式中顯示的 6 位數代碼。",
@@ -2056,7 +2058,7 @@
     "legal": {
         "license": "{{product}} 依據 {{license}} 授權。",
         "licenseFile": "授權條款全文",
-        "noticeFile": "著作權與歸屬聲明",
+        "noticeFile": "著作權聲明",
         "thirdPartyFile": "所有第三方軟體的授權條款（單一文字檔）",
         "thirdParty": "第三方軟體",
         "thirdPartyDescription": "{{product}} 包含下列軟體。展開名稱即可檢視其授權條款；授權條款文字以原文顯示。",

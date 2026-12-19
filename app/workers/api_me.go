@@ -42,7 +42,7 @@ func (c *core) handleChangeMyPassword(w http.ResponseWriter, r *http.Request) {
 	actor := actorOf(r)
 	token, err := c.users.ChangePassword(r.Context(), actor, in)
 	if err == nil && token != "" {
-		c.setSessionCookie(w, token, actor.Session.AbsoluteExpiresAt)
+		c.setSessionCookie(w, token, actor.Session)
 	}
 	writeNoContent(w, r, err)
 }

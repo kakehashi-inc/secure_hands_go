@@ -30,7 +30,7 @@ func TestSetupAdminArguments(t *testing.T) {
 		args     []string
 		want     string
 	}{
-		{"short\n", []string{"--admin-email", "admin@example.org"}, "invalid password in --admin-password-file: the password must be at least 12 characters"},
+		{"short\n", []string{"--admin-email", "admin@example.org"}, "invalid password in --admin-password-file: the password must be at least 8 characters"},
 		{"admin@example.org pw\n", []string{"--admin-email", "admin@example.org"}, "invalid password in --admin-password-file: the password is not allowed"},
 		{"a long enough password\n", []string{"--admin-email", "nobody"}, `invalid --admin-email "nobody": not a valid email address`},
 		{"a long enough password\n", []string{"--admin-email", "a@example.org", "--admin-language", "xx"}, `invalid --admin-language "xx": use one of ja, en,`},

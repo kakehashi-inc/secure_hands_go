@@ -95,6 +95,8 @@
     "login": {
         "loginId": "Anmelde-ID",
         "password": "Passwort",
+        "remember": "Angemeldet bleiben",
+        "rememberDescription": "Auf einem gemeinsam genutzten Gerät nicht aktivieren. Sie werden dann beim Schließen des Browsers abgemeldet.",
         "submit": "Anmelden",
         "failed": "Die Anmelde-ID oder das Passwort ist falsch.",
         "codeDescription": "Geben Sie den 6-stelligen Code ein, den Ihre Authentifizierungs-App anzeigt.",
@@ -2092,7 +2094,7 @@
     "legal": {
         "license": "{{product}} ist unter der {{license}} lizenziert.",
         "licenseFile": "Der vollständige Lizenztext",
-        "noticeFile": "Die Urheberrechts- und Namensnennungshinweise",
+        "noticeFile": "Der Urheberrechtshinweis",
         "thirdPartyFile": "Die Lizenzen aller Software von Drittanbietern in einer Textdatei",
         "thirdParty": "Software von Drittanbietern",
         "thirdPartyDescription": "{{product}} enthält die folgende Software. Öffnen Sie einen Namen, um die Lizenz anzuzeigen; die Lizenztexte werden in ihrer Originalsprache angezeigt.",

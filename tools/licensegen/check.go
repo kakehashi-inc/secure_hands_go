@@ -7,15 +7,9 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strings"
 )
-
-// noticeIntro is the paragraph of NOTICE that introduces the notices of the
-// third-party software, after the notice of the product itself.
-const noticeIntro = "This product includes third-party software. The following notices are\n" +
-	"reproduced from the NOTICE files of those components."
 
 // hashFiles returns the paths and SHA-256 of files.
 func hashFiles(files []licenseFile) []fileHash {
@@ -92,88 +86,12 @@ func compareFiles(found []licenseFile, recorded []fileHash) []string {
 	return diffs
 }
 
-// normalizeNotice returns s with LF line ends, without trailing spaces and
-// tabs on each line, and without leading and trailing blank lines.
-func normalizeNotice(s string) string {
-	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
-	lines := strings.Split(s, "\n")
-	for i, l := range lines {
-		lines[i] = strings.TrimRight(l, " \t")
-	}
-	return strings.Trim(strings.Join(lines, "\n"), "\n")
-}
-
-// checkNoticeSections returns the problems of the part of notice after its
-// first paragraph, which is the notice of the product itself. texts are the
-// NOTICE files of the release. Without texts that part must be empty. With
-// texts it must start with noticeIntro, and every other line must belong to
-// one of texts or be its heading: a single line after a blank line, right
-// before one of texts. Each run of other lines is one problem, so that NOTICE
-// credits only software that the release contains.
-func checkNoticeSections(notice string, texts []string) []string {
-	lines := strings.Split(normalizeNotice(notice), "\n")
-	start := slices.Index(lines, "")
-	if start < 0 {
-		start = len(lines)
-	}
-	covered := make([]bool, len(lines))
-	begins := make([]bool, len(lines))
-	var problems []string
-	if len(texts) > 0 {
-		intro := strings.Split(noticeIntro, "\n")
-		i := start
-		for i < len(lines) && lines[i] == "" {
-			i++
-		}
-		if i+len(intro) <= len(lines) && slices.Equal(lines[i:i+len(intro)], intro) {
-			for j := range intro {
-				covered[i+j] = true
-			}
-		} else {
-			problems = append(problems, "NOTICE does not introduce the third-party notices, after its first paragraph, with: "+
-				strings.ReplaceAll(noticeIntro, "\n", " "))
-		}
-	}
-	for _, text := range texts {
-		want := strings.Split(normalizeNotice(text), "\n")
-		if len(want) == 1 && want[0] == "" {
-			continue
-		}
-		for i := start; i+len(want) <= len(lines); i++ {
-			if slices.Equal(lines[i:i+len(want)], want) {
-				begins[i] = true
-				for j := range want {
-					covered[i+j] = true
-				}
-			}
-		}
-	}
-	for i := start + 1; i+1 < len(lines); i++ {
-		if !covered[i] && lines[i] != "" && lines[i-1] == "" && begins[i+1] {
-			covered[i] = true
-		}
-	}
-	for i := start; i < len(lines); i++ {
-		if covered[i] || lines[i] == "" {
-			continue
-		}
-		problems = append(problems, fmt.Sprintf("NOTICE line %d (%q) is not from the NOTICE file of a dependency of the release; "+
-			"remove it, or add it together with the dependency", i+1, lines[i]))
-		for i+1 < len(lines) && !covered[i+1] && lines[i+1] != "" {
-			i++
-		}
-	}
-	return problems
-}
-
 // checkDependencies checks deps against a and returns every problem found:
 // a dependency without an entry or with an entry of another scope, a
 // license that the release does not allow or that is denied, missing or
 // changed license files, a pypi package pinned to another version than the
-// reviewed one, a NOTICE of the release that the root NOTICE does not
-// reproduce, text in the root NOTICE that no NOTICE of the release accounts
-// for (checkNoticeSections), and entries that match no dependency.
-func checkDependencies(a *approved, deps []*dependency, installed []installedPackage, notice string) []string {
+// reviewed one, and entries that match no dependency.
+func checkDependencies(a *approved, deps []*dependency, installed []installedPackage) []string {
 	entries := map[entryKey]*entry{}
 	for i := range a.Entries {
 		e := &a.Entries[i]
@@ -181,17 +99,8 @@ func checkDependencies(a *approved, deps []*dependency, installed []installedPac
 	}
 	used := map[entryKey]bool{}
 	var problems []string
-	normNotice := normalizeNotice(notice)
-	var noticeTexts []string
 
 	for _, d := range deps {
-		if d.scope == scopeDist {
-			for _, f := range d.files {
-				if isNoticeFile(f.path) {
-					noticeTexts = append(noticeTexts, string(f.data))
-				}
-			}
-		}
 		e := entries[d.key()]
 		if e == nil {
 			problems = append(problems, fmt.Sprintf("%s %s (%s) has no entry in approved.json; print one with: go run ./tools/licensegen -print-entry %s", d.ecosystem, d.name, d.scope, d.name))
@@ -223,17 +132,7 @@ func checkDependencies(a *approved, deps []*dependency, installed []installedPac
 		for _, diff := range compareFiles(d.files, e.Files) {
 			problems = append(problems, fmt.Sprintf("%s %s: %s; review it and update approved.json", d.ecosystem, d.name, diff))
 		}
-		if d.scope != scopeDist {
-			continue
-		}
-		for _, f := range d.files {
-			if isNoticeFile(f.path) && !strings.Contains(normNotice, normalizeNotice(string(f.data))) {
-				problems = append(problems, fmt.Sprintf("%s %s: %s is not reproduced in NOTICE", d.ecosystem, d.name, f.path))
-			}
-		}
 	}
-
-	problems = append(problems, checkNoticeSections(notice, noticeTexts)...)
 
 	installedNames := map[string]bool{}
 	for _, p := range installed {

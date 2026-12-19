@@ -95,6 +95,8 @@
     "login": {
         "loginId": "Identifiant de connexion",
         "password": "Mot de passe",
+        "remember": "Rester connecté",
+        "rememberDescription": "Laissez cette option désactivée sur un appareil partagé. La session se termine alors à la fermeture du navigateur.",
         "submit": "Se connecter",
         "failed": "L'identifiant de connexion ou le mot de passe est incorrect.",
         "codeDescription": "Saisissez le code à 6 chiffres affiché dans votre application d'authentification.",
@@ -2128,7 +2130,7 @@
     "legal": {
         "license": "{{product}} est distribué sous la {{license}}.",
         "licenseFile": "Le texte intégral de la licence",
-        "noticeFile": "Les mentions de droits d'auteur et d'attribution",
+        "noticeFile": "La mention de droits d'auteur",
         "thirdPartyFile": "Les licences de tous les logiciels tiers dans un seul fichier texte",
         "thirdParty": "Logiciels tiers",
         "thirdPartyDescription": "{{product}} inclut les logiciels suivants. Ouvrez un nom pour afficher sa licence ; les textes des licences sont affichés dans leur langue d'origine.",

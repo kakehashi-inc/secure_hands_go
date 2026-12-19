@@ -76,10 +76,12 @@ func optionalUTCTime(at *int64) *i18n.UTCTime {
 	return &t
 }
 
-// LoginInput is the body of POST /auth/login.
+// LoginInput is the body of POST /auth/login. Remember keeps the login
+// after the browser is closed; absent and null are false.
 type LoginInput struct {
 	Email    Optional[string] `json:"email"`
 	Password Optional[string] `json:"password"`
+	Remember Optional[bool]   `json:"remember"`
 }
 
 // LoginResult is the answer to a login: the state of the new session and

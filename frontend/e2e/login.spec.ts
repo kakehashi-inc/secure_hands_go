@@ -86,6 +86,29 @@ adminTest.describe('with users created by the administrator', () => {
         await context.close();
     });
 
+    adminTest('the login outlives the browser only when the user chooses so', async ({ page, browser }) => {
+        const user = await createUser(page.request, { prefix: 'remember' });
+        for (const remember of [false, true]) {
+            const context = await signedOutContext(browser, { locale: 'en-US' });
+            const userPage = await context.newPage();
+            const watch = await watchPage(userPage);
+            await userPage.goto('login');
+            const stay = userPage.getByRole('checkbox', { name: 'Stay logged in' });
+            await expect(stay).not.toBeChecked();
+            await userPage.getByLabel('Login ID', { exact: true }).fill(user.email);
+            await userPage.getByLabel('Password', { exact: true }).fill(user.password);
+            await stay.setChecked(remember);
+            await userPage.getByRole('button', { name: 'Log in' }).click();
+            await expect(userPage.getByRole('heading', { level: 1 })).toHaveText('Files');
+            const session = (await context.cookies()).find(c => c.name.endsWith('sh_session'));
+            // A cookie without an expiry has the time -1.
+            expect((session?.expires ?? 0) > 0).toBe(remember);
+            expect(session?.expires === -1).toBe(!remember);
+            await watch.expectClean();
+            await context.close();
+        }
+    });
+
     adminTest('logging out in one tab ends the session in the other tabs', async ({ page, browser }) => {
         const user = await createUser(page.request, { prefix: 'logout' });
         const context = await signedOutContext(browser, { locale: 'en-US' });

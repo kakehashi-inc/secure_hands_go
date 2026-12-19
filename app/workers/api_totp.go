@@ -26,7 +26,7 @@ func (c *core) handleVerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess := actor.Session
-	c.setSessionCookie(w, token, sess.AbsoluteExpiresAt)
+	c.setSessionCookie(w, token, sess)
 	writeAPI(w, r, http.StatusOK, services.LoginResult{State: sess.State, CSRFToken: c.sessions.CSRFToken(sess)})
 }
 
@@ -52,7 +52,7 @@ func (c *core) handleEnableTOTP(w http.ResponseWriter, r *http.Request) {
 	actor := actorOf(r)
 	codes, token, err := c.totp.Enable(r.Context(), actor, in)
 	if err == nil && token != "" {
-		c.setSessionCookie(w, token, actor.Session.AbsoluteExpiresAt)
+		c.setSessionCookie(w, token, actor.Session)
 	}
 	writeResult(w, r, http.StatusOK, codes, err)
 }

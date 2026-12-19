@@ -95,6 +95,8 @@
     "login": {
         "loginId": "ID masuk",
         "password": "Kata sandi",
+        "remember": "Tetap masuk",
+        "rememberDescription": "Biarkan nonaktif di perangkat bersama. Anda akan keluar saat browser ditutup.",
         "submit": "Masuk",
         "failed": "ID masuk atau kata sandi salah.",
         "codeDescription": "Masukkan kode 6 digit yang ditampilkan di aplikasi autentikator Anda.",
@@ -2056,7 +2058,7 @@
     "legal": {
         "license": "{{product}} dilisensikan di bawah {{license}}.",
         "licenseFile": "Teks lengkap lisensi",
-        "noticeFile": "Pemberitahuan hak cipta dan atribusi",
+        "noticeFile": "Pemberitahuan hak cipta",
         "thirdPartyFile": "Lisensi semua perangkat lunak pihak ketiga dalam satu file teks",
         "thirdParty": "Perangkat lunak pihak ketiga",
         "thirdPartyDescription": "{{product}} menyertakan perangkat lunak berikut. Buka sebuah nama untuk menampilkan lisensinya; teks lisensi ditampilkan dalam bahasa aslinya.",

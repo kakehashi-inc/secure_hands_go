@@ -89,7 +89,7 @@ secure_hands setup [flags]
 | `--public-url=URL` | Public URL of the site: http or https, with an optional port and path |
 | `--exposure=direct\|proxy` | How the server is reached: direct (it faces the network) or proxy (behind a reverse proxy) |
 | `--listen=ADDR` | Listen address: an IPv4 or IPv6 address (default: 0.0.0.0 for direct, 127.0.0.1 for proxy) |
-| `--port=N` | Listen port (default: 8080) |
+| `--port=N` | Listen port (default: 9680) |
 | `--tls-cert=FILE` | TLS certificate file (PEM) for HTTPS, with --tls-key; direct only, empty for none |
 | `--tls-key=FILE` | TLS private key file (PEM), with --tls-cert; direct only, empty for none |
 | `--trusted-proxy=CIDR,...` | Reverse proxy whose X-Forwarded-For is used: an IP address or CIDR, repeated or comma-separated; proxy only (default: 127.0.0.1/32,::1/128) |
@@ -133,7 +133,7 @@ secure_hands service start [flags]
 | Option | Description |
 | --- | --- |
 | `--listen=ADDR` | Listen address for this run: an IPv4 or IPv6 address (default: saved setting or 127.0.0.1) |
-| `--port=N` | Listen port for this run (default: saved setting or 8080) |
+| `--port=N` | Listen port for this run (default: saved setting or 9680) |
 
 ### `service stop`
 

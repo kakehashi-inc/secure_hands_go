@@ -31,6 +31,10 @@ const (
 	// SessionMFAPendingLifetime is the lifetime of a session waiting for its
 	// second factor.
 	SessionMFAPendingLifetime = 5 * time.Minute
+	// TransientSessionIdle caps the idle lifetime of a session that is not
+	// persistent: closing the browser drops only its cookie, and a browser
+	// may restore the cookie or stay open.
+	TransientSessionIdle = 12 * time.Hour
 	// MaxUserSessions caps the sessions of a user, not counting those
 	// waiting for their second factor; a login beyond it removes the least
 	// recently used.
@@ -87,25 +91,33 @@ func NewSessions(db *sql.DB, keyring *encryption.Keyring, snapshot func(context.
 	return &Sessions{db: db, snapshot: snapshot, now: time.Now, csrfKey: key}, nil
 }
 
-// lifetimes returns the idle and absolute lifetimes of the settings.
-func lifetimes(snap *settings.Snapshot) (idle, absolute int64) {
-	return snap.Int(settings.SecuritySessionIdleHours) * 3600, snap.Int(settings.SecuritySessionAbsoluteHours) * 3600
+// lifetimes returns the idle and absolute lifetimes of a session: those of
+// the settings, the idle one at most TransientSessionIdle unless the
+// session is persistent.
+func lifetimes(snap *settings.Snapshot, persistent bool) (idle, absolute int64) {
+	idle, absolute = snap.Int(settings.SecuritySessionIdleHours)*3600, snap.Int(settings.SecuritySessionAbsoluteHours)*3600
+	if !persistent {
+		idle = min(idle, int64(TransientSessionIdle/time.Second))
+	}
+	return idle, absolute
 }
 
 // NewSession is a session to create when a password was verified.
 type NewSession struct {
 	UserID int64
 	// State is the state of the new session (models.Session*).
-	State     string
-	IP        netip.Addr
-	UserAgent string
+	State string
+	// Persistent keeps the login after the browser is closed.
+	Persistent bool
+	IP         netip.Addr
+	UserAgent  string
 }
 
 // Create creates a session and returns its token, the session and the ids
 // of the sessions of the user removed to keep the caps. A session waiting
 // for its second factor lives SessionMFAPendingLifetime and counts against
-// MaxUserMFAPendingSessions; any other session gets the lifetimes of the
-// settings, counts against MaxUserSessions and is re-authenticated as of
+// MaxUserMFAPendingSessions; any other session gets its lifetimes
+// (lifetimes), counts against MaxUserSessions and is re-authenticated as of
 // its creation.
 func (s *Sessions) Create(ctx context.Context, n NewSession) (token string, sess models.Session, evicted []int64, err error) {
 	snap := s.snapshot(ctx)
@@ -121,7 +133,7 @@ func (s *Sessions) Create(ctx context.Context, n NewSession) (token string, sess
 	mode := snap.String(settings.LogsIPMode)
 	sess = models.Session{
 		UserID: n.UserID, TokenHash: hash, State: n.State, CSRFSecret: secret,
-		CreatedAt: now, RotatedAt: now, LastSeenAt: now,
+		CreatedAt: now, RotatedAt: now, LastSeenAt: now, Persistent: n.Persistent,
 		IP: RecordedIP(n.IP, mode), UserAgent: RecordedUserAgent(n.UserAgent, mode, sessionUserAgentRunes),
 	}
 	mfaPending := n.State == models.SessionMFAPending
@@ -131,7 +143,7 @@ func (s *Sessions) Create(ctx context.Context, n NewSession) (token string, sess
 		sess.IdleExpiresAt, sess.AbsoluteExpiresAt = end, end
 		keep = MaxUserMFAPendingSessions - 1
 	} else {
-		idle, absolute := lifetimes(snap)
+		idle, absolute := lifetimes(snap, n.Persistent)
 		sess.AbsoluteExpiresAt = now + absolute
 		sess.IdleExpiresAt = min(now+idle, sess.AbsoluteExpiresAt)
 		sess.ReauthAt = &now
@@ -240,7 +252,7 @@ func (s *Sessions) Touch(ctx context.Context, auth *SessionAuth) (newToken strin
 		}
 	}
 	if now-sess.LastSeenAt >= int64(SessionTouchInterval/time.Second) {
-		idle, _ := lifetimes(s.snapshot(ctx))
+		idle, _ := lifetimes(s.snapshot(ctx), sess.Persistent)
 		if err := models.TouchSession(ctx, s.db, sess.ID, now, now+idle); err != nil {
 			return newToken, err
 		}
@@ -255,13 +267,13 @@ func (s *Sessions) Touch(ctx context.Context, auth *SessionAuth) (newToken strin
 
 // CompleteLogin turns a session whose second factor was verified into a
 // session in state: it replaces the token (the old one stops working at
-// once), gives it the lifetimes of the settings from now, records the
+// once), gives it its lifetimes (lifetimes) from now, records the
 // re-authentication, and removes the least recently used sessions of the
 // user beyond MaxUserSessions. It returns the new token and the removed
 // ids; ErrUnauthenticated when another request changed the token or
 // completed the login first.
 func (s *Sessions) CompleteLogin(ctx context.Context, sess *models.Session, state string) (token string, evicted []int64, err error) {
-	idle, absolute := lifetimes(s.snapshot(ctx))
+	idle, absolute := lifetimes(s.snapshot(ctx), sess.Persistent)
 	now := s.now().Unix()
 	token, hash, err := security.NewPrefixedToken(security.SessionTokenPrefix)
 	if err != nil {

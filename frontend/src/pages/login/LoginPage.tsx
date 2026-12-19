@@ -4,7 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { api, isApiError, setCsrfToken } from '../../api/client';
 import type { LoginResult } from '../../api/types';
 import { Button } from '../../components/Button';
-import { EMAIL_INPUT, TextField } from '../../components/Field';
+import { Checkbox, EMAIL_INPUT, TextField } from '../../components/Field';
 import { InlineAlert } from '../../components/InlineAlert';
 import { TEXT_LINK } from '../../components/styles';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -142,7 +142,8 @@ function SecondFactorForm({ onDone, onRestart }: { onDone: () => void; onRestart
 /**
  * /login: signing in with the login ID (the email address) and the
  * password, then, for a user with two-factor authentication, a code or a
- * recovery code. A page served with a session goes on to next or the
+ * recovery code. The login ends with the browser unless the user chooses
+ * to stay logged in. A page served with a session goes on to next or the
  * files. While password resets can be used, the page links to their
  * request; after a completed reset it says so.
  */
@@ -156,6 +157,7 @@ export function LoginPage() {
     const next = params.get('next');
     const [loginId, setLoginId] = useState('');
     const [password, setPassword] = useState('');
+    const [remember, setRemember] = useState(false);
     const [fieldError, setFieldError] = useState<{ loginId?: string; password?: string }>({});
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -182,7 +184,7 @@ export function LoginPage() {
         try {
             const result = await api<LoginResult>('/auth/login', {
                 method: 'POST',
-                body: { email: loginId, password },
+                body: { email: loginId, password, remember },
                 anonymous: true,
             });
             if (result.state === 'mfa_pending') {
@@ -250,6 +252,12 @@ export function LoginPage() {
                     value={password}
                     onChange={e => setPassword(e.currentTarget.value)}
                     error={fieldError.password}
+                />
+                <Checkbox
+                    label={t('login.remember')}
+                    description={t('login.rememberDescription')}
+                    checked={remember}
+                    onChange={e => setRemember(e.currentTarget.checked)}
                 />
                 {error !== null && (
                     <InlineAlert tone='danger' live>

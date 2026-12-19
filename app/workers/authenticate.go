@@ -227,7 +227,7 @@ func (c *core) authorizeRequest(w http.ResponseWriter, r *http.Request, rt route
 	if rec.session != nil && !rt.passive {
 		token, err := c.sessions.Touch(r.Context(), rec.session)
 		if token != "" {
-			c.setSessionCookie(w, token, rec.session.Session.AbsoluteExpiresAt)
+			c.setSessionCookie(w, token, &rec.session.Session)
 		}
 		if err != nil {
 			slog.Warn("failed to record the use of a session", "route", r.Pattern, "error", err)
@@ -289,10 +289,14 @@ func (c *core) clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, c.site.sessionCookie("", -1))
 }
 
-// setSessionCookie sends the session cookie holding token until the
-// absolute deadline absoluteExpiresAt (UNIX seconds).
-func (c *core) setSessionCookie(w http.ResponseWriter, token string, absoluteExpiresAt int64) {
-	maxAge := max(absoluteExpiresAt-timeNow().Unix(), 1)
+// setSessionCookie sends the cookie of sess holding token: kept until the
+// absolute deadline for a persistent session, until the browser is closed
+// for any other.
+func (c *core) setSessionCookie(w http.ResponseWriter, token string, sess *models.Session) {
+	maxAge := int64(0)
+	if sess.Persistent {
+		maxAge = max(sess.AbsoluteExpiresAt-timeNow().Unix(), 1)
+	}
 	http.SetCookie(w, c.site.sessionCookie(token, int(maxAge)))
 }
 

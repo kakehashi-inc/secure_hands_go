@@ -95,6 +95,8 @@
     "login": {
         "loginId": "ID de login",
         "password": "Senha",
+        "remember": "Continuar conectado",
+        "rememberDescription": "Deixe desativado em um dispositivo compartilhado. Assim, sua sessão termina quando você fecha o navegador.",
         "submit": "Entrar",
         "failed": "O ID de login ou a senha está incorreto.",
         "codeDescription": "Digite o código de 6 dígitos exibido no seu aplicativo autenticador.",
@@ -2128,7 +2130,7 @@
     "legal": {
         "license": "{{product}} é licenciado sob a {{license}}.",
         "licenseFile": "Texto completo da licença",
-        "noticeFile": "Avisos de direitos autorais e atribuição",
+        "noticeFile": "Aviso de direitos autorais",
         "thirdPartyFile": "As licenças de todo o software de terceiros em um único arquivo de texto",
         "thirdParty": "Software de terceiros",
         "thirdPartyDescription": "{{product}} inclui o software a seguir. Abra um nome para mostrar a licença; os textos das licenças são mostrados no idioma original.",

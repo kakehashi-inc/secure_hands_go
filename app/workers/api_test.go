@@ -193,6 +193,41 @@ func TestAuthAndMeAPI(t *testing.T) {
 	}
 }
 
+// The session cookie outlives the browser only when the login asked to be
+// remembered, also after the token was replaced.
+func TestRememberLoginAPI(t *testing.T) {
+	f := newAPIFixture(t)
+	cookie := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		t.Helper()
+		cookies := rec.Result().Cookies()
+		if len(cookies) != 1 || cookies[0].Value == "" {
+			t.Fatalf("cookies = %v", cookies)
+		}
+		return cookies[0]
+	}
+	for _, tc := range []struct {
+		member     string
+		persistent bool
+	}{{"", false}, {`,"remember":false`, false}, {`,"remember":null`, false}, {`,"remember":true`, true}} {
+		rec := f.do(t, http.MethodPost, "/api/v1/auth/login", `{"email":"user@example.test","password":"`+apiPassword+`"`+tc.member+`}`, nil)
+		expect(t, "login"+tc.member, rec, 200, `"state":"active"`)
+		c := cookie(rec)
+		if (c.MaxAge > 0) != tc.persistent {
+			t.Errorf("login%s: Max-Age %d", tc.member, c.MaxAge)
+		}
+		if _, err := f.c.db.Exec(`UPDATE sessions SET rotated_at = rotated_at - 13 * 3600 WHERE token_hash = ?`, security.TokenHash(c.Value)); err != nil {
+			t.Fatal(err)
+		}
+		rec = f.do(t, http.MethodGet, "/api/v1/me", "", &apiSession{token: c.Value})
+		expect(t, "rotation"+tc.member, rec, 200, "")
+		if c := cookie(rec); (c.MaxAge > 0) != tc.persistent {
+			t.Errorf("rotation%s: Max-Age %d", tc.member, c.MaxAge)
+		}
+	}
+	expect(t, "not a boolean", f.do(t, http.MethodPost, "/api/v1/auth/login",
+		`{"email":"user@example.test","password":"`+apiPassword+`","remember":"yes"}`, nil), 400, `"code":"bad_request"`)
+}
+
 func TestMustChangePasswordAPI(t *testing.T) {
 	f := newAPIFixture(t)
 	if _, err := f.c.db.Exec(`UPDATE users SET must_change_password = 1 WHERE id = ?`, f.user.ID); err != nil {

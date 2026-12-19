@@ -95,6 +95,8 @@
     "login": {
         "loginId": "Login ID",
         "password": "Password",
+        "remember": "Stay logged in",
+        "rememberDescription": "Leave this off on a shared device. The login then ends when you close the browser.",
         "submit": "Log in",
         "failed": "The login ID or the password is incorrect.",
         "codeDescription": "Enter the 6-digit code shown in your authenticator app.",
@@ -2092,7 +2094,7 @@
     "legal": {
         "license": "{{product}} is licensed under the {{license}}.",
         "licenseFile": "The full text of the license",
-        "noticeFile": "The copyright and attribution notices",
+        "noticeFile": "The copyright notice",
         "thirdPartyFile": "The licenses of all third-party software in one text file",
         "thirdParty": "Third-party software",
         "thirdPartyDescription": "{{product}} includes the following software. Open a name to show its license; license texts are shown in their original language.",

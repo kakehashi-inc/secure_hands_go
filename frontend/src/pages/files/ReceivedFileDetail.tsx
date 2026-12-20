@@ -55,7 +55,7 @@ export function ReceivedFileDetail({ file, onClose }: { file: FileItem; onClose:
                 open
                 size='lg'
                 title={
-                    <span className='break-all' dir='auto'>
+                    <span dir='auto'>
                         <FileNameText file={file} />
                     </span>
                 }

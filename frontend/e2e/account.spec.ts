@@ -139,8 +139,13 @@ test('personal settings offer the email address change or its guidance and end o
     await expect(p.getByRole('button', { name: 'Log out all other sessions' })).toHaveCount(0);
     await watch.expectClean();
 
-    await otherPage.goto('account');
-    await expect(otherPage.getByRole('heading', { level: 1 })).toHaveText('Log in');
+    // The open page of the ended session moves to the login page by itself at any moment, so a new page of the same
+    // browser opens the personal settings. It moves to the login page as soon as it finds the session ended, which may
+    // be before it has loaded.
+    await otherPage.close();
+    const later = await other.newPage();
+    await later.goto('account', { waitUntil: 'commit' });
+    await expect(later.getByRole('heading', { level: 1 })).toHaveText('Log in');
     await context.close();
     await other.close();
 });

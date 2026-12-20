@@ -55,9 +55,15 @@ export const UNKNOWN_SHARE = {
 const DELETED_LOGO = /\/branding\/logo-[0-9a-f]+\.\w+$/;
 
 /**
+ * The console error of Firefox for a font download that leaving the page aborted (status NS_BINDING_ABORTED). A font
+ * that fails to load for another reason reports another status.
+ */
+const ABORTED_FONT = /downloadable font: download failed .*status=2152398850 /;
+
+/**
  * Starts recording the CSP violations (securitypolicyviolation events), the
  * console errors and the 4xx and 5xx responses of page. A logo that is gone
- * does not count.
+ * and a font download that leaving the page aborted do not count.
  */
 export async function watchPage(page: Page): Promise<PageWatch> {
     await page.addInitScript(() => {
@@ -84,7 +90,7 @@ export async function watchPage(page: Page): Promise<PageWatch> {
         },
     };
     page.on('console', msg => {
-        if (msg.type() === 'error' && !DELETED_LOGO.test(msg.location().url)) {
+        if (msg.type() === 'error' && !DELETED_LOGO.test(msg.location().url) && !ABORTED_FONT.test(msg.text())) {
             watch.consoleErrors.push(msg.text());
         }
     });
@@ -95,16 +101,6 @@ export async function watchPage(page: Page): Promise<PageWatch> {
         }
     });
     return watch;
-}
-
-/**
- * Waits for the fonts that page loads, so that leaving the page does not
- * abort a font download (which Firefox reports as a console error).
- */
-export async function fontsLoaded(page: Page): Promise<void> {
-    await page.evaluate(async () => {
-        await document.fonts.ready;
-    });
 }
 
 /** Returns the text of the key (such as "page.files") in the web interface's locale file of the language code. */

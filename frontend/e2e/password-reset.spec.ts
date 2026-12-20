@@ -65,9 +65,14 @@ adminTest('a user sets a new password with the link of the reset mail', async ({
     await watch.expectClean();
     await context.close();
 
-    await beforePage.goto('account');
-    await expect(beforePage).toHaveURL(/\/login\?next=/);
-    await expect(beforePage.getByRole('heading', { level: 1 })).toHaveText('Log in');
+    // The open page of the ended session moves to the login page by itself at any moment, so a new page of the same
+    // browser opens the personal settings. It moves to the login page as soon as it finds the session ended, which may
+    // be before it has loaded.
+    await beforePage.close();
+    const later = await before.newPage();
+    await later.goto('account', { waitUntil: 'commit' });
+    await expect(later).toHaveURL(/\/login\?next=/);
+    await expect(later.getByRole('heading', { level: 1 })).toHaveText('Log in');
     await before.close();
 });
 

@@ -4,7 +4,6 @@ import {
     adminTest as test,
     apiSession,
     createUser,
-    fontsLoaded,
     localeText,
     logIn,
     signedOutContext,
@@ -73,7 +72,6 @@ async function userPage(admin: Page, browser: Browser, language: string, timezon
     await expect(page).toHaveURL(/\/files$/);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(localeText(language, 'page.files'));
-    await fontsLoaded(page);
     return { page, user };
 }
 
@@ -180,7 +178,6 @@ for (const { code, status } of languages) {
         await expect(pub.locator('html')).toHaveAttribute('lang', code);
         await expectDetailTime(pub.locator(`time[datetime="${iso(TOKYO_AFTERNOON)}"]`), TOKYO_AFTERNOON, 9);
         await expectMachineTranslationNote(pub, code, machine);
-        await fontsLoaded(pub);
         await pub.goto('login');
         await expect(pub.locator('html')).toHaveAttribute('lang', code);
         await expectMachineTranslationNote(pub, code, machine);
@@ -233,7 +230,6 @@ for (const { zone, offset } of ZONES) {
         for (const f of files) {
             await pub.goto(f.file.share_url);
             await expectDetailTime(pub.locator(`time[datetime="${iso(f.utc)}"]`), f.utc, offset(f.newYork));
-            await fontsLoaded(pub);
         }
         await pubWatch.expectClean();
         await context.close();

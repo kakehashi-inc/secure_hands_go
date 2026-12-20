@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const LABEL =
-    'flex items-center text-base font-medium text-ink sm:min-h-11 sm:w-36 sm:shrink-0 sm:in-data-rows:w-44 lg:min-h-10';
+    'flex flex-wrap items-center gap-x-2 text-base font-medium text-ink sm:min-h-11 sm:w-36 sm:shrink-0 sm:in-data-rows:w-44 lg:min-h-10';
 
 /**
  * A row of a form: the label on the left and the control on the right, and
@@ -27,7 +27,7 @@ export function FieldRow({
     const id = useId();
     const { t } = useTranslation();
     const single = htmlFor !== undefined;
-    const mark = optional && <span className='ml-2 text-sm font-normal text-muted'>{t('common.optional')}</span>;
+    const mark = optional && <span className='text-sm font-normal text-muted'>{t('common.optional')}</span>;
     return (
         <div
             role={single ? undefined : role}

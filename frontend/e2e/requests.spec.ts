@@ -111,6 +111,58 @@ test('a link receives a file with a comment through its URL, and the file is lis
     await expectAccessible(page);
 });
 
+test('a file chosen with its comment while another file is being sent stays until it is sent', async ({
+    page,
+    browser,
+}) => {
+    const stamp = Date.now();
+    const password = `pw-${stamp}`;
+    const first = `e2e-first-${stamp}.txt`;
+    const next = `e2e-next-${stamp}.txt`;
+    const comment = `chosen while sending ${stamp}`;
+    const url = await createRequest(page, `e2e while sending ${stamp}`, password);
+
+    const context = await signedOutContext(browser, { locale: 'en-US' });
+    const sender = await context.newPage();
+    const watch = await watchPage(sender);
+    // The first file stays in its last step until the next file has been chosen.
+    let finish = () => {};
+    const finishing = new Promise<void>(resolve => (finish = resolve));
+    await sender.route('**/api/v1/public/uploads/*/complete', async route => {
+        await finishing;
+        await route.continue();
+    });
+    await sender.goto(url);
+    await sender.getByLabel('Access password', { exact: true }).fill(password);
+    await sender.getByRole('button', { name: 'Open' }).click();
+    const input = sender.getByTestId('request-upload-input');
+    const file = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(`content of ${name}`) });
+    await input.setInputFiles(file(first));
+    await sender.getByRole('button', { name: 'Send 1 file' }).click();
+    const queue = sender.getByRole('region', { name: 'Sending' });
+    await expect(queue.getByRole('listitem').filter({ hasText: first })).toContainText('Finishing');
+
+    await input.setInputFiles(file(next));
+    const nextComment = sender.getByLabel(`Comment for ${next}`, { exact: true });
+    await nextComment.fill(comment);
+    finish();
+    await expect(sender.getByRole('status').filter({ hasText: '1 file sent.' })).toBeVisible({ timeout: 30_000 });
+    const staged = sender.getByRole('list', { name: 'Files to send' });
+    await expect(staged.getByText(next)).toBeVisible();
+    await expect(nextComment).toHaveValue(comment);
+    await expectAccessible(sender);
+
+    await sender.getByRole('button', { name: 'Send 1 file' }).click();
+    await expect(sender.getByRole('status').filter({ hasText: '2 files sent.' })).toBeVisible({ timeout: 30_000 });
+    await expect(staged).toHaveCount(0);
+    const mine = sender.getByRole('region', { name: 'Files you sent' });
+    await expect(mine.getByText(first)).toBeVisible();
+    await expect(mine.getByText(next)).toBeVisible();
+    await expect(mine.getByText(comment)).toBeVisible();
+    await watch.expectClean();
+    await context.close();
+});
+
 test('deleting a link with received files asks what happens to them, and the deletion can be undone', async ({
     page,
     browser,

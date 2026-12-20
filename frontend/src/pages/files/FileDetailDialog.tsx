@@ -246,7 +246,7 @@ function DetailForm({
                 open={confirm === null && dialog === null}
                 size='xl'
                 title={
-                    <span dir='auto' className='break-all'>
+                    <span dir='auto'>
                         <FileNameText file={file} />
                     </span>
                 }

@@ -92,7 +92,7 @@ export function LegalPage() {
                                             <summary
                                                 className={`flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-base hover:bg-subtle ${FOCUS_RING}`}
                                             >
-                                                <span className='font-medium break-all'>{c.name}</span>
+                                                <span className='font-medium wrap-anywhere'>{c.name}</span>
                                                 <span className='text-sm text-muted'>
                                                     {t('legal.licenseOf', { license: c.license })}
                                                 </span>

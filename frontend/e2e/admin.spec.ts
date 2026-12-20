@@ -53,9 +53,12 @@ test('an administrator creates a user, edits it, puts it in a group and deletes 
     await expectAccessible(page);
     await del.getByRole('button', { name: 'Delete user' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Users');
-    await expect(page.getByText(email)).toHaveCount(0);
+    // The users of the tests that run in parallel may push the user off the first page, so the list is searched.
+    await page.getByLabel('Search by email address or display name', { exact: true }).fill(email);
+    await expect(page.getByText('No users match.')).toBeVisible();
     await page.getByRole('checkbox', { name: 'Show deleted' }).check();
-    await expect(page.getByText('Deleted').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(email) })).toBeVisible();
+    await expect(page.getByText('Deleted', { exact: true }).first()).toBeVisible();
     await watch.expectClean();
 });
 
@@ -158,6 +161,8 @@ test('an administrator creates a group with a member, changes it and deletes it'
     await del.getByLabel(`Type "${name}" to confirm`).fill(name);
     await del.getByRole('button', { name: 'Delete group' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Groups');
+    // The list is in the order of the names, so the groups of other tests may push the group off its first page.
+    await page.getByLabel('Search by group name', { exact: true }).fill(name);
     await page.getByRole('checkbox', { name: 'Show deleted' }).check();
     await expect(page.getByRole('link', { name: `Deleted group: ${name}` })).toBeVisible();
     await watch.expectClean();

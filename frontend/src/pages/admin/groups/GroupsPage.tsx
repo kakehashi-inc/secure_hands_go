@@ -49,6 +49,7 @@ export function GroupsPage() {
                     <>
                         <DataList
                             caption={t('page.groups')}
+                            tableFrom='wide'
                             rows={data.items}
                             rowKey={g => g.id}
                             columns={[

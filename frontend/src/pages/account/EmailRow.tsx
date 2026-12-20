@@ -232,7 +232,7 @@ export function EmailRow() {
     return (
         <FieldRow label={t('security.email')}>
             <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
-                <span className='min-w-0 break-all'>{me.email}</span>
+                <span className='min-w-0 wrap-anywhere'>{me.email}</span>
                 {available && (
                     <Button size='sm' onClick={() => setOpen(true)}>
                         {t('security.change')}

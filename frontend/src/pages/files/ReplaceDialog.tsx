@@ -154,7 +154,7 @@ export function ReplaceDialog({
                             onFiles={files => setChosen(files[0] ?? null)}
                             note={
                                 chosen !== null && (
-                                    <span className='text-base font-medium break-all text-ink' dir='auto'>
+                                    <span className='text-base font-medium wrap-anywhere text-ink' dir='auto'>
                                         {chosen.name} ({formatBytes(chosen.size, i18n.language)})
                                     </span>
                                 )
@@ -201,7 +201,7 @@ export function ReplaceDialog({
                                 options={candidates.map(f => ({
                                     value: String(f.id),
                                     label: (
-                                        <span dir='auto' className='break-all'>
+                                        <span dir='auto' className='wrap-anywhere'>
                                             {f.name}
                                         </span>
                                     ),

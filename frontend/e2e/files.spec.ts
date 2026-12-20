@@ -391,6 +391,8 @@ test('a hotlink is created for an image and deleted again', async ({ page }) => 
 
 test('an upload left in the tab storage is cancelled on the next load', async ({ page }) => {
     await page.goto('files');
+    // The page reads the record when its signed-in screen first shows, so the record is written only after that.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Files');
     const session = await apiSession(page.request, ADMIN.password);
     const created = await session.post<{ id: string }>(
         'uploads',

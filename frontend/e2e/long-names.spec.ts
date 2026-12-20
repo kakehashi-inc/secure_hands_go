@@ -46,6 +46,13 @@ test('names and addresses of one long word fit every screen that shows them', as
     );
     await s.put(`uploads/${upload.id}/chunks/0`, Buffer.from('long'));
     const file = await s.post<{ id: number }>(`uploads/${upload.id}/complete`, undefined, 201);
+    // The items of the tests that run in parallel may push these items off the first page of a list, so the lists with
+    // a search field are searched for them: the label of the field and the list of the API that answers the search.
+    const searches: Record<string, { label: string; list: string }> = {
+        files: { label: 'Search by file name', list: 'files' },
+        'admin/users': { label: 'Search by email address or display name', list: 'users' },
+        'admin/groups': { label: 'Search by group name', list: 'groups' },
+    };
     for (const path of [
         'files',
         `files/${file.id}`,
@@ -59,6 +66,16 @@ test('names and addresses of one long word fit every screen that shows them', as
     ]) {
         await test.step(path, async () => {
             await page.goto(path);
+            const search = searches[path];
+            if (search !== undefined) {
+                // Until the answer to the search arrives, the list shows its first page or nothing, so the checks wait for it.
+                const searched = page.waitForResponse(res => {
+                    const url = new URL(res.url());
+                    return url.pathname.endsWith(`/api/v1/${search.list}`) && url.searchParams.get('q') === unique;
+                });
+                await page.getByLabel(search.label, { exact: true }).fill(unique);
+                expect((await searched).ok()).toBe(true);
+            }
             await expect(page.getByText(unique).filter({ visible: true }).first()).toBeVisible();
             await expectFitsEveryWidth(page);
         });

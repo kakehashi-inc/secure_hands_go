@@ -150,7 +150,7 @@ function PersonRow({
         <FieldRow label={label} htmlFor={id === null ? fieldId : undefined}>
             {id !== null ? (
                 <div className={`flex ${CONTROL_HEIGHT} flex-wrap items-center gap-x-2`}>
-                    <span className='break-all'>{known ?? t('filters.userId', { id })}</span>
+                    <span className='wrap-anywhere'>{known ?? t('filters.userId', { id })}</span>
                     <Button size='sm' variant='ghost' onClick={() => onChange(null, null)}>
                         {t('filters.clear')}
                     </Button>

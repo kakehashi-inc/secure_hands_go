@@ -15,6 +15,7 @@ const TABLE_FROM = {
     narrow: { table: '@lg:block', cards: '@lg:hidden' },
     medium: { table: '@min-[40rem]:block', cards: '@min-[40rem]:hidden' },
     wide: { table: '@4xl:block', cards: '@4xl:hidden' },
+    wider: { table: '@5xl:block', cards: '@5xl:hidden' },
 };
 
 export interface DataListProps<T> {

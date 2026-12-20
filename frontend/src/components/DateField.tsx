@@ -42,7 +42,7 @@ export function DateField({
                     inputMode='numeric'
                     autoComplete='off'
                     spellCheck={false}
-                    className={`${INPUT_INLINE} w-33`}
+                    className={`${INPUT_INLINE} w-40`}
                     placeholder='YYYY-MM-DD'
                     maxLength={10}
                     value={value}

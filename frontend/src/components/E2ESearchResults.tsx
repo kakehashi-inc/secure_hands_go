@@ -93,7 +93,7 @@ export function E2ESearchResults({
                                 <li key={h.id} className='flex min-w-0 items-baseline justify-between gap-3'>
                                     <Link
                                         to={{ pathname: `/files/${h.id}`, search: detailSearch }}
-                                        className={`${TEXT_LINK} min-w-0 break-all`}
+                                        className={`${TEXT_LINK} min-w-0 wrap-anywhere`}
                                         dir='auto'
                                     >
                                         {h.meta.name}

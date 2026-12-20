@@ -114,7 +114,7 @@ function StatusView({ status }: { status: SystemStatus }) {
                                 header: t('adminStorage.name'),
                                 cell: b => (
                                     <span className='flex flex-wrap items-center gap-2'>
-                                        <span className='break-all'>{b.name}</span>
+                                        <span className='wrap-anywhere'>{b.name}</span>
                                         {b.is_upload_target && <Badge tone='accent'>{t('adminStorage.target')}</Badge>}
                                     </span>
                                 ),
@@ -145,6 +145,7 @@ function StatusView({ status }: { status: SystemStatus }) {
                         <Disclosure title={t('status.last30Days')}>
                             <DataList
                                 inset
+                                tableFrom='wide'
                                 caption={t('status.last30Days')}
                                 rows={[...days].reverse()}
                                 rowKey={d => d.start}

@@ -58,7 +58,7 @@ function GroupKeyDetail({ group }: { group: MyGroup }) {
             <ul className='space-y-1 text-base'>
                 {data.members.map(m => (
                     <li key={m.id} className='flex flex-wrap items-center gap-2'>
-                        <span className='break-all' dir='auto'>
+                        <span className='wrap-anywhere' dir='auto'>
                             {m.display_name}
                         </span>
                         <E2EStatusBadge status={m.e2e_status} />

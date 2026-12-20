@@ -105,7 +105,7 @@ export function DateTimeField({
                 <div className='flex items-center'>
                     <input
                         {...NUMERIC}
-                        className={`${INPUT_INLINE} w-33`}
+                        className={`${INPUT_INLINE} w-40`}
                         placeholder='YYYY-MM-DD'
                         maxLength={10}
                         value={value.date}

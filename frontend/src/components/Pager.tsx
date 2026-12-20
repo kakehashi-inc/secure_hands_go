@@ -34,7 +34,7 @@ export function Pager({ pages, nextCursor }: { pages: CursorPages; nextCursor: s
         return null;
     }
     return (
-        <nav aria-label={t('common.pagination')} className='mt-4 flex items-center justify-end gap-2'>
+        <nav aria-label={t('common.pagination')} className='mt-4 flex flex-wrap items-center justify-end gap-2'>
             <span className='text-sm text-muted'>{t('common.page', { page: pages.page })}</span>
             <Button size='sm' icon='chevron_left' disabled={pages.page === 1} onClick={pages.previous}>
                 {t('common.previous')}

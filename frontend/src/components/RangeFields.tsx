@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 /** The classes that put the two ends side by side, from the container width that holds both. */
 const LAYOUT = {
-    date: { row: '@sm:flex @sm:items-start @sm:gap-2 @sm:space-y-0', name: '@sm:hidden', dash: '@sm:block' },
+    date: { row: '@md:flex @md:items-start @md:gap-2 @md:space-y-0', name: '@md:hidden', dash: '@md:block' },
     dateTime: {
         row: '@min-[40rem]:flex @min-[40rem]:items-start @min-[40rem]:gap-2 @min-[40rem]:space-y-0',
         name: '@min-[40rem]:hidden',

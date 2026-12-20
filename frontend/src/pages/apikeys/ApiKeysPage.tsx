@@ -59,6 +59,7 @@ export function ApiKeyTable({
         <>
             <DataList
                 inset={inset}
+                tableFrom={showOwner ? 'wider' : 'wide'}
                 caption={t('apiKeys.caption')}
                 rows={keys}
                 rowKey={k => k.id}
@@ -112,10 +113,13 @@ export function ApiKeyTable({
                         key: 'used',
                         header: t('apiKeys.lastUsed'),
                         cell: k =>
-                            k.last_used_at === null
-                                ? t('apiKeys.neverUsed')
-                                : formatListDateTime(k.last_used_at, me.timezone),
-                        className: 'whitespace-nowrap',
+                            k.last_used_at === null ? (
+                                t('apiKeys.neverUsed')
+                            ) : (
+                                <span className='whitespace-nowrap'>
+                                    {formatListDateTime(k.last_used_at, me.timezone)}
+                                </span>
+                            ),
                     },
                 ]}
                 actionsHeader={<span className='sr-only'>{t('common.actions')}</span>}
